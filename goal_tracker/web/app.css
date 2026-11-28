@@ -1861,3 +1861,59 @@ input[type="text"].step-count-input:focus {
   font-family: var(--font-mono);
   font-size: 0.68rem;
 }
+
+.nudge-bar {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nudge-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.nudge-left svg {
+  color: var(--gold);
+}
+
+.nudge-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.nudge-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+input[type="time"] {
+  height: 28px;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color-scheme: dark;
+  outline: none;
+}
+
+input[type="time"]:focus {
+  border-color: var(--gold);
+}
+
+.btn-mini.active-nudge {
+  color: var(--sage);
+  background: var(--sage-soft);
+  border-color: var(--sage-border);
+}

@@ -2,11 +2,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habits_dashboard
+from goal_tracker.reminders import (
+    ReminderConfig,
+    ReminderStorage,
+    build_nudge_message,
+    parse_hhmm,
+    send_desktop_notification,
+    should_send_nudge,
+)
 from goal_tracker.models import (
     CountdownSnapshot,
     GoalState,
@@ -51,6 +59,8 @@ class GoalController:
         storage: Optional[GoalStorage] = None,
         habit_storage: Optional[HabitStorage] = None,
         autostart: Optional[AutostartManager] = None,
+        reminder_storage: Optional[ReminderStorage] = None,
+        notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
         if habit_storage is not None:
@@ -67,8 +77,17 @@ class GoalController:
         else:
             self.autostart = AutostartManager()
 
+        if reminder_storage is not None:
+            self.reminder_storage = reminder_storage
+        elif storage is not None:
+            self.reminder_storage = ReminderStorage(storage.path.with_name("reminders.json"))
+        else:
+            self.reminder_storage = ReminderStorage()
+
+        self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         self.habit_state: HabitState = self.habit_storage.load()
+        self.reminder_config: ReminderConfig = self.reminder_storage.load()
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -173,6 +192,10 @@ class GoalController:
             ],
             "habits": habits_dash,
             "autostart_enabled": self.autostart.is_enabled(),
+            "reminder": {
+                "enabled": self.reminder_config.enabled,
+                "time_hhmm": self.reminder_config.time_hhmm,
+            },
         }
 
     def _snapshot_gamification(self):
@@ -459,7 +482,53 @@ class GoalController:
                 "quiet": False,
             }
 
+        if action == "reminder_update":
+            try:
+                enabled = bool(payload.get("enabled", self.reminder_config.enabled))
+                time_hhmm = str(payload.get("time_hhmm", self.reminder_config.time_hhmm))
+                hour, minute = parse_hhmm(time_hhmm)
+                self.reminder_config.enabled = enabled
+                self.reminder_config.time_hhmm = f"{hour:02d}:{minute:02d}"
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.reminder_storage.save(self.reminder_config)
+            return {
+                "ok": True,
+                "scope": "reminder",
+                "message": f"Daily nudge {'enabled' if enabled else 'paused'} for {self.reminder_config.time_hhmm}.",
+                "render": True,
+                "quiet": False,
+            }
+
+        if action == "reminder_test":
+            msg = build_nudge_message(self.habit_state, date.today())
+            if msg is None:
+                title = "End-of-Day Habit Check-In"
+                body = "All scheduled habits are complete today — reminders are working!"
+            else:
+                title, body = msg
+            sent = self.notify_fn(title, body)
+            return {
+                "ok": sent,
+                "scope": "habit_inline",
+                "message": "Sent desktop notification!" if sent else "Could not reach desktop notification service.",
+                "render": False,
+            }
+
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
+
+    def check_and_send_nudge(self, now: Optional[datetime] = None) -> bool:
+        """Check reminder schedule and send a once-daily desktop notification if needed."""
+        ref_now = now or datetime.now()
+        msg = should_send_nudge(self.reminder_config, self.habit_state, now=ref_now)
+        if msg is None:
+            return False
+        title, body = msg
+        if self.notify_fn(title, body):
+            self.reminder_config.last_notified_date = ref_now.date().isoformat()
+            self.reminder_storage.save(self.reminder_config)
+            return True
+        return False
 
     def add_income_from_text(self, amount_text: str, note_text: str = "") -> IncomeEntry:
         amount = parse_currency(amount_text)

@@ -135,6 +135,19 @@ class TestControllerAndUISetup(unittest.TestCase):
             res_auto_off = ctrl.handle_bridge_action({"action": "toggle_autostart", "enabled": False})
             self.assertFalse(res_auto_off["enabled"])
 
+            # Reminder actions and nudge dispatch
+            sent_notifications = []
+            ctrl.notify_fn = lambda t, b: sent_notifications.append((t, b)) or True
+            ctrl.handle_bridge_action({"action": "habit_add", "name": "Read 20m"})
+            res_rem = ctrl.handle_bridge_action({"action": "reminder_update", "enabled": True, "time_hhmm": "20:00"})
+            self.assertTrue(res_rem["ok"])
+            self.assertTrue(ctrl.check_and_send_nudge(now=datetime(2026, 11, 28, 20, 5)))
+            self.assertFalse(ctrl.check_and_send_nudge(now=datetime(2026, 11, 28, 20, 10)))
+            self.assertEqual(len(sent_notifications), 1)
+            res_test = ctrl.handle_bridge_action({"action": "reminder_test"})
+            self.assertTrue(res_test["ok"])
+            self.assertEqual(len(sent_notifications), 2)
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

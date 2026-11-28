@@ -12,6 +12,7 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 from goal_tracker.controller import GoalController  # noqa: E402
+from goal_tracker.reminders import send_desktop_notification  # noqa: E402
 from goal_tracker.tray import TrayController  # noqa: E402
 
 
@@ -96,6 +97,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
 
     def _on_tray_tick(self) -> bool:
         self.tray.update(self.controller.to_web_payload())
+        self.controller.check_and_send_nudge()
         return True
 
     def _on_tray_toggle_autostart(self, enabled: bool) -> None:
@@ -189,7 +191,9 @@ class GoalApplication(Gtk.Application):
                     provider,
                     Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
                 )
-            controller = GoalController()
+            controller = GoalController(
+                notify_fn=lambda title, body: send_desktop_notification(title, body, self),
+            )
             self.window = GoalCountdownWindow(self, controller)
 
         if created and self.start_minimized and self.window.tray.available:

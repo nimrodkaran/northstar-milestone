@@ -68,6 +68,9 @@
     habitsKpiStreak: document.getElementById("habits-kpi-streak"),
     habitsKpiRate: document.getElementById("habits-kpi-rate"),
     habitsKpi30d: document.getElementById("habits-kpi-30d"),
+    reminderTimeInput: document.getElementById("reminder-time-input"),
+    reminderToggleBtn: document.getElementById("reminder-toggle-btn"),
+    reminderTestBtn: document.getElementById("reminder-test-btn"),
     heatmapGrid: document.getElementById("heatmap-grid"),
     heatmapHoverInfo: document.getElementById("heatmap-hover-info"),
     habitAddForm: document.getElementById("habit-add-form"),
@@ -842,6 +845,12 @@
     const autoEnabled = Boolean(payload.autostart_enabled);
     els.autostartLabel.textContent = autoEnabled ? "Login: On" : "Login: Off";
     els.autostartToggleBtn.classList.toggle("active-pill", autoEnabled);
+
+    if (payload.reminder) {
+      els.reminderTimeInput.value = payload.reminder.time_hhmm;
+      els.reminderToggleBtn.textContent = payload.reminder.enabled ? "On" : "Paused";
+      els.reminderToggleBtn.classList.toggle("active-nudge", payload.reminder.enabled);
+    }
   };
 
   window.handleActionResult = function (result) {
@@ -898,6 +907,11 @@
       return;
     }
 
+    if (result.scope === "reminder") {
+      showHabitFeedback(result.message, !result.ok);
+      return;
+    }
+
     if (result.ok) {
       if (result.clear_inputs) {
         els.amountInput.value = "";
@@ -945,6 +959,28 @@
 
   els.autostartToggleBtn.addEventListener("click", () => {
     postAction({ action: "toggle_autostart" });
+  });
+
+  els.reminderToggleBtn.addEventListener("click", () => {
+    const currentlyOn = currentGoalState && currentGoalState.reminder ? currentGoalState.reminder.enabled : true;
+    postAction({
+      action: "reminder_update",
+      enabled: !currentlyOn,
+      time_hhmm: els.reminderTimeInput.value,
+    });
+  });
+
+  els.reminderTimeInput.addEventListener("change", () => {
+    const currentlyOn = currentGoalState && currentGoalState.reminder ? currentGoalState.reminder.enabled : true;
+    postAction({
+      action: "reminder_update",
+      enabled: currentlyOn,
+      time_hhmm: els.reminderTimeInput.value,
+    });
+  });
+
+  els.reminderTestBtn.addEventListener("click", () => {
+    postAction({ action: "reminder_test" });
   });
 
   els.incomeForm.addEventListener("submit", (event) => {
