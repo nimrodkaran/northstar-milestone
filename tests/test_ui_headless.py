@@ -293,6 +293,13 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertAlmostEqual(ctrl.state.current_total, inc_before_cash + 5_000.0)
             self.assertAlmostEqual(ctrl.net_worth_state.net_worth, nw_before_cash + 5_000.0)
 
+            # Deleting that linked log also removes the $5,000 from Cash asset
+            linked_entry_id = ctrl.state.entries[-1].id
+            res_del_cash_inc = ctrl.handle_bridge_action({"action": "delete_entry", "id": linked_entry_id})
+            self.assertTrue(res_del_cash_inc["ok"])
+            self.assertAlmostEqual(ctrl.state.current_total, inc_before_cash)
+            self.assertAlmostEqual(ctrl.net_worth_state.net_worth, nw_before_cash)
+
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")

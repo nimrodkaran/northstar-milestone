@@ -370,6 +370,39 @@ class NetWorthState:
             updated_at=target_day,
         )
 
+    def withdraw_cash(
+        self,
+        amount: float,
+        asset_id: str = "",
+        updated_at: Optional[str] = None,
+    ) -> bool:
+        """Subtract a previously deposited cash amount, deleting the asset if it reaches 0."""
+        if not math.isfinite(amount) or amount <= 0:
+            return False
+        target_day = updated_at or date.today().isoformat()
+        target: Optional[AssetItem] = None
+        if asset_id:
+            target = next((a for a in self.assets if a.id == asset_id), None)
+        if target is None:
+            cash_assets = [a for a in self.assets if a.category.lower() == "cash"]
+            if cash_assets:
+                target = next((a for a in cash_assets if a.name.strip().lower() == "cash"), cash_assets[0])
+        if target is None:
+            return False
+
+        remaining = round(target.value - amount, 2)
+        if remaining <= 0:
+            return self.delete_asset(target.id)
+        self.update_asset(
+            target.id,
+            target.name,
+            target.category,
+            remaining,
+            description=target.description,
+            updated_at=target_day,
+        )
+        return True
+
     def delete_snapshot(self, month_key: str) -> Optional[MonthlySnapshot]:
         """Remove a recorded monthly snapshot by YYYY-MM key (e.g. to undo a mistake)."""
         cleaned = month_key.strip()

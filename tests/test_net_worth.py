@@ -147,6 +147,14 @@ class TestNetWorthSystem(unittest.TestCase):
         self.assertAlmostEqual(state.total_assets, 7_500.0)
         self.assertAlmostEqual(state.net_worth, 7_500.0)
 
+        # Withdrawing partial amount reduces Cash asset; withdrawing remaining deletes it
+        self.assertTrue(state.withdraw_cash(2_500.0, asset_id=created.id, updated_at="2026-11-28"))
+        self.assertAlmostEqual(state.net_worth, 5_000.0)
+        self.assertEqual(len(state.assets), 1)
+        self.assertTrue(state.withdraw_cash(5_000.0, asset_id=created.id, updated_at="2026-11-28"))
+        self.assertEqual(len(state.assets), 0)
+        self.assertAlmostEqual(state.net_worth, 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -34,14 +34,21 @@ class IncomeEntry:
     amount: float
     note: str
     timestamp: str
+    added_to_cash: bool = False
+    cash_asset_id: str = ""
 
     def to_dict(self) -> dict:
-        return {
+        data: dict[str, Any] = {
             "id": self.id,
             "amount": self.amount,
             "note": self.note,
             "timestamp": self.timestamp,
         }
+        if self.added_to_cash:
+            data["added_to_cash"] = True
+            if self.cash_asset_id:
+                data["cash_asset_id"] = self.cash_asset_id
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> IncomeEntry:
@@ -50,6 +57,8 @@ class IncomeEntry:
             amount=float(data["amount"]),
             note=str(data.get("note", "")),
             timestamp=str(data.get("timestamp") or datetime.now().isoformat(timespec="seconds")),
+            added_to_cash=bool(data.get("added_to_cash", False)),
+            cash_asset_id=str(data.get("cash_asset_id") or ""),
         )
 
 

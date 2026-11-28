@@ -295,6 +295,9 @@ class GoalController:
             cash_asset_name = ""
             if add_to_cash and entry.amount > 0:
                 cash_item = self.net_worth_state.deposit_cash(entry.amount)
+                entry.added_to_cash = True
+                entry.cash_asset_id = cash_item.id
+                self.storage.save(self.state)
                 self.net_worth_storage.save(self.net_worth_state)
                 cash_asset_name = cash_item.name
             after = self._snapshot_gamification()
@@ -390,6 +393,7 @@ class GoalController:
             if not self.state.entries:
                 return {"ok": False, "scope": "inline", "message": "No entries to undo.", "render": False}
             last_entry = self.state.entries.pop()
+            self._revert_linked_cash([last_entry])
             self.storage.save(self.state)
             return {
                 "ok": True,
@@ -401,8 +405,10 @@ class GoalController:
         if action == "clear_entries":
             if not self.state.entries:
                 return {"ok": False, "scope": "inline", "message": "Log is already empty.", "render": False}
-            count = len(self.state.entries)
+            removed_entries = list(self.state.entries)
+            count = len(removed_entries)
             self.state.entries.clear()
+            self._revert_linked_cash(removed_entries)
             self.storage.save(self.state)
             return {
                 "ok": True,
@@ -878,8 +884,21 @@ class GoalController:
         self.state.update_goal(title_text, amount, target_date_text.strip())
         self.storage.save(self.state)
 
+    def _revert_linked_cash(self, entries: list[IncomeEntry]) -> int:
+        reverted = 0
+        for entry in entries:
+            if entry.added_to_cash and entry.amount > 0:
+                if self.net_worth_state.withdraw_cash(entry.amount, asset_id=entry.cash_asset_id):
+                    reverted += 1
+        if reverted > 0:
+            self.net_worth_storage.save(self.net_worth_state)
+        return reverted
+
     def delete_entry(self, entry_id: str) -> bool:
+        target = next((e for e in self.state.entries if e.id == entry_id), None)
         removed = self.state.delete_entry(entry_id)
         if removed:
+            if target is not None:
+                self._revert_linked_cash([target])
             self.storage.save(self.state)
         return removed
