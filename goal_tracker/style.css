@@ -288,6 +288,10 @@ window.hud-window.hud-composited .hud-frame {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
+.hud-negative {
+    color: #fca5a5;
+}
+
 progressbar.hud-progress trough {
     min-height: 3px;
     border-radius: 999px;

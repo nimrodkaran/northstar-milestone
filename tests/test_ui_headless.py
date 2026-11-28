@@ -222,6 +222,59 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertFalse(reloaded_w.widget_config.enabled)
             self.assertEqual((reloaded_w.widget_config.x, reloaded_w.widget_config.y), (1420, 48))
 
+            # Net Worth actions & separation from Income tracker
+            income_before = ctrl.state.current_total
+            res_asset = ctrl.handle_bridge_action(
+                {
+                    "action": "nw_add_asset",
+                    "name": "Brokerage",
+                    "category": "Stocks",
+                    "value": "$100,000",
+                    "description": "ETF portfolio",
+                    "updated_at": "2026-11-28",
+                }
+            )
+            self.assertTrue(res_asset["ok"])
+            res_liab = ctrl.handle_bridge_action(
+                {
+                    "action": "nw_add_liability",
+                    "name": "Personal Loan",
+                    "category": "Personal Loans",
+                    "amount": "$20,000",
+                    "updated_at": "2026-11-28",
+                }
+            )
+            self.assertTrue(res_liab["ok"])
+            self.assertEqual(ctrl.state.current_total, income_before)  # Income untouched by Net Worth
+            nw_payload = ctrl.to_web_payload()["net_worth"]
+            self.assertAlmostEqual(nw_payload["total_assets"], 100_000.0)
+            self.assertAlmostEqual(nw_payload["total_liabilities"], 20_000.0)
+            self.assertAlmostEqual(nw_payload["net_worth"], 80_000.0)
+            self.assertEqual(nw_payload["formatted_net_worth"], "$80,000")
+
+            aid = nw_payload["assets"][0]["id"]
+            lid = nw_payload["liabilities"][0]["id"]
+            res_snap = ctrl.handle_bridge_action({"action": "nw_create_snapshot", "date": "2026-11-28"})
+            self.assertTrue(res_snap["ok"])
+            res_dup_snap = ctrl.handle_bridge_action({"action": "nw_create_snapshot", "date": "2026-11-28"})
+            self.assertFalse(res_dup_snap["ok"])
+
+            ctrl.handle_bridge_action(
+                {
+                    "action": "nw_update_asset",
+                    "id": aid,
+                    "name": "Brokerage",
+                    "category": "Stocks",
+                    "value": "120,000",
+                    "updated_at": "2026-11-28",
+                }
+            )
+            ctrl.handle_bridge_action({"action": "nw_delete_liability", "id": lid})
+            after_edit = ctrl.to_web_payload()["net_worth"]
+            self.assertAlmostEqual(after_edit["net_worth"], 120_000.0)
+            # Recorded Nov snapshot stayed immutable at $80,000
+            self.assertAlmostEqual(after_edit["snapshots"][0]["net_worth"], 80_000.0)
+
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")
@@ -231,6 +284,12 @@ class TestControllerAndUISetup(unittest.TestCase):
         self.assertEqual(snap["hours"], "03")
         self.assertEqual(snap["minutes"], "45")
         self.assertEqual(snap["seconds"], "00")
+
+        neg_snap = format_hud_text(state, now=datetime(2026, 11, 28, 20, 15, 0), current_override=-20_000.0)
+        self.assertEqual(neg_snap["money_line"], "-$20,000/$1,000,000")
+        self.assertEqual(neg_snap["pct_line"], "-2.0%")
+        self.assertEqual(neg_snap["fraction"], 0.0)
+        self.assertTrue(neg_snap["is_negative"])
 
         with tempfile.TemporaryDirectory() as tmpdir:
             wstore = WidgetStorage(Path(tmpdir) / "widget.json")

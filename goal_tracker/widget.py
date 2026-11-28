@@ -60,10 +60,14 @@ class WidgetStorage(JsonFileStore[WidgetConfig]):
         )
 
 
-def format_hud_text(state: GoalState, now: Optional[datetime] = None) -> dict[str, Any]:
+def format_hud_text(
+    state: GoalState,
+    now: Optional[datetime] = None,
+    current_override: Optional[float] = None,
+) -> dict[str, Any]:
     """Compute compact countdown and currency readout for the floating HUD widget."""
     cd = compute_countdown(state.target_date, now=now)
-    current = max(0.0, state.current_total)
+    current = float(current_override) if current_override is not None else max(0.0, state.current_total)
     target = state.target_amount
     fraction = min(1.0, max(0.0, current / target)) if target > 0 else 0.0
     pct = min(999.9, (current / target) * 100.0) if target > 0 else 0.0
@@ -78,12 +82,13 @@ def format_hud_text(state: GoalState, now: Optional[datetime] = None) -> dict[st
         "money_line": f"{current_str}/{target_str}",
         "pct_line": f"{pct:.1f}%",
         "fraction": fraction,
+        "is_negative": current < 0,
         "is_expired": cd.is_expired,
     }
 
 
 class FloatingHudWindow(Gtk.Window):
-    """Always-on-top compact floating HUD displaying DD HH MM SS and $current/$target."""
+    """Always-on-top compact floating HUD displaying $networth/$target and DD HH MM SS."""
 
     def __init__(
         self,
@@ -92,9 +97,11 @@ class FloatingHudWindow(Gtk.Window):
         on_move: Callable[[int, int], None],
         on_hide: Callable[[], None],
         on_open_dashboard: Callable[[], None],
+        get_primary_amount: Optional[Callable[[], float]] = None,
     ) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self._get_state = get_state
+        self._get_primary_amount = get_primary_amount
         self._get_coords = get_coords
         self._on_move = on_move
         self._on_hide = on_hide
@@ -194,12 +201,19 @@ class FloatingHudWindow(Gtk.Window):
         self.hide()
 
     def refresh(self) -> None:
-        snap = format_hud_text(self._get_state())
+        override = self._get_primary_amount() if self._get_primary_amount is not None else None
+        snap = format_hud_text(self._get_state(), current_override=override)
         for key in ("days", "hours", "minutes", "seconds"):
             self._unit_labels[key].set_text(snap[key])
         self._money_label.set_text(snap["money_line"])
         self._pct_label.set_text(snap["pct_line"])
         self._progress.set_fraction(snap["fraction"])
+        for lbl in (self._money_label, self._pct_label):
+            ctx = lbl.get_style_context()
+            if snap["is_negative"]:
+                ctx.add_class("hud-negative")
+            else:
+                ctx.remove_class("hud-negative")
 
     def _start_timer(self) -> None:
         if self._tick_id is None:

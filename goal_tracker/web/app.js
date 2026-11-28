@@ -30,6 +30,12 @@
   let calendarYear = null;
   let calendarMonth = null;
   let calendarSelectedDate = null;
+  let currentNetWorthDash = null;
+  let editingNwKind = "asset";
+  let editingNwId = null;
+  let selectedNwCategory = "Cash";
+  let armedNwDeleteKey = null;
+  let armedNwDeleteTimer = null;
   let newHabitType = "check";
   let editHabitType = "check";
   let newHabitCadence = "daily";
@@ -52,13 +58,76 @@
   const els = {
     headerCountdownMeta: document.getElementById("header-countdown-meta"),
     headerHabitsMeta: document.getElementById("header-habits-meta"),
+    headerNetworthMeta: document.getElementById("header-networth-meta"),
     headerCountdownStats: document.getElementById("header-countdown-stats"),
     navCountdownBtn: document.getElementById("nav-countdown-btn"),
+    navNetworthBtn: document.getElementById("nav-networth-btn"),
+    navNwBadge: document.getElementById("nav-nw-badge"),
     navHabitsBtn: document.getElementById("nav-habits-btn"),
     navHabitsBadge: document.getElementById("nav-habits-badge"),
     pageCountdown: document.getElementById("page-countdown"),
+    pageNetworth: document.getElementById("page-networth"),
     pageHabits: document.getElementById("page-habits"),
     focusAddHabitBtn: document.getElementById("focus-add-habit-btn"),
+    nwHeaderSnapshotBtn: document.getElementById("nw-header-snapshot-btn"),
+    nwHeaderPct: document.getElementById("nw-header-pct"),
+    nwHeaderPill: document.getElementById("nw-header-pill"),
+    nwHeaderSub: document.getElementById("nw-header-sub"),
+    openNwFromDashBtn: document.getElementById("open-nw-from-dash-btn"),
+    dashNwPct: document.getElementById("dash-nw-pct"),
+    dashNwVal: document.getElementById("dash-nw-val"),
+    dashNwRem: document.getElementById("dash-nw-rem"),
+    dashNwFill: document.getElementById("dash-nw-fill"),
+    dashNwSub: document.getElementById("dash-nw-sub"),
+    dashIncPct: document.getElementById("dash-inc-pct"),
+    dashIncVal: document.getElementById("dash-inc-val"),
+    dashIncRem: document.getElementById("dash-inc-rem"),
+    dashIncFill: document.getElementById("dash-inc-fill"),
+    dashIncSub: document.getElementById("dash-inc-sub"),
+    nwReminderBanner: document.getElementById("nw-reminder-banner"),
+    nwReminderCopy: document.getElementById("nw-reminder-copy"),
+    nwReminderSnapBtn: document.getElementById("nw-reminder-snap-btn"),
+    nwGoalChip: document.getElementById("nw-goal-chip"),
+    nwTotalAssets: document.getElementById("nw-total-assets"),
+    nwTotalLiabilities: document.getElementById("nw-total-liabilities"),
+    nwNetWorth: document.getElementById("nw-net-worth"),
+    nwGoalFill: document.getElementById("nw-goal-fill"),
+    nwGoalRemaining: document.getElementById("nw-goal-remaining"),
+    nwGoalPace: document.getElementById("nw-goal-pace"),
+    nwPrevMonthLbl: document.getElementById("nw-prev-month-lbl"),
+    nwPrevMonthVal: document.getElementById("nw-prev-month-val"),
+    nwCurMonthVal: document.getElementById("nw-cur-month-val"),
+    nwMomDelta: document.getElementById("nw-mom-delta"),
+    nwMomPct: document.getElementById("nw-mom-pct"),
+    nwSnapshotStatus: document.getElementById("nw-snapshot-status"),
+    nwSnapshotBtn: document.getElementById("nw-snapshot-btn"),
+    nwChartWrap: document.getElementById("nw-chart-wrap"),
+    nwSnapshotList: document.getElementById("nw-snapshot-list"),
+    nwAssetCats: document.getElementById("nw-asset-cats"),
+    nwLiabilityCats: document.getElementById("nw-liability-cats"),
+    nwInlineFeedback: document.getElementById("nw-inline-feedback"),
+    nwAssetsTotalBadge: document.getElementById("nw-assets-total-badge"),
+    nwLiabilitiesTotalBadge: document.getElementById("nw-liabilities-total-badge"),
+    nwAddAssetBtn: document.getElementById("nw-add-asset-btn"),
+    nwAddLiabilityBtn: document.getElementById("nw-add-liability-btn"),
+    nwAssetsList: document.getElementById("nw-assets-list"),
+    nwLiabilitiesList: document.getElementById("nw-liabilities-list"),
+    nwItemModal: document.getElementById("nw-item-modal"),
+    nwModalTitle: document.getElementById("nw-modal-title"),
+    nwModalSub: document.getElementById("nw-modal-sub"),
+    closeNwModalBtn: document.getElementById("close-nw-modal-btn"),
+    cancelNwModalBtn: document.getElementById("cancel-nw-modal-btn"),
+    nwItemForm: document.getElementById("nw-item-form"),
+    nwKindToggleGroup: document.getElementById("nw-kind-toggle-group"),
+    nwKindToggle: document.getElementById("nw-kind-toggle"),
+    nwItemName: document.getElementById("nw-item-name"),
+    nwCategoryChips: document.getElementById("nw-category-chips"),
+    nwItemAmountLabel: document.getElementById("nw-item-amount-label"),
+    nwItemAmount: document.getElementById("nw-item-amount"),
+    nwItemDate: document.getElementById("nw-item-date"),
+    nwItemDesc: document.getElementById("nw-item-desc"),
+    nwModalError: document.getElementById("nw-modal-error"),
+    nwModalSubmitBtn: document.getElementById("nw-modal-submit-btn"),
     habitsHeaderScore: document.getElementById("habits-header-score"),
     habitsHeaderPct: document.getElementById("habits-header-pct"),
     habitsHeaderDate: document.getElementById("habits-header-date"),
@@ -419,8 +488,9 @@
       const t = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       const val = startVal + (targetVal - startVal) * eased;
-      els.amountMade.textContent =
-        t === 1 ? formattedFallback : `$${Math.round(val).toLocaleString("en-US")}`;
+      const rounded = Math.round(val);
+      const formattedStep = `${rounded < 0 ? "-$" : "$"}${Math.abs(rounded).toLocaleString("en-US")}`;
+      els.amountMade.textContent = t === 1 ? formattedFallback : formattedStep;
       if (t < 1) {
         requestAnimationFrame(step);
       } else {
@@ -515,18 +585,30 @@
   }
 
   function switchPage(page) {
-    activePage = page === "habits" ? "habits" : "countdown";
+    if (page === "habits") {
+      activePage = "habits";
+    } else if (page === "networth") {
+      activePage = "networth";
+    } else {
+      activePage = "countdown";
+    }
+    const isCountdown = activePage === "countdown";
+    const isNetworth = activePage === "networth";
     const isHabits = activePage === "habits";
 
-    els.navCountdownBtn.classList.toggle("active", !isHabits);
+    els.navCountdownBtn.classList.toggle("active", isCountdown);
+    els.navNetworthBtn.classList.toggle("active", isNetworth);
     els.navHabitsBtn.classList.toggle("active", isHabits);
-    els.pageCountdown.classList.toggle("hidden", isHabits);
+    els.pageCountdown.classList.toggle("hidden", !isCountdown);
+    els.pageNetworth.classList.toggle("hidden", !isNetworth);
     els.pageHabits.classList.toggle("hidden", !isHabits);
 
-    els.headerCountdownMeta.classList.toggle("hidden", isHabits);
+    els.headerCountdownMeta.classList.toggle("hidden", !isCountdown);
+    els.headerNetworthMeta.classList.toggle("hidden", !isNetworth);
     els.headerHabitsMeta.classList.toggle("hidden", !isHabits);
-    els.headerCountdownStats.classList.toggle("hidden", isHabits);
-    els.openEditBtn.classList.toggle("hidden", isHabits);
+    els.headerCountdownStats.classList.toggle("hidden", !isCountdown);
+    els.openEditBtn.classList.toggle("hidden", !isCountdown);
+    els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
   }
   window.switchAppPage = switchPage;
@@ -1006,35 +1088,10 @@
     );
     els.cdSummary.textContent = payload.countdown.summary_text;
 
-    const pct = payload.metrics.percentage;
-    els.percentChip.textContent = `${pct.toFixed(1)}%`;
-    els.ringPct.textContent = `${Math.round(pct)}%`;
-    els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - payload.metrics.clamped_fraction));
-
-    animateMoneyCounter(payload.metrics.current_total, payload.metrics.formatted_current);
-    els.amountTargetLine.textContent = `of ${payload.metrics.formatted_target} target`;
-    renderPowerCells(payload.metrics.clamped_fraction);
-
-    els.kpiRemaining.textContent = payload.metrics.formatted_remaining;
-    els.kpiDay.textContent = payload.metrics.formatted_per_day;
-    els.kpiWeek.textContent = payload.metrics.formatted_per_week;
-    els.kpiMonth.textContent = payload.metrics.formatted_per_month;
-
-    els.monthQuotaPct.textContent = `${payload.metrics.month_pct.toFixed(1)}%`;
-    els.monthEarnedVal.textContent = payload.metrics.formatted_month_earned;
-    els.monthQuotaVal.textContent = `/ ${payload.metrics.formatted_month_quota}`;
-    els.monthQuotaFill.style.width = `${Math.min(100, Math.max(0, payload.metrics.month_pct))}%`;
-
-    const projStatus = payload.metrics.projection_status || "none";
-    const statusLabels = { ahead: "On pace", behind: "Needs lift", reached: "Complete", none: "No pace" };
-    els.projStatusTag.textContent = statusLabels[projStatus] || "No pace";
-    els.projStatusTag.className = `trajectory-badge ${projStatus}`;
-    els.projDateVal.textContent = payload.metrics.projected_date_label;
-    els.projSubtext.textContent = payload.metrics.projected_subtext;
-
     renderBadges(gam.badges);
     renderEntries(payload.entries);
     renderRoadmap(payload.roadmap);
+    renderNetWorth(payload.net_worth, payload.metrics);
     renderRecap();
     renderHabits(payload.habits);
 
@@ -1074,6 +1131,32 @@
     if (result.scope === "recap_modal") {
       els.recapFeedback.textContent = result.message;
       els.recapFeedback.className = result.ok ? "feedback feedback-ok" : "feedback feedback-error";
+      return;
+    }
+
+    if (result.scope === "nw_modal") {
+      if (result.ok) {
+        closeNwModal();
+        showNwFeedback(result.message, false);
+      } else {
+        els.nwModalError.textContent = result.message;
+        els.nwModalError.className = "feedback feedback-error";
+      }
+      return;
+    }
+
+    if (result.scope === "nw_inline") {
+      showNwFeedback(result.message, !result.ok);
+      return;
+    }
+
+    if (result.scope === "nw_snapshot") {
+      showNwFeedback(result.message, !result.ok);
+      if (result.ok) {
+        launchConfetti(true);
+        playKaching(true);
+        showCelebration("SNAPSHOT RECORDED", `Net Worth logged at ${result.snap_net_worth}`);
+      }
       return;
     }
 
@@ -1473,6 +1556,7 @@
       if (!els.stoneModal.classList.contains("hidden")) closeStoneModal();
       if (!els.recapModal.classList.contains("hidden")) closeRecapModal();
       if (!els.habitCalendarModal.classList.contains("hidden")) closeHabitCalendarModal();
+      if (!els.nwItemModal.classList.contains("hidden")) closeNwModal();
     }
     if (event.altKey && event.key === "1") {
       event.preventDefault();
@@ -1480,11 +1564,16 @@
     }
     if (event.altKey && event.key === "2") {
       event.preventDefault();
+      switchPage("networth");
+    }
+    if (event.altKey && event.key === "3") {
+      event.preventDefault();
       switchPage("habits");
     }
   });
 
   els.navCountdownBtn.addEventListener("click", () => switchPage("countdown"));
+  els.navNetworthBtn.addEventListener("click", () => switchPage("networth"));
   els.navHabitsBtn.addEventListener("click", () => switchPage("habits"));
   els.focusAddHabitBtn.addEventListener("click", () => {
     els.habitNameInput.focus();
@@ -1807,5 +1896,435 @@
   document.addEventListener("DOMContentLoaded", () => {
     postAction({ action: "ready" });
     setInterval(tickLocalClock, 1000);
+  });
+
+  function showNwFeedback(message, isError) {
+    els.nwInlineFeedback.textContent = message;
+    els.nwInlineFeedback.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
+  }
+
+  function disarmNwDelete() {
+    armedNwDeleteKey = null;
+    if (armedNwDeleteTimer) {
+      clearTimeout(armedNwDeleteTimer);
+      armedNwDeleteTimer = null;
+    }
+    document.querySelectorAll("[data-nw-delete]").forEach((btn) => {
+      btn.classList.remove("armed");
+      btn.textContent = "Delete";
+    });
+  }
+
+  function renderNetWorthChart(snapshots) {
+    if (!snapshots || snapshots.length === 0) {
+      els.nwChartWrap.innerHTML =
+        '<div class="empty-state">No monthly snapshots yet. Record your first snapshot above to plot wealth over time.</div>';
+      return;
+    }
+
+    const width = 560;
+    const height = 185;
+    const padL = 62;
+    const padR = 16;
+    const padT = 16;
+    const padB = 26;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const allVals = [];
+    snapshots.forEach((s) => {
+      allVals.push(s.net_worth, s.total_assets, s.total_liabilities);
+    });
+    allVals.push(0);
+    let minVal = Math.min(...allVals);
+    let maxVal = Math.max(...allVals);
+    if (maxVal === minVal) {
+      maxVal += 1000;
+    }
+    const span = maxVal - minVal;
+    const yFor = (val) => padT + ((maxVal - val) / span) * plotH;
+    const xFor = (idx) =>
+      snapshots.length === 1 ? padL + plotW / 2 : padL + (idx / (snapshots.length - 1)) * plotW;
+
+    const yZero = yFor(0);
+    const formatCompactTick = (val) => {
+      const sign = val < 0 ? "-" : "";
+      const abs = Math.abs(val);
+      if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+      if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(0)}K`;
+      return `${sign}$${Math.round(abs)}`;
+    };
+
+    const pointsFor = (key) => snapshots.map((s, i) => `${xFor(i).toFixed(1)},${yFor(s[key]).toFixed(1)}`).join(" ");
+    const nwDots = snapshots
+      .map(
+        (s, i) => `
+          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(s.net_worth).toFixed(1)}" r="4" fill="#e2b468" stroke="#111110" stroke-width="1.5">
+            <title>${escapeHtml(s.month_label)}: Net Worth ${escapeHtml(s.formatted_net_worth)} (Assets ${escapeHtml(s.formatted_assets)} · Liabilities ${escapeHtml(s.formatted_liabilities)})</title>
+          </circle>`
+      )
+      .join("");
+
+    const xLabels = snapshots
+      .map((s, i) => {
+        if (snapshots.length > 8 && i % 2 === 1 && i !== snapshots.length - 1) return "";
+        return `<text x="${xFor(i).toFixed(1)}" y="${height - 7}" text-anchor="middle" fill="#8a867c" font-size="9.5" font-family="monospace">${escapeHtml(s.month_label)}</text>`;
+      })
+      .join("");
+
+    const lineMarkup = (key, color, dash, widthPx) =>
+      snapshots.length >= 2
+        ? `<polyline fill="none" stroke="${color}" stroke-width="${widthPx}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linecap="round" stroke-linejoin="round" points="${pointsFor(key)}" />`
+        : "";
+
+    els.nwChartWrap.innerHTML = `
+      <svg class="nw-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+        <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" />
+        <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${width - padR}" y2="${yZero.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${width - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.06)" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(maxVal))}</text>
+        <text x="${padL - 6}" y="${(yZero + 3).toFixed(1)}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">$0</text>
+        ${minVal < 0 ? `<text x="${padL - 6}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#fca5a5" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(minVal))}</text>` : ""}
+        ${lineMarkup("total_assets", "#34d399", "4 4", 1.5)}
+        ${lineMarkup("total_liabilities", "#fca5a5", "4 4", 1.5)}
+        ${lineMarkup("net_worth", "#e2b468", "", 2.5)}
+        ${nwDots}
+        ${xLabels}
+      </svg>
+      <div class="nw-chart-legend">
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#e2b468"></span>Net Worth</span>
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#34d399"></span>Total Assets</span>
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#fca5a5"></span>Total Liabilities</span>
+      </div>`;
+  }
+
+  function renderCategoryBars(el, rows, isLiability) {
+    if (!rows || rows.length === 0) {
+      el.innerHTML = `<div class="empty-state">${isLiability ? "No liabilities recorded." : "No assets recorded."}</div>`;
+      return;
+    }
+    el.innerHTML = rows
+      .map(
+        (r) => `
+          <div class="nw-cat-row">
+            <div class="nw-cat-head">
+              <span class="nw-cat-name">${escapeHtml(r.category)} (${r.count})</span>
+              <span class="nw-cat-val">${escapeHtml(r.formatted_total)} · ${r.share_pct.toFixed(1)}%</span>
+            </div>
+            <div class="trajectory-bar-track">
+              <div class="trajectory-bar-fill" style="width:${Math.min(100, Math.max(2, r.share_pct))}%; background:${isLiability ? "#fca5a5" : "var(--sage)"}"></div>
+            </div>
+          </div>`
+      )
+      .join("");
+  }
+
+  function renderNetWorth(nw, incMetrics) {
+    if (!nw || !incMetrics) return;
+    currentNetWorthDash = nw;
+
+    // 1. Countdown Primary Hero uses Net Worth Progress toward Target
+    const nwPct = nw.percentage;
+    els.percentChip.textContent = `${nwPct.toFixed(1)}%`;
+    els.percentChip.classList.toggle("negative", nw.is_negative);
+    els.ringPct.textContent = `${Math.round(nwPct)}%`;
+    els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - nw.clamped_fraction));
+
+    els.amountMade.classList.toggle("negative", nw.is_negative);
+    animateMoneyCounter(nw.net_worth, nw.formatted_net_worth);
+    els.amountTargetLine.textContent = `of ${nw.formatted_target} net worth target`;
+    renderPowerCells(nw.clamped_fraction);
+
+    els.kpiRemaining.textContent = nw.formatted_remaining;
+    els.kpiDay.textContent = nw.formatted_per_day;
+    els.kpiWeek.textContent = nw.formatted_per_week;
+    els.kpiMonth.textContent = nw.formatted_per_month;
+
+    // Dual independent progress comparison cards on Countdown Dashboard
+    els.dashNwPct.textContent = `${nwPct.toFixed(1)}%`;
+    els.dashNwPct.classList.toggle("negative", nw.is_negative);
+    els.dashNwVal.textContent = nw.formatted_net_worth;
+    els.dashNwRem.textContent = `· ${nw.formatted_remaining} left`;
+    els.dashNwFill.style.width = `${Math.min(100, Math.max(0, nw.clamped_fraction * 100))}%`;
+    els.dashNwSub.textContent = `Assets: ${nw.formatted_total_assets} · Liabilities: ${nw.formatted_total_liabilities}`;
+
+    const incPct = incMetrics.percentage;
+    els.dashIncPct.textContent = `${incPct.toFixed(1)}%`;
+    els.dashIncVal.textContent = incMetrics.formatted_current;
+    els.dashIncRem.textContent = `· ${incMetrics.formatted_remaining} left`;
+    els.dashIncFill.style.width = `${Math.min(100, Math.max(0, incMetrics.clamped_fraction * 100))}%`;
+    els.dashIncSub.textContent = `Cumulative income earned toward ${incMetrics.formatted_target}`;
+
+    // Income pace / projection cards stay on income metrics
+    els.monthQuotaPct.textContent = `${incMetrics.month_pct.toFixed(1)}%`;
+    els.monthEarnedVal.textContent = incMetrics.formatted_month_earned;
+    els.monthQuotaVal.textContent = `/ ${incMetrics.formatted_month_quota}`;
+    els.monthQuotaFill.style.width = `${Math.min(100, Math.max(0, incMetrics.month_pct))}%`;
+
+    const projStatus = incMetrics.projection_status || "none";
+    const statusLabels = { ahead: "On pace", behind: "Needs lift", reached: "Complete", none: "No pace" };
+    els.projStatusTag.textContent = statusLabels[projStatus] || "No pace";
+    els.projStatusTag.className = `trajectory-badge ${projStatus}`;
+    els.projDateVal.textContent = incMetrics.projected_date_label;
+    els.projSubtext.textContent = incMetrics.projected_subtext;
+
+    // 2. Net Worth Tab Header & Summary
+    els.nwHeaderPct.textContent = `${Math.round(nwPct)}%`;
+    els.nwHeaderPill.textContent = nw.is_negative ? "Negative Net Worth" : `${nw.formatted_net_worth} Net Worth`;
+    els.nwHeaderSub.textContent = `Assets: ${nw.formatted_total_assets} · Liabilities: ${nw.formatted_total_liabilities}`;
+    els.navNwBadge.classList.toggle("hidden", !nw.needs_month_reminder);
+    els.nwReminderBanner.classList.toggle("hidden", !nw.needs_month_reminder);
+    if (nw.needs_month_reminder) {
+      els.nwReminderCopy.textContent = `End of ${nw.current_month_label} — record your snapshot to keep historical wealth tracking complete.`;
+    }
+
+    els.nwGoalChip.textContent = `${nwPct.toFixed(1)}% of ${nw.formatted_target}`;
+    els.nwGoalChip.classList.toggle("negative", nw.is_negative);
+    els.nwTotalAssets.textContent = nw.formatted_total_assets;
+    els.nwTotalLiabilities.textContent = nw.formatted_total_liabilities;
+    els.nwNetWorth.textContent = nw.formatted_net_worth;
+    els.nwNetWorth.classList.toggle("negative", nw.is_negative);
+    els.nwGoalFill.style.width = `${Math.min(100, Math.max(0, nw.clamped_fraction * 100))}%`;
+    els.nwGoalRemaining.textContent = `${nw.formatted_remaining} remaining to ${nw.formatted_target} Net Worth goal`;
+    els.nwGoalPace.textContent = `${nw.formatted_per_month}/mo required pace`;
+
+    els.nwPrevMonthLbl.textContent = `PREV (${nw.prev_month_label.toUpperCase()})`;
+    els.nwPrevMonthVal.textContent = nw.formatted_prev_net_worth;
+    els.nwCurMonthVal.textContent = nw.formatted_net_worth;
+    els.nwMomDelta.textContent = nw.formatted_mom_delta;
+    els.nwMomDelta.className = `kpi-value ${nw.mom_direction === "up" ? "nw-mom-up" : nw.mom_direction === "down" ? "nw-mom-down" : ""}`;
+    els.nwMomPct.textContent = nw.mom_pct_label;
+    els.nwMomPct.className = `kpi-value ${nw.mom_direction === "up" ? "nw-mom-up" : nw.mom_direction === "down" ? "nw-mom-down" : ""}`;
+
+    // 3. Monthly Snapshots & Chart
+    els.nwSnapshotStatus.textContent = nw.has_current_month_snapshot
+      ? `Recorded for ${nw.current_month_label}`
+      : `${nw.current_month_label} pending`;
+    els.nwSnapshotBtn.disabled = nw.has_current_month_snapshot;
+    els.nwHeaderSnapshotBtn.disabled = nw.has_current_month_snapshot;
+    renderNetWorthChart(nw.snapshots);
+
+    const snapsDesc = nw.snapshots_newest_first || [];
+    if (snapsDesc.length === 0) {
+      els.nwSnapshotList.innerHTML =
+        '<div class="empty-state">Snapshots are immutable monthly checkpoints. Record one above!</div>';
+    } else {
+      els.nwSnapshotList.innerHTML = snapsDesc
+        .map(
+          (s) => `
+            <div class="nw-snapshot-row">
+              <div>
+                <div class="nw-snap-month">${escapeHtml(s.month_label)}</div>
+                <div class="nw-snap-date">${escapeHtml(s.snapshot_date)}</div>
+              </div>
+              <div class="nw-snap-breakdown">
+                Assets ${escapeHtml(s.formatted_assets)} · Debt ${escapeHtml(s.formatted_liabilities)}
+              </div>
+              <div class="nw-snap-right">
+                <div class="nw-snap-worth ${s.net_worth < 0 ? "negative" : ""}">${escapeHtml(s.formatted_net_worth)}</div>
+                <div class="nw-snap-delta">${escapeHtml(s.delta_formatted)}${s.delta_pct_label !== "—" ? ` (${escapeHtml(s.delta_pct_label)})` : ""}</div>
+              </div>
+            </div>`
+        )
+        .join("");
+    }
+
+    // 4. Breakdowns & Ledgers
+    renderCategoryBars(els.nwAssetCats, nw.asset_breakdown, false);
+    renderCategoryBars(els.nwLiabilityCats, nw.liability_breakdown, true);
+
+    els.nwAssetsTotalBadge.textContent = nw.formatted_total_assets;
+    if (!nw.assets || nw.assets.length === 0) {
+      els.nwAssetsList.innerHTML =
+        '<div class="empty-state">No assets yet. Add cash, bank balances, stocks, or equity.</div>';
+    } else {
+      els.nwAssetsList.innerHTML = nw.assets
+        .map(
+          (a) => `
+            <div class="nw-item-card">
+              <div class="nw-item-main">
+                <div class="nw-item-title-line">
+                  <span class="nw-item-name">${escapeHtml(a.name)}</span>
+                  <span class="habit-tag">${escapeHtml(a.category)}</span>
+                </div>
+                ${a.description ? `<div class="nw-item-desc">${escapeHtml(a.description)}</div>` : ""}
+                <div class="nw-item-meta">Updated ${escapeHtml(a.updated_at)}</div>
+              </div>
+              <div class="nw-item-right">
+                <span class="nw-item-val asset">${escapeHtml(a.formatted_value)}</span>
+                <div class="nw-item-actions">
+                  <button type="button" class="delete-entry-btn" data-nw-edit-kind="asset" data-nw-edit-id="${escapeHtml(a.id)}">Edit</button>
+                  <button type="button" class="delete-entry-btn" data-nw-delete="asset:${escapeHtml(a.id)}">Delete</button>
+                </div>
+              </div>
+            </div>`
+        )
+        .join("");
+    }
+
+    els.nwLiabilitiesTotalBadge.textContent = nw.formatted_total_liabilities;
+    if (!nw.liabilities || nw.liabilities.length === 0) {
+      els.nwLiabilitiesList.innerHTML =
+        '<div class="empty-state">No liabilities recorded. Add loans or credit card debt if applicable.</div>';
+    } else {
+      els.nwLiabilitiesList.innerHTML = nw.liabilities
+        .map(
+          (d) => `
+            <div class="nw-item-card">
+              <div class="nw-item-main">
+                <div class="nw-item-title-line">
+                  <span class="nw-item-name">${escapeHtml(d.name)}</span>
+                  <span class="habit-tag">${escapeHtml(d.category)}</span>
+                </div>
+                ${d.description ? `<div class="nw-item-desc">${escapeHtml(d.description)}</div>` : ""}
+                <div class="nw-item-meta">Updated ${escapeHtml(d.updated_at)}</div>
+              </div>
+              <div class="nw-item-right">
+                <span class="nw-item-val liability">${escapeHtml(d.formatted_amount)}</span>
+                <div class="nw-item-actions">
+                  <button type="button" class="delete-entry-btn" data-nw-edit-kind="liability" data-nw-edit-id="${escapeHtml(d.id)}">Edit</button>
+                  <button type="button" class="delete-entry-btn" data-nw-delete="liability:${escapeHtml(d.id)}">Delete</button>
+                </div>
+              </div>
+            </div>`
+        )
+        .join("");
+    }
+  }
+
+  function renderNwCategoryChips() {
+    if (!currentNetWorthDash) return;
+    const cats =
+      editingNwKind === "liability"
+        ? currentNetWorthDash.liability_categories
+        : currentNetWorthDash.asset_categories;
+    if (!cats.includes(selectedNwCategory)) {
+      selectedNwCategory = cats[0];
+    }
+    els.nwCategoryChips.innerHTML = cats
+      .map(
+        (cat) =>
+          `<button type="button" class="nw-cat-chip ${cat === selectedNwCategory ? "active" : ""}" data-nw-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+      )
+      .join("");
+  }
+
+  function setNwModalKind(kind) {
+    editingNwKind = kind === "liability" ? "liability" : "asset";
+    const isLiability = editingNwKind === "liability";
+    els.nwKindToggle.querySelectorAll("[data-nw-kind]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-nw-kind") === editingNwKind);
+    });
+    els.nwItemAmountLabel.textContent = isLiability ? "Outstanding Amount ($)" : "Estimated Value ($)";
+    if (!editingNwId) {
+      els.nwModalTitle.textContent = isLiability ? "Add Liability" : "Add Asset";
+    }
+    renderNwCategoryChips();
+  }
+
+  function openNwModal(kind, itemId = null) {
+    if (!currentNetWorthDash) return;
+    editingNwId = itemId;
+    els.nwModalError.className = "feedback feedback-error hidden";
+    els.nwKindToggleGroup.classList.toggle("hidden", Boolean(itemId));
+
+    const todayStr = (currentHabitsDash && currentHabitsDash.today_str) || new Date().toISOString().slice(0, 10);
+    setNwModalKind(kind);
+
+    if (itemId) {
+      const sourceList = kind === "liability" ? currentNetWorthDash.liabilities : currentNetWorthDash.assets;
+      const item = (sourceList || []).find((x) => x.id === itemId);
+      if (!item) return;
+      els.nwModalTitle.textContent = kind === "liability" ? "Edit Liability" : "Edit Asset";
+      els.nwItemName.value = item.name;
+      selectedNwCategory = item.category;
+      renderNwCategoryChips();
+      els.nwItemAmount.value = kind === "liability" ? item.raw_amount : item.raw_value;
+      els.nwItemDate.value = item.updated_at;
+      els.nwItemDesc.value = item.description || "";
+    } else {
+      els.nwItemName.value = "";
+      els.nwItemAmount.value = "";
+      els.nwItemDate.value = todayStr;
+      els.nwItemDesc.value = "";
+    }
+    els.nwItemModal.classList.remove("hidden");
+    els.nwItemName.focus();
+  }
+
+  function closeNwModal() {
+    els.nwItemModal.classList.add("hidden");
+    editingNwId = null;
+  }
+
+  function handleNwListClick(event) {
+    const editBtn = event.target.closest("[data-nw-edit-id]");
+    if (editBtn) {
+      openNwModal(editBtn.getAttribute("data-nw-edit-kind"), editBtn.getAttribute("data-nw-edit-id"));
+      return;
+    }
+    const delBtn = event.target.closest("[data-nw-delete]");
+    if (!delBtn) return;
+    const key = delBtn.getAttribute("data-nw-delete");
+    if (armedNwDeleteKey !== key) {
+      disarmNwDelete();
+      armedNwDeleteKey = key;
+      delBtn.classList.add("armed");
+      delBtn.textContent = "Confirm?";
+      armedNwDeleteTimer = setTimeout(disarmNwDelete, 3500);
+      return;
+    }
+    disarmNwDelete();
+    const [kind, id] = key.split(":");
+    postAction({
+      action: kind === "liability" ? "nw_delete_liability" : "nw_delete_asset",
+      id,
+    });
+  }
+
+  els.openNwFromDashBtn.addEventListener("click", () => switchPage("networth"));
+  els.nwAddAssetBtn.addEventListener("click", () => openNwModal("asset"));
+  els.nwAddLiabilityBtn.addEventListener("click", () => openNwModal("liability"));
+  els.nwSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
+  els.nwHeaderSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
+  els.nwReminderSnapBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
+  els.nwAssetsList.addEventListener("click", handleNwListClick);
+  els.nwLiabilitiesList.addEventListener("click", handleNwListClick);
+  els.closeNwModalBtn.addEventListener("click", closeNwModal);
+  els.cancelNwModalBtn.addEventListener("click", closeNwModal);
+  els.nwItemModal.addEventListener("click", (event) => {
+    if (event.target === els.nwItemModal) closeNwModal();
+  });
+  els.nwKindToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-nw-kind]");
+    if (!btn || editingNwId) return;
+    setNwModalKind(btn.getAttribute("data-nw-kind"));
+  });
+  els.nwCategoryChips.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-nw-cat]");
+    if (!chip) return;
+    selectedNwCategory = chip.getAttribute("data-nw-cat");
+    renderNwCategoryChips();
+  });
+  els.nwItemForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const isLiability = editingNwKind === "liability";
+    const base = {
+      name: els.nwItemName.value,
+      category: selectedNwCategory,
+      description: els.nwItemDesc.value,
+      updated_at: els.nwItemDate.value,
+    };
+    if (editingNwId) {
+      base.id = editingNwId;
+    }
+    if (isLiability) {
+      base.action = editingNwId ? "nw_update_liability" : "nw_add_liability";
+      base.amount = els.nwItemAmount.value;
+    } else {
+      base.action = editingNwId ? "nw_update_asset" : "nw_add_asset";
+      base.value = els.nwItemAmount.value;
+    }
+    postAction(base);
   });
 })();

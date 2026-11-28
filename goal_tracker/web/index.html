@@ -73,6 +73,26 @@
         </div>
       </div>
 
+      <!-- Contextual Left Meta: Net Worth -->
+      <div class="player-cluster hidden" id="header-networth-meta">
+        <div class="tier-badge" title="Net Worth progress toward goal">
+          <span class="tier-label">WORTH</span>
+          <span id="nw-header-pct" class="tier-num">0%</span>
+        </div>
+
+        <div class="player-meta">
+          <div class="title-row">
+            <h1>Net Worth Tracker</h1>
+            <span id="nw-header-pill" class="rank-pill">Balanced</span>
+          </div>
+          <div class="xp-bar-row">
+            <span id="nw-header-sub" class="subtitle">Assets: $0 · Liabilities: $0</span>
+            <span class="dot-sep">·</span>
+            <span class="rank-next-label">Independent of cumulative income earned</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Centered Segmented Switcher -->
       <nav class="nav-switcher" aria-label="Workspace pages">
         <button id="nav-countdown-btn" class="nav-tab active" type="button" data-page="countdown">
@@ -80,6 +100,13 @@
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
           </svg>
           Countdown
+        </button>
+        <button id="nav-networth-btn" class="nav-tab" type="button" data-page="networth">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          Net Worth
+          <span id="nav-nw-badge" class="nav-badge nav-badge-warn hidden">Due</span>
         </button>
         <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -118,6 +145,10 @@
 
         <button id="focus-add-habit-btn" class="btn btn-secondary hidden" type="button">
           + New Habit
+        </button>
+
+        <button id="nw-header-snapshot-btn" class="btn btn-secondary hidden" type="button">
+          Record Snapshot
         </button>
       </div>
     </header>
@@ -162,8 +193,11 @@
 
         <article class="card progress-panel">
           <div class="panel-header">
-            <span class="eyebrow">CAPITAL PROGRESS &amp; REQUIRED PACE</span>
-            <span id="percent-chip" class="percent-chip">0.0%</span>
+            <span class="eyebrow">NET WORTH GOAL PROGRESS &amp; REQUIRED PACE</span>
+            <div class="roadmap-header-actions">
+              <button id="open-nw-from-dash-btn" type="button" class="btn-subtle">Manage Assets &amp; Debt</button>
+              <span id="percent-chip" class="percent-chip">0.0%</span>
+            </div>
           </div>
 
           <div class="progress-hero-row">
@@ -180,12 +214,12 @@
               </svg>
               <div class="ring-center">
                 <span id="ring-pct" class="ring-pct">0%</span>
-                <span class="ring-sub">COMPLETE</span>
+                <span class="ring-sub">NET WORTH</span>
               </div>
             </div>
 
             <div class="capital-readout">
-              <div class="capital-label">MADE SO FAR</div>
+              <div class="capital-label">CURRENT NET WORTH (PRIMARY GOAL)</div>
               <div id="amount-made" class="amount-made">$0</div>
               <div id="amount-target-line" class="amount-target-line">of $1,000,000 target</div>
             </div>
@@ -204,20 +238,52 @@
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">REMAINING</span>
+              <span class="kpi-label">NW REMAINING</span>
               <span id="kpi-remaining" class="kpi-value">$1,000,000</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">DAILY TARGET</span>
+              <span class="kpi-label">DAILY NW PACE</span>
               <span id="kpi-day" class="kpi-value">$0</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">WEEKLY TARGET</span>
+              <span class="kpi-label">WEEKLY NW PACE</span>
               <span id="kpi-week" class="kpi-value">$0</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">MONTHLY TARGET</span>
+              <span class="kpi-label">MONTHLY NW PACE</span>
               <span id="kpi-month" class="kpi-value">$0</span>
+            </div>
+          </div>
+
+          <div class="dual-progress-grid">
+            <div class="trajectory-card dual-nw-card">
+              <div class="trajectory-top">
+                <span class="kpi-label">NET WORTH PROGRESS</span>
+                <span id="dash-nw-pct" class="trajectory-pct">0.0%</span>
+              </div>
+              <div class="trajectory-value">
+                <span id="dash-nw-val">$0</span>
+                <span id="dash-nw-rem" class="trajectory-muted">· $1,000,000 left</span>
+              </div>
+              <div class="trajectory-bar-track">
+                <div id="dash-nw-fill" class="trajectory-bar-fill" style="width: 0%"></div>
+              </div>
+              <div id="dash-nw-sub" class="trajectory-sub">Assets: $0 · Liabilities: $0</div>
+            </div>
+
+            <div class="trajectory-card dual-inc-card">
+              <div class="trajectory-top">
+                <span class="kpi-label">INCOME PROGRESS (EARNED)</span>
+                <span id="dash-inc-pct" class="trajectory-pct dual-inc-pct">0.0%</span>
+              </div>
+              <div class="trajectory-value">
+                <span id="dash-inc-val">$0</span>
+                <span id="dash-inc-rem" class="trajectory-muted">· $1,000,000 left</span>
+              </div>
+              <div class="trajectory-bar-track">
+                <div id="dash-inc-fill" class="trajectory-bar-fill dual-inc-fill" style="width: 0%"></div>
+              </div>
+              <div id="dash-inc-sub" class="trajectory-sub">Cumulative income logged separately</div>
             </div>
           </div>
 
@@ -492,6 +558,126 @@
             <button id="habit-add-btn" type="submit" class="btn btn-primary">+ Add Habit</button>
             <div id="habit-feedback" class="feedback hidden" role="status"></div>
           </form>
+        </article>
+      </aside>
+    </main>
+
+    <!-- PAGE 3: NET WORTH TRACKER -->
+    <main id="page-networth" class="dashboard-grid hidden">
+      <section class="left-column">
+        <div id="nw-reminder-banner" class="nw-reminder-banner hidden">
+          <div class="nw-reminder-text">
+            <strong>End-of-Month Net Worth Reminder:</strong>
+            <span id="nw-reminder-copy">Record your snapshot for this month to lock in your wealth history.</span>
+          </div>
+          <button id="nw-reminder-snap-btn" type="button" class="btn-subtle">Record Snapshot</button>
+        </div>
+
+        <article class="card nw-summary-panel">
+          <div class="panel-header">
+            <span class="eyebrow">NET WORTH POSITION</span>
+            <span id="nw-goal-chip" class="percent-chip">0.0% of $1M</span>
+          </div>
+
+          <div class="nw-equation-row">
+            <div class="nw-eq-block">
+              <span class="kpi-label">TOTAL ASSETS</span>
+              <span id="nw-total-assets" class="nw-eq-val pos">$0</span>
+            </div>
+            <span class="nw-eq-op">−</span>
+            <div class="nw-eq-block">
+              <span class="kpi-label">TOTAL LIABILITIES</span>
+              <span id="nw-total-liabilities" class="nw-eq-val neg">$0</span>
+            </div>
+            <span class="nw-eq-op">=</span>
+            <div class="nw-eq-block nw-eq-hero">
+              <span class="kpi-label">CURRENT NET WORTH</span>
+              <span id="nw-net-worth" class="nw-eq-val hero">$0</span>
+            </div>
+          </div>
+
+          <div class="trajectory-bar-track nw-goal-track">
+            <div id="nw-goal-fill" class="trajectory-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="nw-goal-foot">
+            <span id="nw-goal-remaining">$1,000,000 remaining to Net Worth target</span>
+            <span id="nw-goal-pace">$0/mo required pace</span>
+          </div>
+
+          <div class="kpi-grid nw-mom-grid">
+            <div class="kpi-card">
+              <span id="nw-prev-month-lbl" class="kpi-label">PREVIOUS MONTH</span>
+              <span id="nw-prev-month-val" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">CURRENT POSITION</span>
+              <span id="nw-cur-month-val" class="kpi-value">$0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">MONTHLY CHANGE ($)</span>
+              <span id="nw-mom-delta" class="kpi-value">—</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">MONTHLY CHANGE (%)</span>
+              <span id="nw-mom-pct" class="kpi-value">—</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card nw-chart-panel">
+          <div class="panel-header">
+            <span class="eyebrow">MONTHLY SNAPSHOTS &amp; WEALTH HISTORY</span>
+            <div class="roadmap-header-actions">
+              <span id="nw-snapshot-status" class="meta-chip">Not recorded yet</span>
+              <button id="nw-snapshot-btn" type="button" class="btn-subtle">+ Record Monthly Snapshot</button>
+            </div>
+          </div>
+
+          <div id="nw-chart-wrap" class="nw-chart-wrap"></div>
+          <div id="nw-snapshot-list" class="nw-snapshot-list"></div>
+        </article>
+
+        <article class="card nw-breakdown-panel">
+          <div class="panel-header">
+            <span class="eyebrow">CATEGORY BREAKDOWN</span>
+            <span class="meta-hint">Auto-calculated from items</span>
+          </div>
+          <div class="nw-breakdown-grid">
+            <div>
+              <div class="nw-sub-eyebrow">ASSETS BY CATEGORY</div>
+              <div id="nw-asset-cats" class="nw-cat-list"></div>
+            </div>
+            <div>
+              <div class="nw-sub-eyebrow">LIABILITIES BY CATEGORY</div>
+              <div id="nw-liability-cats" class="nw-cat-list"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <aside class="right-column">
+        <div id="nw-inline-feedback" class="feedback hidden" role="status"></div>
+
+        <article class="card nw-ledger-panel">
+          <div class="panel-header">
+            <div class="log-title-group">
+              <span class="eyebrow">ASSETS</span>
+              <span id="nw-assets-total-badge" class="meta-chip">$0</span>
+            </div>
+            <button id="nw-add-asset-btn" type="button" class="btn-subtle">+ Add Asset</button>
+          </div>
+          <div id="nw-assets-list" class="nw-items-list"></div>
+        </article>
+
+        <article class="card nw-ledger-panel">
+          <div class="panel-header">
+            <div class="log-title-group">
+              <span class="eyebrow">LIABILITIES</span>
+              <span id="nw-liabilities-total-badge" class="meta-chip">$0</span>
+            </div>
+            <button id="nw-add-liability-btn" type="button" class="btn-subtle">+ Add Liability</button>
+          </div>
+          <div id="nw-liabilities-list" class="nw-items-list"></div>
         </article>
       </aside>
     </main>
@@ -780,6 +966,65 @@
       <div class="modal-footer">
         <button id="cal-done-btn" type="button" class="btn btn-secondary">Done</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Asset or Liability Modal -->
+  <div id="nw-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nw-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="nw-modal-title">Add Asset</h2>
+          <p id="nw-modal-sub" class="modal-sub">Track assets and liabilities independently of cumulative income.</p>
+        </div>
+        <button id="close-nw-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <form id="nw-item-form" class="modal-form" novalidate>
+        <div class="field-group" id="nw-kind-toggle-group">
+          <label>Record Type</label>
+          <div class="type-toggle" id="nw-kind-toggle">
+            <button type="button" class="type-btn active" data-nw-kind="asset">Asset (+)</button>
+            <button type="button" class="type-btn" data-nw-kind="liability">Liability (−)</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="nw-item-name">Name</label>
+          <input id="nw-item-name" type="text" placeholder="e.g. Brokerage Account, Credit Card" required />
+        </div>
+
+        <div class="field-group">
+          <label>Category</label>
+          <div id="nw-category-chips" class="nw-cat-chip-grid"></div>
+        </div>
+
+        <div class="habit-meta-inputs">
+          <div class="field-group">
+            <label id="nw-item-amount-label" for="nw-item-amount">Estimated Value ($)</label>
+            <div class="currency-input-wrap">
+              <span class="currency-prefix">$</span>
+              <input id="nw-item-amount" type="text" inputmode="decimal" placeholder="25,000.00" required />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="nw-item-date">Date Last Updated</label>
+            <input id="nw-item-date" type="date" required />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="nw-item-desc">Description (optional)</label>
+          <input id="nw-item-desc" type="text" placeholder="Account notes, institution, interest rate…" />
+        </div>
+
+        <div id="nw-modal-error" class="feedback feedback-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="cancel-nw-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="nw-modal-submit-btn" type="submit" class="btn btn-primary">Save Record</button>
+        </div>
+      </form>
     </div>
   </div>
 

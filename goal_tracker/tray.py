@@ -23,9 +23,15 @@ def format_tray_status(payload: dict[str, Any]) -> tuple[str, str]:
     panel_label = f"{days:,}d · {completed}/{scheduled}" if scheduled > 0 else f"{days:,}d"
 
     title = str(payload.get("title") or "Goal Countdown")
-    made = str(payload.get("metrics", {}).get("formatted_current") or "$0")
-    pct = float(payload.get("metrics", {}).get("percentage", 0.0))
-    summary = f"{title} · {made} ({pct:.1f}%)"
+    nw = payload.get("net_worth")
+    if isinstance(nw, dict) and "formatted_net_worth" in nw:
+        made = str(nw.get("formatted_net_worth") or "$0")
+        pct = float(nw.get("percentage", 0.0))
+        summary = f"{title} · NW {made} ({pct:.1f}%)"
+    else:
+        made = str(payload.get("metrics", {}).get("formatted_current") or "$0")
+        pct = float(payload.get("metrics", {}).get("percentage", 0.0))
+        summary = f"{title} · {made} ({pct:.1f}%)"
     return panel_label, summary
 
 
@@ -70,6 +76,10 @@ class TrayController:
             open_cd = Gtk.MenuItem(label="Open Countdown")
             open_cd.connect("activate", lambda *_: self._on_open_page("countdown"))
             menu.append(open_cd)
+
+            open_nw = Gtk.MenuItem(label="Open Net Worth")
+            open_nw.connect("activate", lambda *_: self._on_open_page("networth"))
+            menu.append(open_nw)
 
             open_hab = Gtk.MenuItem(label="Open Habit Tracker")
             open_hab.connect("activate", lambda *_: self._on_open_page("habits"))

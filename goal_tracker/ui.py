@@ -79,6 +79,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             on_move=self.controller.save_widget_position,
             on_hide=self._on_hud_hidden,
             on_open_dashboard=lambda: self.open_page("countdown"),
+            get_primary_amount=lambda: self.controller.net_worth_state.net_worth,
         )
 
         self.tray = TrayController(

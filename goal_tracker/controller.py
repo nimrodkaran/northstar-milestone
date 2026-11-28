@@ -8,6 +8,7 @@ from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
+from goal_tracker.net_worth import NetWorthState, NetWorthStorage, compute_net_worth_dashboard
 from goal_tracker.widget import WidgetConfig, WidgetStorage
 from goal_tracker.reminders import (
     ReminderConfig,
@@ -65,6 +66,7 @@ class GoalController:
         reminder_storage: Optional[ReminderStorage] = None,
         review_storage: Optional[ReviewStorage] = None,
         widget_storage: Optional[WidgetStorage] = None,
+        net_worth_storage: Optional[NetWorthStorage] = None,
         notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
@@ -103,6 +105,13 @@ class GoalController:
         else:
             self.widget_storage = WidgetStorage()
 
+        if net_worth_storage is not None:
+            self.net_worth_storage = net_worth_storage
+        elif storage is not None:
+            self.net_worth_storage = NetWorthStorage(storage.path.with_name("net_worth.json"))
+        else:
+            self.net_worth_storage = NetWorthStorage()
+
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         if not self.state.stones_initialized:
@@ -112,6 +121,7 @@ class GoalController:
         self.reminder_config: ReminderConfig = self.reminder_storage.load()
         self.review_state: ReviewState = self.review_storage.load()
         self.widget_config: WidgetConfig = self.widget_storage.load()
+        self.net_worth_state: NetWorthState = self.net_worth_storage.load()
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -146,7 +156,19 @@ class GoalController:
         ref_today = now.date() if now is not None else date.today()
         habits_dash = compute_habits_dashboard(self.habit_state, today=ref_today)
         habit_correlation = compute_habit_revenue_correlation(self.habit_state, self.state, today=ref_today)
+        nw_dash = compute_net_worth_dashboard(self.net_worth_state, self.state, now=now)
         target_dt = parse_target_date(self.state.target_date)
+
+        if nw_dash["is_goal_reached"]:
+            primary_status_label = "Goal Reached!"
+            primary_status_kind = "reached"
+        elif vm.countdown.is_expired:
+            primary_status_label = "Deadline Reached"
+            primary_status_kind = "expired"
+        else:
+            primary_status_label = "Countdown Active"
+            primary_status_kind = "active"
+
         return {
             "title": vm.title,
             "target_subtitle": vm.target_subtitle,
@@ -155,8 +177,8 @@ class GoalController:
             "raw_target_amount": f"{self.state.target_amount:,.0f}"
             if float(self.state.target_amount).is_integer()
             else f"{self.state.target_amount:,.2f}",
-            "status_label": vm.status_label,
-            "status_kind": vm.status_kind,
+            "status_label": primary_status_label,
+            "status_kind": primary_status_kind,
             "countdown": {
                 "days": vm.countdown.days,
                 "hours": vm.countdown.hours,
@@ -228,6 +250,7 @@ class GoalController:
             },
             "autostart_enabled": self.autostart.is_enabled(),
             "widget": self.widget_config.to_dict(),
+            "net_worth": nw_dash,
             "reminder": {
                 "enabled": self.reminder_config.enabled,
                 "time_hhmm": self.reminder_config.time_hhmm,
@@ -668,6 +691,126 @@ class GoalController:
                 "enabled": target_enabled,
                 "render": True,
                 "quiet": True,
+            }
+
+        if action == "nw_add_asset":
+            try:
+                value = parse_currency(str(payload.get("value", "")))
+                item = self.net_worth_state.add_asset(
+                    str(payload.get("name", "")),
+                    str(payload.get("category", "")),
+                    value,
+                    description=str(payload.get("description", "")),
+                    updated_at=str(payload.get("updated_at") or ""),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "nw_modal", "message": str(exc), "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_modal",
+                "message": f"Added asset '{item.name}' ({format_currency(item.value)}).",
+                "render": True,
+            }
+
+        if action == "nw_update_asset":
+            try:
+                value = parse_currency(str(payload.get("value", "")))
+                item = self.net_worth_state.update_asset(
+                    str(payload.get("id", "")),
+                    str(payload.get("name", "")),
+                    str(payload.get("category", "")),
+                    value,
+                    description=str(payload.get("description", "")),
+                    updated_at=str(payload.get("updated_at") or ""),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "nw_modal", "message": str(exc), "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_modal",
+                "message": f"Updated asset '{item.name}'.",
+                "render": True,
+            }
+
+        if action == "nw_delete_asset":
+            removed = self.net_worth_state.delete_asset(str(payload.get("id", "")))
+            if removed:
+                self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": removed,
+                "scope": "nw_inline",
+                "message": "Asset removed." if removed else "Asset not found.",
+                "render": removed,
+            }
+
+        if action == "nw_add_liability":
+            try:
+                amount = parse_currency(str(payload.get("amount", "")))
+                item = self.net_worth_state.add_liability(
+                    str(payload.get("name", "")),
+                    str(payload.get("category", "")),
+                    amount,
+                    description=str(payload.get("description", "")),
+                    updated_at=str(payload.get("updated_at") or ""),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "nw_modal", "message": str(exc), "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_modal",
+                "message": f"Added liability '{item.name}' ({format_currency(item.amount)}).",
+                "render": True,
+            }
+
+        if action == "nw_update_liability":
+            try:
+                amount = parse_currency(str(payload.get("amount", "")))
+                item = self.net_worth_state.update_liability(
+                    str(payload.get("id", "")),
+                    str(payload.get("name", "")),
+                    str(payload.get("category", "")),
+                    amount,
+                    description=str(payload.get("description", "")),
+                    updated_at=str(payload.get("updated_at") or ""),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "nw_modal", "message": str(exc), "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_modal",
+                "message": f"Updated liability '{item.name}'.",
+                "render": True,
+            }
+
+        if action == "nw_delete_liability":
+            removed = self.net_worth_state.delete_liability(str(payload.get("id", "")))
+            if removed:
+                self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": removed,
+                "scope": "nw_inline",
+                "message": "Liability removed." if removed else "Liability not found.",
+                "render": removed,
+            }
+
+        if action == "nw_create_snapshot":
+            try:
+                raw_date = str(payload.get("date") or "").strip()
+                snap_day = parse_target_date(raw_date) if raw_date else None
+                snap = self.net_worth_state.create_snapshot(snapshot_date=snap_day)
+            except ValueError as exc:
+                return {"ok": False, "scope": "nw_inline", "message": str(exc), "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_snapshot",
+                "message": f"Recorded {snap.month_key} snapshot ({format_currency(snap.net_worth)}).",
+                "snap_net_worth": format_currency(snap.net_worth),
+                "render": True,
             }
 
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
