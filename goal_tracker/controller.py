@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
 from typing import Any, Optional
 
 from goal_tracker.models import (
@@ -95,6 +95,7 @@ class GoalController:
                 "seconds": vm.countdown.seconds,
                 "is_expired": vm.countdown.is_expired,
                 "summary_text": vm.countdown.summary_text,
+                "target_epoch_ms": int(datetime.combine(target_dt, time.min).timestamp() * 1000),
             },
             "metrics": {
                 "current_total": vm.metrics.current_total,

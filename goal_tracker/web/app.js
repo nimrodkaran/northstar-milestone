@@ -17,6 +17,10 @@
   let toastTimer = null;
   let lastEntriesSignature = null;
   let lastBadgesSignature = null;
+  let lastRankColor = null;
+  let targetEpochMs = null;
+  let wasExpired = false;
+  let lastClock = { d: "", h: "", m: "", s: "" };
   let clearConfirmTimer = null;
   let clearConfirmArmed = false;
 
@@ -306,11 +310,45 @@
       .join("");
   }
 
+  function updateClockNodes(days, hours, minutes, seconds) {
+    const d = String(days).padStart(2, "0");
+    const h = String(hours).padStart(2, "0");
+    const m = String(minutes).padStart(2, "0");
+    const s = String(seconds).padStart(2, "0");
+    if (d !== lastClock.d) { els.cdDays.textContent = d; lastClock.d = d; }
+    if (h !== lastClock.h) { els.cdHours.textContent = h; lastClock.h = h; }
+    if (m !== lastClock.m) { els.cdMinutes.textContent = m; lastClock.m = m; }
+    if (s !== lastClock.s) { els.cdSeconds.textContent = s; lastClock.s = s; }
+  }
+
+  function tickLocalClock() {
+    if (targetEpochMs === null) return;
+    const totalSec = Math.floor((targetEpochMs - Date.now()) / 1000);
+    if (totalSec <= 0) {
+      updateClockNodes(0, 0, 0, 0);
+      if (!wasExpired) {
+        wasExpired = true;
+        postAction({ action: "ready" });
+      }
+      return;
+    }
+    const days = Math.floor(totalSec / 86400);
+    let rem = totalSec % 86400;
+    const hours = Math.floor(rem / 3600);
+    rem %= 3600;
+    const minutes = Math.floor(rem / 60);
+    const seconds = rem % 60;
+    updateClockNodes(days, hours, minutes, seconds);
+  }
+
   window.renderAppState = function (payload) {
     currentGoalState = payload;
     const gam = payload.gamification;
 
-    document.documentElement.style.setProperty("--rank-color", gam.rank_color);
+    if (gam.rank_color !== lastRankColor) {
+      document.documentElement.style.setProperty("--rank-color", gam.rank_color);
+      lastRankColor = gam.rank_color;
+    }
     els.goalTitle.textContent = payload.title;
     els.goalSubtitle.textContent = payload.target_subtitle;
     els.targetDateBadge.textContent = payload.target_date_badge;
@@ -334,10 +372,14 @@
       delta >= 0 ? `YOU VS CLOCK: +${delta.toFixed(1)}% AHEAD` : `YOU VS CLOCK: ${delta.toFixed(1)}% BEHIND`;
     els.paceBattleChip.className = delta >= 0 ? "race-chip" : "race-chip behind";
 
-    els.cdDays.textContent = String(payload.countdown.days).padStart(2, "0");
-    els.cdHours.textContent = String(payload.countdown.hours).padStart(2, "0");
-    els.cdMinutes.textContent = String(payload.countdown.minutes).padStart(2, "0");
-    els.cdSeconds.textContent = String(payload.countdown.seconds).padStart(2, "0");
+    targetEpochMs = payload.countdown.target_epoch_ms;
+    wasExpired = payload.countdown.is_expired;
+    updateClockNodes(
+      payload.countdown.days,
+      payload.countdown.hours,
+      payload.countdown.minutes,
+      payload.countdown.seconds
+    );
     els.cdSummary.textContent = payload.countdown.summary_text;
 
     const pct = payload.metrics.percentage;
@@ -504,5 +546,6 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     postAction({ action: "ready" });
+    setInterval(tickLocalClock, 1000);
   });
 })();

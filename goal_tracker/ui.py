@@ -51,7 +51,6 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.set_size_request(960, 640)
         self.get_style_context().add_class("main-window")
 
-        self._timer_id: Optional[int] = None
         self._page_ready = False
 
         manager = WebKit2.UserContentManager()
@@ -69,24 +68,12 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.add(self.webview)
         self.webview.load_uri(web_entry_path().as_uri())
 
-        self._timer_id = GLib.timeout_add_seconds(1, self._on_tick)
         self.connect("realize", lambda *_: _apply_screen_fill_size(self))
-        self.connect("destroy", self._on_destroy)
 
     def _on_load_changed(self, _webview: WebKit2.WebView, event: WebKit2.LoadEvent) -> None:
         if event == WebKit2.LoadEvent.FINISHED:
             self._page_ready = True
             self._push_state()
-
-    def _on_tick(self) -> bool:
-        if self._page_ready:
-            self._push_state()
-        return True
-
-    def _on_destroy(self, *_args) -> None:
-        if self._timer_id is not None:
-            GLib.source_remove(self._timer_id)
-            self._timer_id = None
 
     def _push_state(self) -> None:
         payload_json = json.dumps(self.controller.to_web_payload())
