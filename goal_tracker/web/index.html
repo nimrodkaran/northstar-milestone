@@ -363,6 +363,31 @@
             <div class="empty-state">Add habits to view your rolling 7-day grid.</div>
           </div>
         </article>
+
+        <article class="card correlation-panel">
+          <div class="panel-header">
+            <span class="eyebrow">HABIT → REVENUE INSIGHT</span>
+            <span id="corr-scope-chip" class="meta-chip">All active habits</span>
+          </div>
+
+          <div class="corr-summary">
+            <div id="corr-headline" class="corr-headline">Needs habit &amp; income logs</div>
+            <div id="corr-detail" class="corr-detail">Log habits and income to compare 80%+ consistency weeks.</div>
+          </div>
+
+          <div class="corr-compare-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">80%+ WEEKS AVG</span>
+              <span id="corr-high-avg" class="kpi-value corr-high-val">$0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">UNDER 80% AVG</span>
+              <span id="corr-low-avg" class="kpi-value">$0</span>
+            </div>
+          </div>
+
+          <div id="corr-weeks-list" class="corr-weeks-list"></div>
+        </article>
       </section>
 
       <!-- Right Column: Consistency KPIs + 16-Week Heatmap + Add Habit -->
@@ -473,6 +498,11 @@
               </div>
             </div>
 
+            <label class="revenue-link-check">
+              <input id="habit-revenue-check" type="checkbox" />
+              <span>Revenue-driving habit (include in $1M correlation)</span>
+            </label>
+
             <button id="habit-add-btn" type="submit" class="btn btn-primary">+ Add Habit</button>
             <div id="habit-feedback" class="feedback hidden" role="status"></div>
           </form>
@@ -569,6 +599,11 @@
             <button type="button" class="type-btn" data-edit-cadence="weekdays">Weekdays</button>
           </div>
         </div>
+
+        <label class="revenue-link-check">
+          <input id="habit-edit-revenue-check" type="checkbox" />
+          <span>Revenue-driving habit (include in $1M correlation)</span>
+        </label>
 
         <div id="habit-modal-error" class="feedback feedback-error hidden"></div>
 

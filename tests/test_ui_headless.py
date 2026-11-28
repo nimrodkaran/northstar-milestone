@@ -115,9 +115,11 @@ class TestControllerAndUISetup(unittest.TestCase):
                     "habit_type": "count",
                     "target_count": "20",
                     "unit": "DMs",
+                    "revenue_linked": True,
                 }
             )
             self.assertTrue(res_cnt_add["ok"])
+            self.assertEqual(ctrl.to_web_payload()["habit_correlation"]["scope_label"], "1 revenue-linked habit")
             cid = ctrl.habit_state.habits[0].id
             res_inc = ctrl.handle_bridge_action({"action": "habit_increment", "id": cid, "date": today_iso, "delta": 5})
             self.assertTrue(res_inc["ok"])

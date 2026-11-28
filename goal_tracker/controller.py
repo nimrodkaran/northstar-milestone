@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional
 
 from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
-from goal_tracker.habits import HabitState, compute_habits_dashboard
+from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.reminders import (
     ReminderConfig,
     ReminderStorage,
@@ -121,6 +121,7 @@ class GoalController:
         gam = compute_gamification(self.state, vm.metrics, now=now)
         ref_today = now.date() if now is not None else date.today()
         habits_dash = compute_habits_dashboard(self.habit_state, today=ref_today)
+        habit_correlation = compute_habit_revenue_correlation(self.habit_state, self.state, today=ref_today)
         target_dt = parse_target_date(self.state.target_date)
         return {
             "title": vm.title,
@@ -191,6 +192,7 @@ class GoalController:
                 for entry in vm.entries_newest_first
             ],
             "habits": habits_dash,
+            "habit_correlation": habit_correlation,
             "autostart_enabled": self.autostart.is_enabled(),
             "reminder": {
                 "enabled": self.reminder_config.enabled,
@@ -336,6 +338,7 @@ class GoalController:
                     habit_type=str(payload.get("habit_type") or "check"),
                     target_count=target_val,
                     unit=str(payload.get("unit", "")),
+                    revenue_linked=bool(payload.get("revenue_linked", False)),
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
@@ -363,6 +366,7 @@ class GoalController:
                     habit_type=str(payload.get("habit_type") or "check"),
                     target_count=target_val,
                     unit=str(payload.get("unit", "")),
+                    revenue_linked=bool(payload.get("revenue_linked", False)),
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "habit_modal", "message": str(exc), "render": False}

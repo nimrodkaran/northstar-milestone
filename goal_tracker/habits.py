@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Optional
 import uuid
 
-from goal_tracker.models import parse_target_date
+from goal_tracker.models import GoalState, format_currency, parse_target_date
 
 VALID_CADENCES = ("daily", "weekdays")
 VALID_HABIT_TYPES = ("check", "count")
@@ -23,6 +23,7 @@ class Habit:
     habit_type: str = "check"
     target_count: int = 1
     unit: str = ""
+    revenue_linked: bool = False
     completed_dates: list[str] = field(default_factory=list)
     daily_counts: dict[str, int] = field(default_factory=dict)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
@@ -42,6 +43,7 @@ class Habit:
         if self.habit_type == "check":
             self.target_count = 1
         self.unit = self.unit.strip()
+        self.revenue_linked = bool(self.revenue_linked)
         self.completed_dates = sorted({parse_target_date(d).isoformat() for d in self.completed_dates})
 
         cleaned_counts: dict[str, int] = {}
@@ -120,6 +122,7 @@ class Habit:
             "habit_type": self.habit_type,
             "target_count": self.target_count,
             "unit": self.unit,
+            "revenue_linked": self.revenue_linked,
             "completed_dates": list(self.completed_dates),
             "daily_counts": dict(self.daily_counts),
             "created_at": self.created_at,
@@ -135,6 +138,7 @@ class Habit:
             habit_type=str(data.get("habit_type") or "check"),
             target_count=int(data.get("target_count", 1)),
             unit=str(data.get("unit") or ""),
+            revenue_linked=bool(data.get("revenue_linked", False)),
             completed_dates=[str(d) for d in data.get("completed_dates", [])],
             daily_counts={str(k): int(v) for k, v in data.get("daily_counts", {}).items()},
             created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
@@ -155,6 +159,7 @@ class HabitState:
         habit_type: str = "check",
         target_count: int = 1,
         unit: str = "",
+        revenue_linked: bool = False,
     ) -> Habit:
         habit = Habit(
             id=uuid.uuid4().hex[:12],
@@ -164,6 +169,7 @@ class HabitState:
             habit_type=habit_type,
             target_count=target_count,
             unit=unit,
+            revenue_linked=revenue_linked,
         )
         self.habits.append(habit)
         return habit
@@ -183,6 +189,7 @@ class HabitState:
         habit_type: Optional[str] = None,
         target_count: Optional[int] = None,
         unit: Optional[str] = None,
+        revenue_linked: Optional[bool] = None,
     ) -> Habit:
         habit = self.get_habit(habit_id)
         clean_name = name.strip()
@@ -208,6 +215,8 @@ class HabitState:
         habit.target_count = next_target
         if unit is not None:
             habit.unit = unit.strip()
+        if revenue_linked is not None:
+            habit.revenue_linked = bool(revenue_linked)
         return habit
 
     def delete_habit(self, habit_id: str) -> bool:
@@ -369,6 +378,7 @@ def compute_habits_dashboard(
                 "habit_type": habit.habit_type,
                 "target_count": habit.target_count,
                 "unit": habit.unit,
+                "revenue_linked": habit.revenue_linked,
                 "count_today": count_today,
                 "progress_pct_today": progress_pct_today,
                 "scheduled_today": sched_today,
@@ -458,4 +468,137 @@ def compute_habits_dashboard(
         "habits": habit_rows,
         "heatmap": heatmap,
         "heatmap_weeks": heatmap_weeks,
+    }
+
+
+def compute_habit_revenue_correlation(
+    habit_state: HabitState,
+    goal_state: GoalState,
+    today: Optional[date] = None,
+    max_weeks: int = 12,
+) -> dict[str, Any]:
+    """Compare weekly income on high-execution (80%+) weeks vs. lower-execution weeks."""
+    ref_today = today or date.today()
+    linked_habits = [h for h in habit_state.habits if h.revenue_linked]
+    scoped_habits = linked_habits if linked_habits else list(habit_state.habits)
+    scope_label = (
+        f"{len(linked_habits)} revenue-linked habit{'s' if len(linked_habits) != 1 else ''}"
+        if linked_habits
+        else "All active habits"
+    )
+
+    if not scoped_habits:
+        return {
+            "scope_label": "No habits yet",
+            "headline": "Add habits to track execution vs. income",
+            "detail": "Mark revenue-driving habits (like Outreach) or track any habit to compare weekly output.",
+            "has_comparison": False,
+            "high_week_count": 0,
+            "low_week_count": 0,
+            "formatted_high_avg": "$0",
+            "formatted_low_avg": "$0",
+            "recent_weeks": [],
+        }
+
+    # Index positive/net income by local date
+    income_by_day: dict[date, float] = {}
+    for entry in goal_state.entries:
+        try:
+            d = datetime.fromisoformat(entry.timestamp).date()
+        except ValueError:
+            continue
+        income_by_day[d] = income_by_day.get(d, 0.0) + entry.amount
+
+    current_monday = ref_today - timedelta(days=ref_today.weekday())
+    raw_weeks: list[dict[str, Any]] = []
+    for w_offset in range(max_weeks - 1, -1, -1):
+        monday = current_monday - timedelta(weeks=w_offset)
+        sunday = monday + timedelta(days=6)
+        week_end = min(sunday, ref_today)
+
+        sched = 0
+        ratio_sum = 0.0
+        any_habit_activity = False
+        week_income = 0.0
+
+        cursor = monday
+        while cursor <= week_end:
+            week_income += income_by_day.get(cursor, 0.0)
+            for h in scoped_habits:
+                if h.is_scheduled_on(cursor):
+                    sched += 1
+                    r = h.progress_ratio_on(cursor)
+                    ratio_sum += r
+                    if r > 0:
+                        any_habit_activity = True
+            cursor += timedelta(days=1)
+
+        week_income = max(0.0, round(week_income, 2))
+        habit_pct = round((ratio_sum / sched) * 100.0, 1) if sched > 0 else 0.0
+        raw_weeks.append(
+            {
+                "label": monday.strftime("%b %d"),
+                "habit_pct": habit_pct,
+                "income": week_income,
+                "formatted_income": format_currency(week_income),
+                "is_high": habit_pct >= 80.0,
+                "has_activity": any_habit_activity or week_income > 0,
+            }
+        )
+
+    # Keep weeks starting from the first active week (avoid skewing with empty pre-install weeks)
+    first_active_idx = next((idx for idx, w in enumerate(raw_weeks) if w["has_activity"]), None)
+    active_weeks = raw_weeks[first_active_idx:] if first_active_idx is not None else []
+
+    if not active_weeks:
+        return {
+            "scope_label": scope_label,
+            "headline": "Waiting for your first week of logs",
+            "detail": "Check off habits and log income to see how 80%+ consistency weeks compare.",
+            "has_comparison": False,
+            "high_week_count": 0,
+            "low_week_count": 0,
+            "formatted_high_avg": "$0",
+            "formatted_low_avg": "$0",
+            "recent_weeks": [],
+        }
+
+    high_weeks = [w for w in active_weeks if w["is_high"]]
+    low_weeks = [w for w in active_weeks if not w["is_high"]]
+    high_avg = round(sum(w["income"] for w in high_weeks) / len(high_weeks), 2) if high_weeks else 0.0
+    low_avg = round(sum(w["income"] for w in low_weeks) / len(low_weeks), 2) if low_weeks else 0.0
+
+    has_comparison = len(high_weeks) >= 1 and len(low_weeks) >= 1
+    if has_comparison:
+        delta = round(high_avg - low_avg, 2)
+        if low_avg > 0 and high_avg > low_avg:
+            mult = high_avg / low_avg
+            headline = f"{mult:.1f}x higher weekly income on 80%+ weeks"
+            detail = f"+{format_currency(delta)}/wk lift across {len(high_weeks)} high vs. {len(low_weeks)} lower week{'s' if len(low_weeks) != 1 else ''}."
+        elif delta > 0:
+            headline = f"+{format_currency(delta)}/wk more on 80%+ weeks"
+            detail = f"{len(high_weeks)} high-consistency week{'s' if len(high_weeks) != 1 else ''} vs. {len(low_weeks)} under 80%."
+        elif delta == 0:
+            headline = "Equal weekly average so far"
+            detail = f"Both buckets average {format_currency(high_avg)}/wk across {len(active_weeks)} active weeks."
+        else:
+            headline = f"{format_currency(high_avg)}/wk avg on 80%+ weeks"
+            detail = f"Compared against {format_currency(low_avg)}/wk on {len(low_weeks)} sub-80% week{'s' if len(low_weeks) != 1 else ''}."
+    elif high_weeks:
+        headline = f"Averaging {format_currency(high_avg)}/wk at 80%+ consistency"
+        detail = f"Across {len(high_weeks)} active week{'s' if len(high_weeks) != 1 else ''} — keep momentum rolling."
+    else:
+        headline = f"Averaging {format_currency(low_avg)}/wk under 80% consistency"
+        detail = "Hit 80%+ on your habits this week to unlock your high-consistency benchmark."
+
+    return {
+        "scope_label": scope_label,
+        "headline": headline,
+        "detail": detail,
+        "has_comparison": has_comparison,
+        "high_week_count": len(high_weeks),
+        "low_week_count": len(low_weeks),
+        "formatted_high_avg": format_currency(high_avg),
+        "formatted_low_avg": format_currency(low_avg),
+        "recent_weeks": active_weeks[-6:],
     }

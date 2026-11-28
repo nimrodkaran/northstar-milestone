@@ -7,9 +7,11 @@ from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import (
     Habit,
     HabitState,
+    compute_habit_revenue_correlation,
     compute_habit_streaks,
     compute_habits_dashboard,
 )
+from goal_tracker.models import GoalState
 
 
 class TestHabitStreaksAndDashboard(unittest.TestCase):
@@ -109,6 +111,34 @@ class TestHabitStreaksAndDashboard(unittest.TestCase):
         dash2 = compute_habits_dashboard(state, today=today)
         self.assertTrue(dash2["habits"][0]["completed_today"])
         self.assertEqual(dash2["habits"][0]["current_streak"], 2)
+
+    def test_habit_revenue_correlation_compares_high_and_low_weeks(self):
+        habit_state = HabitState()
+        outreach = habit_state.add_habit("Outreach", cadence="daily", revenue_linked=True)
+        water = habit_state.add_habit("Drink Water", cadence="daily", revenue_linked=False)
+        goal_state = GoalState()
+
+        # Week of Nov 16..22 (Mon..Sun): 6/7 days outreach (85.7%) -> $20,000 income
+        for day_num in range(16, 22):
+            outreach.toggle_date(date(2026, 11, day_num))
+        goal_state.add_income(20_000.0, note="Deal 1", timestamp="2026-11-20T12:00:00")
+
+        # Week of Nov 23..28 (Mon..Sat): 1/6 days outreach (16.7%), 6/6 water -> $5,000 income
+        # Because outreach is revenue_linked=True, water is ignored in the correlation scope!
+        outreach.toggle_date(date(2026, 11, 23))
+        for day_num in range(23, 29):
+            water.toggle_date(date(2026, 11, day_num))
+        goal_state.add_income(5_000.0, note="Deal 2", timestamp="2026-11-26T12:00:00")
+
+        corr = compute_habit_revenue_correlation(habit_state, goal_state, today=date(2026, 11, 28))
+        self.assertTrue(corr["has_comparison"])
+        self.assertEqual(corr["scope_label"], "1 revenue-linked habit")
+        self.assertEqual(corr["high_week_count"], 1)
+        self.assertEqual(corr["low_week_count"], 1)
+        self.assertEqual(corr["formatted_high_avg"], "$20,000")
+        self.assertEqual(corr["formatted_low_avg"], "$5,000")
+        self.assertIn("4.0x higher", corr["headline"])
+        self.assertEqual(len(corr["recent_weeks"]), 2)
 
 
 class TestHabitStorage(unittest.TestCase):
