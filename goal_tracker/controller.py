@@ -72,7 +72,7 @@ class GoalController:
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
-        metrics = compute_progress(self.state, countdown)
+        metrics = compute_progress(self.state, countdown, now=now)
         target_dt = parse_target_date(self.state.target_date)
         subtitle = f"Target: {format_currency(self.state.target_amount)} by {target_dt.strftime('%b %d, %Y')}"
 
@@ -133,6 +133,12 @@ class GoalController:
                 "formatted_per_week": format_currency(vm.metrics.needed_per_week),
                 "formatted_per_month": format_currency(vm.metrics.needed_per_month),
                 "is_goal_reached": vm.metrics.is_goal_reached,
+                "formatted_month_earned": format_currency(vm.metrics.month_earned),
+                "formatted_month_quota": format_currency(vm.metrics.month_quota),
+                "month_pct": vm.metrics.month_pct,
+                "projected_date_label": vm.metrics.projected_date_label,
+                "projected_subtext": vm.metrics.projected_subtext,
+                "projection_status": vm.metrics.projection_status,
             },
             "gamification": {
                 "level": gam.level,

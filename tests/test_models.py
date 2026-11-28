@@ -60,10 +60,10 @@ class TestCountdownAndProgress(unittest.TestCase):
 
     def test_compute_progress_and_pace(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
-        state.add_income(250_000.0, note="Initial savings")
         now = datetime(2027, 5, 24, 0, 0, 0)  # exactly 100 days before 2027-09-01
+        state.add_income(250_000.0, note="Initial savings", timestamp="2027-05-10T12:00:00")
         snap = compute_countdown(state.target_date, now=now)
-        metrics = compute_progress(state, snap)
+        metrics = compute_progress(state, snap, now=now)
 
         self.assertEqual(metrics.current_total, 250_000.0)
         self.assertEqual(metrics.remaining_amount, 750_000.0)
@@ -72,6 +72,10 @@ class TestCountdownAndProgress(unittest.TestCase):
         self.assertAlmostEqual(metrics.needed_per_day, 7_500.0)
         self.assertAlmostEqual(metrics.needed_per_week, 52_500.0)
         self.assertAlmostEqual(metrics.needed_per_month, 7_500.0 * 30.4375)
+        self.assertEqual(metrics.month_earned, 250_000.0)
+        self.assertEqual(metrics.earned_last_30d, 250_000.0)
+        self.assertEqual(metrics.projection_status, "ahead")
+        self.assertEqual(metrics.projected_date_label, "Aug 22, 2027")
         self.assertFalse(metrics.is_goal_reached)
 
     def test_compute_progress_over_target(self):

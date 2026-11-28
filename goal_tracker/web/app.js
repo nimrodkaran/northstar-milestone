@@ -123,6 +123,13 @@
     kpiDay: document.getElementById("kpi-day"),
     kpiWeek: document.getElementById("kpi-week"),
     kpiMonth: document.getElementById("kpi-month"),
+    monthQuotaPct: document.getElementById("month-quota-pct"),
+    monthEarnedVal: document.getElementById("month-earned-val"),
+    monthQuotaVal: document.getElementById("month-quota-val"),
+    monthQuotaFill: document.getElementById("month-quota-fill"),
+    projStatusTag: document.getElementById("proj-status-tag"),
+    projDateVal: document.getElementById("proj-date-val"),
+    projSubtext: document.getElementById("proj-subtext"),
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
@@ -815,6 +822,18 @@
     els.kpiDay.textContent = payload.metrics.formatted_per_day;
     els.kpiWeek.textContent = payload.metrics.formatted_per_week;
     els.kpiMonth.textContent = payload.metrics.formatted_per_month;
+
+    els.monthQuotaPct.textContent = `${payload.metrics.month_pct.toFixed(1)}%`;
+    els.monthEarnedVal.textContent = payload.metrics.formatted_month_earned;
+    els.monthQuotaVal.textContent = `/ ${payload.metrics.formatted_month_quota}`;
+    els.monthQuotaFill.style.width = `${Math.min(100, Math.max(0, payload.metrics.month_pct))}%`;
+
+    const projStatus = payload.metrics.projection_status || "none";
+    const statusLabels = { ahead: "On pace", behind: "Needs lift", reached: "Complete", none: "No pace" };
+    els.projStatusTag.textContent = statusLabels[projStatus] || "No pace";
+    els.projStatusTag.className = `trajectory-badge ${projStatus}`;
+    els.projDateVal.textContent = payload.metrics.projected_date_label;
+    els.projSubtext.textContent = payload.metrics.projected_subtext;
 
     renderBadges(gam.badges);
     renderEntries(payload.entries);

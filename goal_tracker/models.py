@@ -167,7 +167,7 @@ class CountdownSnapshot:
 
 @dataclass(frozen=True)
 class ProgressMetrics:
-    """Computed progress and required pace metrics."""
+    """Computed progress, required pace, monthly quota, and 30-day projection."""
 
     current_total: float
     target_amount: float
@@ -178,6 +178,13 @@ class ProgressMetrics:
     needed_per_week: float
     needed_per_month: float
     is_goal_reached: bool
+    month_earned: float = 0.0
+    month_quota: float = 0.0
+    month_pct: float = 0.0
+    earned_last_30d: float = 0.0
+    projected_date_label: str = "No pace yet"
+    projected_subtext: str = "Log income to project your finish date"
+    projection_status: str = "none"
 
 
 @dataclass(frozen=True)
@@ -286,8 +293,13 @@ def compute_countdown(target_date: str, now: Optional[datetime] = None) -> Count
     )
 
 
-def compute_progress(state: GoalState, countdown: CountdownSnapshot) -> ProgressMetrics:
-    """Compute remaining amount, completion percentage, and required pace."""
+def compute_progress(
+    state: GoalState,
+    countdown: CountdownSnapshot,
+    now: Optional[datetime] = None,
+) -> ProgressMetrics:
+    """Compute remaining amount, completion %, required pace, monthly quota, and 30d projection."""
+    ref_now = (now or datetime.now()).replace(tzinfo=None)
     current = max(0.0, state.current_total)
     target = state.target_amount
     remaining = max(0.0, round(target - current, 2))
@@ -303,6 +315,65 @@ def compute_progress(state: GoalState, countdown: CountdownSnapshot) -> Progress
         remaining_days = countdown.total_seconds / 86400.0
         per_day = remaining / remaining_days
 
+    window_30d_start = ref_now - timedelta(days=30)
+    raw_month_earned = 0.0
+    raw_30d_earned = 0.0
+    for entry in state.entries:
+        try:
+            dt = datetime.fromisoformat(entry.timestamp).replace(tzinfo=None)
+        except ValueError:
+            continue
+        if (dt.year, dt.month) == (ref_now.year, ref_now.month):
+            raw_month_earned += entry.amount
+        if window_30d_start <= dt <= ref_now:
+            raw_30d_earned += entry.amount
+
+    month_earned = max(0.0, round(raw_month_earned, 2))
+    earned_last_30d = max(0.0, round(raw_30d_earned, 2))
+
+    month_start = datetime(ref_now.year, ref_now.month, 1)
+    target_dt = datetime.combine(parse_target_date(state.target_date), time.min)
+    total_before_month = max(0.0, current - month_earned)
+    remaining_at_month_start = max(0.0, target - total_before_month)
+    days_from_month_start = max(1.0, (target_dt - month_start).total_seconds() / 86400.0)
+    months_from_month_start = max(1.0, days_from_month_start / AVG_DAYS_PER_MONTH)
+    month_quota = (
+        round(remaining_at_month_start / months_from_month_start, 2)
+        if remaining_at_month_start > 0
+        else 0.0
+    )
+    month_pct = round((month_earned / month_quota) * 100.0, 1) if month_quota > 0 else (100.0 if is_reached else 0.0)
+
+    if is_reached:
+        projected_date_label = "Target achieved"
+        projected_subtext = "Goal 100% funded"
+        projection_status = "reached"
+    elif earned_last_30d <= 0:
+        projected_date_label = "No pace yet"
+        projected_subtext = "Log income to project your finish date"
+        projection_status = "none"
+    else:
+        daily_30d = earned_last_30d / 30.0
+        days_to_go = remaining / daily_30d
+        if days_to_go > 36500:
+            projected_date_label = "> 100 years"
+            projected_subtext = f"At {format_currency(earned_last_30d)} / 30d pace"
+            projection_status = "behind"
+        else:
+            proj_dt = ref_now + timedelta(days=days_to_go)
+            projected_date_label = proj_dt.strftime("%b %d, %Y")
+            diff_days = round((target_dt - proj_dt).total_seconds() / 86400.0)
+            if diff_days > 0:
+                projection_status = "ahead"
+                delta_note = f"{diff_days:,}d ahead of deadline"
+            elif diff_days == 0:
+                projection_status = "ahead"
+                delta_note = "Right on deadline"
+            else:
+                projection_status = "behind"
+                delta_note = f"{abs(diff_days):,}d after deadline"
+            projected_subtext = f"At {format_currency(earned_last_30d)} / 30d · {delta_note}"
+
     return ProgressMetrics(
         current_total=current,
         target_amount=target,
@@ -313,6 +384,13 @@ def compute_progress(state: GoalState, countdown: CountdownSnapshot) -> Progress
         needed_per_week=round(per_day * 7.0, 2),
         needed_per_month=round(per_day * AVG_DAYS_PER_MONTH, 2),
         is_goal_reached=is_reached,
+        month_earned=month_earned,
+        month_quota=month_quota,
+        month_pct=month_pct,
+        earned_last_30d=earned_last_30d,
+        projected_date_label=projected_date_label,
+        projected_subtext=projected_subtext,
+        projection_status=projection_status,
     )
 
 
