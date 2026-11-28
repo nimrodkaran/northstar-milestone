@@ -172,7 +172,7 @@ class GoalController:
         return {
             "title": vm.title,
             "target_subtitle": vm.target_subtitle,
-            "target_date_badge": f"{target_dt.strftime('%b %d, %Y')} · 00:00",
+            "target_date_badge": target_dt.strftime("%b %d, %Y"),
             "raw_target_date": self.state.target_date,
             "raw_target_amount": f"{self.state.target_amount:,.0f}"
             if float(self.state.target_amount).is_integer()
