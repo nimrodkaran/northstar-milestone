@@ -1284,6 +1284,10 @@ input:focus {
 @media (max-width: 1050px) {
   html, body { overflow-y: auto; }
   .app-shell { height: auto; min-height: 100vh; }
+  .workspace-body { flex-direction: column; }
+  .sidebar-nav { width: 100%; flex-direction: row; align-items: center; padding: 8px 10px; }
+  .sidebar-eyebrow, .sidebar-footer { display: none; }
+  .sidebar-links { flex-direction: row; flex: 1; }
   .dashboard-grid { grid-template-columns: 1fr; }
 }
 
@@ -1294,56 +1298,132 @@ input:focus {
   .time-tile { padding: 14px 8px; }
 }
 
-/* Segmented Header Navigation */
-.nav-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 11px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-hairline);
+/* Workspace Body & Left Sidebar Navigation */
+.workspace-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+}
+
+.workspace-pages {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.workspace-pages > .dashboard-grid {
+  width: 100%;
+  height: 100%;
+}
+
+.sidebar-nav {
+  width: 194px;
   flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--text-muted);
+  padding: 0 8px;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .nav-tab {
-  display: inline-flex;
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 8px;
-  border: none;
+  justify-content: space-between;
+  gap: 8px;
+  height: 39px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.nav-tab-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
 }
 
 .nav-tab:hover {
+  background: var(--bg-inset);
   color: var(--text-primary);
 }
 
 .nav-tab.active {
-  background: #f5f4f0;
-  color: #111110;
+  background: var(--bg-elevated);
+  border-color: var(--gold-border);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.nav-tab.active svg {
+  color: var(--gold);
 }
 
 .nav-badge {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: rgba(52, 211, 153, 0.16);
   color: var(--sage);
+  border: 1px solid var(--sage-border);
 }
 
-.nav-tab.active .nav-badge {
-  background: rgba(17, 17, 16, 0.12);
-  color: #111110;
+.nav-badge-warn {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid var(--gold-border);
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--border-hairline);
+  padding: 10px 8px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.sidebar-keys {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--text-secondary);
 }
 
 .header-stats-group {
@@ -2586,12 +2666,6 @@ input[type="time"]:focus {
 .percent-chip.negative {
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(248, 113, 113, 0.35);
-}
-
-.nav-badge-warn {
-  background: var(--gold-soft);
-  color: var(--gold);
-  border: 1px solid var(--gold-border);
 }
 
 /* Page 3: Net Worth Tracker */

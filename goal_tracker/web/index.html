@@ -93,30 +93,6 @@
         </div>
       </div>
 
-      <!-- Centered Segmented Switcher -->
-      <nav class="nav-switcher" aria-label="Workspace pages">
-        <button id="nav-countdown-btn" class="nav-tab active" type="button" data-page="countdown">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
-          Countdown
-        </button>
-        <button id="nav-networth-btn" class="nav-tab" type="button" data-page="networth">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
-          Net Worth
-          <span id="nav-nw-badge" class="nav-badge nav-badge-warn hidden">Due</span>
-        </button>
-        <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
-          Habits
-          <span id="nav-habits-badge" class="nav-badge hidden">0/0</span>
-        </button>
-      </nav>
-
       <!-- Right Utility Actions -->
       <div class="header-actions">
         <div id="header-countdown-stats" class="header-stats-group">
@@ -153,8 +129,50 @@
       </div>
     </header>
 
-    <!-- PAGE 1: COUNTDOWN DASHBOARD -->
-    <main id="page-countdown" class="dashboard-grid">
+    <div class="workspace-body">
+      <!-- Left Editorial Sidebar -->
+      <aside class="sidebar-nav" aria-label="Workspace pages">
+        <div class="sidebar-top">
+          <div class="sidebar-eyebrow">WORKSPACE</div>
+          <nav class="sidebar-links">
+            <button id="nav-countdown-btn" class="nav-tab active" type="button" data-page="countdown">
+              <span class="nav-tab-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <span>Countdown</span>
+              </span>
+            </button>
+            <button id="nav-networth-btn" class="nav-tab" type="button" data-page="networth">
+              <span class="nav-tab-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <span>Net Worth</span>
+              </span>
+              <span id="nav-nw-badge" class="nav-badge nav-badge-warn hidden">Due</span>
+            </button>
+            <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits">
+              <span class="nav-tab-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                <span>Habits</span>
+              </span>
+              <span id="nav-habits-badge" class="nav-badge hidden">0/0</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Switch tabs</span>
+          <span class="sidebar-keys">Alt + 1 · 2 · 3</span>
+        </div>
+      </aside>
+
+      <div class="workspace-pages">
+        <!-- PAGE 1: COUNTDOWN DASHBOARD -->
+        <main id="page-countdown" class="dashboard-grid">
       <section class="left-column">
         <article class="card hero-panel">
           <div class="panel-header">
@@ -681,6 +699,8 @@
         </article>
       </aside>
     </main>
+      </div>
+    </div>
   </div>
 
   <!-- Edit Goal Modal -->
