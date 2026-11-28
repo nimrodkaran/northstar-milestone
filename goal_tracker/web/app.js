@@ -28,6 +28,7 @@
   let currentGoalState = null;
   let displayedMoney = null;
   let soundEnabled = true;
+  let audioCtx = null;
   let toastTimer = null;
   let lastEntriesSignature = null;
   let lastBadgesSignature = null;
@@ -108,25 +109,100 @@
     }
   }
 
-  function playSfx(kind) {
+  function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playKaching(isBigMilestone) {
     if (!soundEnabled) return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      const notes = kind === "levelup" ? [523.25, 659.25, 783.99] : [587.33, 880.0];
-      notes.forEach((freq, idx) => {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t0 = ctx.currentTime;
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.45, t0);
+      master.connect(ctx.destination);
+
+      // 1. "Ka-" mechanical register drawer latch snap (filtered noise + thump)
+      const noiseLen = Math.floor(ctx.sampleRate * 0.055);
+      const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < noiseLen; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (noiseLen * 0.3));
+      }
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2600, t0);
+      bp.Q.setValueAtTime(2.2, t0);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.32, t0);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
+      noiseSrc.connect(bp);
+      bp.connect(noiseGain);
+      noiseGain.connect(master);
+      noiseSrc.start(t0);
+
+      const thump = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thump.type = "triangle";
+      thump.frequency.setValueAtTime(165, t0);
+      thump.frequency.exponentialRampToValueAtTime(58, t0 + 0.05);
+      thumpGain.gain.setValueAtTime(0.28, t0);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.055);
+      thump.connect(thumpGain);
+      thumpGain.connect(master);
+      thump.start(t0);
+      thump.stop(t0 + 0.06);
+
+      // 2. Quick pre-bell metallic clink
+      const clink = ctx.createOscillator();
+      const clinkGain = ctx.createGain();
+      clink.type = "sine";
+      clink.frequency.setValueAtTime(1480, t0 + 0.058);
+      clinkGain.gain.setValueAtTime(0.14, t0 + 0.058);
+      clinkGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.115);
+      clink.connect(clinkGain);
+      clinkGain.connect(master);
+      clink.start(t0 + 0.058);
+      clink.stop(t0 + 0.12);
+
+      // 3. "-CHING!" bright dual-strike cash register bell partials
+      const partials = [
+        { freq: 987.77, delay: 0.105, amp: 0.24, decay: 0.72 }, // B5
+        { freq: 1318.51, delay: 0.113, amp: 0.3, decay: 0.85 }, // E6
+        { freq: 1975.53, delay: 0.105, amp: 0.22, decay: 0.68 }, // B6
+        { freq: 2637.02, delay: 0.113, amp: 0.26, decay: 0.82 }, // E7
+        { freq: 3520.0, delay: 0.113, amp: 0.11, decay: 0.55 }, // metallic shimmer
+        { freq: 4434.92, delay: 0.116, amp: 0.08, decay: 0.45 }, // bright bell overtone
+      ];
+      if (isBigMilestone) {
+        partials.push({ freq: 3951.07, delay: 0.16, amp: 0.14, decay: 0.9 }); // extra B7 sparkle
+      }
+
+      partials.forEach(({ freq, delay, amp, decay }) => {
+        const start = t0 + delay;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.075);
-        gain.gain.setValueAtTime(0.06, now + idx * 0.075);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.22);
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(amp, start + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
         osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.075);
-        osc.stop(now + idx * 0.075 + 0.24);
+        gain.connect(master);
+        osc.start(start);
+        osc.stop(start + decay + 0.02);
       });
     } catch (_err) {
       // Ignore audio errors if audio device is unavailable
@@ -435,7 +511,7 @@
         spawnXpFloat(result.delta_formatted);
         const big = Boolean(result.leveled_up || (result.unlocked_badges && result.unlocked_badges.length > 0));
         launchConfetti(big);
-        playSfx(big ? "levelup" : "coin");
+        playKaching(big);
       }
 
       if (result.leveled_up) {
@@ -471,6 +547,7 @@
 
   els.incomeForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    getAudioContext();
     hideFeedback();
     postAction({
       action: "add_income",
@@ -480,6 +557,7 @@
   });
 
   els.setTotalBtn.addEventListener("click", () => {
+    getAudioContext();
     hideFeedback();
     postAction({
       action: "set_total",
