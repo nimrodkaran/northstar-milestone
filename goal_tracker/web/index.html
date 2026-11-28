@@ -389,8 +389,27 @@
 
           <form id="habit-add-form" class="update-form" novalidate>
             <div class="field-group">
+              <label>Habit Type</label>
+              <div class="type-toggle" id="habit-type-toggle">
+                <button type="button" class="type-btn active" data-habit-type="check">Done / Not Done</button>
+                <button type="button" class="type-btn" data-habit-type="count">Count Target</button>
+              </div>
+            </div>
+
+            <div class="field-group">
               <label for="habit-name-input">Habit Name</label>
-              <input id="habit-name-input" type="text" placeholder="e.g. Deep work 2h, 20 outreach DMs, Workout" autocomplete="off" />
+              <input id="habit-name-input" type="text" placeholder="e.g. Deep work, Outreach DMs, Workout" autocomplete="off" />
+            </div>
+
+            <div id="habit-count-fields" class="habit-meta-inputs hidden">
+              <div class="field-group">
+                <label for="habit-target-input">Daily Target</label>
+                <input id="habit-target-input" type="number" min="1" step="1" value="20" placeholder="20" />
+              </div>
+              <div class="field-group">
+                <label for="habit-unit-input">Unit (optional)</label>
+                <input id="habit-unit-input" type="text" placeholder="e.g. DMs, mins, pages" autocomplete="off" />
+              </div>
             </div>
 
             <div class="habit-meta-inputs">
@@ -468,8 +487,27 @@
 
       <form id="habit-edit-form" class="modal-form" novalidate>
         <div class="field-group">
+          <label>Habit Type</label>
+          <div class="type-toggle" id="habit-edit-type-toggle">
+            <button type="button" class="type-btn active" data-edit-habit-type="check">Done / Not Done</button>
+            <button type="button" class="type-btn" data-edit-habit-type="count">Count Target</button>
+          </div>
+        </div>
+
+        <div class="field-group">
           <label for="habit-edit-name">Habit Name</label>
           <input id="habit-edit-name" type="text" required />
+        </div>
+
+        <div id="habit-edit-count-fields" class="habit-meta-inputs hidden">
+          <div class="field-group">
+            <label for="habit-edit-target">Daily Target</label>
+            <input id="habit-edit-target" type="number" min="1" step="1" value="20" />
+          </div>
+          <div class="field-group">
+            <label for="habit-edit-unit">Unit (optional)</label>
+            <input id="habit-edit-unit" type="text" placeholder="e.g. DMs, mins" />
+          </div>
         </div>
 
         <div class="field-group">

@@ -79,6 +79,37 @@ class TestHabitStreaksAndDashboard(unittest.TestCase):
         with self.assertRaises(ValueError):
             state.toggle_completion(h.id, "2026-12-01", today=date(2026, 11, 28))
 
+    def test_count_habit_tracks_partial_target_and_streaks(self):
+        state = HabitState()
+        h = state.add_habit(
+            "Outreach DMs",
+            category="Growth",
+            cadence="daily",
+            habit_type="count",
+            target_count=20,
+            unit="DMs",
+        )
+        today = date(2026, 11, 28)
+        state.set_count(h.id, "2026-11-27", 20, today=today)
+        state.increment_count(h.id, "2026-11-28", 10, today=today)  # 10 / 20 = 50%
+
+        dash = compute_habits_dashboard(state, today=today)
+        row = dash["habits"][0]
+        self.assertEqual(row["habit_type"], "count")
+        self.assertEqual(row["count_today"], 10)
+        self.assertEqual(row["target_count"], 20)
+        self.assertEqual(row["progress_pct_today"], 50.0)
+        self.assertFalse(row["completed_today"])
+        self.assertEqual(row["current_streak"], 1)  # Yesterday hit 20/20
+
+        today_hm = next(c for c in dash["heatmap"] if c["date"] == "2026-11-28")
+        self.assertEqual(today_hm["level"], 2)  # 50% ratio -> level 2
+
+        state.increment_count(h.id, "2026-11-28", 15, today=today)  # 25 >= 20
+        dash2 = compute_habits_dashboard(state, today=today)
+        self.assertTrue(dash2["habits"][0]["completed_today"])
+        self.assertEqual(dash2["habits"][0]["current_streak"], 2)
+
 
 class TestHabitStorage(unittest.TestCase):
     def test_storage_roundtrip_and_corrupt_recovery(self):

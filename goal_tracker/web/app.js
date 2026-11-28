@@ -29,6 +29,8 @@
   let currentHabitsDash = null;
   let activePage = "countdown";
   let editingHabitId = null;
+  let newHabitType = "check";
+  let editHabitType = "check";
   let displayedMoney = null;
   let soundEnabled = true;
   let audioCtx = null;
@@ -67,7 +69,11 @@
     heatmapGrid: document.getElementById("heatmap-grid"),
     heatmapHoverInfo: document.getElementById("heatmap-hover-info"),
     habitAddForm: document.getElementById("habit-add-form"),
+    habitTypeToggle: document.getElementById("habit-type-toggle"),
     habitNameInput: document.getElementById("habit-name-input"),
+    habitCountFields: document.getElementById("habit-count-fields"),
+    habitTargetInput: document.getElementById("habit-target-input"),
+    habitUnitInput: document.getElementById("habit-unit-input"),
     habitCategoryInput: document.getElementById("habit-category-input"),
     habitCadenceSelect: document.getElementById("habit-cadence-select"),
     habitFeedback: document.getElementById("habit-feedback"),
@@ -75,7 +81,11 @@
     closeHabitModalBtn: document.getElementById("close-habit-modal-btn"),
     cancelHabitModalBtn: document.getElementById("cancel-habit-modal-btn"),
     habitEditForm: document.getElementById("habit-edit-form"),
+    habitEditTypeToggle: document.getElementById("habit-edit-type-toggle"),
+    habitEditCountFields: document.getElementById("habit-edit-count-fields"),
     habitEditName: document.getElementById("habit-edit-name"),
+    habitEditTarget: document.getElementById("habit-edit-target"),
+    habitEditUnit: document.getElementById("habit-edit-unit"),
     habitEditCategory: document.getElementById("habit-edit-category"),
     habitEditCadence: document.getElementById("habit-edit-cadence"),
     habitModalError: document.getElementById("habit-modal-error"),
@@ -488,26 +498,50 @@
             const cadenceLabel = h.cadence === "weekdays" ? "Weekdays" : "Daily";
             const restTag = !h.scheduled_today ? '<span class="habit-tag rest">Rest day</span>' : "";
             const streakCls = h.current_streak > 0 ? "habit-streak-pill active" : "habit-streak-pill";
-            return `
-              <div class="habit-row ${h.completed_today ? "completed" : ""}">
-                <div class="habit-row-left">
-                  <button
+            const isCount = h.habit_type === "count";
+            const unitTxt = h.unit ? ` ${escapeHtml(h.unit)}` : "";
+
+            const leftControl = isCount
+              ? `<div class="habit-count-badge ${h.completed_today ? "done" : ""}" title="${h.count_today} / ${h.target_count}${unitTxt}">${h.completed_today ? checkSvg : "#"}</div>`
+              : `<button
                     class="habit-check-btn ${h.completed_today ? "checked" : ""} ${!h.scheduled_today ? "rest-day" : ""}"
                     type="button"
                     data-habit-toggle="${escapeHtml(h.id)}"
                     data-habit-date="${escapeHtml(dash.today_str)}"
                     title="${h.completed_today ? "Mark incomplete" : "Check off for today"}"
-                  >${h.completed_today ? checkSvg : ""}</button>
+                  >${h.completed_today ? checkSvg : ""}</button>`;
+
+            const countProgress = isCount
+              ? `<div class="habit-mini-bar"><div class="habit-mini-fill" style="width:${Math.min(100, h.progress_pct_today)}%"></div></div>`
+              : "";
+
+            const countControls = isCount
+              ? `<div class="counter-controls">
+                   <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="-1" title="Decrease by 1">−</button>
+                   <input class="step-count-input" type="text" value="${h.count_today}" data-habit-count-input="${escapeHtml(h.id)}" data-habit-date="${escapeHtml(dash.today_str)}" aria-label="Count today" />
+                   <span class="step-target-txt">/ ${h.target_count}${unitTxt}</span>
+                   <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="1" title="Add 1">+</button>
+                   ${h.target_count >= 10 ? `<button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="5" title="Add 5">+5</button>` : ""}
+                 </div>`
+              : "";
+
+            return `
+              <div class="habit-row ${h.completed_today ? "completed" : ""}">
+                <div class="habit-row-left">
+                  ${leftControl}
                   <div class="habit-info">
                     <div class="habit-name">${escapeHtml(h.name)}</div>
                     <div class="habit-tags">
                       <span class="habit-tag">${escapeHtml(h.category)}</span>
                       <span class="habit-tag">${cadenceLabel}</span>
+                      ${isCount ? `<span class="habit-tag">Target: ${h.target_count}${unitTxt}</span>` : ""}
                       ${restTag}
                     </div>
+                    ${countProgress}
                   </div>
                 </div>
                 <div class="habit-row-right">
+                  ${countControls}
                   <span class="${streakCls}">${h.current_streak}d streak</span>
                   <span class="habit-best-label">Best ${h.best_streak}d</span>
                   <button class="btn-mini" type="button" data-habit-edit="${escapeHtml(h.id)}">Edit</button>
@@ -526,17 +560,33 @@
 
         const bodyRows = dash.habits
           .map((h) => {
+            const isCount = h.habit_type === "count";
             const cells = h.week_cells
               .map((c) => {
+                const hasPartial = isCount && !c.completed && c.count > 0;
                 const cls = [
                   "matrix-btn",
                   c.completed ? "done" : "",
+                  hasPartial ? "partial-count" : "",
                   c.is_today ? "today-box" : "",
-                  !c.scheduled && !c.completed ? "unscheduled" : "",
+                  !c.scheduled && !c.completed && !hasPartial ? "unscheduled" : "",
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const symbol = c.completed ? "✓" : c.scheduled ? "" : "–";
+                const symbol = isCount
+                  ? c.count > 0
+                    ? String(c.count)
+                    : c.scheduled
+                      ? ""
+                      : "–"
+                  : c.completed
+                    ? "✓"
+                    : c.scheduled
+                      ? ""
+                      : "–";
+                const tooltip = isCount
+                  ? `${h.name} · ${c.date} (${c.count}/${c.target_count})`
+                  : `${h.name} · ${c.date}`;
                 return `
                   <td class="matrix-cell-td">
                     <button
@@ -544,7 +594,7 @@
                       type="button"
                       data-habit-toggle="${escapeHtml(h.id)}"
                       data-habit-date="${escapeHtml(c.date)}"
-                      title="${escapeHtml(h.name)} · ${escapeHtml(c.date)}"
+                      title="${escapeHtml(tooltip)}"
                     >${symbol}</button>
                   </td>`;
               })
@@ -583,6 +633,22 @@
     }
   }
 
+  function setNewHabitType(type) {
+    newHabitType = type === "count" ? "count" : "check";
+    els.habitCountFields.classList.toggle("hidden", newHabitType !== "count");
+    els.habitTypeToggle.querySelectorAll("[data-habit-type]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-habit-type") === newHabitType);
+    });
+  }
+
+  function setEditHabitType(type) {
+    editHabitType = type === "count" ? "count" : "check";
+    els.habitEditCountFields.classList.toggle("hidden", editHabitType !== "count");
+    els.habitEditTypeToggle.querySelectorAll("[data-edit-habit-type]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-edit-habit-type") === editHabitType);
+    });
+  }
+
   function openHabitEditModal(habitId) {
     if (!currentHabitsDash) return;
     const habit = currentHabitsDash.habits.find((h) => h.id === habitId);
@@ -591,6 +657,9 @@
     els.habitEditName.value = habit.name;
     els.habitEditCategory.value = habit.category;
     els.habitEditCadence.value = habit.cadence;
+    els.habitEditTarget.value = String(habit.target_count || 1);
+    els.habitEditUnit.value = habit.unit || "";
+    setEditHabitType(habit.habit_type || "check");
     els.habitModalError.className = "feedback feedback-error hidden";
     els.habitEditModal.classList.remove("hidden");
     els.habitEditName.focus();
@@ -761,6 +830,7 @@
         if (result.clear_habit_inputs) {
           els.habitNameInput.value = "";
           els.habitCategoryInput.value = "";
+          els.habitUnitInput.value = "";
         }
         showHabitFeedback(result.message, false);
       } else {
@@ -921,6 +991,18 @@
     els.habitNameInput.focus();
   });
 
+  els.habitTypeToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-habit-type]");
+    if (!btn) return;
+    setNewHabitType(btn.getAttribute("data-habit-type"));
+  });
+
+  els.habitEditTypeToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-edit-habit-type]");
+    if (!btn) return;
+    setEditHabitType(btn.getAttribute("data-edit-habit-type"));
+  });
+
   els.habitAddForm.addEventListener("submit", (event) => {
     event.preventDefault();
     hideHabitFeedback();
@@ -929,10 +1011,24 @@
       name: els.habitNameInput.value,
       category: els.habitCategoryInput.value,
       cadence: els.habitCadenceSelect.value,
+      habit_type: newHabitType,
+      target_count: newHabitType === "count" ? els.habitTargetInput.value : "1",
+      unit: newHabitType === "count" ? els.habitUnitInput.value : "",
     });
   });
 
   function handleHabitClick(event) {
+    const incBtn = event.target.closest("[data-habit-inc]");
+    if (incBtn && currentHabitsDash) {
+      getAudioContext();
+      postAction({
+        action: "habit_increment",
+        id: incBtn.getAttribute("data-habit-inc"),
+        date: currentHabitsDash.today_str,
+        delta: Number(incBtn.getAttribute("data-delta") || 1),
+      });
+      return;
+    }
     const toggleBtn = event.target.closest("[data-habit-toggle]");
     if (toggleBtn) {
       getAudioContext();
@@ -958,6 +1054,22 @@
   }
 
   els.habitsTodayList.addEventListener("click", handleHabitClick);
+  els.habitsTodayList.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-habit-count-input]");
+    if (!input) return;
+    getAudioContext();
+    postAction({
+      action: "habit_set_count",
+      id: input.getAttribute("data-habit-count-input"),
+      date: input.getAttribute("data-habit-date"),
+      count: input.value,
+    });
+  });
+  els.habitsTodayList.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.matches("[data-habit-count-input]")) {
+      event.target.blur();
+    }
+  });
   els.habitsMatrixWrap.addEventListener("click", handleHabitClick);
 
   els.heatmapGrid.addEventListener("mouseover", (event) => {
@@ -985,6 +1097,9 @@
       name: els.habitEditName.value,
       category: els.habitEditCategory.value,
       cadence: els.habitEditCadence.value,
+      habit_type: editHabitType,
+      target_count: editHabitType === "count" ? els.habitEditTarget.value : "1",
+      unit: editHabitType === "count" ? els.habitEditUnit.value : "",
     });
   });
 

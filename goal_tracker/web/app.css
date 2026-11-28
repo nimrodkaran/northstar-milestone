@@ -1581,3 +1581,154 @@ select {
 select:focus {
   border-color: var(--gold);
 }
+
+input[type="number"] {
+  width: 100%;
+  height: 39px;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.89rem;
+  outline: none;
+}
+
+input[type="number"]:focus {
+  border-color: var(--gold);
+}
+
+/* Habit Type Toggle & Count Stepper Controls */
+.type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+}
+
+.type-btn {
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.type-btn.active {
+  background: var(--bg-hover);
+  color: var(--gold);
+  border: 1px solid var(--gold-border);
+}
+
+.habit-count-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.habit-count-badge.done {
+  border-color: var(--sage);
+  background: var(--sage);
+  color: #111110;
+}
+
+.habit-mini-bar {
+  margin-top: 6px;
+  height: 4px;
+  width: 180px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.habit-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.25s ease;
+}
+
+.habit-row.completed .habit-mini-fill {
+  background: var(--sage);
+}
+
+.counter-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.step-btn {
+  min-width: 26px;
+  height: 25px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: none;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.step-btn:hover {
+  background: var(--bg-hover);
+  color: var(--gold);
+}
+
+.step-count-input {
+  width: 44px;
+  height: 25px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.step-count-input:focus {
+  border-color: var(--gold);
+  background: var(--bg-inset);
+}
+
+.step-target-txt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding-right: 4px;
+}
+
+.matrix-btn.partial-count {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}

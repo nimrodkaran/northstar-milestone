@@ -284,10 +284,18 @@ class GoalController:
 
         if action == "habit_add":
             try:
+                raw_target = str(payload.get("target_count", "1")).strip() or "1"
+                try:
+                    target_val = int(raw_target)
+                except ValueError as exc:
+                    raise ValueError("Daily target must be a whole number.") from exc
                 habit = self.habit_state.add_habit(
                     str(payload.get("name", "")),
                     category=str(payload.get("category", "")),
                     cadence=str(payload.get("cadence") or "daily"),
+                    habit_type=str(payload.get("habit_type") or "check"),
+                    target_count=target_val,
+                    unit=str(payload.get("unit", "")),
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
@@ -302,11 +310,19 @@ class GoalController:
 
         if action == "habit_update":
             try:
+                raw_target = str(payload.get("target_count", "1")).strip() or "1"
+                try:
+                    target_val = int(raw_target)
+                except ValueError as exc:
+                    raise ValueError("Daily target must be a whole number.") from exc
                 habit = self.habit_state.update_habit(
                     str(payload.get("id", "")),
                     str(payload.get("name", "")),
                     category=str(payload.get("category", "")),
                     cadence=str(payload.get("cadence") or "daily"),
+                    habit_type=str(payload.get("habit_type") or "check"),
+                    target_count=target_val,
+                    unit=str(payload.get("unit", "")),
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "habit_modal", "message": str(exc), "render": False}
@@ -348,6 +364,66 @@ class GoalController:
                 "ok": True,
                 "scope": "habit_toggle",
                 "completed": completed,
+                "day_complete": day_complete,
+                "render": True,
+                "quiet": False,
+            }
+
+        if action == "habit_increment":
+            habit_id = str(payload.get("id", ""))
+            day_str = str(payload.get("date", ""))
+            try:
+                delta = int(payload.get("delta", 1))
+                habit = self.habit_state.get_habit(habit_id)
+                was_completed = habit.is_completed_on(date.fromisoformat(day_str))
+                new_val = self.habit_state.increment_count(habit_id, day_str, delta)
+                now_completed = habit.is_completed_on(date.fromisoformat(day_str))
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            dash = compute_habits_dashboard(self.habit_state)
+            day_complete = (
+                now_completed
+                and not was_completed
+                and dash["today_scheduled_count"] > 0
+                and dash["today_completed_count"] == dash["today_scheduled_count"]
+            )
+            return {
+                "ok": True,
+                "scope": "habit_toggle",
+                "completed": delta > 0 and new_val > 0,
+                "day_complete": day_complete,
+                "render": True,
+                "quiet": False,
+            }
+
+        if action == "habit_set_count":
+            habit_id = str(payload.get("id", ""))
+            day_str = str(payload.get("date", ""))
+            try:
+                raw_count = str(payload.get("count", "0")).strip()
+                try:
+                    count_val = int(raw_count)
+                except ValueError as exc:
+                    raise ValueError("Count must be a whole number.") from exc
+                habit = self.habit_state.get_habit(habit_id)
+                was_completed = habit.is_completed_on(date.fromisoformat(day_str))
+                new_val = self.habit_state.set_count(habit_id, day_str, count_val)
+                now_completed = habit.is_completed_on(date.fromisoformat(day_str))
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            dash = compute_habits_dashboard(self.habit_state)
+            day_complete = (
+                now_completed
+                and not was_completed
+                and dash["today_scheduled_count"] > 0
+                and dash["today_completed_count"] == dash["today_scheduled_count"]
+            )
+            return {
+                "ok": True,
+                "scope": "habit_toggle",
+                "completed": now_completed and not was_completed,
                 "day_complete": day_complete,
                 "render": True,
                 "quiet": False,

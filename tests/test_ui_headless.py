@@ -105,6 +105,27 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_hdel["ok"])
             self.assertEqual(ctrl.habit_state.habits, [])
 
+            # Count habit bridge actions
+            res_cnt_add = ctrl.handle_bridge_action(
+                {
+                    "action": "habit_add",
+                    "name": "Cold DMs",
+                    "category": "Sales",
+                    "cadence": "daily",
+                    "habit_type": "count",
+                    "target_count": "20",
+                    "unit": "DMs",
+                }
+            )
+            self.assertTrue(res_cnt_add["ok"])
+            cid = ctrl.habit_state.habits[0].id
+            res_inc = ctrl.handle_bridge_action({"action": "habit_increment", "id": cid, "date": today_iso, "delta": 5})
+            self.assertTrue(res_inc["ok"])
+            self.assertEqual(ctrl.to_web_payload()["habits"]["habits"][0]["count_today"], 5)
+            res_setc = ctrl.handle_bridge_action({"action": "habit_set_count", "id": cid, "date": today_iso, "count": "20"})
+            self.assertTrue(res_setc["ok"])
+            self.assertTrue(res_setc["day_complete"])
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

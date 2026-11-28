@@ -8,18 +8,23 @@ import uuid
 from goal_tracker.models import parse_target_date
 
 VALID_CADENCES = ("daily", "weekdays")
+VALID_HABIT_TYPES = ("check", "count")
 DEFAULT_HABIT_CATEGORY = "General"
 
 
 @dataclass
 class Habit:
-    """Represents a single recurring habit and its completed dates."""
+    """Represents a recurring binary ('check') or quantitative ('count') habit."""
 
     id: str
     name: str
     category: str = DEFAULT_HABIT_CATEGORY
     cadence: str = "daily"
+    habit_type: str = "check"
+    target_count: int = 1
+    unit: str = ""
     completed_dates: list[str] = field(default_factory=list)
+    daily_counts: dict[str, int] = field(default_factory=dict)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
     def __post_init__(self) -> None:
@@ -29,19 +34,54 @@ class Habit:
         self.category = self.category.strip() or DEFAULT_HABIT_CATEGORY
         if self.cadence not in VALID_CADENCES:
             raise ValueError("Cadence must be 'daily' or 'weekdays'.")
-        normalized = sorted({parse_target_date(d).isoformat() for d in self.completed_dates})
-        self.completed_dates = normalized
+        if self.habit_type not in VALID_HABIT_TYPES:
+            raise ValueError("Habit type must be 'check' or 'count'.")
+        self.target_count = int(self.target_count)
+        if self.target_count < 1:
+            raise ValueError("Daily target must be at least 1.")
+        if self.habit_type == "check":
+            self.target_count = 1
+        self.unit = self.unit.strip()
+        self.completed_dates = sorted({parse_target_date(d).isoformat() for d in self.completed_dates})
+
+        cleaned_counts: dict[str, int] = {}
+        for day_key, raw_val in self.daily_counts.items():
+            iso_key = parse_target_date(str(day_key)).isoformat()
+            val = int(raw_val)
+            if val > 0:
+                cleaned_counts[iso_key] = val
+        self.daily_counts = cleaned_counts
 
     def is_scheduled_on(self, day: date) -> bool:
         if self.cadence == "weekdays":
             return day.weekday() < 5
         return True
 
+    def count_on(self, day: date) -> int:
+        day_iso = day.isoformat()
+        if self.habit_type == "count":
+            return self.daily_counts.get(day_iso, 0)
+        return 1 if day_iso in self.completed_dates else 0
+
     def is_completed_on(self, day: date) -> bool:
+        if self.habit_type == "count":
+            return self.count_on(day) >= self.target_count
         return day.isoformat() in self.completed_dates
+
+    def progress_ratio_on(self, day: date) -> float:
+        if self.habit_type == "count":
+            return min(1.0, self.count_on(day) / max(1, self.target_count))
+        return 1.0 if self.is_completed_on(day) else 0.0
 
     def toggle_date(self, day: date) -> bool:
         day_iso = day.isoformat()
+        if self.habit_type == "count":
+            if self.count_on(day) >= self.target_count:
+                self.daily_counts.pop(day_iso, None)
+                return False
+            self.daily_counts[day_iso] = self.target_count
+            return True
+
         if day_iso in self.completed_dates:
             self.completed_dates.remove(day_iso)
             return False
@@ -49,13 +89,39 @@ class Habit:
         self.completed_dates.sort()
         return True
 
+    def set_count_on(self, day: date, value: int) -> int:
+        if value < 0:
+            raise ValueError("Count cannot be negative.")
+        day_iso = day.isoformat()
+        if self.habit_type == "check":
+            if value > 0 and day_iso not in self.completed_dates:
+                self.completed_dates.append(day_iso)
+                self.completed_dates.sort()
+            elif value == 0 and day_iso in self.completed_dates:
+                self.completed_dates.remove(day_iso)
+            return 1 if value > 0 else 0
+
+        if value == 0:
+            self.daily_counts.pop(day_iso, None)
+        else:
+            self.daily_counts[day_iso] = int(value)
+        return int(value)
+
+    def increment_on(self, day: date, delta: int) -> int:
+        next_val = max(0, self.count_on(day) + int(delta))
+        return self.set_count_on(day, next_val)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "name": self.name,
             "category": self.category,
             "cadence": self.cadence,
+            "habit_type": self.habit_type,
+            "target_count": self.target_count,
+            "unit": self.unit,
             "completed_dates": list(self.completed_dates),
+            "daily_counts": dict(self.daily_counts),
             "created_at": self.created_at,
         }
 
@@ -66,7 +132,11 @@ class Habit:
             name=str(data["name"]),
             category=str(data.get("category") or DEFAULT_HABIT_CATEGORY),
             cadence=str(data.get("cadence") or "daily"),
+            habit_type=str(data.get("habit_type") or "check"),
+            target_count=int(data.get("target_count", 1)),
+            unit=str(data.get("unit") or ""),
             completed_dates=[str(d) for d in data.get("completed_dates", [])],
+            daily_counts={str(k): int(v) for k, v in data.get("daily_counts", {}).items()},
             created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
         )
 
@@ -82,12 +152,18 @@ class HabitState:
         name: str,
         category: str = DEFAULT_HABIT_CATEGORY,
         cadence: str = "daily",
+        habit_type: str = "check",
+        target_count: int = 1,
+        unit: str = "",
     ) -> Habit:
         habit = Habit(
             id=uuid.uuid4().hex[:12],
             name=name,
             category=category,
             cadence=cadence,
+            habit_type=habit_type,
+            target_count=target_count,
+            unit=unit,
         )
         self.habits.append(habit)
         return habit
@@ -104,6 +180,9 @@ class HabitState:
         name: str,
         category: str = DEFAULT_HABIT_CATEGORY,
         cadence: str = "daily",
+        habit_type: Optional[str] = None,
+        target_count: Optional[int] = None,
+        unit: Optional[str] = None,
     ) -> Habit:
         habit = self.get_habit(habit_id)
         clean_name = name.strip()
@@ -111,9 +190,24 @@ class HabitState:
             raise ValueError("Habit name cannot be empty.")
         if cadence not in VALID_CADENCES:
             raise ValueError("Cadence must be 'daily' or 'weekdays'.")
+
+        next_type = habit_type if habit_type is not None else habit.habit_type
+        if next_type not in VALID_HABIT_TYPES:
+            raise ValueError("Habit type must be 'check' or 'count'.")
+
+        next_target = int(target_count) if target_count is not None else habit.target_count
+        if next_target < 1:
+            raise ValueError("Daily target must be at least 1.")
+        if next_type == "check":
+            next_target = 1
+
         habit.name = clean_name
         habit.category = category.strip() or DEFAULT_HABIT_CATEGORY
         habit.cadence = cadence
+        habit.habit_type = next_type
+        habit.target_count = next_target
+        if unit is not None:
+            habit.unit = unit.strip()
         return habit
 
     def delete_habit(self, habit_id: str) -> bool:
@@ -123,6 +217,13 @@ class HabitState:
                 return True
         return False
 
+    def _validated_past_or_today(self, day_str: str, today: Optional[date]) -> date:
+        parsed = parse_target_date(day_str)
+        ref_today = today or date.today()
+        if parsed > ref_today:
+            raise ValueError("Cannot log habit completion for a future date.")
+        return parsed
+
     def toggle_completion(
         self,
         habit_id: str,
@@ -130,11 +231,30 @@ class HabitState:
         today: Optional[date] = None,
     ) -> bool:
         habit = self.get_habit(habit_id)
-        parsed = parse_target_date(day_str)
-        ref_today = today or date.today()
-        if parsed > ref_today:
-            raise ValueError("Cannot log habit completion for a future date.")
+        parsed = self._validated_past_or_today(day_str, today)
         return habit.toggle_date(parsed)
+
+    def increment_count(
+        self,
+        habit_id: str,
+        day_str: str,
+        delta: int,
+        today: Optional[date] = None,
+    ) -> int:
+        habit = self.get_habit(habit_id)
+        parsed = self._validated_past_or_today(day_str, today)
+        return habit.increment_on(parsed, delta)
+
+    def set_count(
+        self,
+        habit_id: str,
+        day_str: str,
+        value: int,
+        today: Optional[date] = None,
+    ) -> int:
+        habit = self.get_habit(habit_id)
+        parsed = self._validated_past_or_today(day_str, today)
+        return habit.set_count_on(parsed, value)
 
     def to_dict(self) -> dict[str, Any]:
         return {"habits": [h.to_dict() for h in self.habits]}
@@ -146,9 +266,16 @@ class HabitState:
 
 
 def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[int, int]:
-    """Return (current_streak, best_streak) respecting habit cadence."""
+    """Return (current_streak, best_streak) respecting habit cadence and target count."""
     ref_today = today or date.today()
-    completed = {parse_target_date(d) for d in habit.completed_dates if parse_target_date(d) <= ref_today}
+    raw_dates = (
+        set(habit.daily_counts.keys()) if habit.habit_type == "count" else set(habit.completed_dates)
+    )
+    completed = {
+        parse_target_date(d)
+        for d in raw_dates
+        if parse_target_date(d) <= ref_today and habit.is_completed_on(parse_target_date(d))
+    }
     if not completed:
         return (0, 0)
 
@@ -166,7 +293,6 @@ def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[i
                 running = 0
         cursor += timedelta(days=1)
 
-    # Current streak: if today is completed start from today, else keep active streak from previous scheduled day
     current_streak = 0
     probe = ref_today
     if probe in completed:
@@ -192,10 +318,10 @@ def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[i
     return (current_streak, best_streak)
 
 
-def _heatmap_intensity(completed: int, scheduled: int) -> int:
-    if scheduled <= 0 or completed <= 0:
+def _heatmap_intensity(ratio_sum: float, scheduled: int) -> int:
+    if scheduled <= 0 or ratio_sum <= 0:
         return 0
-    ratio = completed / scheduled
+    ratio = ratio_sum / scheduled
     if ratio >= 1.0:
         return 4
     if ratio >= 0.75:
@@ -226,6 +352,9 @@ def compute_habits_dashboard(
 
         sched_today = habit.is_scheduled_on(ref_today)
         comp_today = habit.is_completed_on(ref_today)
+        count_today = habit.count_on(ref_today)
+        progress_pct_today = round(habit.progress_ratio_on(ref_today) * 100.0, 1)
+
         if sched_today:
             scheduled_today_count += 1
             if comp_today:
@@ -237,6 +366,11 @@ def compute_habits_dashboard(
                 "name": habit.name,
                 "category": habit.category,
                 "cadence": habit.cadence,
+                "habit_type": habit.habit_type,
+                "target_count": habit.target_count,
+                "unit": habit.unit,
+                "count_today": count_today,
+                "progress_pct_today": progress_pct_today,
                 "scheduled_today": sched_today,
                 "completed_today": comp_today,
                 "current_streak": cur_streak,
@@ -246,6 +380,8 @@ def compute_habits_dashboard(
                         "date": d.isoformat(),
                         "scheduled": habit.is_scheduled_on(d),
                         "completed": habit.is_completed_on(d),
+                        "count": habit.count_on(d),
+                        "target_count": habit.target_count,
                         "is_today": d == ref_today,
                     }
                     for d in last_7_dates
@@ -255,7 +391,6 @@ def compute_habits_dashboard(
 
     today_pct = round((completed_today_count / scheduled_today_count) * 100.0, 1) if scheduled_today_count > 0 else 0.0
 
-    # 7-day completion rate & 30-day total check-ins
     sched_7 = 0
     comp_7 = 0
     for d in last_7_dates:
@@ -271,7 +406,6 @@ def compute_habits_dashboard(
         d = ref_today - timedelta(days=offset)
         total_30_days += sum(1 for h in state.habits if h.is_completed_on(d))
 
-    # Align heatmap to Monday-start columns ending on the week containing ref_today
     current_week_monday = ref_today - timedelta(days=ref_today.weekday())
     grid_start = current_week_monday - timedelta(weeks=heatmap_weeks - 1)
     heatmap: list[dict[str, Any]] = []
@@ -286,8 +420,9 @@ def compute_habits_dashboard(
         else:
             sched = sum(1 for h in state.habits if h.is_scheduled_on(d))
             comp = sum(1 for h in state.habits if h.is_completed_on(d))
-            level = _heatmap_intensity(comp, sched)
-            pct = round((comp / sched) * 100.0, 1) if sched > 0 else 0.0
+            ratio_sum = sum(h.progress_ratio_on(d) for h in state.habits if h.is_scheduled_on(d))
+            level = _heatmap_intensity(ratio_sum, sched)
+            pct = round((ratio_sum / sched) * 100.0, 1) if sched > 0 else 0.0
 
         heatmap.append(
             {
