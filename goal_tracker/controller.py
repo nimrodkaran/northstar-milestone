@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, Optional
 
+from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habits_dashboard
 from goal_tracker.models import (
@@ -49,6 +50,7 @@ class GoalController:
         self,
         storage: Optional[GoalStorage] = None,
         habit_storage: Optional[HabitStorage] = None,
+        autostart: Optional[AutostartManager] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
         if habit_storage is not None:
@@ -57,6 +59,14 @@ class GoalController:
             self.habit_storage = HabitStorage(storage.path.with_name("habits.json"))
         else:
             self.habit_storage = HabitStorage()
+
+        if autostart is not None:
+            self.autostart = autostart
+        elif storage is not None:
+            self.autostart = AutostartManager(desktop_path=storage.path.with_name("autostart.desktop"))
+        else:
+            self.autostart = AutostartManager()
+
         self.state: GoalState = self.storage.load()
         self.habit_state: HabitState = self.habit_storage.load()
 
@@ -156,6 +166,7 @@ class GoalController:
                 for entry in vm.entries_newest_first
             ],
             "habits": habits_dash,
+            "autostart_enabled": self.autostart.is_enabled(),
         }
 
     def _snapshot_gamification(self):
@@ -425,6 +436,19 @@ class GoalController:
                 "scope": "habit_toggle",
                 "completed": now_completed and not was_completed,
                 "day_complete": day_complete,
+                "render": True,
+                "quiet": False,
+            }
+
+        if action == "toggle_autostart":
+            desired = payload.get("enabled")
+            next_state = (not self.autostart.is_enabled()) if desired is None else bool(desired)
+            actual = self.autostart.set_enabled(next_state)
+            return {
+                "ok": True,
+                "scope": "autostart",
+                "enabled": actual,
+                "message": "Launch at Login enabled." if actual else "Launch at Login disabled.",
                 "render": True,
                 "quiet": False,
             }

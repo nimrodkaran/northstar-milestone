@@ -102,6 +102,8 @@
     soundToggleBtn: document.getElementById("sound-toggle-btn"),
     soundIcon: document.getElementById("sound-icon"),
     soundLabel: document.getElementById("sound-label"),
+    autostartToggleBtn: document.getElementById("autostart-toggle-btn"),
+    autostartLabel: document.getElementById("autostart-label"),
     statusPill: document.getElementById("status-pill"),
     paceBattleChip: document.getElementById("pace-battle-chip"),
     targetDateBadge: document.getElementById("target-date-badge"),
@@ -456,6 +458,7 @@
     els.openEditBtn.classList.toggle("hidden", isHabits);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
   }
+  window.switchAppPage = switchPage;
 
   function renderHabits(dash) {
     if (!dash) return;
@@ -816,6 +819,10 @@
     renderBadges(gam.badges);
     renderEntries(payload.entries);
     renderHabits(payload.habits);
+
+    const autoEnabled = Boolean(payload.autostart_enabled);
+    els.autostartLabel.textContent = autoEnabled ? "Login: On" : "Login: Off";
+    els.autostartToggleBtn.classList.toggle("active-pill", autoEnabled);
   };
 
   window.handleActionResult = function (result) {
@@ -868,6 +875,10 @@
       return;
     }
 
+    if (result.scope === "autostart") {
+      return;
+    }
+
     if (result.ok) {
       if (result.clear_inputs) {
         els.amountInput.value = "";
@@ -911,6 +922,10 @@
     soundEnabled = !soundEnabled;
     els.soundIcon.innerHTML = soundEnabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
     els.soundLabel.textContent = soundEnabled ? "Audio On" : "Muted";
+  });
+
+  els.autostartToggleBtn.addEventListener("click", () => {
+    postAction({ action: "toggle_autostart" });
   });
 
   els.incomeForm.addEventListener("submit", (event) => {

@@ -126,6 +126,15 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_setc["ok"])
             self.assertTrue(res_setc["day_complete"])
 
+            # Autostart toggle action
+            self.assertFalse(ctrl.to_web_payload()["autostart_enabled"])
+            res_auto = ctrl.handle_bridge_action({"action": "toggle_autostart"})
+            self.assertTrue(res_auto["ok"])
+            self.assertTrue(res_auto["enabled"])
+            self.assertTrue(ctrl.to_web_payload()["autostart_enabled"])
+            res_auto_off = ctrl.handle_bridge_action({"action": "toggle_autostart", "enabled": False})
+            self.assertFalse(res_auto_off["enabled"])
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

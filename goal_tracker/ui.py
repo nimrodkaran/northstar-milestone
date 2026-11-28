@@ -12,6 +12,7 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 from goal_tracker.controller import GoalController  # noqa: E402
+from goal_tracker.tray import TrayController  # noqa: E402
 
 
 def web_entry_path() -> Path:
@@ -42,16 +43,18 @@ def _apply_screen_fill_size(window: Gtk.Window) -> None:
 
 
 class GoalCountdownWindow(Gtk.ApplicationWindow):
-    """Maximized native GTK 3 window hosting the gamified WebKit2 HUD."""
+    """Maximized native GTK 3 window hosting the WebKit2 UI and system tray integration."""
 
     def __init__(self, app: Gtk.Application, controller: GoalController) -> None:
-        super().__init__(application=app, title="Goal Quest — $1M Countdown")
+        super().__init__(application=app, title="Goal Countdown")
+        self.app_ref = app
         self.controller = controller
         self.set_default_size(1440, 900)
         self.set_size_request(960, 640)
         self.get_style_context().add_class("main-window")
 
         self._page_ready = False
+        self._tray_timer_id: Optional[int] = None
 
         manager = WebKit2.UserContentManager()
         manager.register_script_message_handler("app")
@@ -68,7 +71,57 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.add(self.webview)
         self.webview.load_uri(web_entry_path().as_uri())
 
+        self.tray = TrayController(
+            on_open_page=self.open_page,
+            on_toggle_autostart=self._on_tray_toggle_autostart,
+            on_quit=self._on_tray_quit,
+        )
+        self.tray.update(self.controller.to_web_payload())
+        self._tray_timer_id = GLib.timeout_add_seconds(60, self._on_tray_tick)
+
         self.connect("realize", lambda *_: _apply_screen_fill_size(self))
+        self.connect("delete-event", self._on_delete_event)
+        self.connect("destroy", self._on_destroy)
+
+    def _on_delete_event(self, *_args) -> bool:
+        if self.tray.available:
+            self.hide()
+            return True
+        return False
+
+    def _on_destroy(self, *_args) -> None:
+        if self._tray_timer_id is not None:
+            GLib.source_remove(self._tray_timer_id)
+            self._tray_timer_id = None
+
+    def _on_tray_tick(self) -> bool:
+        self.tray.update(self.controller.to_web_payload())
+        return True
+
+    def _on_tray_toggle_autostart(self, enabled: bool) -> None:
+        result = self.controller.handle_bridge_action({"action": "toggle_autostart", "enabled": enabled})
+        if result.get("render"):
+            self._push_state()
+
+    def _on_tray_quit(self) -> None:
+        self.app_ref.quit()
+
+    def open_page(self, page: str) -> None:
+        self.show_all()
+        _apply_screen_fill_size(self)
+        GLib.idle_add(_apply_screen_fill_size, self)
+        self.present()
+        if self._page_ready:
+            page_json = json.dumps(page)
+            self.webview.evaluate_javascript(
+                f"window.switchAppPage && window.switchAppPage({page_json});",
+                -1,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
 
     def _on_load_changed(self, _webview: WebKit2.WebView, event: WebKit2.LoadEvent) -> None:
         if event == WebKit2.LoadEvent.FINISHED:
@@ -76,7 +129,9 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             self._push_state()
 
     def _push_state(self) -> None:
-        payload_json = json.dumps(self.controller.to_web_payload())
+        payload = self.controller.to_web_payload()
+        self.tray.update(payload)
+        payload_json = json.dumps(payload)
         self.webview.evaluate_javascript(
             f"window.renderAppState && window.renderAppState({payload_json});",
             -1,
@@ -113,17 +168,19 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
 
 
 class GoalApplication(Gtk.Application):
-    """GTK Application managing stylesheet loading and maximized window lifecycle."""
+    """GTK Application managing stylesheet loading, tray presence, and maximized window."""
 
-    def __init__(self) -> None:
+    def __init__(self, start_minimized: bool = False) -> None:
         super().__init__(
             application_id="local.nimrod.GoalCountdownApp",
             flags=Gio.ApplicationFlags.FLAGS_NONE,
         )
+        self.start_minimized = start_minimized
         self.window: Optional[GoalCountdownWindow] = None
 
     def do_activate(self) -> None:
-        if self.window is None:
+        created = self.window is None
+        if created:
             screen = Gdk.Screen.get_default()
             if screen is not None:
                 provider = load_stylesheet()
@@ -134,12 +191,17 @@ class GoalApplication(Gtk.Application):
                 )
             controller = GoalController()
             self.window = GoalCountdownWindow(self, controller)
+
+        if created and self.start_minimized and self.window.tray.available:
+            self.hold()
+            return
+
         self.window.show_all()
         _apply_screen_fill_size(self.window)
         GLib.idle_add(_apply_screen_fill_size, self.window)
         self.window.present()
 
 
-def run_app() -> int:
-    app = GoalApplication()
+def run_app(start_minimized: bool = False) -> int:
+    app = GoalApplication(start_minimized=start_minimized)
     return app.run(None)

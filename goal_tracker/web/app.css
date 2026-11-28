@@ -347,6 +347,12 @@ h1 {
   border-color: var(--border-strong);
 }
 
+.btn-icon.active-pill {
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
 .icon-slot {
   display: inline-flex;
   align-items: center;
