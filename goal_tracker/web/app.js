@@ -1027,7 +1027,7 @@
           resetStoneForm();
         }
         els.stoneModalError.textContent = result.message;
-        els.stoneModalError.className = "feedback feedback-success";
+        els.stoneModalError.className = "feedback feedback-ok";
       } else {
         els.stoneModalError.textContent = result.message;
         els.stoneModalError.className = "feedback feedback-error";
