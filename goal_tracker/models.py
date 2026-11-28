@@ -267,7 +267,9 @@ def compute_countdown(target_date: str, now: Optional[datetime] = None) -> Count
     approx_months = days // 30
     rem_days = days % 30
     if approx_months > 0:
-        summary = f"~{approx_months} mo, {rem_days} d remaining ({days:,} total days)"
+        mo_lbl = "month" if approx_months == 1 else "months"
+        d_lbl = "day" if rem_days == 1 else "days"
+        summary = f"~{approx_months} {mo_lbl}, {rem_days} {d_lbl} remaining  •  {days:,} total days"
     elif days > 0:
         summary = f"{days} day{'s' if days != 1 else ''}, {hours}h remaining"
     else:

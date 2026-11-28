@@ -536,19 +536,42 @@ h1 {
 }
 
 .countdown-footer {
-  margin-top: 14px;
+  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), rgba(34, 211, 238, 0.08));
+  border: 1px solid rgba(52, 211, 153, 0.24);
 }
 
 .footer-left {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 0.86rem;
-  color: var(--text-secondary);
+  gap: 10px;
+  min-width: 0;
+}
+
+.horizon-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--emerald-bright);
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  padding: 3px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.summary-text {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 .pulse-dot {
