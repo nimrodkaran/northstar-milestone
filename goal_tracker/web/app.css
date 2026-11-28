@@ -762,22 +762,28 @@ h1 {
 }
 
 .currency-input-wrap {
-  position: relative;
   display: flex;
   align-items: center;
+  height: 39px;
+  background: rgba(6, 10, 19, 0.94);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.currency-input-wrap:focus-within {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
 }
 
 .currency-prefix {
-  position: absolute;
-  left: 12px;
+  padding: 0 6px 0 13px;
   font-family: var(--font-mono);
   font-weight: 800;
   color: var(--emerald-bright);
-  pointer-events: none;
-}
-
-.currency-input-wrap input {
-  padding-left: 28px;
+  user-select: none;
+  flex-shrink: 0;
 }
 
 input[type="text"],
@@ -801,6 +807,22 @@ input[type="date"] {
 input:focus {
   border-color: var(--emerald);
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.currency-input-wrap input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 12px 0 2px;
+  box-shadow: none;
+}
+
+.currency-input-wrap input[type="text"]:focus {
+  border: none;
+  box-shadow: none;
 }
 
 .quick-chips {
