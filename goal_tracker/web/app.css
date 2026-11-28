@@ -461,7 +461,7 @@ h1 {
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
   border-radius: 12px;
-  padding: 18px 10px;
+  padding: 15px 10px;
   text-align: center;
 }
 
@@ -545,8 +545,7 @@ h1 {
 
 /* Capital Progress Panel */
 .progress-panel {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -566,14 +565,14 @@ h1 {
 .progress-hero-row {
   display: flex;
   align-items: center;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: 22px;
+  margin-bottom: 12px;
 }
 
 .ring-wrap {
   position: relative;
-  width: 114px;
-  height: 114px;
+  width: 100px;
+  height: 100px;
   flex-shrink: 0;
 }
 
@@ -650,7 +649,7 @@ h1 {
 
 /* Segmented Milestone Bar */
 .power-bar-section {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .power-cells {
@@ -720,7 +719,7 @@ h1 {
 }
 
 .trajectory-grid {
-  margin-top: 12px;
+  margin-top: 10px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -730,10 +729,10 @@ h1 {
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
   border-radius: 10px;
-  padding: 12px 14px;
+  padding: 10px 13px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .trajectory-top {
