@@ -7,6 +7,7 @@ from typing import Any, Callable, Optional
 from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
+from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
 from goal_tracker.reminders import (
     ReminderConfig,
     ReminderStorage,
@@ -61,6 +62,7 @@ class GoalController:
         habit_storage: Optional[HabitStorage] = None,
         autostart: Optional[AutostartManager] = None,
         reminder_storage: Optional[ReminderStorage] = None,
+        review_storage: Optional[ReviewStorage] = None,
         notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
@@ -85,6 +87,13 @@ class GoalController:
         else:
             self.reminder_storage = ReminderStorage()
 
+        if review_storage is not None:
+            self.review_storage = review_storage
+        elif storage is not None:
+            self.review_storage = ReviewStorage(storage.path.with_name("reviews.json"))
+        else:
+            self.review_storage = ReviewStorage()
+
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         if not self.state.stones_initialized:
@@ -92,6 +101,7 @@ class GoalController:
             self.storage.save(self.state)
         self.habit_state: HabitState = self.habit_storage.load()
         self.reminder_config: ReminderConfig = self.reminder_storage.load()
+        self.review_state: ReviewState = self.review_storage.load()
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -198,6 +208,14 @@ class GoalController:
             "habits": habits_dash,
             "habit_correlation": habit_correlation,
             "roadmap": compute_roadmap(self.state, now=now),
+            "weekly_recap": {
+                "this_week": compute_weekly_recap(
+                    self.state, self.habit_state, self.review_state, week_offset=0, now=now
+                ),
+                "last_week": compute_weekly_recap(
+                    self.state, self.habit_state, self.review_state, week_offset=-1, now=now
+                ),
+            },
             "autostart_enabled": self.autostart.is_enabled(),
             "reminder": {
                 "enabled": self.reminder_config.enabled,
@@ -601,6 +619,23 @@ class GoalController:
                 "scope": "stone_modal",
                 "reset_stone_form": True,
                 "message": f"Generated {len(stones)} proportional milestones.",
+                "render": True,
+            }
+
+        if action == "recap_save_note":
+            try:
+                self.review_state.set_note(
+                    str(payload.get("week_key", "")),
+                    str(payload.get("win_note", "")),
+                    str(payload.get("focus_note", "")),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "recap_modal", "message": str(exc), "render": False}
+            self.review_storage.save(self.review_state)
+            return {
+                "ok": True,
+                "scope": "recap_modal",
+                "message": "Saved weekly founder reflection.",
                 "render": True,
             }
 

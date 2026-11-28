@@ -30,6 +30,7 @@
   let activePage = "countdown";
   let editingHabitId = null;
   let editingStoneId = null;
+  let activeRecapKey = "this_week";
   let newHabitType = "check";
   let editHabitType = "check";
   let newHabitCadence = "daily";
@@ -165,6 +166,33 @@
     stoneModalError: document.getElementById("stone-modal-error"),
     stoneCancelEditBtn: document.getElementById("stone-cancel-edit-btn"),
     stoneSubmitBtn: document.getElementById("stone-submit-btn"),
+    openRecapBtn: document.getElementById("open-recap-btn"),
+    recapModal: document.getElementById("recap-modal"),
+    closeRecapModalBtn: document.getElementById("close-recap-modal-btn"),
+    recapDoneBtn: document.getElementById("recap-done-btn"),
+    recapWeekLabel: document.getElementById("recap-week-label"),
+    recapWeekToggle: document.getElementById("recap-week-toggle"),
+    recapCopyBtn: document.getElementById("recap-copy-btn"),
+    recapVerdictBox: document.getElementById("recap-verdict-box"),
+    recapVerdictHeadline: document.getElementById("recap-verdict-headline"),
+    recapVerdictDetail: document.getElementById("recap-verdict-detail"),
+    recapEarned: document.getElementById("recap-earned"),
+    recapWowRev: document.getElementById("recap-wow-rev"),
+    recapTarget: document.getElementById("recap-target"),
+    recapTargetPct: document.getElementById("recap-target-pct"),
+    recapHabitRate: document.getElementById("recap-habit-rate"),
+    recapHabitDelta: document.getElementById("recap-habit-delta"),
+    recapPerfectDays: document.getElementById("recap-perfect-days"),
+    recapDaysSub: document.getElementById("recap-days-sub"),
+    recapTopLog: document.getElementById("recap-top-log"),
+    recapNextStone: document.getElementById("recap-next-stone"),
+    recapBestHabit: document.getElementById("recap-best-habit"),
+    recapWeakHabit: document.getElementById("recap-weak-habit"),
+    recapProjected: document.getElementById("recap-projected"),
+    recapForm: document.getElementById("recap-form"),
+    recapWinInput: document.getElementById("recap-win-input"),
+    recapFocusInput: document.getElementById("recap-focus-input"),
+    recapFeedback: document.getElementById("recap-feedback"),
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
@@ -869,6 +897,42 @@
     renderStoneModalList(stones);
   }
 
+  function renderRecap() {
+    if (!currentGoalState || !currentGoalState.weekly_recap || !els.recapModal) return;
+    const data = currentGoalState.weekly_recap[activeRecapKey] || currentGoalState.weekly_recap.this_week;
+    if (!data) return;
+
+    els.recapWeekToggle.querySelectorAll("[data-recap-week]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-recap-week") === activeRecapKey);
+    });
+    els.recapWeekLabel.textContent = `${data.week_label} · ${data.is_current_week ? "In progress" : "Completed week"}`;
+    els.recapVerdictBox.className = `recap-verdict ${data.verdict_kind || "idle"}`;
+    els.recapVerdictHeadline.textContent = data.verdict_headline;
+    els.recapVerdictDetail.textContent = data.verdict_detail;
+
+    els.recapEarned.textContent = data.formatted_earned;
+    els.recapWowRev.textContent = data.wow_rev_label;
+    els.recapTarget.textContent = data.formatted_weekly_target;
+    els.recapTargetPct.textContent = `${data.weekly_target_pct.toFixed(0)}% of pace`;
+    els.recapHabitRate.textContent = `${data.habit_rate.toFixed(1)}%`;
+    els.recapHabitDelta.textContent = data.habit_delta_label;
+    els.recapPerfectDays.textContent = `${data.perfect_days} / ${data.active_days}`;
+    els.recapDaysSub.textContent = `${data.active_days}-day window`;
+
+    els.recapTopLog.textContent = data.top_log_label;
+    els.recapNextStone.textContent = data.next_stone_label;
+    els.recapBestHabit.textContent = data.best_habit_label;
+    els.recapWeakHabit.textContent = data.weakest_habit_label;
+    els.recapProjected.textContent = data.projected_date_label;
+
+    if (document.activeElement !== els.recapWinInput) {
+      els.recapWinInput.value = data.win_note || "";
+    }
+    if (document.activeElement !== els.recapFocusInput) {
+      els.recapFocusInput.value = data.focus_note || "";
+    }
+  }
+
   function renderStoneModalList(stones) {
     if (!els.stoneModalList) return;
     if (!stones || stones.length === 0) {
@@ -995,6 +1059,7 @@
     renderBadges(gam.badges);
     renderEntries(payload.entries);
     renderRoadmap(payload.roadmap);
+    renderRecap();
     renderHabits(payload.habits);
     renderCorrelation(payload.habit_correlation);
 
@@ -1032,6 +1097,12 @@
         els.stoneModalError.textContent = result.message;
         els.stoneModalError.className = "feedback feedback-error";
       }
+      return;
+    }
+
+    if (result.scope === "recap_modal") {
+      els.recapFeedback.textContent = result.message;
+      els.recapFeedback.className = result.ok ? "feedback feedback-ok" : "feedback feedback-error";
       return;
     }
 
@@ -1169,6 +1240,37 @@
     resetStoneForm();
   }
 
+  function openRecapModal() {
+    els.recapFeedback.className = "feedback feedback-ok hidden";
+    renderRecap();
+    els.recapModal.classList.remove("hidden");
+  }
+
+  function closeRecapModal() {
+    els.recapModal.classList.add("hidden");
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => copyTextFallback(text));
+    }
+    return Promise.resolve(copyTextFallback(text));
+  }
+
+  function copyTextFallback(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand("copy");
+    } finally {
+      document.body.removeChild(area);
+    }
+  }
+
   els.soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     els.soundIcon.innerHTML = soundEnabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
@@ -1279,6 +1381,7 @@
       if (!els.editModal.classList.contains("hidden")) closeModal();
       if (!els.habitEditModal.classList.contains("hidden")) closeHabitEditModal();
       if (!els.stoneModal.classList.contains("hidden")) closeStoneModal();
+      if (!els.recapModal.classList.contains("hidden")) closeRecapModal();
     }
     if (event.altKey && event.key === "1") {
       event.preventDefault();
@@ -1458,6 +1561,41 @@
         target_date: els.stoneDateInput.value,
       });
     }
+  });
+
+  els.openRecapBtn.addEventListener("click", openRecapModal);
+  els.closeRecapModalBtn.addEventListener("click", closeRecapModal);
+  els.recapDoneBtn.addEventListener("click", closeRecapModal);
+  els.recapModal.addEventListener("click", (event) => {
+    if (event.target === els.recapModal) closeRecapModal();
+  });
+  els.recapWeekToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-recap-week]");
+    if (!btn) return;
+    activeRecapKey = btn.getAttribute("data-recap-week");
+    els.recapFeedback.className = "feedback feedback-ok hidden";
+    renderRecap();
+  });
+  els.recapCopyBtn.addEventListener("click", () => {
+    if (!currentGoalState || !currentGoalState.weekly_recap) return;
+    const data = currentGoalState.weekly_recap[activeRecapKey];
+    if (!data || !data.markdown_text) return;
+    copyTextToClipboard(data.markdown_text).then(() => {
+      els.recapFeedback.textContent = "Copied Markdown recap to clipboard.";
+      els.recapFeedback.className = "feedback feedback-ok";
+    });
+  });
+  els.recapForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!currentGoalState || !currentGoalState.weekly_recap) return;
+    const data = currentGoalState.weekly_recap[activeRecapKey];
+    if (!data) return;
+    postAction({
+      action: "recap_save_note",
+      week_key: data.week_key,
+      win_note: els.recapWinInput.value,
+      focus_note: els.recapFocusInput.value,
+    });
   });
 
   els.habitEditForm.addEventListener("submit", (event) => {

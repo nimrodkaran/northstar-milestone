@@ -187,6 +187,24 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_s_auto["ok"])
             self.assertEqual(ctrl.to_web_payload()["roadmap"]["total_count"], 3)
 
+            # Weekly Founder Review Recap payload and note persistence
+            recap_payload = ctrl.to_web_payload()["weekly_recap"]
+            self.assertIn("this_week", recap_payload)
+            self.assertIn("last_week", recap_payload)
+            wk_key = recap_payload["this_week"]["week_key"]
+            res_recap = ctrl.handle_bridge_action(
+                {
+                    "action": "recap_save_note",
+                    "week_key": wk_key,
+                    "win_note": "Launched weekly review",
+                    "focus_note": "Close 3 deals",
+                }
+            )
+            self.assertTrue(res_recap["ok"])
+            saved_recap = ctrl.to_web_payload()["weekly_recap"]["this_week"]
+            self.assertEqual(saved_recap["win_note"], "Launched weekly review")
+            self.assertEqual(saved_recap["focus_note"], "Close 3 deals")
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

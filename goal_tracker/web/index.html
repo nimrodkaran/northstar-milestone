@@ -125,6 +125,13 @@
           <span id="sound-label">Audio On</span>
         </button>
 
+        <button id="open-recap-btn" class="btn btn-icon" type="button" title="Open Weekly Founder Review Recap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Weekly Recap</span>
+        </button>
+
         <button id="open-edit-btn" class="btn btn-secondary" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"/>
@@ -688,6 +695,98 @@
           <button id="stone-cancel-edit-btn" type="button" class="btn btn-secondary hidden">Clear Edit</button>
           <button id="done-stone-modal-btn" type="button" class="btn btn-secondary">Done</button>
           <button id="stone-submit-btn" type="submit" class="btn btn-primary">Add Milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weekly Founder Review Recap Modal -->
+  <div id="recap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recap-modal-title">
+    <div class="modal-card modal-card-wide recap-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="recap-modal-title">Weekly Founder Review</h2>
+          <p id="recap-week-label" class="modal-sub">Week summary</p>
+        </div>
+        <button id="close-recap-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="recap-top-row">
+        <div class="type-toggle recap-week-toggle" id="recap-week-toggle">
+          <button type="button" class="type-btn active" data-recap-week="this_week">This Week</button>
+          <button type="button" class="type-btn" data-recap-week="last_week">Last Week</button>
+        </div>
+        <button id="recap-copy-btn" type="button" class="btn-subtle">Copy Markdown</button>
+      </div>
+
+      <div id="recap-verdict-box" class="recap-verdict">
+        <div id="recap-verdict-headline" class="recap-verdict-headline">Fresh slate</div>
+        <div id="recap-verdict-detail" class="recap-verdict-detail">Log income and habits to populate your weekly executive review.</div>
+      </div>
+
+      <div class="recap-kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">WEEK REVENUE</span>
+          <span id="recap-earned" class="kpi-value">$0</span>
+          <span id="recap-wow-rev" class="recap-kpi-sub">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">WEEKLY PACE</span>
+          <span id="recap-target" class="kpi-value">$0</span>
+          <span id="recap-target-pct" class="recap-kpi-sub">0% cleared</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">HABIT RATE</span>
+          <span id="recap-habit-rate" class="kpi-value">0%</span>
+          <span id="recap-habit-delta" class="recap-kpi-sub">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">PERFECT DAYS</span>
+          <span id="recap-perfect-days" class="kpi-value">0 / 7</span>
+          <span id="recap-days-sub" class="recap-kpi-sub">100% check-in days</span>
+        </div>
+      </div>
+
+      <div class="recap-highlights">
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">Top Revenue Log</span>
+          <span id="recap-top-log" class="recap-hl-val">—</span>
+        </div>
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">Next Stepping Stone</span>
+          <span id="recap-next-stone" class="recap-hl-val">—</span>
+        </div>
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">Strongest Habit</span>
+          <span id="recap-best-habit" class="recap-hl-val">—</span>
+        </div>
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">Needs Attention</span>
+          <span id="recap-weak-habit" class="recap-hl-val">—</span>
+        </div>
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">30d Projected Finish</span>
+          <span id="recap-projected" class="recap-hl-val">—</span>
+        </div>
+      </div>
+
+      <form id="recap-form" class="modal-form stone-form" novalidate>
+        <div class="recap-notes-grid">
+          <div class="field-group">
+            <label for="recap-win-input">Biggest Win This Week</label>
+            <input id="recap-win-input" type="text" placeholder="e.g. Closed $15K retainer deal" />
+          </div>
+          <div class="field-group">
+            <label for="recap-focus-input">Top Focus Next Week</label>
+            <input id="recap-focus-input" type="text" placeholder="e.g. Hit 20 outbound DMs/day" />
+          </div>
+        </div>
+
+        <div id="recap-feedback" class="feedback feedback-ok hidden"></div>
+
+        <div class="modal-footer">
+          <button id="recap-done-btn" type="button" class="btn btn-secondary">Close</button>
+          <button id="recap-save-btn" type="submit" class="btn btn-primary">Save Notes</button>
         </div>
       </form>
     </div>

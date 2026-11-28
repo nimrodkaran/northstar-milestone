@@ -2324,4 +2324,119 @@ input[type="time"]:focus {
   .stone-form-grid {
     grid-template-columns: 1fr;
   }
+  .recap-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recap-notes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Weekly Founder Review Modal */
+.recap-modal-card {
+  max-width: 600px;
+}
+
+.recap-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.recap-week-toggle {
+  flex: 0 0 auto;
+  min-width: 210px;
+}
+
+.recap-verdict {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  margin-bottom: 12px;
+}
+
+.recap-verdict.strong {
+  border-color: var(--sage-border);
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.recap-verdict.mixed {
+  border-color: var(--gold-border);
+  background: rgba(226, 180, 104, 0.06);
+}
+
+.recap-verdict.needs_lift {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.recap-verdict-headline {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.recap-verdict-detail {
+  margin-top: 3px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.recap-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.recap-kpi-sub {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.recap-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  margin-bottom: 14px;
+}
+
+.recap-highlight-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 0.78rem;
+}
+
+.recap-hl-key {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.recap-hl-val {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-notes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
