@@ -31,9 +31,6 @@
   let calendarMonth = null;
   let calendarSelectedDate = null;
   let currentNetWorthDash = null;
-  let currentWeeklyReviewDash = null;
-  let lastRenderedRevWeekKey = null;
-  let forceSyncRevForms = true;
   let editingNwKind = "asset";
   let editingNwId = null;
   let selectedNwCategory = "Cash";
@@ -62,120 +59,17 @@
     headerCountdownMeta: document.getElementById("header-countdown-meta"),
     headerHabitsMeta: document.getElementById("header-habits-meta"),
     headerNetworthMeta: document.getElementById("header-networth-meta"),
-    headerReviewMeta: document.getElementById("header-review-meta"),
     headerCountdownStats: document.getElementById("header-countdown-stats"),
     navCountdownBtn: document.getElementById("nav-countdown-btn"),
     navNetworthBtn: document.getElementById("nav-networth-btn"),
     navNwBadge: document.getElementById("nav-nw-badge"),
     navHabitsBtn: document.getElementById("nav-habits-btn"),
     navHabitsBadge: document.getElementById("nav-habits-badge"),
-    navReviewBtn: document.getElementById("nav-review-btn"),
-    navReviewBadge: document.getElementById("nav-review-badge"),
     pageCountdown: document.getElementById("page-countdown"),
     pageNetworth: document.getElementById("page-networth"),
     pageHabits: document.getElementById("page-habits"),
-    pageReview: document.getElementById("page-review"),
     focusAddHabitBtn: document.getElementById("focus-add-habit-btn"),
     nwHeaderSnapshotBtn: document.getElementById("nw-header-snapshot-btn"),
-    revHeaderArchiveBtn: document.getElementById("rev-header-archive-btn"),
-    revHeaderScore: document.getElementById("rev-header-score"),
-    revHeaderStatus: document.getElementById("rev-header-status"),
-    revHeaderWeek: document.getElementById("rev-header-week"),
-    revPendingBanner: document.getElementById("rev-pending-banner"),
-    revPendingCopy: document.getElementById("rev-pending-copy"),
-    revPendingActions: document.getElementById("rev-pending-actions"),
-    revPrevWeekBtn: document.getElementById("rev-prev-week-btn"),
-    revNextWeekBtn: document.getElementById("rev-next-week-btn"),
-    revThisWeekBtn: document.getElementById("rev-this-week-btn"),
-    revWeekLabel: document.getElementById("rev-week-label"),
-    revWeekStatusPill: document.getElementById("rev-week-status-pill"),
-    revDaysCompleted: document.getElementById("rev-days-completed"),
-    revWeekSpanMeta: document.getElementById("rev-week-span-meta"),
-    revStep1: document.getElementById("rev-step-1"),
-    revStep2: document.getElementById("rev-step-2"),
-    revStep3: document.getElementById("rev-step-3"),
-    revStep4: document.getElementById("rev-step-4"),
-    revCarriedCallout: document.getElementById("rev-carried-callout"),
-    revCarriedText: document.getElementById("rev-carried-text"),
-    revInlineFeedback: document.getElementById("rev-inline-feedback"),
-    revScoreDeltaChip: document.getElementById("rev-score-delta-chip"),
-    revTotalScore: document.getElementById("rev-total-score"),
-    revCompThis: document.getElementById("rev-comp-this"),
-    revCompLast: document.getElementById("rev-comp-last"),
-    revCompAvg: document.getElementById("rev-comp-avg"),
-    revScoreCategories: document.getElementById("rev-score-categories"),
-    revToggleConfigBtn: document.getElementById("rev-toggle-config-btn"),
-    revConfigPanel: document.getElementById("rev-config-panel"),
-    revWeightsSum: document.getElementById("rev-weights-sum"),
-    revConfigFeedback: document.getElementById("rev-config-feedback"),
-    cfgWBiz: document.getElementById("cfg-w-biz"),
-    cfgWHab: document.getElementById("cfg-w-hab"),
-    cfgWProd: document.getElementById("cfg-w-prod"),
-    cfgWDev: document.getElementById("cfg-w-dev"),
-    cfgWFin: document.getElementById("cfg-w-fin"),
-    cfgTOutreach: document.getElementById("cfg-t-outreach"),
-    cfgTFollowups: document.getElementById("cfg-t-followups"),
-    cfgTMeetings: document.getElementById("cfg-t-meetings"),
-    cfgTClients: document.getElementById("cfg-t-clients"),
-    cfgTHabitPct: document.getElementById("cfg-t-habitpct"),
-    cfgTDeepWork: document.getElementById("cfg-t-deepwork"),
-    cfgTPriorities: document.getElementById("cfg-t-priorities"),
-    cfgTLearning: document.getElementById("cfg-t-learning"),
-    cfgTRevenue: document.getElementById("cfg-t-revenue"),
-    revHistoryChart: document.getElementById("rev-history-chart"),
-    revKpiHabits: document.getElementById("rev-kpi-habits"),
-    revKpiDeepwork: document.getElementById("rev-kpi-deepwork"),
-    revKpiOutreach: document.getElementById("rev-kpi-outreach"),
-    revKpiFollowups: document.getElementById("rev-kpi-followups"),
-    revKpiMeetings: document.getElementById("rev-kpi-meetings"),
-    revKpiClients: document.getElementById("rev-kpi-clients"),
-    revKpiRevenue: document.getElementById("rev-kpi-revenue"),
-    revKpiExpenses: document.getElementById("rev-kpi-expenses"),
-    revKpiProfit: document.getElementById("rev-kpi-profit"),
-    revKpiNetworth: document.getElementById("rev-kpi-networth"),
-    revKpiIncome: document.getElementById("rev-kpi-income"),
-    revKpiNwdelta: document.getElementById("rev-kpi-nwdelta"),
-    revMetricsForm: document.getElementById("rev-metrics-form"),
-    revMProspects: document.getElementById("rev-m-prospects"),
-    revMOutreach: document.getElementById("rev-m-outreach"),
-    revMFollowups: document.getElementById("rev-m-followups"),
-    revMReplies: document.getElementById("rev-m-replies"),
-    revMMeetings: document.getElementById("rev-m-meetings"),
-    revMProposals: document.getElementById("rev-m-proposals"),
-    revMClients: document.getElementById("rev-m-clients"),
-    revMRevenue: document.getElementById("rev-m-revenue"),
-    revMExpenses: document.getElementById("rev-m-expenses"),
-    revMDeepwork: document.getElementById("rev-m-deepwork"),
-    revMPriorities: document.getElementById("rev-m-priorities"),
-    revMWorkout: document.getElementById("rev-m-workout"),
-    revMDetox: document.getElementById("rev-m-detox"),
-    revMLearning: document.getElementById("rev-m-learning"),
-    revSrcOutreach: document.getElementById("rev-src-outreach"),
-    revSrcRevenue: document.getElementById("rev-src-revenue"),
-    revSrcDeepwork: document.getElementById("rev-src-deepwork"),
-    revSrcPriorities: document.getElementById("rev-src-priorities"),
-    revSrcWorkout: document.getElementById("rev-src-workout"),
-    revSrcDetox: document.getElementById("rev-src-detox"),
-    revHabitAutoSummary: document.getElementById("rev-habit-auto-summary"),
-    revAnswersBadge: document.getElementById("rev-answers-badge"),
-    revQuestionsWrap: document.getElementById("rev-questions-wrap"),
-    revSaveAnswersBtn: document.getElementById("rev-save-answers-btn"),
-    revPlanForm: document.getElementById("rev-plan-form"),
-    revPlanOnething: document.getElementById("rev-plan-onething"),
-    revPlanObj0: document.getElementById("rev-plan-obj-0"),
-    revPlanObj1: document.getElementById("rev-plan-obj-1"),
-    revPlanObj2: document.getElementById("rev-plan-obj-2"),
-    revPlanBusiness: document.getElementById("rev-plan-business"),
-    revPlanOutreach: document.getElementById("rev-plan-outreach"),
-    revPlanRevenue: document.getElementById("rev-plan-revenue"),
-    revPlanLearning: document.getElementById("rev-plan-learning"),
-    revPlanFitness: document.getElementById("rev-plan-fitness"),
-    revPlanDiscipline: document.getElementById("rev-plan-discipline"),
-    revSaveDraftBtn: document.getElementById("rev-save-draft-btn"),
-    revCopyMdBtn: document.getElementById("rev-copy-md-btn"),
-    revArchiveBtn: document.getElementById("rev-archive-btn"),
-    revArchiveCountPill: document.getElementById("rev-archive-count-pill"),
-    revArchiveList: document.getElementById("rev-archive-list"),
     nwHeaderPct: document.getElementById("nw-header-pct"),
     nwHeaderPill: document.getElementById("nw-header-pill"),
     nwHeaderSub: document.getElementById("nw-header-sub"),
@@ -694,34 +588,27 @@
       activePage = "habits";
     } else if (page === "networth") {
       activePage = "networth";
-    } else if (page === "review") {
-      activePage = "review";
     } else {
       activePage = "countdown";
     }
     const isCountdown = activePage === "countdown";
     const isNetworth = activePage === "networth";
     const isHabits = activePage === "habits";
-    const isReview = activePage === "review";
 
     els.navCountdownBtn.classList.toggle("active", isCountdown);
     els.navNetworthBtn.classList.toggle("active", isNetworth);
     els.navHabitsBtn.classList.toggle("active", isHabits);
-    els.navReviewBtn.classList.toggle("active", isReview);
     els.pageCountdown.classList.toggle("hidden", !isCountdown);
     els.pageNetworth.classList.toggle("hidden", !isNetworth);
     els.pageHabits.classList.toggle("hidden", !isHabits);
-    els.pageReview.classList.toggle("hidden", !isReview);
 
     els.headerCountdownMeta.classList.toggle("hidden", !isCountdown);
     els.headerNetworthMeta.classList.toggle("hidden", !isNetworth);
     els.headerHabitsMeta.classList.toggle("hidden", !isHabits);
-    els.headerReviewMeta.classList.toggle("hidden", !isReview);
     els.headerCountdownStats.classList.toggle("hidden", !isCountdown);
     els.openEditBtn.classList.toggle("hidden", !isCountdown);
     els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
-    els.revHeaderArchiveBtn.classList.toggle("hidden", !isReview);
   }
   window.switchAppPage = switchPage;
 
@@ -1204,7 +1091,6 @@
     renderNetWorth(payload.net_worth, payload.metrics);
     renderRecap();
     renderHabits(payload.habits);
-    renderWeeklyReview(payload.weekly_review);
 
     if (payload.reminder) {
       els.reminderTimeInput.value = payload.reminder.time_hhmm;
@@ -1267,38 +1153,6 @@
         launchConfetti(true);
         playKaching(true);
         showCelebration("SNAPSHOT RECORDED", `Net Worth logged at ${result.snap_net_worth}`);
-      }
-      return;
-    }
-
-    if (result.scope === "review_nav") {
-      forceSyncRevForms = true;
-      return;
-    }
-
-    if (result.scope === "review_inline") {
-      if (result.ok) forceSyncRevForms = true;
-      showRevFeedback(result.message, !result.ok);
-      return;
-    }
-
-    if (result.scope === "review_config") {
-      els.revConfigFeedback.textContent = result.message;
-      els.revConfigFeedback.className = `feedback ${result.ok ? "feedback-ok" : "feedback-error"}`;
-      if (result.ok) {
-        forceSyncRevForms = true;
-        showRevFeedback(result.message, false);
-      }
-      return;
-    }
-
-    if (result.scope === "review_archive") {
-      if (result.ok) forceSyncRevForms = true;
-      showRevFeedback(result.message, !result.ok);
-      if (result.ok) {
-        launchConfetti(true);
-        playKaching(true);
-        showCelebration("WEEKLY REVIEW ARCHIVED", `${result.week_label} · Score ${Number(result.total_score || 0).toFixed(1)}/100`);
       }
       return;
     }
@@ -1713,16 +1567,11 @@
       event.preventDefault();
       switchPage("habits");
     }
-    if (event.altKey && event.key === "4") {
-      event.preventDefault();
-      switchPage("review");
-    }
   });
 
   els.navCountdownBtn.addEventListener("click", () => switchPage("countdown"));
   els.navNetworthBtn.addEventListener("click", () => switchPage("networth"));
   els.navHabitsBtn.addEventListener("click", () => switchPage("habits"));
-  els.navReviewBtn.addEventListener("click", () => switchPage("review"));
   els.focusAddHabitBtn.addEventListener("click", () => {
     els.habitNameInput.focus();
   });
@@ -2474,500 +2323,5 @@
       base.value = els.nwItemAmount.value;
     }
     postAction(base);
-  });
-
-  // ---------------------------------------------------------------------------
-  // Weekly Review & Performance Analysis
-  // ---------------------------------------------------------------------------
-
-  function showRevFeedback(message, isError) {
-    if (!message) {
-      els.revInlineFeedback.className = "feedback hidden";
-      return;
-    }
-    els.revInlineFeedback.textContent = message;
-    els.revInlineFeedback.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
-  }
-
-  function updateConfigWeightsSum() {
-    const sum =
-      (Number(els.cfgWBiz.value) || 0) +
-      (Number(els.cfgWHab.value) || 0) +
-      (Number(els.cfgWProd.value) || 0) +
-      (Number(els.cfgWDev.value) || 0) +
-      (Number(els.cfgWFin.value) || 0);
-    els.revWeightsSum.textContent = String(Math.round(sum * 10) / 10);
-    els.revWeightsSum.style.color = Math.abs(sum - 100) <= 0.01 ? "var(--sage)" : "#fca5a5";
-  }
-
-  function renderWeeklyReviewChart(points) {
-    if (!points || points.length === 0) {
-      els.revHistoryChart.innerHTML =
-        '<div class="empty-state">No weekly history yet. Complete habits or archive reviews to plot performance trends.</div>';
-      return;
-    }
-
-    const width = 520;
-    const height = 165;
-    const padL = 38;
-    const padR = 16;
-    const padT = 16;
-    const padB = 26;
-    const plotW = width - padL - padR;
-    const plotH = height - padT - padB;
-
-    const yFor = (val) => padT + ((100 - Math.min(100, Math.max(0, val))) / 100) * plotH;
-    const xFor = (idx) =>
-      points.length === 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW;
-
-    const polyPoints = points.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.score).toFixed(1)}`).join(" ");
-    const dots = points
-      .map((p, i) => {
-        const fill = p.is_selected ? "#ffffff" : p.is_archived ? "#34d399" : "#e2b468";
-        const stroke = p.is_selected ? "#e2b468" : "#111110";
-        return `
-          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(p.score).toFixed(1)}" r="${p.is_selected ? 5 : 3.8}" fill="${fill}" stroke="${stroke}" stroke-width="1.6">
-            <title>${escapeHtml(p.full_label)}: ${p.score.toFixed(1)}/100 (${p.is_archived ? "Archived" : "Live"})</title>
-          </circle>`;
-      })
-      .join("");
-
-    const xLabels = points
-      .map((p, i) => {
-        if (points.length > 7 && i % 2 === 1 && i !== points.length - 1) return "";
-        return `<text x="${xFor(i).toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="${p.is_selected ? "#e2b468" : "#8a867c"}" font-size="9.5" font-family="monospace">${escapeHtml(p.week_label)}</text>`;
-      })
-      .join("");
-
-    els.revHistoryChart.innerHTML = `
-      <svg class="nw-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
-        <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" />
-        <line x1="${padL}" y1="${yFor(50).toFixed(1)}" x2="${width - padR}" y2="${yFor(50).toFixed(1)}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${width - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.08)" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#8a867c" font-size="9" font-family="monospace">100</text>
-        <text x="${padL - 6}" y="${(yFor(50) + 3).toFixed(1)}" text-anchor="end" fill="#8a867c" font-size="9" font-family="monospace">50</text>
-        <text x="${padL - 6}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#8a867c" font-size="9" font-family="monospace">0</text>
-        ${points.length >= 2 ? `<polyline fill="none" stroke="#e2b468" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />` : ""}
-        ${dots}
-        ${xLabels}
-      </svg>`;
-  }
-
-  function renderWeeklyReviewQuestions(groups, answers) {
-    if (!groups) return;
-    if (els.revQuestionsWrap.childElementCount === 0) {
-      els.revQuestionsWrap.innerHTML = groups
-        .map(
-          (grp) => `
-            <div class="rev-q-group">
-              <div class="rev-q-group-title">${escapeHtml(grp.group)}</div>
-              ${grp.questions
-                .map(
-                  (q) => `
-                    <div class="rev-q-item">
-                      <label for="rev-q-${escapeHtml(q.id)}">${escapeHtml(q.prompt)}</label>
-                      <textarea id="rev-q-${escapeHtml(q.id)}" class="rev-q-textarea" data-rev-qid="${escapeHtml(q.id)}" placeholder="Write honest reflection..."></textarea>
-                    </div>`
-                )
-                .join("")}
-            </div>`
-        )
-        .join("");
-    }
-    els.revQuestionsWrap.querySelectorAll("[data-rev-qid]").forEach((ta) => {
-      const qid = ta.getAttribute("data-rev-qid");
-      ta.value = (answers && answers[qid]) || "";
-    });
-  }
-
-  function collectWeeklyReviewDraftPayload() {
-    const valOrNull = (inputEl) => {
-      const raw = inputEl.value.trim();
-      return raw === "" ? null : raw;
-    };
-    const answers = {};
-    els.revQuestionsWrap.querySelectorAll("[data-rev-qid]").forEach((ta) => {
-      const val = ta.value.trim();
-      if (val) answers[ta.getAttribute("data-rev-qid")] = val;
-    });
-    return {
-      week_key: currentWeeklyReviewDash ? currentWeeklyReviewDash.week_key : "",
-      metrics: {
-        prospects_researched: valOrNull(els.revMProspects),
-        outreach_messages: valOrNull(els.revMOutreach),
-        followups_completed: valOrNull(els.revMFollowups),
-        replies_received: valOrNull(els.revMReplies),
-        meetings_booked: valOrNull(els.revMMeetings),
-        proposals_sent: valOrNull(els.revMProposals),
-        clients_acquired: valOrNull(els.revMClients),
-        business_revenue: valOrNull(els.revMRevenue),
-        business_expenses: valOrNull(els.revMExpenses),
-        deep_work_hours: valOrNull(els.revMDeepwork),
-        priorities_days: valOrNull(els.revMPriorities),
-        workout_days: valOrNull(els.revMWorkout),
-        detox_days: valOrNull(els.revMDetox),
-        learning_hours: valOrNull(els.revMLearning),
-      },
-      answers,
-      plan: {
-        one_thing: els.revPlanOnething.value.trim(),
-        objectives: [
-          els.revPlanObj0.value.trim(),
-          els.revPlanObj1.value.trim(),
-          els.revPlanObj2.value.trim(),
-        ],
-        business_target: els.revPlanBusiness.value.trim(),
-        daily_outreach_target: valOrNull(els.revPlanOutreach),
-        revenue_target: valOrNull(els.revPlanRevenue),
-        learning_target: els.revPlanLearning.value.trim(),
-        fitness_target: els.revPlanFitness.value.trim(),
-        discipline_target: els.revPlanDiscipline.value.trim(),
-      },
-    };
-  }
-
-  function fmtOptDash(val, suffix = "") {
-    if (val === null || val === undefined) return "—";
-    if (typeof val === "number" && !Number.isInteger(val)) return `${val.toFixed(1)}${suffix}`;
-    return `${val}${suffix}`;
-  }
-
-  function renderWeeklyReview(rev) {
-    if (!rev) return;
-    currentWeeklyReviewDash = rev;
-
-    const scoreVal = Number(rev.score && rev.score.total_score ? rev.score.total_score : 0);
-    const isCompleted = rev.status === "completed";
-
-    // Sidebar badge & header
-    els.navReviewBadge.classList.toggle("hidden", !rev.has_pending_review);
-    els.revHeaderScore.textContent = scoreVal.toFixed(0);
-    els.revHeaderStatus.textContent = isCompleted ? "Archived" : "Draft";
-    els.revHeaderWeek.textContent = rev.week_label;
-
-    // Pending Sunday reminder banner
-    const pendingList = rev.pending_sunday_reviews || [];
-    els.revPendingBanner.classList.toggle("hidden", pendingList.length === 0);
-    if (pendingList.length > 0) {
-      els.revPendingCopy.textContent = `${pendingList.length} uncompleted weekly review${pendingList.length === 1 ? "" : "s"} awaiting assessment & archive:`;
-      els.revPendingActions.innerHTML = pendingList
-        .map(
-          (p) =>
-            `<button type="button" class="btn-subtle" data-rev-jump-week="${escapeHtml(p.week_key)}">${escapeHtml(p.week_label)}</button>`
-        )
-        .join("");
-    }
-
-    // Navigation & Steps
-    els.revWeekLabel.textContent = rev.week_label;
-    els.revWeekStatusPill.textContent = isCompleted ? "Completed & Archived" : "Draft in Progress";
-    els.revWeekStatusPill.className = `pill-tag ${isCompleted ? "done" : ""}`;
-    els.revDaysCompleted.textContent = `Days Completed: ${rev.days_completed}/7`;
-    els.revWeekSpanMeta.textContent = `${rev.week_start} → ${rev.week_end}`;
-    els.revThisWeekBtn.disabled = rev.is_current_week;
-
-    els.revStep1.className = "rev-step-pill done";
-    els.revStep2.textContent = `2. Assessment (${rev.answered_count}/${rev.total_questions})`;
-    els.revStep2.className = `rev-step-pill ${rev.answered_count >= rev.total_questions ? "done" : rev.answered_count > 0 ? "active" : ""}`;
-    els.revStep3.className = `rev-step-pill ${rev.plan_ready ? "done" : "active"}`;
-    els.revStep4.className = `rev-step-pill ${isCompleted ? "done" : ""}`;
-
-    if (rev.carried_one_thing) {
-      els.revCarriedText.textContent = rev.carried_one_thing;
-      els.revCarriedCallout.classList.remove("hidden");
-    } else {
-      els.revCarriedCallout.classList.add("hidden");
-    }
-
-    // Score hero & Week-over-week comparison
-    els.revTotalScore.textContent = scoreVal.toFixed(1);
-    els.revCompThis.textContent = scoreVal.toFixed(1);
-    els.revCompLast.textContent = rev.last_week_score !== null ? rev.last_week_score.toFixed(1) : "—";
-    els.revCompAvg.textContent = rev.four_week_avg_score !== null ? rev.four_week_avg_score.toFixed(1) : "—";
-    if (rev.score_delta_vs_last !== null) {
-      const d = rev.score_delta_vs_last;
-      els.revScoreDeltaChip.textContent = `${d >= 0 ? "+" : ""}${d.toFixed(1)} vs last week`;
-      els.revScoreDeltaChip.className = `pill-tag ${d >= 0 ? "done" : "warn"}`;
-    } else {
-      els.revScoreDeltaChip.textContent = "First baseline";
-      els.revScoreDeltaChip.className = "pill-tag";
-    }
-
-    // Score Categories breakdown
-    els.revScoreCategories.innerHTML = (rev.score.categories || [])
-      .map(
-        (cat) => `
-          <div class="rev-cat-item">
-            <div class="rev-cat-top">
-              <span class="rev-cat-label">${escapeHtml(cat.label)}</span>
-              <span class="rev-cat-pts">${cat.score.toFixed(1)} / ${cat.max_score.toFixed(0)} pts</span>
-            </div>
-            <div class="trajectory-bar-track">
-              <div class="trajectory-bar-fill" style="width:${Math.min(100, Math.max(0, cat.pct))}%; background:${cat.pct >= 80 ? "var(--sage)" : "var(--gold)"}"></div>
-            </div>
-            <div class="rev-cat-detail">${escapeHtml(cat.detail)}</div>
-          </div>`
-      )
-      .join("");
-
-    // History chart & KPI summary grid
-    renderWeeklyReviewChart(rev.history_points || []);
-    const eff = rev.effective;
-    els.revKpiHabits.textContent = `${eff.habit_completion_pct.toFixed(1)}%`;
-    els.revKpiDeepwork.textContent = fmtOptDash(eff.deep_work_hours, "h");
-    els.revKpiOutreach.textContent = fmtOptDash(eff.outreach_messages);
-    els.revKpiFollowups.textContent = fmtOptDash(eff.followups_completed);
-    els.revKpiMeetings.textContent = fmtOptDash(eff.meetings_booked);
-    els.revKpiClients.textContent = fmtOptDash(eff.clients_acquired);
-    els.revKpiRevenue.textContent = eff.business_revenue !== null ? eff.formatted_revenue : "—";
-    els.revKpiExpenses.textContent = eff.business_expenses !== null ? eff.formatted_expenses : "—";
-    els.revKpiProfit.textContent = eff.net_profit !== null ? eff.formatted_net_profit : "—";
-    els.revKpiNetworth.textContent = eff.formatted_net_worth;
-    els.revKpiIncome.textContent = eff.formatted_cumulative_income;
-    els.revKpiNwdelta.textContent = eff.formatted_nw_delta;
-
-    // Auto source badges & habit summary strip
-    const auto = rev.auto_metrics;
-    els.revSrcOutreach.textContent = auto.outreach_auto !== null ? `Auto: ${auto.outreach_auto}` : "";
-    els.revSrcRevenue.textContent = eff.business_revenue_source === "income_log" ? `Auto: ${eff.formatted_revenue}` : "";
-    els.revSrcDeepwork.textContent = auto.deep_work_hours_auto !== null ? `Auto: ${auto.deep_work_hours_auto}h` : "";
-    els.revSrcPriorities.textContent = auto.priorities_days_auto !== null ? `Auto: ${auto.priorities_days_auto}d` : "";
-    els.revSrcWorkout.textContent = auto.workout_days_auto !== null ? `Auto: ${auto.workout_days_auto}d` : "";
-    els.revSrcDetox.textContent = auto.detox_days_auto !== null ? `Auto: ${auto.detox_days_auto}d` : "";
-    els.revHabitAutoSummary.textContent =
-      `Habits Synced: ${auto.habits_completed}/${auto.habits_scheduled} (${auto.habit_completion_pct.toFixed(1)}%)` +
-      (auto.outreach_sources && auto.outreach_sources.length > 0 ? ` · Outreach Habits: ${auto.outreach_sources.join(", ")}` : "") +
-      ` · Income Logged This Week: $${Number(auto.income_logged_week || 0).toLocaleString("en-US")}`;
-
-    els.revAnswersBadge.textContent = `${rev.answered_count} / ${rev.total_questions} answered`;
-
-    // Sync editable form inputs when week switches or right after a save/config action
-    const focusInRev = els.pageReview.contains(document.activeElement);
-    if (forceSyncRevForms || rev.week_key !== lastRenderedRevWeekKey || !focusInRev) {
-      lastRenderedRevWeekKey = rev.week_key;
-      forceSyncRevForms = false;
-
-      const m = rev.manual_metrics || {};
-      const setNumVal = (el, val) => {
-        el.value = val === null || val === undefined ? "" : String(val);
-      };
-      setNumVal(els.revMProspects, m.prospects_researched);
-      setNumVal(els.revMOutreach, m.outreach_messages);
-      setNumVal(els.revMFollowups, m.followups_completed);
-      setNumVal(els.revMReplies, m.replies_received);
-      setNumVal(els.revMMeetings, m.meetings_booked);
-      setNumVal(els.revMProposals, m.proposals_sent);
-      setNumVal(els.revMClients, m.clients_acquired);
-      setNumVal(els.revMRevenue, m.business_revenue);
-      setNumVal(els.revMExpenses, m.business_expenses);
-      setNumVal(els.revMDeepwork, m.deep_work_hours);
-      setNumVal(els.revMPriorities, m.priorities_days);
-      setNumVal(els.revMWorkout, m.workout_days);
-      setNumVal(els.revMDetox, m.detox_days);
-      setNumVal(els.revMLearning, m.learning_hours);
-
-      renderWeeklyReviewQuestions(rev.question_groups, rev.answers || {});
-
-      const p = rev.plan || {};
-      els.revPlanOnething.value = p.one_thing || "";
-      const objs = p.objectives || [];
-      els.revPlanObj0.value = objs[0] || "";
-      els.revPlanObj1.value = objs[1] || "";
-      els.revPlanObj2.value = objs[2] || "";
-      els.revPlanBusiness.value = p.business_target || "";
-      els.revPlanOutreach.value = p.daily_outreach_target === null || p.daily_outreach_target === undefined ? "" : String(p.daily_outreach_target);
-      els.revPlanRevenue.value = p.revenue_target === null || p.revenue_target === undefined ? "" : String(p.revenue_target);
-      els.revPlanLearning.value = p.learning_target || "";
-      els.revPlanFitness.value = p.fitness_target || "";
-      els.revPlanDiscipline.value = p.discipline_target || "";
-
-      const cfg = rev.score_config || {};
-      els.cfgWBiz.value = cfg.weight_business ?? 40;
-      els.cfgWHab.value = cfg.weight_habits ?? 25;
-      els.cfgWProd.value = cfg.weight_productivity ?? 15;
-      els.cfgWDev.value = cfg.weight_development ?? 10;
-      els.cfgWFin.value = cfg.weight_financial ?? 10;
-      els.cfgTOutreach.value = cfg.target_outreach ?? 50;
-      els.cfgTFollowups.value = cfg.target_followups ?? 20;
-      els.cfgTMeetings.value = cfg.target_meetings ?? 3;
-      els.cfgTClients.value = cfg.target_clients ?? 1;
-      els.cfgTHabitPct.value = cfg.target_habit_pct ?? 80;
-      els.cfgTDeepWork.value = cfg.target_deep_work_hours ?? 20;
-      els.cfgTPriorities.value = cfg.target_priorities_days ?? 5;
-      els.cfgTLearning.value = cfg.target_learning_hours ?? 5;
-      els.cfgTRevenue.value = cfg.target_weekly_revenue ?? 5000;
-      updateConfigWeightsSum();
-    }
-
-    // Archived Weekly Reports list
-    const reports = rev.archived_reports || [];
-    els.revArchiveCountPill.textContent = `${reports.length} archived`;
-    if (reports.length === 0) {
-      els.revArchiveList.innerHTML =
-        '<div class="empty-state">No archived weekly reports yet. Complete your assessment and click "Save &amp; Archive Report" to preserve a permanent record.</div>';
-    } else {
-      els.revArchiveList.innerHTML = reports
-        .map(
-          (r) => `
-            <div class="rev-archive-card">
-              <div class="rev-archive-head">
-                <div class="rev-archive-title-wrap">
-                  <span class="rev-archive-week">${escapeHtml(r.week_label)}</span>
-                  <span class="pill-tag done">${Number(r.total_score || 0).toFixed(1)} / 100</span>
-                </div>
-                <div class="rev-archive-actions">
-                  <button type="button" class="btn-mini" data-rev-jump-week="${escapeHtml(r.week_key)}">Open Week</button>
-                  <button type="button" class="btn-mini" data-rev-copy-archive="${escapeHtml(r.week_key)}">Copy MD</button>
-                </div>
-              </div>
-              <div class="rev-archive-meta">
-                ${escapeHtml(r.business_summary || "")} · ${escapeHtml(r.productivity_summary || "")} · ${escapeHtml(r.financial_summary || "")}
-              </div>
-              <div class="rev-archive-notes">
-                <div class="rev-archive-note-box">
-                  <div class="rev-archive-note-label">Accomplishments</div>
-                  <div>${escapeHtml(r.accomplishments || "—")}</div>
-                </div>
-                <div class="rev-archive-note-box">
-                  <div class="rev-archive-note-label">Mistakes / Bottleneck</div>
-                  <div>${escapeHtml(r.mistakes || r.bottleneck || "—")}</div>
-                </div>
-                <div class="rev-archive-note-box">
-                  <div class="rev-archive-note-label">Lesson &amp; One Thing</div>
-                  <div>${escapeHtml(r.lesson || "—")}${r.one_thing ? ` · One Thing: ${escapeHtml(r.one_thing)}` : ""}</div>
-                </div>
-              </div>
-            </div>`
-        )
-        .join("");
-    }
-  }
-
-  // Weekly Review event handlers
-  els.revPrevWeekBtn.addEventListener("click", () => {
-    forceSyncRevForms = true;
-    postAction({ action: "review_select_week", delta: -1 });
-  });
-  els.revNextWeekBtn.addEventListener("click", () => {
-    forceSyncRevForms = true;
-    postAction({ action: "review_select_week", delta: 1 });
-  });
-  els.revThisWeekBtn.addEventListener("click", () => {
-    forceSyncRevForms = true;
-    postAction({ action: "review_select_week", week_offset: 0 });
-  });
-  els.revPendingActions.addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-rev-jump-week]");
-    if (!btn) return;
-    forceSyncRevForms = true;
-    postAction({ action: "review_select_week", week_key: btn.getAttribute("data-rev-jump-week") });
-  });
-  els.revArchiveList.addEventListener("click", (event) => {
-    const jumpBtn = event.target.closest("[data-rev-jump-week]");
-    if (jumpBtn) {
-      forceSyncRevForms = true;
-      postAction({ action: "review_select_week", week_key: jumpBtn.getAttribute("data-rev-jump-week") });
-      return;
-    }
-    const copyBtn = event.target.closest("[data-rev-copy-archive]");
-    if (copyBtn && currentWeeklyReviewDash) {
-      const wk = copyBtn.getAttribute("data-rev-copy-archive");
-      const rep = (currentWeeklyReviewDash.archived_reports || []).find((r) => r.week_key === wk);
-      if (rep && rep.markdown_text) {
-        copyTextToClipboard(rep.markdown_text).then(() => {
-          showRevFeedback(`Copied ${rep.week_label} report to clipboard.`, false);
-        });
-      }
-    }
-  });
-
-  function submitWeeklyDraft(actionName) {
-    const payload = collectWeeklyReviewDraftPayload();
-    postAction({ action: actionName, ...payload });
-  }
-
-  els.revMetricsForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    submitWeeklyDraft("review_save_draft");
-  });
-  els.revSaveAnswersBtn.addEventListener("click", () => submitWeeklyDraft("review_save_draft"));
-  els.revSaveDraftBtn.addEventListener("click", () => submitWeeklyDraft("review_save_draft"));
-  els.revArchiveBtn.addEventListener("click", () => {
-    getAudioContext();
-    submitWeeklyDraft("review_archive");
-  });
-  els.revHeaderArchiveBtn.addEventListener("click", () => {
-    getAudioContext();
-    submitWeeklyDraft("review_archive");
-  });
-  els.revCopyMdBtn.addEventListener("click", () => {
-    if (!currentWeeklyReviewDash || !currentWeeklyReviewDash.current_report_markdown) return;
-    copyTextToClipboard(currentWeeklyReviewDash.current_report_markdown).then(() => {
-      showRevFeedback("Copied Markdown weekly report to clipboard.", false);
-    });
-  });
-
-  els.revToggleConfigBtn.addEventListener("click", () => {
-    els.revConfigPanel.classList.toggle("hidden");
-  });
-  [els.cfgWBiz, els.cfgWHab, els.cfgWProd, els.cfgWDev, els.cfgWFin].forEach((inp) => {
-    inp.addEventListener("input", updateConfigWeightsSum);
-  });
-  els.revConfigPanel.addEventListener("submit", (event) => {
-    event.preventDefault();
-    els.revConfigFeedback.className = "feedback hidden";
-    postAction({
-      action: "review_update_config",
-      config: {
-        weight_business: els.cfgWBiz.value,
-        weight_habits: els.cfgWHab.value,
-        weight_productivity: els.cfgWProd.value,
-        weight_development: els.cfgWDev.value,
-        weight_financial: els.cfgWFin.value,
-        target_outreach: els.cfgTOutreach.value,
-        target_followups: els.cfgTFollowups.value,
-        target_meetings: els.cfgTMeetings.value,
-        target_clients: els.cfgTClients.value,
-        target_habit_pct: els.cfgTHabitPct.value,
-        target_deep_work_hours: els.cfgTDeepWork.value,
-        target_priorities_days: els.cfgTPriorities.value,
-        target_learning_hours: els.cfgTLearning.value,
-        target_weekly_revenue: els.cfgTRevenue.value,
-      },
-    });
-  });
-
-  els.revPlanForm.addEventListener("click", (event) => {
-    const convBtn = event.target.closest("[data-rev-convert]");
-    if (!convBtn) return;
-    const src = convBtn.getAttribute("data-rev-convert");
-    let req = { action: "review_convert_to_habit", category: "Weekly Plan", cadence: "daily", habit_type: "check" };
-    if (src === "one_thing") {
-      req.name = els.revPlanOnething.value.trim();
-      req.category = "One Thing";
-    } else if (src === "obj-0") {
-      req.name = els.revPlanObj0.value.trim();
-    } else if (src === "obj-1") {
-      req.name = els.revPlanObj1.value.trim();
-    } else if (src === "obj-2") {
-      req.name = els.revPlanObj2.value.trim();
-    } else if (src === "outreach") {
-      const targetNum = parseInt(els.revPlanOutreach.value.trim(), 10);
-      req.name = "Daily Outreach";
-      req.category = "Outreach";
-      req.habit_type = "count";
-      req.target_count = Number.isFinite(targetNum) && targetNum > 0 ? targetNum : 20;
-      req.unit = "outreach";
-    } else if (src === "learning") {
-      req.name = els.revPlanLearning.value.trim();
-      req.category = "Growth";
-    } else if (src === "fitness") {
-      req.name = els.revPlanFitness.value.trim();
-      req.category = "Health";
-    } else if (src === "discipline") {
-      req.name = els.revPlanDiscipline.value.trim();
-      req.category = "Discipline";
-    }
-    postAction(req);
   });
 })();

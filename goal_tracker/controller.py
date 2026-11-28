@@ -9,18 +9,6 @@ from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
 from goal_tracker.net_worth import NetWorthState, NetWorthStorage, compute_net_worth_dashboard
-from goal_tracker.weekly_review import (
-    ALL_QUESTION_IDS,
-    ScoreConfig,
-    WeeklyMetricsLog,
-    WeeklyPlan,
-    WeeklyReviewStorage,
-    WeeklyReviewStoreState,
-    archive_weekly_review,
-    compute_weekly_review_dashboard,
-    get_week_bounds,
-    should_send_sunday_review_nudge,
-)
 from goal_tracker.widget import WidgetConfig, WidgetStorage
 from goal_tracker.reminders import (
     ReminderConfig,
@@ -79,7 +67,6 @@ class GoalController:
         review_storage: Optional[ReviewStorage] = None,
         widget_storage: Optional[WidgetStorage] = None,
         net_worth_storage: Optional[NetWorthStorage] = None,
-        weekly_review_storage: Optional[WeeklyReviewStorage] = None,
         notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
@@ -125,13 +112,6 @@ class GoalController:
         else:
             self.net_worth_storage = NetWorthStorage()
 
-        if weekly_review_storage is not None:
-            self.weekly_review_storage = weekly_review_storage
-        elif storage is not None:
-            self.weekly_review_storage = WeeklyReviewStorage(storage.path.with_name("weekly_reviews.json"))
-        else:
-            self.weekly_review_storage = WeeklyReviewStorage()
-
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         if not self.state.stones_initialized:
@@ -142,8 +122,6 @@ class GoalController:
         self.review_state: ReviewState = self.review_storage.load()
         self.widget_config: WidgetConfig = self.widget_storage.load()
         self.net_worth_state: NetWorthState = self.net_worth_storage.load()
-        self.weekly_review_state: WeeklyReviewStoreState = self.weekly_review_storage.load()
-        self.active_review_week_offset: int = 0
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -179,14 +157,6 @@ class GoalController:
         habits_dash = compute_habits_dashboard(self.habit_state, today=ref_today)
         habit_correlation = compute_habit_revenue_correlation(self.habit_state, self.state, today=ref_today)
         nw_dash = compute_net_worth_dashboard(self.net_worth_state, self.state, now=now)
-        weekly_review_dash = compute_weekly_review_dashboard(
-            self.state,
-            self.habit_state,
-            self.net_worth_state,
-            self.weekly_review_state,
-            week_offset=self.active_review_week_offset,
-            now=now,
-        )
         target_dt = parse_target_date(self.state.target_date)
 
         if nw_dash["is_goal_reached"]:
@@ -281,7 +251,6 @@ class GoalController:
             "autostart_enabled": self.autostart.is_enabled(),
             "widget": self.widget_config.to_dict(),
             "net_worth": nw_dash,
-            "weekly_review": weekly_review_dash,
             "reminder": {
                 "enabled": self.reminder_config.enabled,
                 "time_hhmm": self.reminder_config.time_hhmm,
@@ -844,141 +813,6 @@ class GoalController:
                 "render": True,
             }
 
-        if action == "review_select_week":
-            if "week_offset" in payload:
-                try:
-                    new_offset = int(payload.get("week_offset", 0))
-                except (TypeError, ValueError):
-                    return {"ok": False, "scope": "review_inline", "message": "Invalid week offset.", "render": False}
-            elif "week_key" in payload:
-                try:
-                    target_mon = parse_target_date(str(payload.get("week_key", "")).strip())
-                    cur_mon, _ = get_week_bounds(date.today(), 0)
-                    new_offset = int((target_mon - cur_mon).days // 7)
-                except ValueError:
-                    return {"ok": False, "scope": "review_inline", "message": "Invalid week date.", "render": False}
-            else:
-                try:
-                    delta = int(payload.get("delta", 0))
-                except (TypeError, ValueError):
-                    delta = 0
-                new_offset = self.active_review_week_offset + delta
-            self.active_review_week_offset = max(-104, min(8, new_offset))
-            return {"ok": True, "scope": "review_nav", "message": "", "render": True, "quiet": True}
-
-        if action in ("review_save_draft", "review_archive"):
-            raw_wk = str(payload.get("week_key") or "").strip()
-            if not raw_wk:
-                raw_wk = get_week_bounds(date.today(), self.active_review_week_offset)[0].isoformat()
-            try:
-                week_start = parse_target_date(raw_wk)
-            except ValueError as exc:
-                return {"ok": False, "scope": "review_inline", "message": str(exc), "render": False}
-
-            rec = self.weekly_review_state.get_or_init_record(week_start)
-            try:
-                if isinstance(payload.get("metrics"), dict):
-                    rec.metrics = WeeklyMetricsLog.from_dict(payload["metrics"])
-                if isinstance(payload.get("answers"), dict):
-                    raw_ans = payload["answers"]
-                    rec.answers = {
-                        qid: str(raw_ans.get(qid) or "").strip()
-                        for qid in ALL_QUESTION_IDS
-                        if str(raw_ans.get(qid) or "").strip()
-                    }
-                if isinstance(payload.get("plan"), dict):
-                    rec.plan = WeeklyPlan.from_dict(payload["plan"])
-            except ValueError as exc:
-                return {"ok": False, "scope": "review_inline", "message": str(exc), "render": False}
-
-            rec.updated_at = datetime.now().isoformat(timespec="seconds")
-            self.weekly_review_state.reviews[rec.week_key] = rec
-
-            if action == "review_archive":
-                archived = archive_weekly_review(
-                    self.weekly_review_state,
-                    self.state,
-                    self.habit_state,
-                    self.net_worth_state,
-                    rec.week_key,
-                )
-                self.weekly_review_storage.save(self.weekly_review_state)
-                rep = archived.archived_report or {}
-                return {
-                    "ok": True,
-                    "scope": "review_archive",
-                    "message": f"Archived weekly review ({rep.get('week_label', rec.week_key)}) — Score {rep.get('total_score', 0):.1f}/100.",
-                    "week_label": rep.get("week_label", rec.week_key),
-                    "total_score": rep.get("total_score", 0.0),
-                    "render": True,
-                }
-
-            self.weekly_review_storage.save(self.weekly_review_state)
-            return {
-                "ok": True,
-                "scope": "review_inline",
-                "message": f"Saved weekly review draft for week of {rec.week_start}.",
-                "render": True,
-            }
-
-        if action == "review_update_config":
-            raw_cfg = payload.get("config")
-            if not isinstance(raw_cfg, dict):
-                return {"ok": False, "scope": "review_config", "message": "Invalid scoring configuration.", "render": False}
-            try:
-                cfg = ScoreConfig.from_dict(raw_cfg)
-            except ValueError as exc:
-                return {"ok": False, "scope": "review_config", "message": str(exc), "render": False}
-            self.weekly_review_state.score_config = cfg
-            self.weekly_review_storage.save(self.weekly_review_state)
-            return {
-                "ok": True,
-                "scope": "review_config",
-                "message": "Updated score weights and weekly targets.",
-                "render": True,
-            }
-
-        if action == "review_convert_to_habit":
-            name = str(payload.get("name") or "").strip()
-            if not name:
-                return {"ok": False, "scope": "review_inline", "message": "Enter an objective or target first.", "render": False}
-            existing = next((h for h in self.habit_state.habits if h.name.strip().lower() == name.lower()), None)
-            if existing is not None:
-                return {
-                    "ok": True,
-                    "scope": "review_inline",
-                    "message": f"Habit '{existing.name}' already exists in Daily Habits.",
-                    "render": False,
-                }
-            habit_type = str(payload.get("habit_type") or "check").strip().lower()
-            cadence = str(payload.get("cadence") or "daily").strip().lower()
-            category = str(payload.get("category") or "Weekly Plan").strip() or "Weekly Plan"
-            target_count = 1
-            if habit_type == "count":
-                try:
-                    target_count = max(1, int(float(str(payload.get("target_count") or "1").strip())))
-                except ValueError:
-                    target_count = 1
-            unit = str(payload.get("unit") or "").strip()
-            try:
-                habit = self.habit_state.add_habit(
-                    name,
-                    category=category,
-                    cadence=cadence if cadence in ("daily", "weekdays") else "daily",
-                    habit_type="count" if habit_type == "count" else "check",
-                    target_count=target_count,
-                    unit=unit,
-                )
-            except ValueError as exc:
-                return {"ok": False, "scope": "review_inline", "message": str(exc), "render": False}
-            self.habit_storage.save(self.habit_state)
-            return {
-                "ok": True,
-                "scope": "review_inline",
-                "message": f"Converted to daily habit: '{habit.name}'.",
-                "render": True,
-            }
-
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
 
     def save_widget_position(self, x: int, y: int) -> None:
@@ -990,26 +824,17 @@ class GoalController:
         self.widget_storage.save(self.widget_config)
 
     def check_and_send_nudge(self, now: Optional[datetime] = None) -> bool:
-        """Check daily habit and Sunday weekly review reminder schedules."""
+        """Check reminder schedule and send a once-daily desktop notification if needed."""
         ref_now = now or datetime.now()
-        sent = False
         msg = should_send_nudge(self.reminder_config, self.habit_state, now=ref_now)
-        if msg is not None:
-            title, body = msg
-            if self.notify_fn(title, body):
-                self.reminder_config.last_notified_date = ref_now.date().isoformat()
-                self.reminder_storage.save(self.reminder_config)
-                sent = True
-
-        sunday_msg = should_send_sunday_review_nudge(self.weekly_review_state, now=ref_now)
-        if sunday_msg is not None:
-            wk, title, body = sunday_msg
-            if self.notify_fn(title, body):
-                self.weekly_review_state.last_sunday_nudge_week = wk
-                self.weekly_review_storage.save(self.weekly_review_state)
-                sent = True
-
-        return sent
+        if msg is None:
+            return False
+        title, body = msg
+        if self.notify_fn(title, body):
+            self.reminder_config.last_notified_date = ref_now.date().isoformat()
+            self.reminder_storage.save(self.reminder_config)
+            return True
+        return False
 
     def add_income_from_text(self, amount_text: str, note_text: str = "") -> IncomeEntry:
         amount = parse_currency(amount_text)

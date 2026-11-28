@@ -85,10 +85,6 @@ class TrayController:
             open_hab.connect("activate", lambda *_: self._on_open_page("habits"))
             menu.append(open_hab)
 
-            open_rev = Gtk.MenuItem(label="Open Weekly Review")
-            open_rev.connect("activate", lambda *_: self._on_open_page("review"))
-            menu.append(open_rev)
-
             menu.append(Gtk.SeparatorMenuItem())
 
             self.widget_item = Gtk.CheckMenuItem(label="Floating Widget")
