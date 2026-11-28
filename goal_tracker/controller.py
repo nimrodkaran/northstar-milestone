@@ -9,15 +9,6 @@ from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
 from goal_tracker.net_worth import NetWorthState, NetWorthStorage, compute_net_worth_dashboard
-from goal_tracker.crm import (
-    CRMState,
-    CRMStorage,
-    DailyTargets,
-    build_crm_sunday_nudge,
-    compute_crm_dashboard,
-    export_prospects_csv,
-    preview_csv_import,
-)
 from goal_tracker.widget import WidgetConfig, WidgetStorage
 from goal_tracker.reminders import (
     ReminderConfig,
@@ -76,7 +67,6 @@ class GoalController:
         review_storage: Optional[ReviewStorage] = None,
         widget_storage: Optional[WidgetStorage] = None,
         net_worth_storage: Optional[NetWorthStorage] = None,
-        crm_storage: Optional[CRMStorage] = None,
         notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
@@ -122,13 +112,6 @@ class GoalController:
         else:
             self.net_worth_storage = NetWorthStorage()
 
-        if crm_storage is not None:
-            self.crm_storage = crm_storage
-        elif storage is not None:
-            self.crm_storage = CRMStorage(storage.path.with_name("crm.json"))
-        else:
-            self.crm_storage = CRMStorage()
-
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         if not self.state.stones_initialized:
@@ -139,12 +122,6 @@ class GoalController:
         self.review_state: ReviewState = self.review_storage.load()
         self.widget_config: WidgetConfig = self.widget_storage.load()
         self.net_worth_state: NetWorthState = self.net_worth_storage.load()
-        self.crm_state: CRMState = self.crm_storage.load()
-        self.crm_date_range: str = "all_time"
-        self.crm_custom_start: str = ""
-        self.crm_custom_end: str = ""
-        self.crm_trend_granularity: str = "weekly"
-        self.crm_report_week_offset: int = 0
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -180,15 +157,6 @@ class GoalController:
         habits_dash = compute_habits_dashboard(self.habit_state, today=ref_today)
         habit_correlation = compute_habit_revenue_correlation(self.habit_state, self.state, today=ref_today)
         nw_dash = compute_net_worth_dashboard(self.net_worth_state, self.state, now=now)
-        crm_dash = compute_crm_dashboard(
-            self.crm_state,
-            date_range=self.crm_date_range,
-            custom_start=self.crm_custom_start,
-            custom_end=self.crm_custom_end,
-            trend_granularity=self.crm_trend_granularity,
-            report_week_offset=self.crm_report_week_offset,
-            now=now,
-        )
         target_dt = parse_target_date(self.state.target_date)
 
         if nw_dash["is_goal_reached"]:
@@ -283,7 +251,6 @@ class GoalController:
             "autostart_enabled": self.autostart.is_enabled(),
             "widget": self.widget_config.to_dict(),
             "net_worth": nw_dash,
-            "crm": crm_dash,
             "reminder": {
                 "enabled": self.reminder_config.enabled,
                 "time_hhmm": self.reminder_config.time_hhmm,
@@ -875,275 +842,6 @@ class GoalController:
                 "render": True,
             }
 
-        if action == "crm_set_filters":
-            if "date_range" in payload:
-                self.crm_date_range = str(payload.get("date_range") or "all_time")
-            if "custom_start" in payload:
-                self.crm_custom_start = str(payload.get("custom_start") or "").strip()
-            if "custom_end" in payload:
-                self.crm_custom_end = str(payload.get("custom_end") or "").strip()
-            if "trend_granularity" in payload:
-                self.crm_trend_granularity = str(payload.get("trend_granularity") or "weekly")
-            if "report_week_offset" in payload:
-                try:
-                    self.crm_report_week_offset = max(-52, min(4, int(payload.get("report_week_offset", 0))))
-                except (TypeError, ValueError):
-                    pass
-            return {"ok": True, "scope": "crm_nav", "message": "", "render": True, "quiet": True}
-
-        if action == "crm_add_prospect":
-            data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
-            try:
-                p = self.crm_state.add_prospect(dict(data), allow_duplicate=bool(payload.get("allow_duplicate")))
-            except ValueError as exc:
-                return {"ok": False, "scope": str(payload.get("scope") or "crm_modal"), "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": str(payload.get("scope") or "crm_modal"),
-                "message": f"Added prospect '{p.company_name}'.",
-                "prospect_id": p.id,
-                "render": True,
-            }
-
-        if action == "crm_update_prospect":
-            pid = str(payload.get("id") or "")
-            data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
-            try:
-                p = self.crm_state.update_prospect(pid, dict(data))
-            except ValueError as exc:
-                return {"ok": False, "scope": str(payload.get("scope") or "crm_detail"), "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": str(payload.get("scope") or "crm_detail"),
-                "message": f"Updated '{p.company_name}'.",
-                "render": True,
-            }
-
-        if action == "crm_delete_prospect":
-            pid = str(payload.get("id") or "")
-            removed = self.crm_state.delete_prospect(pid)
-            if removed:
-                self.crm_storage.save(self.crm_state)
-            return {
-                "ok": removed,
-                "scope": "crm_inline",
-                "message": "Prospect deleted." if removed else "Prospect not found.",
-                "deleted_id": pid if removed else "",
-                "render": removed,
-            }
-
-        if action == "crm_change_stage":
-            pid = str(payload.get("id") or "")
-            stage = str(payload.get("stage") or "")
-            note = str(payload.get("note") or "")
-            try:
-                p = self.crm_state.change_stage(pid, stage, note=note)
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_inline", "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_inline",
-                "message": f"Moved '{p.company_name}' to {p.pipeline_stage}.",
-                "render": True,
-            }
-
-        if action == "crm_mark_won":
-            pid = str(payload.get("id") or "")
-            deal_data = payload.get("deal") if isinstance(payload.get("deal"), dict) else {}
-            try:
-                p = self.crm_state.mark_won(pid, deal_data)
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_won_modal", "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_won_modal",
-                "message": f"Marked '{p.company_name}' as Won ({p.deal.client_type if p.deal else 'Paying'})!",
-                "company_name": p.company_name,
-                "render": True,
-            }
-
-        if action == "crm_log_activity":
-            pid = str(payload.get("prospect_id") or "")
-            try:
-                act = self.crm_state.log_activity(
-                    prospect_id=pid,
-                    activity_type=str(payload.get("activity_type") or "Other"),
-                    channel=str(payload.get("channel") or ""),
-                    notes=str(payload.get("notes") or ""),
-                    outcome=str(payload.get("outcome") or "Sent"),
-                    next_action=str(payload.get("next_action") or ""),
-                    next_followup_date=str(payload.get("next_followup_date") or ""),
-                    timestamp=str(payload.get("timestamp") or ""),
-                )
-                new_stage = str(payload.get("new_stage") or "").strip()
-                if new_stage:
-                    self.crm_state.change_stage(pid, new_stage, note=f"Via {act.activity_type}")
-            except ValueError as exc:
-                return {"ok": False, "scope": str(payload.get("scope") or "crm_inline"), "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": str(payload.get("scope") or "crm_inline"),
-                "message": f"Logged {act.activity_type} ({act.outcome}).",
-                "render": True,
-            }
-
-        if action == "crm_complete_followup":
-            pid = str(payload.get("prospect_id") or "")
-            try:
-                self.crm_state.complete_followup(
-                    prospect_id=pid,
-                    notes=str(payload.get("notes") or ""),
-                    next_followup_date=str(payload.get("next_followup_date") or ""),
-                    next_action=str(payload.get("next_action") or ""),
-                    new_stage=str(payload.get("new_stage") or ""),
-                )
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_inline", "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_inline",
-                "message": "Follow-up completed & logged to timeline.",
-                "render": True,
-            }
-
-        if action == "crm_reschedule_followup":
-            pid = str(payload.get("prospect_id") or "")
-            try:
-                p = self.crm_state.update_prospect(
-                    pid,
-                    {
-                        "next_followup_date": str(payload.get("next_followup_date") or ""),
-                        "next_action": str(payload.get("next_action") or ""),
-                    },
-                )
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_inline", "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_inline",
-                "message": f"Rescheduled follow-up for '{p.company_name}'.",
-                "render": True,
-            }
-
-        if action == "crm_bulk_action":
-            ids = [str(x) for x in (payload.get("ids") or [])]
-            op = str(payload.get("bulk_op") or "")
-            val = str(payload.get("value") or "")
-            if not ids:
-                return {"ok": False, "scope": "crm_inline", "message": "Select at least one prospect.", "render": False}
-            changed = 0
-            try:
-                for pid in ids:
-                    if op == "delete":
-                        if self.crm_state.delete_prospect(pid):
-                            changed += 1
-                    elif op == "stage":
-                        self.crm_state.change_stage(pid, val, note="Bulk stage update")
-                        changed += 1
-                    elif op == "status":
-                        self.crm_state.update_prospect(pid, {"lead_status": val})
-                        changed += 1
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_inline", "message": str(exc), "render": False}
-            if changed:
-                self.crm_storage.save(self.crm_state)
-            return {
-                "ok": changed > 0,
-                "scope": "crm_inline",
-                "message": f"Updated {changed} prospect{'s' if changed != 1 else ''}.",
-                "render": changed > 0,
-            }
-
-        if action == "crm_update_targets":
-            try:
-                self.crm_state.daily_targets = DailyTargets.from_dict(payload.get("targets") or {})
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_targets", "message": str(exc), "render": False}
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_targets",
-                "message": "Saved daily execution targets & reminder settings.",
-                "render": True,
-            }
-
-        if action == "crm_log_community":
-            try:
-                delta = int(payload.get("delta", 1))
-            except (TypeError, ValueError):
-                delta = 1
-            val = self.crm_state.log_manual_community(delta)
-            self.crm_storage.save(self.crm_state)
-            return {
-                "ok": True,
-                "scope": "crm_inline",
-                "message": f"Community contributions today: {val}.",
-                "render": True,
-            }
-
-        if action == "crm_preview_csv":
-            try:
-                preview = preview_csv_import(
-                    str(payload.get("csv_text") or ""),
-                    self.crm_state,
-                    mapping=payload.get("mapping") if isinstance(payload.get("mapping"), dict) else None,
-                )
-            except ValueError as exc:
-                return {"ok": False, "scope": "crm_csv", "message": str(exc), "render": False}
-            return {
-                "ok": True,
-                "scope": "crm_csv_preview",
-                "preview": preview,
-                "message": f"Parsed {len(preview['valid_rows'])} ready, {len(preview['duplicate_rows'])} duplicates, {len(preview['failed_rows'])} failed.",
-                "render": False,
-                "quiet": True,
-            }
-
-        if action == "crm_commit_csv":
-            rows = payload.get("rows") or []
-            allow_dup = bool(payload.get("allow_duplicate"))
-            imported = 0
-            failed = 0
-            for item in rows:
-                data = item.get("data") if isinstance(item, dict) and isinstance(item.get("data"), dict) else item
-                if not isinstance(data, dict):
-                    failed += 1
-                    continue
-                try:
-                    self.crm_state.add_prospect(data, allow_duplicate=allow_dup)
-                    imported += 1
-                except ValueError:
-                    failed += 1
-            if imported > 0:
-                self.crm_storage.save(self.crm_state)
-            return {
-                "ok": imported > 0,
-                "scope": "crm_csv",
-                "message": f"Imported {imported} prospect{'s' if imported != 1 else ''}" + (f" ({failed} skipped)." if failed else "."),
-                "render": imported > 0,
-            }
-
-        if action == "crm_export_csv":
-            ids = set(str(x) for x in (payload.get("ids") or []))
-            target_list = [p for p in self.crm_state.prospects if not ids or p.id in ids]
-            csv_text = export_prospects_csv(target_list)
-            return {
-                "ok": True,
-                "scope": "crm_csv_export",
-                "csv_text": csv_text,
-                "count": len(target_list),
-                "message": f"Exported {len(target_list)} prospect{'s' if len(target_list) != 1 else ''} to CSV.",
-                "render": False,
-                "quiet": True,
-            }
-
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
 
     def save_widget_position(self, x: int, y: int) -> None:
@@ -1155,26 +853,17 @@ class GoalController:
         self.widget_storage.save(self.widget_config)
 
     def check_and_send_nudge(self, now: Optional[datetime] = None) -> bool:
-        """Check habit and CRM follow-up reminder schedules and send desktop notifications."""
+        """Check reminder schedule and send a once-daily desktop notification if needed."""
         ref_now = now or datetime.now()
-        sent = False
         msg = should_send_nudge(self.reminder_config, self.habit_state, now=ref_now)
-        if msg is not None:
-            title, body = msg
-            if self.notify_fn(title, body):
-                self.reminder_config.last_notified_date = ref_now.date().isoformat()
-                self.reminder_storage.save(self.reminder_config)
-                sent = True
-
-        crm_msg = build_crm_sunday_nudge(self.crm_state, now=ref_now)
-        if crm_msg is not None:
-            title, body = crm_msg
-            if self.notify_fn(title, body):
-                self.crm_state.last_crm_nudge_date = ref_now.date().isoformat()
-                self.crm_storage.save(self.crm_state)
-                sent = True
-
-        return sent
+        if msg is None:
+            return False
+        title, body = msg
+        if self.notify_fn(title, body):
+            self.reminder_config.last_notified_date = ref_now.date().isoformat()
+            self.reminder_storage.save(self.reminder_config)
+            return True
+        return False
 
     def add_income_from_text(self, amount_text: str, note_text: str = "") -> IncomeEntry:
         amount = parse_currency(amount_text)

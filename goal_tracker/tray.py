@@ -85,10 +85,6 @@ class TrayController:
             open_hab.connect("activate", lambda *_: self._on_open_page("habits"))
             menu.append(open_hab)
 
-            open_crm = Gtk.MenuItem(label="Open Client Acquisition")
-            open_crm.connect("activate", lambda *_: self._on_open_page("crm"))
-            menu.append(open_crm)
-
             menu.append(Gtk.SeparatorMenuItem())
 
             self.widget_item = Gtk.CheckMenuItem(label="Floating Widget")

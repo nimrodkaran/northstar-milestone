@@ -300,69 +300,6 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertAlmostEqual(ctrl.state.current_total, inc_before_cash)
             self.assertAlmostEqual(ctrl.net_worth_state.net_worth, nw_before_cash)
 
-            # Client Acquisition CRM integration (kept strictly separate from personal income & net worth)
-            res_crm_add = ctrl.handle_bridge_action(
-                {
-                    "action": "crm_add_prospect",
-                    "data": {
-                        "company_name": "KlaviyoGlow",
-                        "website_url": "https://klaviyoglow.com",
-                        "country": "USA",
-                        "industry": "Skincare",
-                        "prospect_source": "Instagram",
-                        "assigned_channel": "Instagram",
-                        "estimated_deal_value": 4500,
-                        "next_followup_date": "2026-11-29",
-                    },
-                }
-            )
-            self.assertTrue(res_crm_add["ok"])
-            pid = res_crm_add["prospect_id"]
-
-            res_crm_act = ctrl.handle_bridge_action(
-                {
-                    "action": "crm_log_activity",
-                    "prospect_id": pid,
-                    "activity_type": "Instagram DM",
-                    "outcome": "Positive reply",
-                    "notes": "Interested in welcome flow",
-                    "new_stage": "Interested",
-                }
-            )
-            self.assertTrue(res_crm_act["ok"])
-
-            res_crm_won = ctrl.handle_bridge_action(
-                {
-                    "action": "crm_mark_won",
-                    "id": pid,
-                    "deal": {
-                        "client_type": "Paying",
-                        "service_purchased": "Klaviyo Flows",
-                        "actual_deal_value": 4500,
-                        "monthly_retainer": 2000,
-                    },
-                }
-            )
-            self.assertTrue(res_crm_won["ok"])
-            # Personal income and net worth remain untouched by CRM Won deal
-            self.assertAlmostEqual(ctrl.state.current_total, inc_before_cash)
-            self.assertAlmostEqual(ctrl.net_worth_state.net_worth, nw_before_cash)
-
-            crm_dash = ctrl.to_web_payload()["crm"]
-            self.assertEqual(crm_dash["kpis"]["clients_won"], 1)
-            self.assertAlmostEqual(crm_dash["kpis"]["closed_deal_value"], 4500.0)
-            self.assertEqual(len(crm_dash["won_clients"]), 1)
-
-            res_csv_exp = ctrl.handle_bridge_action({"action": "crm_export_csv", "ids": [pid]})
-            self.assertTrue(res_csv_exp["ok"])
-            self.assertIn("KlaviyoGlow", res_csv_exp["csv_text"])
-
-            res_targets = ctrl.handle_bridge_action(
-                {"action": "crm_update_targets", "targets": {"prospects_researched": 25, "first_outreach": 15}}
-            )
-            self.assertTrue(res_targets["ok"])
-            self.assertEqual(ctrl.to_web_payload()["crm"]["daily_targets"]["prospects_researched"], 25)
-
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")

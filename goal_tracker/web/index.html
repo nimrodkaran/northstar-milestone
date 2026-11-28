@@ -92,26 +92,6 @@
         </div>
       </div>
 
-      <!-- Contextual Left Meta: Client Acquisition CRM -->
-      <div class="player-cluster hidden" id="header-crm-meta">
-        <div class="tier-badge" title="Clients acquired">
-          <span class="tier-label">CLIENTS</span>
-          <span id="crm-header-won" class="tier-num">0</span>
-        </div>
-
-        <div class="player-meta">
-          <div class="title-row">
-            <h1>Client Acquisition CRM</h1>
-            <span id="crm-header-due-pill" class="rank-pill">0 due</span>
-          </div>
-          <div class="xp-bar-row">
-            <span id="crm-header-sub" class="subtitle">0 prospects · $0 closed</span>
-            <span class="dot-sep">·</span>
-            <span class="rank-next-label">DTC Email &amp; SMS Consulting Pipeline</span>
-          </div>
-        </div>
-      </div>
-
       <!-- Right Utility Actions -->
       <div class="header-actions">
         <div id="header-countdown-stats" class="header-stats-group">
@@ -144,14 +124,6 @@
 
         <button id="nw-header-snapshot-btn" class="btn btn-secondary hidden" type="button">
           Record Snapshot
-        </button>
-
-        <button id="crm-header-csv-btn" class="btn btn-secondary hidden" type="button">
-          CSV Import
-        </button>
-
-        <button id="crm-header-add-btn" class="btn btn-primary hidden" type="button">
-          + Add Prospect
         </button>
       </div>
     </header>
@@ -188,21 +160,12 @@
               </span>
               <span id="nav-habits-badge" class="nav-badge hidden">0/0</span>
             </button>
-            <button id="nav-crm-btn" class="nav-tab" type="button" data-page="crm">
-              <span class="nav-tab-left">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-                <span>Clients / CRM</span>
-              </span>
-              <span id="nav-crm-badge" class="nav-badge nav-badge-warn hidden">0</span>
-            </button>
           </nav>
         </div>
 
         <div class="sidebar-footer">
           <span>Switch tabs</span>
-          <span class="sidebar-keys">Alt + 1 · 2 · 3 · 4</span>
+          <span class="sidebar-keys">Alt + 1 · 2 · 3</span>
         </div>
       </aside>
 
@@ -740,25 +703,6 @@
         </article>
       </aside>
     </main>
-
-        <!-- PAGE 4: CLIENT ACQUISITION DASHBOARD (CRM) -->
-        <main id="page-crm" class="crm-page hidden">
-          <nav id="crm-subnav" class="crm-subnav" aria-label="CRM sections">
-            <button type="button" class="crm-subtab active" data-crm-tab="overview">Overview</button>
-            <button type="button" class="crm-subtab" data-crm-tab="prospects">All Prospects</button>
-            <button type="button" class="crm-subtab" data-crm-tab="pipeline">Pipeline</button>
-            <button type="button" class="crm-subtab" data-crm-tab="followups">Follow-ups <span id="crm-fu-tab-badge" class="crm-mini-badge hidden">0</span></button>
-            <button type="button" class="crm-subtab" data-crm-tab="activity">Outreach Activity</button>
-            <button type="button" class="crm-subtab" data-crm-tab="analytics">Analytics</button>
-            <button type="button" class="crm-subtab" data-crm-tab="channels">Channel Performance</button>
-            <button type="button" class="crm-subtab" data-crm-tab="clients">Clients &amp; Deals</button>
-            <button type="button" class="crm-subtab" data-crm-tab="reports">Weekly Reports</button>
-            <button type="button" class="crm-subtab" data-crm-tab="settings">Settings &amp; Targets</button>
-          </nav>
-
-          <div id="crm-inline-feedback" class="feedback hidden"></div>
-          <div id="crm-tab-content" class="crm-tab-content"></div>
-        </main>
       </div>
     </div>
   </div>
@@ -1108,167 +1052,6 @@
     </div>
   </div>
 
-  <!-- CRM Add/Edit Prospect Modal -->
-  <div id="crm-prospect-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="crm-pmodal-title">
-    <div class="modal-card modal-card-wide crm-modal-scroll">
-      <div class="modal-header">
-        <div>
-          <h2 id="crm-pmodal-title">Add Prospect</h2>
-          <p class="modal-sub">Only Brand Name is required. Add as much or as little detail as you have.</p>
-        </div>
-        <button id="close-crm-pmodal-btn" class="icon-close" type="button" aria-label="Close">×</button>
-      </div>
-      <form id="crm-prospect-form" class="modal-form" novalidate>
-        <div class="crm-form-section-title">Basic Information</div>
-        <div class="crm-form-grid">
-          <div class="field-group"><label for="crm-f-company">Brand / Company Name *</label><input id="crm-f-company" type="text" placeholder="e.g. GlowSkin Co" required /></div>
-          <div class="field-group"><label for="crm-f-website">Website URL</label><input id="crm-f-website" type="text" placeholder="https://glowskin.com" /></div>
-          <div class="field-group"><label for="crm-f-contact">Contact Person</label><input id="crm-f-contact" type="text" placeholder="Founder / Head of Growth" /></div>
-          <div class="field-group"><label for="crm-f-role">Role</label><input id="crm-f-role" type="text" placeholder="Founder / CMO" /></div>
-          <div class="field-group"><label for="crm-f-email">Email</label><input id="crm-f-email" type="email" placeholder="founder@brand.com" /></div>
-          <div class="field-group"><label for="crm-f-phone">Phone / WhatsApp</label><input id="crm-f-phone" type="text" placeholder="+1 / +91 ..." /></div>
-          <div class="field-group"><label for="crm-f-ig">Instagram</label><input id="crm-f-ig" type="text" placeholder="@brand" /></div>
-          <div class="field-group"><label for="crm-f-li">LinkedIn</label><input id="crm-f-li" type="text" placeholder="linkedin.com/in/..." /></div>
-          <div class="field-group"><label for="crm-f-tt">TikTok</label><input id="crm-f-tt" type="text" placeholder="@brand" /></div>
-          <div class="field-group"><label for="crm-f-other-soc">Other Socials</label><input id="crm-f-other-soc" type="text" /></div>
-          <div class="field-group"><label for="crm-f-country">Country</label><input id="crm-f-country" type="text" placeholder="USA / India / UK" /></div>
-          <div class="field-group"><label for="crm-f-city">City</label><input id="crm-f-city" type="text" placeholder="Mumbai / Austin" /></div>
-          <div class="field-group"><label for="crm-f-industry">Industry / Niche</label><input id="crm-f-industry" type="text" placeholder="Skincare / Beauty / Supplements" /></div>
-          <div class="field-group"><label for="crm-f-ecom">E-commerce Platform</label><input id="crm-f-ecom" type="text" placeholder="Shopify" /></div>
-          <div class="field-group"><label for="crm-f-source">Discovery Source</label><select id="crm-f-source" class="crm-select"></select></div>
-          <div class="field-group"><label for="crm-f-date-added">Date Added</label><input id="crm-f-date-added" type="date" /></div>
-        </div>
-
-        <div class="crm-form-section-title">Business Qualification</div>
-        <div class="crm-form-grid">
-          <div class="field-group"><label for="crm-f-size">Estimated Size</label><input id="crm-f-size" type="text" placeholder="1-10 / 11-50" /></div>
-          <div class="field-group"><label for="crm-f-rev">Monthly Revenue Range</label><input id="crm-f-rev" type="text" placeholder="$20K–$100K/mo" /></div>
-          <div class="field-group"><label for="crm-f-products">Number of Products</label><input id="crm-f-products" type="number" min="0" placeholder="25" /></div>
-          <div class="field-group"><label for="crm-f-email-plat">Email Platform</label><input id="crm-f-email-plat" type="text" placeholder="Klaviyo / Mailchimp / None" /></div>
-          <div class="field-group"><label for="crm-f-opp">Main Opportunity Identified</label><input id="crm-f-opp" type="text" placeholder="No welcome flow or SMS" /></div>
-          <div class="field-group"><label for="crm-f-qnotes">Qualification Notes</label><input id="crm-f-qnotes" type="text" /></div>
-        </div>
-        <div class="crm-bool-grid">
-          <label class="crm-check-pill"><input id="crm-f-klaviyo" type="checkbox" /> Uses Klaviyo</label>
-          <label class="crm-check-pill"><input id="crm-f-signup" type="checkbox" /> Email Signup Form</label>
-          <label class="crm-check-pill"><input id="crm-f-welcome" type="checkbox" /> Welcome Flow</label>
-          <label class="crm-check-pill"><input id="crm-f-cart" type="checkbox" /> Abandoned Cart Flow</label>
-          <label class="crm-check-pill"><input id="crm-f-campaigns" type="checkbox" /> Regular Campaigns</label>
-          <label class="crm-check-pill"><input id="crm-f-sms" type="checkbox" /> Uses SMS Marketing</label>
-        </div>
-
-        <div class="crm-form-section-title">Pipeline &amp; Deal</div>
-        <div class="crm-form-grid">
-          <div class="field-group"><label for="crm-f-stage">Pipeline Stage</label><select id="crm-f-stage" class="crm-select"></select></div>
-          <div class="field-group"><label for="crm-f-priority">Priority</label><select id="crm-f-priority" class="crm-select"></select></div>
-          <div class="field-group"><label for="crm-f-status">Lead Status</label><select id="crm-f-status" class="crm-select"></select></div>
-          <div class="field-group"><label for="crm-f-channel">Assigned Outreach Channel</label><select id="crm-f-channel" class="crm-select"></select></div>
-          <div class="field-group"><label for="crm-f-dealval">Est. Deal Value ($)</label><input id="crm-f-dealval" type="text" inputmode="decimal" placeholder="2500" /></div>
-          <div class="field-group"><label for="crm-f-mrr">Expected MRR ($)</label><input id="crm-f-mrr" type="text" inputmode="decimal" placeholder="1500" /></div>
-          <div class="field-group"><label for="crm-f-service">Potential Service Type</label><input id="crm-f-service" type="text" placeholder="Klaviyo Flows + Campaigns + SMS" /></div>
-          <div class="field-group"><label for="crm-f-prob">Closing Probability (%)</label><input id="crm-f-prob" type="number" min="0" max="100" placeholder="30" /></div>
-          <div class="field-group"><label for="crm-f-closing">Expected Closing Date</label><input id="crm-f-closing" type="date" /></div>
-          <div class="field-group"><label for="crm-f-followup">Next Follow-up Date</label><input id="crm-f-followup" type="date" /></div>
-          <div class="field-group"><label for="crm-f-nextact">Next Action</label><input id="crm-f-nextact" type="text" placeholder="Send 2-min Klaviyo Loom audit" /></div>
-          <div class="field-group"><label for="crm-f-tags">Tags (comma-separated)</label><input id="crm-f-tags" type="text" placeholder="Skincare, Shopify, US brand" /></div>
-        </div>
-        <div class="field-group">
-          <label for="crm-f-notes">General Notes</label>
-          <input id="crm-f-notes" type="text" placeholder="Context, angle, objections…" />
-        </div>
-        <div id="crm-pmodal-error" class="feedback feedback-error hidden"></div>
-        <div class="modal-footer">
-          <button id="cancel-crm-pmodal-btn" type="button" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Prospect</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- CRM Prospect Detail Modal -->
-  <div id="crm-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="crm-detail-title">
-    <div class="modal-card modal-card-wide crm-modal-scroll">
-      <div class="modal-header">
-        <div>
-          <h2 id="crm-detail-title">Prospect Profile</h2>
-          <p id="crm-detail-sub" class="modal-sub"></p>
-        </div>
-        <button id="close-crm-detail-btn" class="icon-close" type="button" aria-label="Close">×</button>
-      </div>
-      <div id="crm-detail-body" class="crm-detail-body"></div>
-    </div>
-  </div>
-
-  <!-- CRM Mark Won Modal -->
-  <div id="crm-won-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="crm-won-title">
-    <div class="modal-card">
-      <div class="modal-header">
-        <div>
-          <h2 id="crm-won-title">Mark Prospect as Won</h2>
-          <p id="crm-won-sub" class="modal-sub">Record client deal details (kept separate from Personal Income &amp; Net Worth).</p>
-        </div>
-        <button id="close-crm-won-btn" class="icon-close" type="button" aria-label="Close">×</button>
-      </div>
-      <form id="crm-won-form" class="modal-form" novalidate>
-        <div class="crm-form-grid">
-          <div class="field-group">
-            <label for="crm-w-type">Client Type</label>
-            <select id="crm-w-type" class="crm-select">
-              <option value="Paying">Paying</option>
-              <option value="Free Pilot">Free Pilot</option>
-            </select>
-          </div>
-          <div class="field-group"><label for="crm-w-service">Service Purchased</label><input id="crm-w-service" type="text" placeholder="Klaviyo Flows + Monthly Campaigns" /></div>
-          <div class="field-group"><label for="crm-w-setup">One-Time Setup Fee ($)</label><input id="crm-w-setup" type="text" inputmode="decimal" placeholder="1500" /></div>
-          <div class="field-group"><label for="crm-w-mrr">Monthly Retainer ($)</label><input id="crm-w-mrr" type="text" inputmode="decimal" placeholder="2000" /></div>
-          <div class="field-group"><label for="crm-w-duration">Contract Duration (Months)</label><input id="crm-w-duration" type="number" min="0" placeholder="3" /></div>
-          <div class="field-group"><label for="crm-w-agreed">Actual Agreed Deal Value ($)</label><input id="crm-w-agreed" type="text" inputmode="decimal" placeholder="6000" /></div>
-          <div class="field-group"><label for="crm-w-expected">Expected Total Revenue ($)</label><input id="crm-w-expected" type="text" inputmode="decimal" placeholder="7500" /></div>
-          <div class="field-group"><label for="crm-w-datewon">Date Won</label><input id="crm-w-datewon" type="date" /></div>
-          <div class="field-group"><label for="crm-w-startdate">Start Date</label><input id="crm-w-startdate" type="date" /></div>
-          <div class="field-group"><label for="crm-w-testimonial">Testimonial Status</label><input id="crm-w-testimonial" type="text" placeholder="Pending / Requested / Received" /></div>
-          <div class="field-group"><label for="crm-w-casestudy">Case Study Status</label><input id="crm-w-casestudy" type="text" placeholder="Pending / In Progress / Published" /></div>
-        </div>
-        <div id="crm-won-error" class="feedback feedback-error hidden"></div>
-        <div class="modal-footer">
-          <button id="cancel-crm-won-btn" type="button" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary">Confirm Deal Won</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- CRM CSV Import Modal -->
-  <div id="crm-csv-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="crm-csv-title">
-    <div class="modal-card modal-card-wide crm-modal-scroll">
-      <div class="modal-header">
-        <div>
-          <h2 id="crm-csv-title">Import Prospects from CSV</h2>
-          <p class="modal-sub">Upload or paste CSV, map columns, review potential duplicates, and inspect row validation.</p>
-        </div>
-        <button id="close-crm-csv-btn" class="icon-close" type="button" aria-label="Close">×</button>
-      </div>
-      <div class="modal-form">
-        <div class="field-group">
-          <label for="crm-csv-file">Choose CSV File (or paste below)</label>
-          <input id="crm-csv-file" type="file" accept=".csv,text/csv" />
-        </div>
-        <div class="field-group">
-          <label for="crm-csv-text">CSV Content</label>
-          <textarea id="crm-csv-text" class="crm-textarea" placeholder="company_name,website_url,email,country,industry,prospect_source"></textarea>
-        </div>
-        <div id="crm-csv-preview-area" class="crm-csv-preview-area"></div>
-        <div id="crm-csv-feedback" class="feedback hidden"></div>
-        <div class="modal-footer">
-          <button id="cancel-crm-csv-btn" type="button" class="btn btn-secondary">Close</button>
-          <button id="crm-csv-preview-btn" type="button" class="btn btn-secondary">Preview &amp; Check Duplicates</button>
-          <button id="crm-csv-import-btn" type="button" class="btn btn-primary hidden">Import Valid Rows</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script src="app.js"></script>
-  <script src="crm.js"></script>
 </body>
 </html>
