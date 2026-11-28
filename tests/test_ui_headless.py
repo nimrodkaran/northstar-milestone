@@ -222,7 +222,7 @@ class TestControllerAndUISetup(unittest.TestCase):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")
         snap = format_hud_text(state, now=datetime(2026, 11, 28, 20, 15, 0))
-        self.assertEqual(snap["money_line"], "$125K/$1M")
+        self.assertEqual(snap["money_line"], "$125,000/$1,000,000")
         self.assertEqual(snap["pct_line"], "12.5%")
         self.assertEqual(snap["hours"], "03")
         self.assertEqual(snap["minutes"], "45")

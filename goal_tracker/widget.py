@@ -11,7 +11,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
-from goal_tracker.models import GoalState, compute_countdown, format_compact_currency
+from goal_tracker.models import GoalState, compute_countdown, format_currency
 from goal_tracker.storage import JsonFileStore, default_data_dir
 
 
@@ -67,15 +67,15 @@ def format_hud_text(state: GoalState, now: Optional[datetime] = None) -> dict[st
     target = state.target_amount
     fraction = min(1.0, max(0.0, current / target)) if target > 0 else 0.0
     pct = min(999.9, (current / target) * 100.0) if target > 0 else 0.0
-    current_compact = format_compact_currency(current)
-    target_compact = format_compact_currency(target)
+    current_str = format_currency(current)
+    target_str = format_currency(target)
 
     return {
         "days": f"{cd.days:02d}",
         "hours": f"{cd.hours:02d}",
         "minutes": f"{cd.minutes:02d}",
         "seconds": f"{cd.seconds:02d}",
-        "money_line": f"{current_compact}/{target_compact}",
+        "money_line": f"{current_str}/{target_str}",
         "pct_line": f"{pct:.1f}%",
         "fraction": fraction,
         "is_expired": cd.is_expired,
@@ -153,7 +153,7 @@ class FloatingHudWindow(Gtk.Window):
         top_row.pack_end(close_btn, False, False, 0)
 
         bottom_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        self._money_label = Gtk.Label(label="$0/$1M")
+        self._money_label = Gtk.Label(label="$0/$1,000,000")
         self._money_label.set_halign(Gtk.Align.START)
         self._money_label.get_style_context().add_class("hud-money")
 
