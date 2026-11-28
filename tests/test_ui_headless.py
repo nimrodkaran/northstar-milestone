@@ -275,6 +275,76 @@ class TestControllerAndUISetup(unittest.TestCase):
             # Recorded Nov snapshot stayed immutable at $80,000
             self.assertAlmostEqual(after_edit["snapshots"][0]["net_worth"], 80_000.0)
 
+            # Weekly Review controller integration: nav, draft save, config rules, archive, convert-to-habit
+            rev_init = ctrl.to_web_payload()["weekly_review"]
+            self.assertEqual(rev_init["week_offset"], 0)
+            self.assertEqual(rev_init["status"], "draft")
+            res_prev = ctrl.handle_bridge_action({"action": "review_select_week", "delta": -1})
+            self.assertTrue(res_prev["ok"])
+            self.assertEqual(ctrl.to_web_payload()["weekly_review"]["week_offset"], -1)
+            ctrl.handle_bridge_action({"action": "review_select_week", "week_offset": 0})
+
+            wk = rev_init["week_key"]
+            res_draft = ctrl.handle_bridge_action(
+                {
+                    "action": "review_save_draft",
+                    "week_key": wk,
+                    "metrics": {
+                        "outreach_messages": "50",
+                        "followups_completed": "20",
+                        "meetings_booked": "3",
+                        "clients_acquired": "1",
+                        "deep_work_hours": "20",
+                        "priorities_days": "5",
+                        "learning_hours": "5",
+                        "business_revenue": "5000",
+                    },
+                    "answers": {"perf_1": "Closed retainer", "ref_1": "Track daily pipeline"},
+                    "plan": {
+                        "one_thing": "Close 2 more retainers",
+                        "objectives": ["Send 100 emails", "", ""],
+                        "daily_outreach_target": "20",
+                    },
+                }
+            )
+            self.assertTrue(res_draft["ok"])
+            draft_dash = ctrl.to_web_payload()["weekly_review"]
+            self.assertEqual(draft_dash["status"], "draft")  # Draft never auto-completes
+            self.assertGreater(draft_dash["score"]["total_score"], 70.0)
+
+            res_bad_cfg = ctrl.handle_bridge_action(
+                {
+                    "action": "review_update_config",
+                    "config": {
+                        "weight_business": 50,
+                        "weight_habits": 50,
+                        "weight_productivity": 10,
+                        "weight_development": 0,
+                        "weight_financial": 0,
+                    },
+                }
+            )
+            self.assertFalse(res_bad_cfg["ok"])
+
+            res_arch = ctrl.handle_bridge_action({"action": "review_archive", "week_key": wk})
+            self.assertTrue(res_arch["ok"])
+            archived_dash = ctrl.to_web_payload()["weekly_review"]
+            self.assertEqual(archived_dash["status"], "completed")
+            self.assertEqual(len(archived_dash["archived_reports"]), 1)
+
+            res_conv = ctrl.handle_bridge_action(
+                {
+                    "action": "review_convert_to_habit",
+                    "name": "Daily Outreach",
+                    "habit_type": "count",
+                    "target_count": 20,
+                    "unit": "outreach",
+                    "category": "Outreach",
+                }
+            )
+            self.assertTrue(res_conv["ok"])
+            self.assertTrue(any(h["name"] == "Daily Outreach" for h in ctrl.to_web_payload()["habits"]["habits"]))
+
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")
