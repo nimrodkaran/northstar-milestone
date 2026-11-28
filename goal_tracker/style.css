@@ -257,15 +257,15 @@ window.hud-window.hud-composited .hud-frame {
 
 .hud-num {
     font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
-    font-size: 17px;
+    font-size: 13px;
     font-weight: 700;
-    color: #f5f4f0;
+    color: #e2b468;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .hud-unit {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 700;
     letter-spacing: 0.6px;
     color: #b5b2a8;
@@ -274,9 +274,9 @@ window.hud-window.hud-composited .hud-frame {
 
 .hud-money {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
-    color: #e2b468;
+    color: #f5f4f0;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
