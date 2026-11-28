@@ -102,6 +102,9 @@ class FloatingHudWindow(Gtk.Window):
         self._tick_id: Optional[int] = None
         self._save_move_id: Optional[int] = None
         self._positioned = False
+        self._user_hidden = False
+        self._window_group = Gtk.WindowGroup()
+        self._window_group.add_window(self)
 
         self.set_title("Goal Countdown HUD")
         self.set_decorated(False)
@@ -111,7 +114,8 @@ class FloatingHudWindow(Gtk.Window):
         self.set_skip_taskbar_hint(True)
         self.set_skip_pager_hint(True)
         self.set_accept_focus(False)
-        self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
+        self.set_type_hint(Gdk.WindowTypeHint.NORMAL)
+        self.set_transient_for(None)
         self.get_style_context().add_class("hud-window")
 
         screen = self.get_screen()
@@ -172,7 +176,9 @@ class FloatingHudWindow(Gtk.Window):
         drag_box.connect("button-press-event", self._on_button_press)
 
         self.add(drag_box)
+        self.connect("realize", self._on_realized)
         self.connect("map-event", self._on_mapped)
+        self.connect("window-state-event", self._on_window_state)
         self.connect("configure-event", self._on_configured)
         self.connect("delete-event", self._on_delete_event)
         self.connect("destroy", self._on_destroy)
@@ -180,14 +186,17 @@ class FloatingHudWindow(Gtk.Window):
         self.refresh()
 
     def show_hud(self) -> None:
+        self._user_hidden = False
         self.refresh()
         self.show_all()
+        self.deiconify()
         self.set_keep_above(True)
         self.stick()
         self._ensure_position()
         self._start_timer()
 
     def hide_hud(self) -> None:
+        self._user_hidden = True
         self._stop_timer()
         self.hide()
 
@@ -235,7 +244,31 @@ class FloatingHudWindow(Gtk.Window):
                 self.move(pos_x, pos_y)
                 self._positioned = True
 
+    def _on_realized(self, *_args) -> None:
+        gdk_win = self.get_window()
+        if gdk_win is not None:
+            gdk_win.set_group(gdk_win)
+
+    def _restore_if_enabled(self) -> bool:
+        if not self._user_hidden and self.get_visible():
+            self.deiconify()
+            self.set_keep_above(True)
+            self.stick()
+        return False
+
+    def _on_window_state(self, _widget: Gtk.Widget, event: Gdk.EventWindowState) -> bool:
+        if (
+            not self._user_hidden
+            and (event.changed_mask & Gdk.WindowState.ICONIFIED)
+            and (event.new_window_state & Gdk.WindowState.ICONIFIED)
+        ):
+            GLib.idle_add(self._restore_if_enabled)
+        return False
+
     def _on_mapped(self, *_args) -> bool:
+        gdk_win = self.get_window()
+        if gdk_win is not None:
+            gdk_win.set_group(gdk_win)
         self.set_keep_above(True)
         self.stick()
         self._ensure_position()
