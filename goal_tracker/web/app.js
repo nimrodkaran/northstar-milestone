@@ -59,17 +59,23 @@
     headerCountdownMeta: document.getElementById("header-countdown-meta"),
     headerHabitsMeta: document.getElementById("header-habits-meta"),
     headerNetworthMeta: document.getElementById("header-networth-meta"),
+    headerCrmMeta: document.getElementById("header-crm-meta"),
     headerCountdownStats: document.getElementById("header-countdown-stats"),
     navCountdownBtn: document.getElementById("nav-countdown-btn"),
     navNetworthBtn: document.getElementById("nav-networth-btn"),
     navNwBadge: document.getElementById("nav-nw-badge"),
     navHabitsBtn: document.getElementById("nav-habits-btn"),
     navHabitsBadge: document.getElementById("nav-habits-badge"),
+    navCrmBtn: document.getElementById("nav-crm-btn"),
+    navCrmBadge: document.getElementById("nav-crm-badge"),
     pageCountdown: document.getElementById("page-countdown"),
     pageNetworth: document.getElementById("page-networth"),
     pageHabits: document.getElementById("page-habits"),
+    pageCrm: document.getElementById("page-crm"),
     focusAddHabitBtn: document.getElementById("focus-add-habit-btn"),
     nwHeaderSnapshotBtn: document.getElementById("nw-header-snapshot-btn"),
+    crmHeaderCsvBtn: document.getElementById("crm-header-csv-btn"),
+    crmHeaderAddBtn: document.getElementById("crm-header-add-btn"),
     nwHeaderPct: document.getElementById("nw-header-pct"),
     nwHeaderPill: document.getElementById("nw-header-pill"),
     nwHeaderSub: document.getElementById("nw-header-sub"),
@@ -301,6 +307,12 @@
       window.webkit.messageHandlers.app.postMessage(JSON.stringify(payload));
     }
   }
+  window.postBridgeAction = postAction;
+  window.showAppCelebration = function (title, sub) {
+    launchConfetti(true);
+    playKaching(true);
+    showCelebration(title, sub);
+  };
 
   function getAudioContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -589,27 +601,35 @@
       activePage = "habits";
     } else if (page === "networth") {
       activePage = "networth";
+    } else if (page === "crm") {
+      activePage = "crm";
     } else {
       activePage = "countdown";
     }
     const isCountdown = activePage === "countdown";
     const isNetworth = activePage === "networth";
     const isHabits = activePage === "habits";
+    const isCrm = activePage === "crm";
 
     els.navCountdownBtn.classList.toggle("active", isCountdown);
     els.navNetworthBtn.classList.toggle("active", isNetworth);
     els.navHabitsBtn.classList.toggle("active", isHabits);
+    els.navCrmBtn.classList.toggle("active", isCrm);
     els.pageCountdown.classList.toggle("hidden", !isCountdown);
     els.pageNetworth.classList.toggle("hidden", !isNetworth);
     els.pageHabits.classList.toggle("hidden", !isHabits);
+    els.pageCrm.classList.toggle("hidden", !isCrm);
 
     els.headerCountdownMeta.classList.toggle("hidden", !isCountdown);
     els.headerNetworthMeta.classList.toggle("hidden", !isNetworth);
     els.headerHabitsMeta.classList.toggle("hidden", !isHabits);
+    els.headerCrmMeta.classList.toggle("hidden", !isCrm);
     els.headerCountdownStats.classList.toggle("hidden", !isCountdown);
     els.openEditBtn.classList.toggle("hidden", !isCountdown);
     els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
+    els.crmHeaderCsvBtn.classList.toggle("hidden", !isCrm);
+    els.crmHeaderAddBtn.classList.toggle("hidden", !isCrm);
   }
   window.switchAppPage = switchPage;
 
@@ -1092,6 +1112,9 @@
     renderNetWorth(payload.net_worth, payload.metrics);
     renderRecap();
     renderHabits(payload.habits);
+    if (window.renderCrmState && payload.crm) {
+      window.renderCrmState(payload.crm);
+    }
 
     if (payload.reminder) {
       els.reminderTimeInput.value = payload.reminder.time_hhmm;
@@ -1145,6 +1168,13 @@
 
     if (result.scope === "nw_inline") {
       showNwFeedback(result.message, !result.ok);
+      return;
+    }
+
+    if (result.scope && result.scope.startsWith("crm_")) {
+      if (window.handleCrmActionResult) {
+        window.handleCrmActionResult(result);
+      }
       return;
     }
 
@@ -1570,11 +1600,16 @@
       event.preventDefault();
       switchPage("habits");
     }
+    if (event.altKey && event.key === "4") {
+      event.preventDefault();
+      switchPage("crm");
+    }
   });
 
   els.navCountdownBtn.addEventListener("click", () => switchPage("countdown"));
   els.navNetworthBtn.addEventListener("click", () => switchPage("networth"));
   els.navHabitsBtn.addEventListener("click", () => switchPage("habits"));
+  els.navCrmBtn.addEventListener("click", () => switchPage("crm"));
   els.focusAddHabitBtn.addEventListener("click", () => {
     els.habitNameInput.focus();
   });
