@@ -27,14 +27,28 @@ def load_stylesheet() -> Gtk.CssProvider:
     return provider
 
 
+def _apply_screen_fill_size(window: Gtk.Window) -> None:
+    """Resize window to monitor workarea and request WM maximization."""
+    display = Gdk.Display.get_default()
+    if display is not None:
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if monitor is not None:
+            workarea = monitor.get_workarea()
+            if workarea.width > 0 and workarea.height > 0:
+                window.set_default_size(workarea.width, workarea.height)
+                window.resize(workarea.width, workarea.height)
+                window.move(workarea.x, workarea.y)
+    window.maximize()
+
+
 class GoalCountdownWindow(Gtk.ApplicationWindow):
-    """Maximized native GTK 3 window hosting the WebKit2 dashboard UI."""
+    """Maximized native GTK 3 window hosting the gamified WebKit2 HUD."""
 
     def __init__(self, app: Gtk.Application, controller: GoalController) -> None:
-        super().__init__(application=app, title="Goal Countdown")
+        super().__init__(application=app, title="Goal Quest — $1M Countdown")
         self.controller = controller
         self.set_default_size(1440, 900)
-        self.set_size_request(900, 640)
+        self.set_size_request(960, 640)
         self.get_style_context().add_class("main-window")
 
         self._timer_id: Optional[int] = None
@@ -45,7 +59,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         manager.connect("script-message-received::app", self._on_js_message)
 
         self.webview = WebKit2.WebView.new_with_user_content_manager(manager)
-        self.webview.set_background_color(Gdk.RGBA(0.024, 0.035, 0.067, 1.0))
+        self.webview.set_background_color(Gdk.RGBA(0.02, 0.031, 0.063, 1.0))
         self.webview.connect("context-menu", lambda *_args: True)
         self.webview.connect("load-changed", self._on_load_changed)
 
@@ -56,6 +70,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.webview.load_uri(web_entry_path().as_uri())
 
         self._timer_id = GLib.timeout_add_seconds(1, self._on_tick)
+        self.connect("realize", lambda *_: _apply_screen_fill_size(self))
         self.connect("destroy", self._on_destroy)
 
     def _on_load_changed(self, _webview: WebKit2.WebView, event: WebKit2.LoadEvent) -> None:
@@ -133,7 +148,8 @@ class GoalApplication(Gtk.Application):
             controller = GoalController()
             self.window = GoalCountdownWindow(self, controller)
         self.window.show_all()
-        self.window.maximize()
+        _apply_screen_fill_size(self.window)
+        GLib.idle_add(_apply_screen_fill_size, self.window)
         self.window.present()
 
 

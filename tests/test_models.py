@@ -6,6 +6,7 @@ from goal_tracker.models import (
     DEFAULT_TARGET_DATE,
     GoalState,
     compute_countdown,
+    compute_gamification,
     compute_progress,
     format_currency,
     parse_currency,
@@ -121,6 +122,49 @@ class TestGoalStateMutations(unittest.TestCase):
             state.update_goal("Goal", 0, "2027-09-01")
         with self.assertRaises(ValueError):
             state.update_goal("Goal", 1000, "bad-date")
+
+
+class TestGamification(unittest.TestCase):
+    def test_ranks_badges_and_streak(self):
+        state = GoalState(
+            target_amount=1_000_000.0,
+            target_date="2027-09-01",
+            created_at="2026-11-01T00:00:00",
+        )
+        state.add_income(50_000.0, note="Day 1", timestamp="2026-11-26T10:00:00")
+        state.add_income(100_000.0, note="Day 2", timestamp="2026-11-27T10:00:00")
+        state.add_income(100_000.0, note="Day 3", timestamp="2026-11-28T10:00:00")
+
+        now = datetime(2026, 11, 28, 16, 0, 0)
+        snap = compute_countdown(state.target_date, now=now)
+        metrics = compute_progress(state, snap)
+        gam = compute_gamification(state, metrics, now=now)
+
+        self.assertEqual(gam.level, 4)  # 25% -> Operator (20-35%)
+        self.assertEqual(gam.rank_name, "Operator")
+        self.assertEqual(gam.next_rank_name, "Rainmaker")
+        self.assertEqual(gam.amount_to_next_rank, 100_000.0)
+        self.assertEqual(gam.streak_days, 3)
+        self.assertEqual(gam.total_logs, 3)
+        self.assertGreater(gam.pace_delta_pct, 0.0)
+
+        unlocked_ids = {b.id for b in gam.badges if b.unlocked}
+        self.assertEqual(unlocked_ids, {"first_dollar", "five_fig", "combo_3", "pct_10", "pct_25"})
+
+    def test_max_rank_at_100_percent(self):
+        state = GoalState(target_amount=100_000.0, target_date="2027-09-01")
+        state.add_income(40_000.0, note="Part 1")
+        state.add_income(30_000.0, note="Part 2")
+        state.add_income(30_000.0, note="Part 3")
+        now = datetime(2026, 11, 28, 16, 0, 0)
+        metrics = compute_progress(state, compute_countdown(state.target_date, now=now))
+        gam = compute_gamification(state, metrics, now=now)
+
+        self.assertEqual(gam.level, 10)
+        self.assertEqual(gam.rank_name, "Legend")
+        self.assertIsNone(gam.next_rank_name)
+        self.assertEqual(gam.amount_to_next_rank, 0.0)
+        self.assertTrue(all(b.unlocked for b in gam.badges))
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ from goal_tracker.models import (
     IncomeEntry,
     ProgressMetrics,
     compute_countdown,
+    compute_gamification,
     compute_progress,
     format_currency,
     parse_currency,
@@ -75,6 +76,7 @@ class GoalController:
     def to_web_payload(self, now: Optional[datetime] = None) -> dict[str, Any]:
         """Serialize the full dashboard view model for the WebKit2 frontend."""
         vm = self.get_view_model(now=now)
+        gam = compute_gamification(self.state, vm.metrics, now=now)
         target_dt = parse_target_date(self.state.target_date)
         return {
             "title": vm.title,
@@ -95,6 +97,7 @@ class GoalController:
                 "summary_text": vm.countdown.summary_text,
             },
             "metrics": {
+                "current_total": vm.metrics.current_total,
                 "percentage": vm.metrics.percentage,
                 "clamped_fraction": vm.metrics.clamped_fraction,
                 "formatted_current": format_currency(vm.metrics.current_total),
@@ -104,6 +107,27 @@ class GoalController:
                 "formatted_per_week": format_currency(vm.metrics.needed_per_week),
                 "formatted_per_month": format_currency(vm.metrics.needed_per_month),
                 "is_goal_reached": vm.metrics.is_goal_reached,
+            },
+            "gamification": {
+                "level": gam.level,
+                "rank_name": gam.rank_name,
+                "rank_color": gam.rank_color,
+                "next_rank_name": gam.next_rank_name,
+                "formatted_to_next": format_currency(gam.amount_to_next_rank),
+                "rank_progress_fraction": gam.rank_progress_fraction,
+                "streak_days": gam.streak_days,
+                "total_logs": gam.total_logs,
+                "time_elapsed_pct": gam.time_elapsed_pct,
+                "pace_delta_pct": gam.pace_delta_pct,
+                "badges": [
+                    {
+                        "id": b.id,
+                        "name": b.name,
+                        "description": b.description,
+                        "unlocked": b.unlocked,
+                    }
+                    for b in gam.badges
+                ],
             },
             "entries": [
                 {
@@ -117,6 +141,10 @@ class GoalController:
             ],
         }
 
+    def _snapshot_gamification(self):
+        vm = self.get_view_model()
+        return compute_gamification(self.state, vm.metrics)
+
     def handle_bridge_action(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Handle a JSON command sent from the WebKit2 frontend."""
         action = str(payload.get("action") or "")
@@ -125,6 +153,7 @@ class GoalController:
             return {"ok": True, "render": True, "quiet": True}
 
         if action == "add_income":
+            before = self._snapshot_gamification()
             try:
                 entry = self.add_income_from_text(
                     str(payload.get("amount", "")),
@@ -132,15 +161,28 @@ class GoalController:
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "inline", "message": str(exc), "render": False}
+            after = self._snapshot_gamification()
+            unlocked = [
+                b.name
+                for b_before, b in zip(before.badges, after.badges)
+                if b.unlocked and not b_before.unlocked
+            ]
             return {
                 "ok": True,
                 "scope": "inline",
                 "clear_inputs": True,
-                "message": f"Added {format_currency(entry.amount)} to your progress!",
+                "message": f"+{format_currency(entry.amount)} XP logged!",
+                "celebrate": True,
+                "delta_formatted": f"+{format_currency(entry.amount)}",
+                "leveled_up": after.level > before.level,
+                "new_level": after.level,
+                "new_rank": after.rank_name,
+                "unlocked_badges": unlocked,
                 "render": True,
             }
 
         if action == "set_total":
+            before = self._snapshot_gamification()
             try:
                 entry = self.set_total_from_text(
                     str(payload.get("amount", "")),
@@ -148,6 +190,12 @@ class GoalController:
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "inline", "message": str(exc), "render": False}
+            after = self._snapshot_gamification()
+            unlocked = [
+                b.name
+                for b_before, b in zip(before.badges, after.badges)
+                if b.unlocked and not b_before.unlocked
+            ]
             msg = (
                 "Total is already at that amount."
                 if entry is None
@@ -158,6 +206,12 @@ class GoalController:
                 "scope": "inline",
                 "clear_inputs": True,
                 "message": msg,
+                "celebrate": entry is not None and entry.amount > 0,
+                "delta_formatted": f"+{format_currency(entry.amount)}" if entry and entry.amount > 0 else "",
+                "leveled_up": after.level > before.level,
+                "new_level": after.level,
+                "new_rank": after.rank_name,
+                "unlocked_badges": unlocked,
                 "render": True,
             }
 

@@ -51,6 +51,8 @@ class TestControllerAndUISetup(unittest.TestCase):
             res_add = ctrl.handle_bridge_action({"action": "add_income", "amount": "$12,500", "note": "Stripe"})
             self.assertTrue(res_add["ok"])
             self.assertTrue(res_add["clear_inputs"])
+            self.assertTrue(res_add["celebrate"])
+            self.assertIn("First Blood", res_add["unlocked_badges"])
 
             res_bad = ctrl.handle_bridge_action({"action": "update_goal", "title": "X", "target_amount": "0", "target_date": "2027-09-01"})
             self.assertFalse(res_bad["ok"])
@@ -58,6 +60,9 @@ class TestControllerAndUISetup(unittest.TestCase):
 
             payload = ctrl.to_web_payload(now=datetime(2026, 11, 28, 12, 0, 0))
             self.assertEqual(payload["metrics"]["formatted_current"], "$12,500")
+            self.assertEqual(payload["gamification"]["level"], 1)
+            self.assertEqual(payload["gamification"]["rank_name"], "Rookie")
+            self.assertEqual(len(payload["gamification"]["badges"]), 8)
             self.assertEqual(len(payload["entries"]), 1)
             self.assertEqual(payload["entries"][0]["formatted_amount"], "+$12,500")
 

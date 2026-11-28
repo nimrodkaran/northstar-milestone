@@ -1,11 +1,35 @@
 (function () {
   const RING_CIRCUMFERENCE = 2 * Math.PI * 50;
+  const BADGE_ICONS = {
+    first_dollar: "⚔️",
+    five_fig: "💎",
+    combo_3: "⚡",
+    pct_10: "🚀",
+    pct_25: "🛡️",
+    pct_50: "🔥",
+    pct_75: "👑",
+    pct_100: "🏆",
+  };
+
   let currentGoalState = null;
+  let displayedMoney = null;
+  let soundEnabled = true;
+  let toastTimer = null;
 
   const els = {
     goalTitle: document.getElementById("goal-title"),
     goalSubtitle: document.getElementById("goal-subtitle"),
+    rankLevel: document.getElementById("rank-level"),
+    rankPill: document.getElementById("rank-pill"),
+    rankXpFill: document.getElementById("rank-xp-fill"),
+    rankNextLabel: document.getElementById("rank-next-label"),
+    streakCount: document.getElementById("streak-count"),
+    comboCount: document.getElementById("combo-count"),
+    soundToggleBtn: document.getElementById("sound-toggle-btn"),
+    soundIcon: document.getElementById("sound-icon"),
+    soundLabel: document.getElementById("sound-label"),
     statusPill: document.getElementById("status-pill"),
+    paceBattleChip: document.getElementById("pace-battle-chip"),
     targetDateBadge: document.getElementById("target-date-badge"),
     cdDays: document.getElementById("cd-days"),
     cdHours: document.getElementById("cd-hours"),
@@ -18,7 +42,7 @@
     ringPct: document.getElementById("ring-pct"),
     amountMade: document.getElementById("amount-made"),
     amountTargetLine: document.getElementById("amount-target-line"),
-    barFill: document.getElementById("bar-fill"),
+    powerCells: document.getElementById("power-cells"),
     kpiRemaining: document.getElementById("kpi-remaining"),
     kpiDay: document.getElementById("kpi-day"),
     kpiWeek: document.getElementById("kpi-week"),
@@ -26,8 +50,11 @@
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
+    addIncomeBtn: document.getElementById("add-income-btn"),
     setTotalBtn: document.getElementById("set-total-btn"),
     feedbackBanner: document.getElementById("feedback-banner"),
+    badgesCount: document.getElementById("badges-count"),
+    badgesGrid: document.getElementById("badges-grid"),
     logCount: document.getElementById("log-count"),
     logList: document.getElementById("log-list"),
     editModal: document.getElementById("edit-modal"),
@@ -39,12 +66,149 @@
     editAmount: document.getElementById("edit-amount"),
     editDate: document.getElementById("edit-date"),
     modalError: document.getElementById("modal-error"),
+    confettiCanvas: document.getElementById("confetti-canvas"),
+    xpFloatLayer: document.getElementById("xp-float-layer"),
+    celebrationToast: document.getElementById("celebration-toast"),
+    celebrationTitle: document.getElementById("celebration-title"),
+    celebrationSub: document.getElementById("celebration-sub"),
   };
+
+  function initPowerCells() {
+    els.powerCells.innerHTML = Array.from({ length: 20 }, () => '<div class="power-cell"></div>').join("");
+  }
+  initPowerCells();
 
   function postAction(payload) {
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app) {
       window.webkit.messageHandlers.app.postMessage(JSON.stringify(payload));
     }
+  }
+
+  function playSfx(kind) {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = kind === "levelup" ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880.0];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = kind === "levelup" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+        gain.gain.setValueAtTime(0.08, now + idx * 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.075);
+        osc.stop(now + idx * 0.075 + 0.26);
+      });
+    } catch (_err) {
+      // Ignore audio errors if audio device is unavailable
+    }
+  }
+
+  function launchConfetti(bigBurst) {
+    const canvas = els.confettiCanvas;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#34d399", "#22d3ee", "#fde047", "#a855f7", "#fb923c"];
+    const count = bigBurst ? 110 : 50;
+    const rect = els.addIncomeBtn.getBoundingClientRect();
+    const originX = bigBurst ? canvas.width * 0.5 : rect.left + rect.width * 0.5;
+    const originY = bigBurst ? canvas.height * 0.35 : rect.top;
+
+    const particles = Array.from({ length: count }, () => ({
+      x: originX,
+      y: originY,
+      vx: (Math.random() - 0.5) * (bigBurst ? 16 : 11),
+      vy: (Math.random() - 1.15) * (bigBurst ? 15 : 11),
+      size: 5 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1,
+      rot: Math.random() * Math.PI,
+    }));
+
+    function frame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.alpha -= 0.015;
+        p.rot += 0.1;
+        if (p.alpha > 0.02) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      }
+      if (alive) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function spawnXpFloat(text) {
+    if (!text) return;
+    const rect = els.addIncomeBtn.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "xp-float";
+    el.textContent = `${text} XP!`;
+    el.style.left = `${rect.left + rect.width / 2}px`;
+    el.style.top = `${rect.top - 10}px`;
+    els.xpFloatLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+
+  function showCelebration(title, sub) {
+    els.celebrationTitle.textContent = title;
+    els.celebrationSub.textContent = sub;
+    els.celebrationToast.classList.remove("hidden");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.celebrationToast.classList.add("hidden");
+    }, 3600);
+  }
+
+  function animateMoneyCounter(targetVal, formattedFallback) {
+    if (displayedMoney === null || displayedMoney === targetVal) {
+      displayedMoney = targetVal;
+      els.amountMade.textContent = formattedFallback;
+      return;
+    }
+    const startVal = displayedMoney;
+    const startTime = performance.now();
+    const duration = 520;
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = startVal + (targetVal - startVal) * eased;
+      els.amountMade.textContent =
+        val % 1 === 0 || t === 1
+          ? t === 1
+            ? formattedFallback
+            : `$${Math.round(val).toLocaleString("en-US")}`
+          : `$${Math.round(val).toLocaleString("en-US")}`;
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        displayedMoney = targetVal;
+        els.amountMade.textContent = formattedFallback;
+      }
+    }
+    requestAnimationFrame(step);
   }
 
   function showFeedback(message, isError) {
@@ -62,14 +226,44 @@
     return div.innerHTML;
   }
 
+  function renderPowerCells(clampedFraction) {
+    const filledFloat = clampedFraction * 20;
+    const fullCount = Math.floor(filledFloat);
+    const hasPartial = filledFloat - fullCount >= 0.25 && fullCount < 20;
+    const cells = els.powerCells.children;
+    for (let i = 0; i < cells.length; i += 1) {
+      if (i < fullCount) {
+        cells[i].className = "power-cell lit";
+      } else if (i === fullCount && hasPartial) {
+        cells[i].className = "power-cell partial";
+      } else {
+        cells[i].className = "power-cell";
+      }
+    }
+  }
+
+  function renderBadges(badges) {
+    const unlockedCount = badges.filter((b) => b.unlocked).length;
+    els.badgesCount.textContent = `${unlockedCount} / ${badges.length} Unlocked`;
+    els.badgesGrid.innerHTML = badges
+      .map(
+        (b) => `
+      <div class="badge-card ${b.unlocked ? "unlocked" : ""}" title="${escapeHtml(b.description)}">
+        <div class="badge-icon">${BADGE_ICONS[b.id] || "★"}</div>
+        <div class="badge-name">${escapeHtml(b.name)}</div>
+        <div class="badge-desc">${escapeHtml(b.description)}</div>
+      </div>`
+      )
+      .join("");
+  }
+
   function renderEntries(entries) {
     const count = entries.length;
-    els.logCount.textContent = `${count} update${count === 1 ? "" : "s"}`;
-
+    els.logCount.textContent = `${count} entr${count === 1 ? "y" : "ies"}`;
     if (count === 0) {
       els.logList.innerHTML = `
         <div class="empty-state">
-          No updates yet. Enter an amount above and click <strong>+ Add Income</strong> to record your first milestone.
+          No loot logged yet. Drop your first income above to earn XP and unlock <strong>First Blood</strong>.
         </div>`;
       return;
     }
@@ -97,14 +291,31 @@
 
   window.renderAppState = function (payload) {
     currentGoalState = payload;
+    const gam = payload.gamification;
 
+    document.documentElement.style.setProperty("--rank-color", gam.rank_color);
     els.goalTitle.textContent = payload.title;
     els.goalSubtitle.textContent = payload.target_subtitle;
     els.targetDateBadge.textContent = payload.target_date_badge;
 
+    els.rankLevel.textContent = String(gam.level);
+    els.rankPill.textContent = gam.rank_name.toUpperCase();
+    els.rankXpFill.style.width = `${(gam.rank_progress_fraction * 100).toFixed(1)}%`;
+    els.rankNextLabel.textContent = gam.next_rank_name
+      ? `Next: ${gam.next_rank_name} (${gam.formatted_to_next} away)`
+      : "MAX RANK UNLOCKED!";
+
+    els.streakCount.textContent = `${gam.streak_days}d Streak`;
+    els.comboCount.textContent = `${gam.total_logs} Log${gam.total_logs === 1 ? "" : "s"}`;
+
     els.statusPill.textContent = payload.status_label;
     els.statusPill.className = `status-pill status-${payload.status_kind}`;
     els.pulseDot.className = payload.countdown.is_expired ? "pulse-dot stopped" : "pulse-dot";
+
+    const delta = gam.pace_delta_pct;
+    els.paceBattleChip.textContent =
+      delta >= 0 ? `YOU VS CLOCK: +${delta.toFixed(1)}% AHEAD` : `YOU VS CLOCK: ${delta.toFixed(1)}% BEHIND`;
+    els.paceBattleChip.className = delta >= 0 ? "race-chip" : "race-chip behind";
 
     els.cdDays.textContent = String(payload.countdown.days).padStart(2, "0");
     els.cdHours.textContent = String(payload.countdown.hours).padStart(2, "0");
@@ -113,19 +324,20 @@
     els.cdSummary.textContent = payload.countdown.summary_text;
 
     const pct = payload.metrics.percentage;
-    const clampedPct = Math.min(100, Math.max(0, payload.metrics.clamped_fraction * 100));
     els.percentChip.textContent = `${pct.toFixed(1)}%`;
     els.ringPct.textContent = `${Math.round(pct)}%`;
     els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - payload.metrics.clamped_fraction));
-    els.barFill.style.width = `${clampedPct.toFixed(2)}%`;
 
-    els.amountMade.textContent = payload.metrics.formatted_current;
-    els.amountTargetLine.textContent = `of ${payload.metrics.formatted_target} target`;
+    animateMoneyCounter(payload.metrics.current_total, payload.metrics.formatted_current);
+    els.amountTargetLine.textContent = `of ${payload.metrics.formatted_target} boss target`;
+    renderPowerCells(payload.metrics.clamped_fraction);
+
     els.kpiRemaining.textContent = payload.metrics.formatted_remaining;
     els.kpiDay.textContent = payload.metrics.formatted_per_day;
     els.kpiWeek.textContent = payload.metrics.formatted_per_week;
     els.kpiMonth.textContent = payload.metrics.formatted_per_month;
 
+    renderBadges(gam.badges);
     renderEntries(payload.entries);
   };
 
@@ -147,6 +359,19 @@
         els.noteInput.value = "";
       }
       showFeedback(result.message, false);
+
+      if (result.celebrate) {
+        spawnXpFloat(result.delta_formatted);
+        const big = Boolean(result.leveled_up || (result.unlocked_badges && result.unlocked_badges.length > 0));
+        launchConfetti(big);
+        playSfx(big ? "levelup" : "coin");
+      }
+
+      if (result.leveled_up) {
+        showCelebration(`RANK UP • LEVEL ${result.new_level}`, `Promoted to ${result.new_rank}!`);
+      } else if (result.unlocked_badges && result.unlocked_badges.length > 0) {
+        showCelebration("TROPHY UNLOCKED!", result.unlocked_badges.join(" • "));
+      }
     } else {
       showFeedback(result.message, true);
     }
@@ -167,7 +392,12 @@
     els.editModal.classList.add("hidden");
   }
 
-  // Event listeners
+  els.soundToggleBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    els.soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+    els.soundLabel.textContent = soundEnabled ? "SFX On" : "Muted";
+  });
+
   els.incomeForm.addEventListener("submit", (event) => {
     event.preventDefault();
     hideFeedback();

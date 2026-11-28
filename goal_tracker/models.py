@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 import math
 import re
 from typing import Optional
@@ -11,6 +11,19 @@ DEFAULT_GOAL_TITLE = "Road to $1M"
 DEFAULT_TARGET_AMOUNT = 1_000_000.0
 DEFAULT_TARGET_DATE = "2027-09-01"
 AVG_DAYS_PER_MONTH = 30.4375
+
+RANK_TIERS = (
+    (1, 0.0, "Rookie", "#94a3b8"),
+    (2, 5.0, "Hustler", "#38bdf8"),
+    (3, 10.0, "Builder", "#22d3ee"),
+    (4, 20.0, "Operator", "#34d399"),
+    (5, 35.0, "Rainmaker", "#10b981"),
+    (6, 50.0, "High Roller", "#a855f7"),
+    (7, 65.0, "Tycoon", "#f59e0b"),
+    (8, 80.0, "Mogul", "#fb923c"),
+    (9, 90.0, "Apex", "#f43f5e"),
+    (10, 100.0, "Legend", "#fde047"),
+)
 
 
 @dataclass
@@ -48,6 +61,7 @@ class GoalState:
     target_amount: float = DEFAULT_TARGET_AMOUNT
     target_date: str = DEFAULT_TARGET_DATE
     entries: list[IncomeEntry] = field(default_factory=list)
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
     def __post_init__(self) -> None:
         self.title = self.title.strip() or DEFAULT_GOAL_TITLE
@@ -122,6 +136,7 @@ class GoalState:
             "title": self.title,
             "target_amount": self.target_amount,
             "target_date": self.target_date,
+            "created_at": self.created_at,
             "entries": [entry.to_dict() for entry in self.entries],
         }
 
@@ -133,6 +148,7 @@ class GoalState:
             target_amount=float(data.get("target_amount", DEFAULT_TARGET_AMOUNT)),
             target_date=str(data.get("target_date") or DEFAULT_TARGET_DATE),
             entries=entries,
+            created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
         )
 
 
@@ -162,6 +178,33 @@ class ProgressMetrics:
     needed_per_week: float
     needed_per_month: float
     is_goal_reached: bool
+
+
+@dataclass(frozen=True)
+class BadgeStatus:
+    """Represents a single unlockable milestone badge."""
+
+    id: str
+    name: str
+    description: str
+    unlocked: bool
+
+
+@dataclass(frozen=True)
+class GamificationSnapshot:
+    """Computed RPG rank, XP progress, streak, badges, and pace-vs-clock stats."""
+
+    level: int
+    rank_name: str
+    rank_color: str
+    next_rank_name: Optional[str]
+    amount_to_next_rank: float
+    rank_progress_fraction: float
+    streak_days: int
+    total_logs: int
+    time_elapsed_pct: float
+    pace_delta_pct: float
+    badges: tuple[BadgeStatus, ...]
 
 
 def parse_currency(raw: str) -> float:
@@ -268,4 +311,114 @@ def compute_progress(state: GoalState, countdown: CountdownSnapshot) -> Progress
         needed_per_week=round(per_day * 7.0, 2),
         needed_per_month=round(per_day * AVG_DAYS_PER_MONTH, 2),
         is_goal_reached=is_reached,
+    )
+
+
+def _compute_streak_days(entries: list[IncomeEntry], today: date) -> int:
+    """Count consecutive calendar days ending today or yesterday with positive entries."""
+    active_days: set[date] = set()
+    for entry in entries:
+        if entry.amount <= 0:
+            continue
+        try:
+            active_days.add(datetime.fromisoformat(entry.timestamp).date())
+        except ValueError:
+            continue
+
+    if not active_days:
+        return 0
+
+    cursor = today if today in active_days else today - timedelta(days=1)
+    if cursor not in active_days:
+        return 0
+
+    streak = 0
+    while cursor in active_days:
+        streak += 1
+        cursor -= timedelta(days=1)
+    return streak
+
+
+def _compute_time_elapsed_pct(state: GoalState, now: datetime) -> float:
+    """Estimate percentage of total timeline elapsed from created_at to target_date."""
+    target_dt = datetime.combine(parse_target_date(state.target_date), time.min)
+    try:
+        start_dt = datetime.fromisoformat(state.created_at)
+    except ValueError:
+        start_dt = now
+
+    if start_dt.tzinfo is not None:
+        start_dt = start_dt.replace(tzinfo=None)
+    current = now.replace(tzinfo=None) if now.tzinfo is not None else now
+
+    total_span = (target_dt - start_dt).total_seconds()
+    if total_span <= 0:
+        return 100.0 if current >= target_dt else 0.0
+    elapsed = (current - start_dt).total_seconds()
+    return round(min(100.0, max(0.0, (elapsed / total_span) * 100.0)), 1)
+
+
+def compute_gamification(
+    state: GoalState,
+    metrics: ProgressMetrics,
+    now: Optional[datetime] = None,
+) -> GamificationSnapshot:
+    """Compute player rank, XP progress to next rank, streak, badges, and pace delta."""
+    current_dt = now or datetime.now()
+    pct = max(0.0, metrics.percentage)
+
+    current_tier = RANK_TIERS[0]
+    next_tier = None
+    for idx, tier in enumerate(RANK_TIERS):
+        if pct >= tier[1]:
+            current_tier = tier
+            next_tier = RANK_TIERS[idx + 1] if idx + 1 < len(RANK_TIERS) else None
+
+    level, tier_min_pct, rank_name, rank_color = current_tier
+    if next_tier is not None:
+        next_pct = next_tier[1]
+        next_rank_name = next_tier[2]
+        next_target_dollars = (next_pct / 100.0) * metrics.target_amount
+        amount_to_next = max(0.0, round(next_target_dollars - metrics.current_total, 2))
+        span = max(0.0001, next_pct - tier_min_pct)
+        rank_progress_fraction = min(1.0, max(0.0, (pct - tier_min_pct) / span))
+    else:
+        next_rank_name = None
+        amount_to_next = 0.0
+        rank_progress_fraction = 1.0
+
+    positive_logs = sum(1 for e in state.entries if e.amount > 0)
+    streak_days = _compute_streak_days(state.entries, current_dt.date())
+    time_elapsed_pct = _compute_time_elapsed_pct(state, current_dt)
+    pace_delta_pct = round(pct - time_elapsed_pct, 1)
+
+    five_fig_threshold = min(10_000.0, metrics.target_amount * 0.05)
+    badges = (
+        BadgeStatus("first_dollar", "First Blood", "Log your first income", metrics.current_total > 0),
+        BadgeStatus(
+            "five_fig",
+            "Momentum",
+            f"Reach {format_currency(five_fig_threshold)}",
+            metrics.current_total >= five_fig_threshold and metrics.current_total > 0,
+        ),
+        BadgeStatus("combo_3", "Hat Trick", "Log 3+ positive entries", positive_logs >= 3),
+        BadgeStatus("pct_10", "Ignition", "Hit 10% of your goal", pct >= 10.0),
+        BadgeStatus("pct_25", "Quartermaster", "Hit 25% of your goal", pct >= 25.0),
+        BadgeStatus("pct_50", "Halfway Boss", "Hit 50% of your goal", pct >= 50.0),
+        BadgeStatus("pct_75", "Final Stretch", "Hit 75% of your goal", pct >= 75.0),
+        BadgeStatus("pct_100", "Legend", "Hit 100% of your goal", metrics.is_goal_reached),
+    )
+
+    return GamificationSnapshot(
+        level=level,
+        rank_name=rank_name,
+        rank_color=rank_color,
+        next_rank_name=next_rank_name,
+        amount_to_next_rank=amount_to_next,
+        rank_progress_fraction=rank_progress_fraction,
+        streak_days=streak_days,
+        total_logs=positive_logs,
+        time_elapsed_pct=time_elapsed_pct,
+        pace_delta_pct=pace_delta_pct,
+        badges=badges,
     )
