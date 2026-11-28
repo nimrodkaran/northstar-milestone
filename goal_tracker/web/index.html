@@ -418,11 +418,11 @@
                 <input id="habit-category-input" type="text" placeholder="Revenue, Health, Focus" autocomplete="off" />
               </div>
               <div class="field-group">
-                <label for="habit-cadence-select">Schedule</label>
-                <select id="habit-cadence-select">
-                  <option value="daily">Every Day</option>
-                  <option value="weekdays">Weekdays (Mon–Fri)</option>
-                </select>
+                <label>Schedule</label>
+                <div class="type-toggle" id="habit-cadence-toggle">
+                  <button type="button" class="type-btn active" data-cadence="daily">Every Day</button>
+                  <button type="button" class="type-btn" data-cadence="weekdays">Weekdays</button>
+                </div>
               </div>
             </div>
 
@@ -516,11 +516,11 @@
         </div>
 
         <div class="field-group">
-          <label for="habit-edit-cadence">Schedule</label>
-          <select id="habit-edit-cadence">
-            <option value="daily">Every Day</option>
-            <option value="weekdays">Weekdays (Mon–Fri)</option>
-          </select>
+          <label>Schedule</label>
+          <div class="type-toggle" id="habit-edit-cadence-toggle">
+            <button type="button" class="type-btn active" data-edit-cadence="daily">Every Day</button>
+            <button type="button" class="type-btn" data-edit-cadence="weekdays">Weekdays</button>
+          </div>
         </div>
 
         <div id="habit-modal-error" class="feedback feedback-error hidden"></div>

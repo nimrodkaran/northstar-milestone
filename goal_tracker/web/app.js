@@ -31,6 +31,8 @@
   let editingHabitId = null;
   let newHabitType = "check";
   let editHabitType = "check";
+  let newHabitCadence = "daily";
+  let editHabitCadence = "daily";
   let displayedMoney = null;
   let soundEnabled = true;
   let audioCtx = null;
@@ -75,7 +77,7 @@
     habitTargetInput: document.getElementById("habit-target-input"),
     habitUnitInput: document.getElementById("habit-unit-input"),
     habitCategoryInput: document.getElementById("habit-category-input"),
-    habitCadenceSelect: document.getElementById("habit-cadence-select"),
+    habitCadenceToggle: document.getElementById("habit-cadence-toggle"),
     habitFeedback: document.getElementById("habit-feedback"),
     habitEditModal: document.getElementById("habit-edit-modal"),
     closeHabitModalBtn: document.getElementById("close-habit-modal-btn"),
@@ -87,7 +89,7 @@
     habitEditTarget: document.getElementById("habit-edit-target"),
     habitEditUnit: document.getElementById("habit-edit-unit"),
     habitEditCategory: document.getElementById("habit-edit-category"),
-    habitEditCadence: document.getElementById("habit-edit-cadence"),
+    habitEditCadenceToggle: document.getElementById("habit-edit-cadence-toggle"),
     habitModalError: document.getElementById("habit-modal-error"),
     goalTitle: document.getElementById("goal-title"),
     goalSubtitle: document.getElementById("goal-subtitle"),
@@ -649,6 +651,20 @@
     });
   }
 
+  function setNewHabitCadence(cadence) {
+    newHabitCadence = cadence === "weekdays" ? "weekdays" : "daily";
+    els.habitCadenceToggle.querySelectorAll("[data-cadence]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-cadence") === newHabitCadence);
+    });
+  }
+
+  function setEditHabitCadence(cadence) {
+    editHabitCadence = cadence === "weekdays" ? "weekdays" : "daily";
+    els.habitEditCadenceToggle.querySelectorAll("[data-edit-cadence]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-edit-cadence") === editHabitCadence);
+    });
+  }
+
   function openHabitEditModal(habitId) {
     if (!currentHabitsDash) return;
     const habit = currentHabitsDash.habits.find((h) => h.id === habitId);
@@ -656,10 +672,10 @@
     editingHabitId = habit.id;
     els.habitEditName.value = habit.name;
     els.habitEditCategory.value = habit.category;
-    els.habitEditCadence.value = habit.cadence;
     els.habitEditTarget.value = String(habit.target_count || 1);
     els.habitEditUnit.value = habit.unit || "";
     setEditHabitType(habit.habit_type || "check");
+    setEditHabitCadence(habit.cadence || "daily");
     els.habitModalError.className = "feedback feedback-error hidden";
     els.habitEditModal.classList.remove("hidden");
     els.habitEditName.focus();
@@ -1003,6 +1019,18 @@
     setEditHabitType(btn.getAttribute("data-edit-habit-type"));
   });
 
+  els.habitCadenceToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-cadence]");
+    if (!btn) return;
+    setNewHabitCadence(btn.getAttribute("data-cadence"));
+  });
+
+  els.habitEditCadenceToggle.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-edit-cadence]");
+    if (!btn) return;
+    setEditHabitCadence(btn.getAttribute("data-edit-cadence"));
+  });
+
   els.habitAddForm.addEventListener("submit", (event) => {
     event.preventDefault();
     hideHabitFeedback();
@@ -1010,7 +1038,7 @@
       action: "habit_add",
       name: els.habitNameInput.value,
       category: els.habitCategoryInput.value,
-      cadence: els.habitCadenceSelect.value,
+      cadence: newHabitCadence,
       habit_type: newHabitType,
       target_count: newHabitType === "count" ? els.habitTargetInput.value : "1",
       unit: newHabitType === "count" ? els.habitUnitInput.value : "",
@@ -1096,7 +1124,7 @@
       id: editingHabitId,
       name: els.habitEditName.value,
       category: els.habitEditCategory.value,
-      cadence: els.habitEditCadence.value,
+      cadence: editHabitCadence,
       habit_type: editHabitType,
       target_count: editHabitType === "count" ? els.habitEditTarget.value : "1",
       unit: editHabitType === "count" ? els.habitEditUnit.value : "",

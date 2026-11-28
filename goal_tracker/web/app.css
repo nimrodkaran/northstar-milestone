@@ -1576,6 +1576,9 @@ input:focus {
 select {
   width: 100%;
   height: 39px;
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: dark;
   background: var(--bg-inset);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
@@ -1583,6 +1586,11 @@ select {
   padding: 0 10px;
   font-size: 0.87rem;
   outline: none;
+}
+
+select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 select:focus {
@@ -1611,6 +1619,7 @@ input[type="number"]:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
+  height: 39px;
   padding: 3px;
   border-radius: 9px;
   background: var(--bg-inset);
@@ -1618,7 +1627,7 @@ input[type="number"]:focus {
 }
 
 .type-btn {
-  height: 30px;
+  height: 100%;
   border: none;
   border-radius: 6px;
   background: transparent;
