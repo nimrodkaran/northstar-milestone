@@ -346,6 +346,14 @@ class NetWorthState:
         self.snapshots.sort(key=lambda s: s.month_key)
         return snap
 
+    def delete_snapshot(self, month_key: str) -> Optional[MonthlySnapshot]:
+        """Remove a recorded monthly snapshot by YYYY-MM key (e.g. to undo a mistake)."""
+        cleaned = month_key.strip()
+        for idx, existing in enumerate(self.snapshots):
+            if existing.month_key == cleaned:
+                return self.snapshots.pop(idx)
+        return None
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "assets": [item.to_dict() for item in self.assets],

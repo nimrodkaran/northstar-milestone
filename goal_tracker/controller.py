@@ -813,6 +813,18 @@ class GoalController:
                 "render": True,
             }
 
+        if action == "nw_delete_snapshot":
+            removed = self.net_worth_state.delete_snapshot(str(payload.get("month_key") or ""))
+            if removed is None:
+                return {"ok": False, "scope": "nw_inline", "message": "Snapshot not found.", "render": False}
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_inline",
+                "message": f"Undid {removed.month_key} snapshot ({format_currency(removed.net_worth)}).",
+                "render": True,
+            }
+
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
 
     def save_widget_position(self, x: int, y: int) -> None:

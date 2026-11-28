@@ -1910,6 +1910,10 @@
       btn.classList.remove("armed");
       btn.textContent = "Delete";
     });
+    document.querySelectorAll("[data-nw-undo-snap]").forEach((btn) => {
+      btn.classList.remove("armed");
+      btn.textContent = "Undo";
+    });
   }
 
   function renderNetWorthChart(snapshots) {
@@ -2117,9 +2121,12 @@
               <div class="nw-snap-breakdown">
                 Assets ${escapeHtml(s.formatted_assets)} · Debt ${escapeHtml(s.formatted_liabilities)}
               </div>
-              <div class="nw-snap-right">
-                <div class="nw-snap-worth ${s.net_worth < 0 ? "negative" : ""}">${escapeHtml(s.formatted_net_worth)}</div>
-                <div class="nw-snap-delta">${escapeHtml(s.delta_formatted)}${s.delta_pct_label !== "—" ? ` (${escapeHtml(s.delta_pct_label)})` : ""}</div>
+              <div class="nw-snap-right-wrap">
+                <div class="nw-snap-right">
+                  <div class="nw-snap-worth ${s.net_worth < 0 ? "negative" : ""}">${escapeHtml(s.formatted_net_worth)}</div>
+                  <div class="nw-snap-delta">${escapeHtml(s.delta_formatted)}${s.delta_pct_label !== "—" ? ` (${escapeHtml(s.delta_pct_label)})` : ""}</div>
+                </div>
+                <button type="button" class="delete-entry-btn" data-nw-undo-snap="${escapeHtml(s.month_key)}" title="Undo this month's snapshot">Undo</button>
               </div>
             </div>`
         )
@@ -2287,6 +2294,22 @@
   els.nwReminderSnapBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
   els.nwAssetsList.addEventListener("click", handleNwListClick);
   els.nwLiabilitiesList.addEventListener("click", handleNwListClick);
+  els.nwSnapshotList.addEventListener("click", (event) => {
+    const undoBtn = event.target.closest("[data-nw-undo-snap]");
+    if (!undoBtn) return;
+    const monthKey = undoBtn.getAttribute("data-nw-undo-snap");
+    const armKey = `snap:${monthKey}`;
+    if (armedNwDeleteKey !== armKey) {
+      disarmNwDelete();
+      armedNwDeleteKey = armKey;
+      undoBtn.classList.add("armed");
+      undoBtn.textContent = "Confirm?";
+      armedNwDeleteTimer = setTimeout(disarmNwDelete, 3500);
+      return;
+    }
+    disarmNwDelete();
+    postAction({ action: "nw_delete_snapshot", month_key: monthKey });
+  });
   els.closeNwModalBtn.addEventListener("click", closeNwModal);
   els.cancelNwModalBtn.addEventListener("click", closeNwModal);
   els.nwItemModal.addEventListener("click", (event) => {

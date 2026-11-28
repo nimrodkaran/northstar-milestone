@@ -106,6 +106,18 @@ class TestNetWorthSystem(unittest.TestCase):
         self.assertTrue(dash_after["has_current_month_snapshot"])
         self.assertEqual(len(dash_after["snapshots"]), 2)
 
+        # Undo Nov snapshot -> removes it, re-enables reminder, and allows re-recording
+        removed = nw_state.delete_snapshot("2026-11")
+        self.assertIsNotNone(removed)
+        self.assertEqual(removed.month_key, "2026-11")
+        self.assertIsNone(nw_state.delete_snapshot("2026-11"))
+        dash_undone = compute_net_worth_dashboard(nw_state, goal_state, now=datetime(2026, 11, 28, 13, 5, 0))
+        self.assertFalse(dash_undone["has_current_month_snapshot"])
+        self.assertTrue(dash_undone["needs_month_reminder"])
+        self.assertEqual(len(dash_undone["snapshots"]), 1)
+        nw_state.create_snapshot(snapshot_date=date(2026, 11, 28))
+        self.assertEqual(len(nw_state.snapshots), 2)
+
     def test_net_worth_storage_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "net_worth.json"

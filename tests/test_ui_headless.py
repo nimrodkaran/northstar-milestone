@@ -275,6 +275,14 @@ class TestControllerAndUISetup(unittest.TestCase):
             # Recorded Nov snapshot stayed immutable at $80,000
             self.assertAlmostEqual(after_edit["snapshots"][0]["net_worth"], 80_000.0)
 
+            # Undo Nov snapshot via bridge action and verify re-recording works
+            res_undo_snap = ctrl.handle_bridge_action({"action": "nw_delete_snapshot", "month_key": "2026-11"})
+            self.assertTrue(res_undo_snap["ok"])
+            self.assertEqual(len(ctrl.to_web_payload()["net_worth"]["snapshots"]), 0)
+            res_re_snap = ctrl.handle_bridge_action({"action": "nw_create_snapshot", "date": "2026-11-28"})
+            self.assertTrue(res_re_snap["ok"])
+            self.assertAlmostEqual(ctrl.to_web_payload()["net_worth"]["snapshots"][0]["net_worth"], 120_000.0)
+
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")

@@ -2828,6 +2828,12 @@ input[type="time"]:focus {
   color: var(--text-secondary);
 }
 
+.nw-snap-right-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .nw-snap-right {
   text-align: right;
 }
