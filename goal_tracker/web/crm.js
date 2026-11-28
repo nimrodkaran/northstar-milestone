@@ -523,10 +523,9 @@
         <form id="crm-quick-act-form" class="crm-form-grid" novalidate>
           <div class="field-group">
             <label for="crm-act-prospect">Prospect *</label>
-            <input id="crm-act-prospect" type="text" list="crm-act-prospect-list" placeholder="${prospects.length ? "Type or pick a prospect…" : "Add a prospect first (+ Add Prospect)"}" autocomplete="off" />
-            <datalist id="crm-act-prospect-list">
-              ${prospects.map((p) => `<option value="${esc(p.company_name)}">${esc(p.pipeline_stage)}</option>`).join("")}
-            </datalist>
+            <select id="crm-act-prospect" class="crm-select">
+              ${prospects.map((p) => `<option value="${esc(p.id)}">${esc(p.company_name)} (${esc(p.pipeline_stage)})</option>`).join("")}
+            </select>
           </div>
           <div class="field-group">
             <label for="crm-act-type">Activity Type</label>
@@ -1276,17 +1275,9 @@
   tabContent.addEventListener("submit", (e) => {
     if (e.target.id === "crm-quick-act-form") {
       e.preventDefault();
-      const typed = ($("crm-act-prospect").value || "").trim().toLowerCase();
-      const match = (crmDash && crmDash.prospects ? crmDash.prospects : []).find(
-        (p) => p.company_name.trim().toLowerCase() === typed
-      );
-      if (!match) {
-        showFeedback("Please pick an existing prospect from the list (or click + Add Prospect first).", true);
-        return;
-      }
       return post({
         action: "crm_log_activity",
-        prospect_id: match.id,
+        prospect_id: $("crm-act-prospect").value,
         activity_type: $("crm-act-type").value,
         channel: $("crm-act-channel").value,
         outcome: $("crm-act-outcome").value,
