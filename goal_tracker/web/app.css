@@ -2018,3 +2018,286 @@ input[type="time"]:focus {
   background: var(--gold-soft);
   border-color: var(--gold-border);
 }
+
+/* Stepping-Stone Roadmap */
+.roadmap-panel {
+  flex-shrink: 0;
+}
+
+.roadmap-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.next-stone-banner {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.next-stone-banner.all-reached {
+  border-color: var(--sage-border);
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.next-stone-banner.overdue {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.next-stone-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.next-stone-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.next-stone-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.next-stone-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.next-stone-amount {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.next-stone-date {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.next-stone-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.next-stone-pace {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stones-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stone-card {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.stone-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.stone-card.next {
+  border-color: var(--gold-border);
+}
+
+.stone-card.reached {
+  border-color: var(--sage-border);
+  background: rgba(52, 211, 153, 0.05);
+}
+
+.stone-card.overdue {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.stone-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stone-card-amount {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stone-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.stone-status-pill.reached {
+  color: var(--sage);
+  background: var(--sage-soft);
+  border: 1px solid var(--sage-border);
+}
+
+.stone-status-pill.next {
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+}
+
+.stone-status-pill.upcoming {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+}
+
+.stone-status-pill.overdue {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.stone-card-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stone-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.stones-empty {
+  grid-column: 1 / -1;
+  background: var(--bg-inset);
+  border: 1px dashed var(--border-hairline);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Stepping-Stone Modal */
+.modal-card-wide {
+  max-width: 540px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.stone-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+}
+
+.stone-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+}
+
+.stone-modal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stone-modal-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.stone-modal-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.stone-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stone-form {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+}
+
+.stone-form-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stone-form-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 960px) {
+  .stones-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stone-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

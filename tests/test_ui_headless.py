@@ -150,6 +150,43 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_test["ok"])
             self.assertEqual(len(sent_notifications), 2)
 
+            # Stepping-stone milestones auto-seeding, CRUD, and cross celebration
+            initial_roadmap = ctrl.to_web_payload()["roadmap"]
+            self.assertEqual(initial_roadmap["total_count"], 3)
+            self.assertEqual([s["compact_amount"] for s in initial_roadmap["stones"]], ["$100K", "$250K", "$500K"])
+
+            res_s_add = ctrl.handle_bridge_action(
+                {
+                    "action": "stone_add",
+                    "title": "First 5K",
+                    "amount": "$5,000",
+                    "target_date": "2027-01-01",
+                }
+            )
+            self.assertTrue(res_s_add["ok"])
+            self.assertEqual(ctrl.to_web_payload()["roadmap"]["total_count"], 4)
+            sid = ctrl.to_web_payload()["roadmap"]["stones"][0]["id"]
+
+            res_s_upd = ctrl.handle_bridge_action(
+                {
+                    "action": "stone_update",
+                    "id": sid,
+                    "title": "First 15K",
+                    "amount": "15,000",
+                    "target_date": "2027-01-15",
+                }
+            )
+            self.assertTrue(res_s_upd["ok"])
+            res_cross = ctrl.handle_bridge_action({"action": "add_income", "amount": "20,000", "note": "Client retainer"})
+            self.assertTrue(res_cross["ok"])
+            self.assertEqual(res_cross["crossed_stones"], ["First 15K"])
+
+            res_s_del = ctrl.handle_bridge_action({"action": "stone_delete", "id": sid})
+            self.assertTrue(res_s_del["ok"])
+            res_s_auto = ctrl.handle_bridge_action({"action": "stone_auto_plan"})
+            self.assertTrue(res_s_auto["ok"])
+            self.assertEqual(ctrl.to_web_payload()["roadmap"]["total_count"], 3)
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

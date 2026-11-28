@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 import math
 import re
-from typing import Optional
+from typing import Any, Optional
 import uuid
 
 DEFAULT_GOAL_TITLE = "Road to $1M"
@@ -54,6 +54,41 @@ class IncomeEntry:
 
 
 @dataclass
+class SteppingStone:
+    """Represents an intermediate milestone along the way to the main goal."""
+
+    id: str
+    title: str
+    amount: float
+    target_date: str
+
+    def __post_init__(self) -> None:
+        self.title = self.title.strip() or "Milestone"
+        if not math.isfinite(self.amount) or self.amount <= 0:
+            raise ValueError("Milestone amount must be greater than zero.")
+        self.amount = round(float(self.amount), 2)
+        parse_target_date(self.target_date)
+        self.target_date = self.target_date.strip()
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "title": self.title,
+            "amount": self.amount,
+            "target_date": self.target_date,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> SteppingStone:
+        return cls(
+            id=str(data.get("id") or uuid.uuid4().hex[:12]),
+            title=str(data.get("title") or "Milestone"),
+            amount=float(data["amount"]),
+            target_date=str(data["target_date"]),
+        )
+
+
+@dataclass
 class GoalState:
     """Persistent state for the target goal and progress entries."""
 
@@ -62,6 +97,8 @@ class GoalState:
     target_date: str = DEFAULT_TARGET_DATE
     entries: list[IncomeEntry] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+    stepping_stones: list[SteppingStone] = field(default_factory=list)
+    stones_initialized: bool = False
 
     def __post_init__(self) -> None:
         self.title = self.title.strip() or DEFAULT_GOAL_TITLE
@@ -131,6 +168,84 @@ class GoalState:
         self.target_amount = round(float(target_amount), 2)
         self.target_date = target_date.strip()
 
+    def add_stepping_stone(self, title: str, amount: float, target_date: str) -> SteppingStone:
+        """Add an intermediate stepping-stone milestone."""
+        stone = SteppingStone(
+            id=uuid.uuid4().hex[:12],
+            title=title,
+            amount=amount,
+            target_date=target_date,
+        )
+        self.stepping_stones.append(stone)
+        self.stones_initialized = True
+        return stone
+
+    def update_stepping_stone(
+        self,
+        stone_id: str,
+        title: str,
+        amount: float,
+        target_date: str,
+    ) -> SteppingStone:
+        """Update an existing stepping-stone milestone by ID."""
+        for idx, existing in enumerate(self.stepping_stones):
+            if existing.id == stone_id:
+                updated = SteppingStone(
+                    id=existing.id,
+                    title=title,
+                    amount=amount,
+                    target_date=target_date,
+                )
+                self.stepping_stones[idx] = updated
+                self.stones_initialized = True
+                return updated
+        raise ValueError("Milestone not found.")
+
+    def delete_stepping_stone(self, stone_id: str) -> bool:
+        """Delete a stepping-stone milestone by ID."""
+        for idx, existing in enumerate(self.stepping_stones):
+            if existing.id == stone_id:
+                del self.stepping_stones[idx]
+                self.stones_initialized = True
+                return True
+        return False
+
+    def auto_generate_stepping_stones(self, ref_date: Optional[date] = None) -> list[SteppingStone]:
+        """Seed 3 proportional stepping stones (10%, 25%, 50% of target) across the runway."""
+        start_dt = ref_date or date.today()
+        end_dt = parse_target_date(self.target_date)
+        span_days = max(0, (end_dt - start_dt).days)
+        presets = (
+            (0.10, 0.25),
+            (0.25, 0.50),
+            (0.50, 0.75),
+        )
+        generated: list[SteppingStone] = []
+        for amt_frac, time_frac in presets:
+            raw_amt = self.target_amount * amt_frac
+            if self.target_amount >= 10_000:
+                rounded_amt = float(max(1000, round(raw_amt / 1000.0) * 1000))
+            elif self.target_amount >= 1_000:
+                rounded_amt = float(max(100, round(raw_amt / 100.0) * 100))
+            else:
+                rounded_amt = round(raw_amt, 2)
+            rounded_amt = min(rounded_amt, round(self.target_amount * 0.9, 2) or raw_amt)
+            offset_days = round(span_days * time_frac)
+            if span_days >= 4:
+                offset_days = max(1, min(span_days - 1, offset_days))
+            stone_date = (start_dt + timedelta(days=offset_days)).isoformat()
+            generated.append(
+                SteppingStone(
+                    id=uuid.uuid4().hex[:12],
+                    title=f"{format_compact_currency(rounded_amt)} Milestone",
+                    amount=rounded_amt,
+                    target_date=stone_date,
+                )
+            )
+        self.stepping_stones = generated
+        self.stones_initialized = True
+        return generated
+
     def to_dict(self) -> dict:
         return {
             "title": self.title,
@@ -138,17 +253,29 @@ class GoalState:
             "target_date": self.target_date,
             "created_at": self.created_at,
             "entries": [entry.to_dict() for entry in self.entries],
+            "stepping_stones": [stone.to_dict() for stone in self.stepping_stones],
+            "stones_initialized": self.stones_initialized,
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> GoalState:
         entries = [IncomeEntry.from_dict(item) for item in data.get("entries", [])]
+        raw_stones = data.get("stepping_stones", [])
+        stones: list[SteppingStone] = []
+        for item in raw_stones:
+            try:
+                stones.append(SteppingStone.from_dict(item))
+            except (KeyError, TypeError, ValueError):
+                continue
+        initialized = bool(data.get("stones_initialized", bool(stones)))
         return cls(
             title=str(data.get("title") or DEFAULT_GOAL_TITLE),
             target_amount=float(data.get("target_amount", DEFAULT_TARGET_AMOUNT)),
             target_date=str(data.get("target_date") or DEFAULT_TARGET_DATE),
             entries=entries,
             created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
+            stepping_stones=stones,
+            stones_initialized=initialized,
         )
 
 
@@ -244,6 +371,23 @@ def format_currency(amount: float) -> str:
     if abs_val.is_integer():
         return f"{sign}${int(abs_val):,}"
     return f"{sign}${abs_val:,.2f}"
+
+
+def format_compact_currency(amount: float) -> str:
+    """Format a monetary amount compactly for milestone titles/chips (e.g. $100K, $1M)."""
+    rounded = round(float(amount), 2)
+    sign = "-" if rounded < 0 else ""
+    abs_val = abs(rounded)
+    if abs_val >= 1_000_000:
+        scaled = abs_val / 1_000_000.0
+        suffix = "M"
+    elif abs_val >= 1_000:
+        scaled = abs_val / 1_000.0
+        suffix = "K"
+    else:
+        return format_currency(rounded)
+    text = f"{scaled:.1f}".rstrip("0").rstrip(".")
+    return f"{sign}${text}{suffix}"
 
 
 def compute_countdown(target_date: str, now: Optional[datetime] = None) -> CountdownSnapshot:
@@ -502,3 +646,88 @@ def compute_gamification(
         pace_delta_pct=pace_delta_pct,
         badges=badges,
     )
+
+
+def compute_roadmap(state: GoalState, now: Optional[datetime] = None) -> dict[str, Any]:
+    """Compute ordered stepping-stone statuses and next-milestone metrics."""
+    current_dt = now or datetime.now()
+    today = current_dt.date()
+    current_total = state.current_total
+
+    ordered = sorted(
+        state.stepping_stones,
+        key=lambda stone: (stone.amount, stone.target_date, stone.title.lower()),
+    )
+
+    first_unreached_id: Optional[str] = None
+    for stone in ordered:
+        if current_total < stone.amount:
+            first_unreached_id = stone.id
+            break
+
+    stone_items: list[dict[str, Any]] = []
+    next_stone: Optional[dict[str, Any]] = None
+    reached_count = 0
+
+    for stone in ordered:
+        target_dt = parse_target_date(stone.target_date)
+        days_left = (target_dt - today).days
+        is_reached = current_total >= stone.amount
+        is_next = stone.id == first_unreached_id
+
+        if is_reached:
+            reached_count += 1
+            status = "reached"
+        elif days_left < 0:
+            status = "overdue"
+        elif is_next:
+            status = "next"
+        else:
+            status = "upcoming"
+
+        remaining = round(max(0.0, stone.amount - current_total), 2)
+        progress_pct = round(min(100.0, (current_total / stone.amount) * 100.0), 1)
+        needed_per_day = round(remaining / days_left, 2) if days_left > 0 else remaining
+
+        if is_reached:
+            days_label = "Reached"
+        elif days_left == 0:
+            days_label = "Due today"
+        elif days_left > 0:
+            days_label = f"{days_left}d left"
+        else:
+            days_label = f"{abs(days_left)}d overdue"
+
+        raw_amt = (
+            f"{stone.amount:,.0f}" if float(stone.amount).is_integer() else f"{stone.amount:,.2f}"
+        )
+
+        item = {
+            "id": stone.id,
+            "title": stone.title,
+            "amount": stone.amount,
+            "raw_amount": raw_amt,
+            "formatted_amount": format_currency(stone.amount),
+            "compact_amount": format_compact_currency(stone.amount),
+            "target_date": stone.target_date,
+            "date_label": target_dt.strftime("%b %d, %Y"),
+            "days_left": days_left,
+            "days_label": days_label,
+            "status": status,
+            "is_next": is_next,
+            "progress_pct": progress_pct,
+            "formatted_remaining": format_currency(remaining),
+            "formatted_needed_per_day": format_currency(needed_per_day),
+        }
+        stone_items.append(item)
+        if is_next:
+            next_stone = item
+
+    total_count = len(stone_items)
+    return {
+        "total_count": total_count,
+        "reached_count": reached_count,
+        "all_reached": total_count > 0 and reached_count == total_count,
+        "next_stone": next_stone,
+        "stones": stone_items,
+    }

@@ -263,6 +263,39 @@
             </div>
           </div>
         </article>
+
+        <!-- Stepping-Stone Milestones -->
+        <article class="card roadmap-panel">
+          <div class="panel-header">
+            <span class="eyebrow">STEPPING-STONE ROADMAP</span>
+            <div class="roadmap-header-actions">
+              <span id="roadmap-summary-chip" class="meta-chip">0 / 0 reached</span>
+              <button id="open-stones-btn" type="button" class="btn-subtle">+ Manage Stones</button>
+            </div>
+          </div>
+
+          <div id="next-stone-banner" class="next-stone-banner">
+            <div class="next-stone-top">
+              <div class="next-stone-title-wrap">
+                <span class="kpi-label">NEXT MILESTONE</span>
+                <div id="next-stone-title" class="next-stone-title">No milestones set</div>
+              </div>
+              <div class="next-stone-right">
+                <span id="next-stone-amount" class="next-stone-amount">$0</span>
+                <span id="next-stone-date" class="next-stone-date">—</span>
+              </div>
+            </div>
+            <div class="trajectory-bar-track">
+              <div id="next-stone-fill" class="trajectory-bar-fill"></div>
+            </div>
+            <div class="next-stone-meta">
+              <span id="next-stone-remaining">Add stepping stones to pace the climb</span>
+              <span id="next-stone-pace" class="next-stone-pace">—</span>
+            </div>
+          </div>
+
+          <div id="stones-grid" class="stones-grid"></div>
+        </article>
       </section>
 
       <aside class="right-column">
@@ -610,6 +643,51 @@
         <div class="modal-footer">
           <button id="cancel-habit-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stepping-Stone Milestones Modal -->
+  <div id="stone-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stone-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="stone-modal-title">Stepping-Stone Milestones</h2>
+          <p class="modal-sub">Break your final target into concrete checkpoints with dates.</p>
+        </div>
+        <button id="close-stone-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div id="stone-modal-list" class="stone-modal-list"></div>
+
+      <form id="stone-form" class="modal-form stone-form" novalidate>
+        <div class="stone-form-title-row">
+          <span id="stone-form-heading" class="eyebrow">ADD MILESTONE</span>
+          <button id="stone-auto-plan-btn" type="button" class="btn-subtle" title="Replace with 10% / 25% / 50% checkpoints">Auto-Generate (10/25/50%)</button>
+        </div>
+
+        <div class="stone-form-grid">
+          <div class="field-group">
+            <label for="stone-title-input">Title</label>
+            <input id="stone-title-input" type="text" placeholder="e.g. $100K Milestone" required />
+          </div>
+          <div class="field-group">
+            <label for="stone-amount-input">Amount ($)</label>
+            <input id="stone-amount-input" type="text" inputmode="decimal" placeholder="100,000" required />
+          </div>
+          <div class="field-group">
+            <label for="stone-date-input">Target Date</label>
+            <input id="stone-date-input" type="text" placeholder="YYYY-MM-DD" required />
+          </div>
+        </div>
+
+        <div id="stone-modal-error" class="feedback feedback-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="stone-cancel-edit-btn" type="button" class="btn btn-secondary hidden">Clear Edit</button>
+          <button id="done-stone-modal-btn" type="button" class="btn btn-secondary">Done</button>
+          <button id="stone-submit-btn" type="submit" class="btn btn-primary">Add Milestone</button>
         </div>
       </form>
     </div>

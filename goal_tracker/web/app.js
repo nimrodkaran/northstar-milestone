@@ -29,6 +29,7 @@
   let currentHabitsDash = null;
   let activePage = "countdown";
   let editingHabitId = null;
+  let editingStoneId = null;
   let newHabitType = "check";
   let editHabitType = "check";
   let newHabitCadence = "daily";
@@ -141,6 +142,29 @@
     projStatusTag: document.getElementById("proj-status-tag"),
     projDateVal: document.getElementById("proj-date-val"),
     projSubtext: document.getElementById("proj-subtext"),
+    roadmapSummaryChip: document.getElementById("roadmap-summary-chip"),
+    openStonesBtn: document.getElementById("open-stones-btn"),
+    nextStoneBanner: document.getElementById("next-stone-banner"),
+    nextStoneTitle: document.getElementById("next-stone-title"),
+    nextStoneAmount: document.getElementById("next-stone-amount"),
+    nextStoneDate: document.getElementById("next-stone-date"),
+    nextStoneFill: document.getElementById("next-stone-fill"),
+    nextStoneRemaining: document.getElementById("next-stone-remaining"),
+    nextStonePace: document.getElementById("next-stone-pace"),
+    stonesGrid: document.getElementById("stones-grid"),
+    stoneModal: document.getElementById("stone-modal"),
+    closeStoneModalBtn: document.getElementById("close-stone-modal-btn"),
+    doneStoneModalBtn: document.getElementById("done-stone-modal-btn"),
+    stoneModalList: document.getElementById("stone-modal-list"),
+    stoneForm: document.getElementById("stone-form"),
+    stoneFormHeading: document.getElementById("stone-form-heading"),
+    stoneAutoPlanBtn: document.getElementById("stone-auto-plan-btn"),
+    stoneTitleInput: document.getElementById("stone-title-input"),
+    stoneAmountInput: document.getElementById("stone-amount-input"),
+    stoneDateInput: document.getElementById("stone-date-input"),
+    stoneModalError: document.getElementById("stone-modal-error"),
+    stoneCancelEditBtn: document.getElementById("stone-cancel-edit-btn"),
+    stoneSubmitBtn: document.getElementById("stone-submit-btn"),
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
@@ -774,6 +798,100 @@
       .join("");
   }
 
+  function renderRoadmap(roadmap) {
+    if (!roadmap) return;
+    const stones = roadmap.stones || [];
+    els.roadmapSummaryChip.textContent = `${roadmap.reached_count} / ${roadmap.total_count} reached`;
+
+    const next = roadmap.next_stone;
+    els.nextStoneBanner.className = "next-stone-banner";
+    if (next) {
+      if (next.status === "overdue") {
+        els.nextStoneBanner.classList.add("overdue");
+      }
+      els.nextStoneTitle.textContent = next.title;
+      els.nextStoneAmount.textContent = next.formatted_amount;
+      els.nextStoneDate.textContent = `${next.date_label} · ${next.days_label}`;
+      els.nextStoneFill.style.width = `${Math.min(100, Math.max(0, next.progress_pct))}%`;
+      els.nextStoneRemaining.textContent = `${next.formatted_remaining} to go (${next.progress_pct.toFixed(1)}%)`;
+      els.nextStonePace.textContent =
+        next.days_left > 0
+          ? `${next.formatted_needed_per_day}/day needed`
+          : `${next.formatted_remaining} needed now`;
+    } else if (roadmap.all_reached) {
+      els.nextStoneBanner.classList.add("all-reached");
+      els.nextStoneTitle.textContent = "All Stepping Stones Complete";
+      els.nextStoneAmount.textContent = currentGoalState ? currentGoalState.metrics.formatted_target : "Done";
+      els.nextStoneDate.textContent = `${roadmap.total_count} / ${roadmap.total_count} cleared`;
+      els.nextStoneFill.style.width = "100%";
+      els.nextStoneRemaining.textContent = "Every intermediate checkpoint has been reached.";
+      els.nextStonePace.textContent = "Final goal in sight";
+    } else {
+      els.nextStoneTitle.textContent = "No stepping stones yet";
+      els.nextStoneAmount.textContent = "—";
+      els.nextStoneDate.textContent = "—";
+      els.nextStoneFill.style.width = "0%";
+      els.nextStoneRemaining.textContent = "Break the climb into concrete dollar checkpoints.";
+      els.nextStonePace.textContent = "Optional";
+    }
+
+    if (stones.length === 0) {
+      els.stonesGrid.innerHTML = `
+        <div class="stones-empty">
+          <span>No stepping stones yet. Generate 10% / 25% / 50% checkpoints or add your own.</span>
+          <button type="button" class="btn btn-secondary" data-stone-auto="1">Auto-Generate</button>
+        </div>`;
+    } else {
+      const statusLabels = { reached: "Reached", next: "Next", upcoming: "Upcoming", overdue: "Overdue" };
+      els.stonesGrid.innerHTML = stones
+        .map((stone) => {
+          const badgeText = statusLabels[stone.status] || "Upcoming";
+          const footRight = stone.status === "reached" ? "100%" : stone.days_label;
+          return `
+            <div class="stone-card ${escapeHtml(stone.status)}" data-stone-card-id="${escapeHtml(stone.id)}" title="Click to manage milestones">
+              <div class="stone-card-top">
+                <span class="stone-card-amount">${escapeHtml(stone.compact_amount)}</span>
+                <span class="stone-status-pill ${escapeHtml(stone.status)}">${badgeText}</span>
+              </div>
+              <div class="stone-card-title">${escapeHtml(stone.title)}</div>
+              <div class="trajectory-bar-track">
+                <div class="trajectory-bar-fill" style="width: ${Math.min(100, Math.max(0, stone.progress_pct))}%"></div>
+              </div>
+              <div class="stone-card-foot">
+                <span>${escapeHtml(stone.date_label)}</span>
+                <span>${escapeHtml(footRight)}</span>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    renderStoneModalList(stones);
+  }
+
+  function renderStoneModalList(stones) {
+    if (!els.stoneModalList) return;
+    if (!stones || stones.length === 0) {
+      els.stoneModalList.innerHTML =
+        '<div class="empty-state">No milestones saved yet. Add one below or click Auto-Generate.</div>';
+      return;
+    }
+    const statusLabels = { reached: "Reached", next: "Next", upcoming: "Upcoming", overdue: "Overdue" };
+    els.stoneModalList.innerHTML = stones
+      .map((stone) => `
+        <div class="stone-modal-row">
+          <div class="stone-modal-info">
+            <div class="stone-modal-title">${escapeHtml(stone.title)} · ${escapeHtml(stone.formatted_amount)}</div>
+            <div class="stone-modal-sub">${escapeHtml(stone.date_label)} · ${statusLabels[stone.status] || stone.status} (${stone.progress_pct.toFixed(0)}%)</div>
+          </div>
+          <div class="stone-modal-actions">
+            <button type="button" class="delete-entry-btn" data-stone-edit="${escapeHtml(stone.id)}">Edit</button>
+            <button type="button" class="delete-entry-btn" data-stone-delete="${escapeHtml(stone.id)}">Delete</button>
+          </div>
+        </div>`)
+      .join("");
+  }
+
   function updateClockNodes(days, hours, minutes, seconds) {
     const d = String(days).padStart(2, "0");
     const h = String(hours).padStart(2, "0");
@@ -876,6 +994,7 @@
 
     renderBadges(gam.badges);
     renderEntries(payload.entries);
+    renderRoadmap(payload.roadmap);
     renderHabits(payload.habits);
     renderCorrelation(payload.habit_correlation);
 
@@ -898,6 +1017,20 @@
       } else {
         els.modalError.textContent = result.message;
         els.modalError.className = "feedback feedback-error";
+      }
+      return;
+    }
+
+    if (result.scope === "stone_modal") {
+      if (result.ok) {
+        if (result.reset_stone_form) {
+          resetStoneForm();
+        }
+        els.stoneModalError.textContent = result.message;
+        els.stoneModalError.className = "feedback feedback-success";
+      } else {
+        els.stoneModalError.textContent = result.message;
+        els.stoneModalError.className = "feedback feedback-error";
       }
       return;
     }
@@ -959,12 +1092,15 @@
 
       if (result.celebrate) {
         spawnXpFloat(result.delta_formatted);
-        const big = Boolean(result.leveled_up || (result.unlocked_badges && result.unlocked_badges.length > 0));
+        const crossed = result.crossed_stones && result.crossed_stones.length > 0;
+        const big = Boolean(result.leveled_up || crossed || (result.unlocked_badges && result.unlocked_badges.length > 0));
         launchConfetti(big);
         playKaching(big);
       }
 
-      if (result.leveled_up) {
+      if (result.crossed_stones && result.crossed_stones.length > 0) {
+        showCelebration("STEPPING STONE REACHED", result.crossed_stones.join(" · "));
+      } else if (result.leveled_up) {
         showCelebration(`TIER ${result.new_level} REACHED`, `Advanced to ${result.new_rank}`);
       } else if (result.unlocked_badges && result.unlocked_badges.length > 0) {
         showCelebration("MILESTONE UNLOCKED", result.unlocked_badges.join(" · "));
@@ -987,6 +1123,50 @@
 
   function closeModal() {
     els.editModal.classList.add("hidden");
+  }
+
+  function resetStoneForm() {
+    editingStoneId = null;
+    els.stoneFormHeading.textContent = "ADD MILESTONE";
+    els.stoneSubmitBtn.textContent = "Add Milestone";
+    els.stoneCancelEditBtn.classList.add("hidden");
+    els.stoneTitleInput.value = "";
+    els.stoneAmountInput.value = "";
+    els.stoneDateInput.value = currentGoalState ? currentGoalState.raw_target_date : "";
+  }
+
+  function startStoneEdit(stoneId) {
+    if (!currentGoalState || !currentGoalState.roadmap) return;
+    const stone = (currentGoalState.roadmap.stones || []).find((s) => s.id === stoneId);
+    if (!stone) return;
+    editingStoneId = stone.id;
+    els.stoneFormHeading.textContent = "EDIT MILESTONE";
+    els.stoneSubmitBtn.textContent = "Save Milestone";
+    els.stoneCancelEditBtn.classList.remove("hidden");
+    els.stoneTitleInput.value = stone.title;
+    els.stoneAmountInput.value = stone.raw_amount;
+    els.stoneDateInput.value = stone.target_date;
+    els.stoneModalError.className = "feedback feedback-error hidden";
+    els.stoneTitleInput.focus();
+  }
+
+  function openStoneModal(stoneId = null) {
+    els.stoneModalError.className = "feedback feedback-error hidden";
+    if (currentGoalState && currentGoalState.roadmap) {
+      renderStoneModalList(currentGoalState.roadmap.stones || []);
+    }
+    if (stoneId) {
+      startStoneEdit(stoneId);
+    } else {
+      resetStoneForm();
+    }
+    els.stoneModal.classList.remove("hidden");
+    if (!stoneId) els.stoneTitleInput.focus();
+  }
+
+  function closeStoneModal() {
+    els.stoneModal.classList.add("hidden");
+    resetStoneForm();
   }
 
   els.soundToggleBtn.addEventListener("click", () => {
@@ -1098,6 +1278,7 @@
     if (event.key === "Escape") {
       if (!els.editModal.classList.contains("hidden")) closeModal();
       if (!els.habitEditModal.classList.contains("hidden")) closeHabitEditModal();
+      if (!els.stoneModal.classList.contains("hidden")) closeStoneModal();
     }
     if (event.altKey && event.key === "1") {
       event.preventDefault();
@@ -1223,6 +1404,60 @@
   els.cancelHabitModalBtn.addEventListener("click", closeHabitEditModal);
   els.habitEditModal.addEventListener("click", (event) => {
     if (event.target === els.habitEditModal) closeHabitEditModal();
+  });
+
+  els.openStonesBtn.addEventListener("click", () => openStoneModal());
+  els.closeStoneModalBtn.addEventListener("click", closeStoneModal);
+  els.doneStoneModalBtn.addEventListener("click", closeStoneModal);
+  els.stoneCancelEditBtn.addEventListener("click", resetStoneForm);
+  els.stoneModal.addEventListener("click", (event) => {
+    if (event.target === els.stoneModal) closeStoneModal();
+  });
+  els.stoneAutoPlanBtn.addEventListener("click", () => {
+    postAction({ action: "stone_auto_plan" });
+  });
+  els.stoneModalList.addEventListener("click", (event) => {
+    const editBtn = event.target.closest("[data-stone-edit]");
+    if (editBtn) {
+      startStoneEdit(editBtn.getAttribute("data-stone-edit"));
+      return;
+    }
+    const delBtn = event.target.closest("[data-stone-delete]");
+    if (delBtn) {
+      const id = delBtn.getAttribute("data-stone-delete");
+      if (editingStoneId === id) resetStoneForm();
+      postAction({ action: "stone_delete", id });
+    }
+  });
+  els.stonesGrid.addEventListener("click", (event) => {
+    const autoBtn = event.target.closest("[data-stone-auto]");
+    if (autoBtn) {
+      postAction({ action: "stone_auto_plan" });
+      return;
+    }
+    const card = event.target.closest("[data-stone-card-id]");
+    if (card) {
+      openStoneModal(card.getAttribute("data-stone-card-id"));
+    }
+  });
+  els.stoneForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (editingStoneId) {
+      postAction({
+        action: "stone_update",
+        id: editingStoneId,
+        title: els.stoneTitleInput.value,
+        amount: els.stoneAmountInput.value,
+        target_date: els.stoneDateInput.value,
+      });
+    } else {
+      postAction({
+        action: "stone_add",
+        title: els.stoneTitleInput.value,
+        amount: els.stoneAmountInput.value,
+        target_date: els.stoneDateInput.value,
+      });
+    }
   });
 
   els.habitEditForm.addEventListener("submit", (event) => {

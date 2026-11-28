@@ -23,6 +23,7 @@ from goal_tracker.models import (
     compute_countdown,
     compute_gamification,
     compute_progress,
+    compute_roadmap,
     format_currency,
     parse_currency,
     parse_target_date,
@@ -86,6 +87,9 @@ class GoalController:
 
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
+        if not self.state.stones_initialized:
+            self.state.auto_generate_stepping_stones()
+            self.storage.save(self.state)
         self.habit_state: HabitState = self.habit_storage.load()
         self.reminder_config: ReminderConfig = self.reminder_storage.load()
 
@@ -193,6 +197,7 @@ class GoalController:
             ],
             "habits": habits_dash,
             "habit_correlation": habit_correlation,
+            "roadmap": compute_roadmap(self.state, now=now),
             "autostart_enabled": self.autostart.is_enabled(),
             "reminder": {
                 "enabled": self.reminder_config.enabled,
@@ -204,6 +209,19 @@ class GoalController:
         vm = self.get_view_model()
         return compute_gamification(self.state, vm.metrics)
 
+    def _crossed_stone_titles(self, before_total: float, after_total: float) -> list[str]:
+        if after_total <= before_total:
+            return []
+        ordered = sorted(
+            self.state.stepping_stones,
+            key=lambda stone: (stone.amount, stone.target_date, stone.title.lower()),
+        )
+        return [
+            stone.title
+            for stone in ordered
+            if before_total < stone.amount <= after_total
+        ]
+
     def handle_bridge_action(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Handle a JSON command sent from the WebKit2 frontend."""
         action = str(payload.get("action") or "")
@@ -213,6 +231,7 @@ class GoalController:
 
         if action == "add_income":
             before = self._snapshot_gamification()
+            before_total = self.state.current_total
             try:
                 entry = self.add_income_from_text(
                     str(payload.get("amount", "")),
@@ -226,6 +245,7 @@ class GoalController:
                 for b_before, b in zip(before.badges, after.badges)
                 if b.unlocked and not b_before.unlocked
             ]
+            crossed_stones = self._crossed_stone_titles(before_total, self.state.current_total)
             return {
                 "ok": True,
                 "scope": "inline",
@@ -237,11 +257,13 @@ class GoalController:
                 "new_level": after.level,
                 "new_rank": after.rank_name,
                 "unlocked_badges": unlocked,
+                "crossed_stones": crossed_stones,
                 "render": True,
             }
 
         if action == "set_total":
             before = self._snapshot_gamification()
+            before_total = self.state.current_total
             try:
                 entry = self.set_total_from_text(
                     str(payload.get("amount", "")),
@@ -255,6 +277,7 @@ class GoalController:
                 for b_before, b in zip(before.badges, after.badges)
                 if b.unlocked and not b_before.unlocked
             ]
+            crossed_stones = self._crossed_stone_titles(before_total, self.state.current_total)
             msg = (
                 "Total is already at that amount."
                 if entry is None
@@ -271,6 +294,7 @@ class GoalController:
                 "new_level": after.level,
                 "new_rank": after.rank_name,
                 "unlocked_badges": unlocked,
+                "crossed_stones": crossed_stones,
                 "render": True,
             }
 
@@ -517,6 +541,67 @@ class GoalController:
                 "scope": "habit_inline",
                 "message": "Sent desktop notification!" if sent else "Could not reach desktop notification service.",
                 "render": False,
+            }
+
+        if action == "stone_add":
+            try:
+                amount = parse_currency(str(payload.get("amount", "")))
+                stone = self.state.add_stepping_stone(
+                    str(payload.get("title", "")),
+                    amount,
+                    str(payload.get("target_date", "")),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "stone_modal", "message": str(exc), "render": False}
+            self.storage.save(self.state)
+            return {
+                "ok": True,
+                "scope": "stone_modal",
+                "reset_stone_form": True,
+                "message": f"Added milestone {stone.title} ({format_currency(stone.amount)}).",
+                "render": True,
+            }
+
+        if action == "stone_update":
+            try:
+                amount = parse_currency(str(payload.get("amount", "")))
+                stone = self.state.update_stepping_stone(
+                    str(payload.get("id", "")),
+                    str(payload.get("title", "")),
+                    amount,
+                    str(payload.get("target_date", "")),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "stone_modal", "message": str(exc), "render": False}
+            self.storage.save(self.state)
+            return {
+                "ok": True,
+                "scope": "stone_modal",
+                "reset_stone_form": True,
+                "message": f"Updated milestone {stone.title}.",
+                "render": True,
+            }
+
+        if action == "stone_delete":
+            removed = self.state.delete_stepping_stone(str(payload.get("id", "")))
+            if removed:
+                self.storage.save(self.state)
+            return {
+                "ok": removed,
+                "scope": "stone_modal",
+                "message": "Removed milestone." if removed else "Milestone not found.",
+                "render": removed,
+            }
+
+        if action == "stone_auto_plan":
+            stones = self.state.auto_generate_stepping_stones()
+            self.storage.save(self.state)
+            return {
+                "ok": True,
+                "scope": "stone_modal",
+                "reset_stone_form": True,
+                "message": f"Generated {len(stones)} proportional milestones.",
+                "render": True,
             }
 
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}

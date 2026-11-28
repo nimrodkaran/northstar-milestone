@@ -1,13 +1,16 @@
-from datetime import datetime
+from datetime import date, datetime
 import unittest
 
 from goal_tracker.models import (
     DEFAULT_TARGET_AMOUNT,
     DEFAULT_TARGET_DATE,
     GoalState,
+    SteppingStone,
     compute_countdown,
     compute_gamification,
     compute_progress,
+    compute_roadmap,
+    format_compact_currency,
     format_currency,
     parse_currency,
     parse_target_date,
@@ -169,6 +172,57 @@ class TestGamification(unittest.TestCase):
         self.assertIsNone(gam.next_rank_name)
         self.assertEqual(gam.amount_to_next_rank, 0.0)
         self.assertTrue(all(b.unlocked for b in gam.badges))
+
+
+class TestSteppingStones(unittest.TestCase):
+    def test_auto_generate_and_roundtrip(self):
+        state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
+        stones = state.auto_generate_stepping_stones(ref_date=date(2026, 11, 28))
+        self.assertTrue(state.stones_initialized)
+        self.assertEqual([s.amount for s in stones], [100_000.0, 250_000.0, 500_000.0])
+        self.assertEqual([format_compact_currency(s.amount) for s in stones], ["$100K", "$250K", "$500K"])
+
+        restored = GoalState.from_dict(state.to_dict())
+        self.assertTrue(restored.stones_initialized)
+        self.assertEqual(len(restored.stepping_stones), 3)
+        self.assertEqual([s.amount for s in restored.stepping_stones], [100_000.0, 250_000.0, 500_000.0])
+
+    def test_compute_roadmap_statuses(self):
+        state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
+        state.add_stepping_stone("First 100K", 100_000.0, "2026-10-01")
+        state.add_stepping_stone("Quarter Mil", 250_000.0, "2026-11-15")  # overdue as of Nov 28
+        state.add_stepping_stone("Halfway", 500_000.0, "2027-03-01")
+        state.add_income(150_000.0, note="Deal closed", timestamp="2026-11-28T10:00:00")
+
+        roadmap = compute_roadmap(state, now=datetime(2026, 11, 28, 12, 0, 0))
+        self.assertEqual(roadmap["total_count"], 3)
+        self.assertEqual(roadmap["reached_count"], 1)
+        self.assertFalse(roadmap["all_reached"])
+        self.assertEqual([s["status"] for s in roadmap["stones"]], ["reached", "overdue", "upcoming"])
+        self.assertEqual(roadmap["next_stone"]["title"], "Quarter Mil")
+        self.assertEqual(roadmap["next_stone"]["formatted_remaining"], "$100,000")
+        self.assertAlmostEqual(roadmap["next_stone"]["progress_pct"], 60.0)
+
+        state.add_income(400_000.0, note="Big exit", timestamp="2026-11-28T15:00:00")
+        finished = compute_roadmap(state, now=datetime(2026, 11, 28, 16, 0, 0))
+        self.assertTrue(finished["all_reached"])
+        self.assertIsNone(finished["next_stone"])
+
+    def test_stone_validation_and_mutations(self):
+        state = GoalState()
+        s = state.add_stepping_stone("Launch", 50_000.0, "2027-01-15")
+        updated = state.update_stepping_stone(s.id, "Launch Plus", 75_000.0, "2027-02-01")
+        self.assertEqual(updated.title, "Launch Plus")
+        self.assertEqual(updated.amount, 75_000.0)
+        self.assertTrue(state.delete_stepping_stone(s.id))
+        self.assertFalse(state.delete_stepping_stone(s.id))
+
+        with self.assertRaises(ValueError):
+            SteppingStone(id="bad", title="Zero", amount=0.0, target_date="2027-01-01")
+        with self.assertRaises(ValueError):
+            state.add_stepping_stone("Bad Date", 10_000.0, "2027/01/01")
+        with self.assertRaises(ValueError):
+            state.update_stepping_stone("missing", "X", 10_000.0, "2027-01-01")
 
 
 if __name__ == "__main__":
