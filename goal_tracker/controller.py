@@ -8,6 +8,7 @@ from goal_tracker.autostart import AutostartManager
 from goal_tracker.habit_storage import HabitStorage
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
+from goal_tracker.widget import WidgetConfig, WidgetStorage
 from goal_tracker.reminders import (
     ReminderConfig,
     ReminderStorage,
@@ -63,6 +64,7 @@ class GoalController:
         autostart: Optional[AutostartManager] = None,
         reminder_storage: Optional[ReminderStorage] = None,
         review_storage: Optional[ReviewStorage] = None,
+        widget_storage: Optional[WidgetStorage] = None,
         notify_fn: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         self.storage = storage or GoalStorage()
@@ -94,6 +96,13 @@ class GoalController:
         else:
             self.review_storage = ReviewStorage()
 
+        if widget_storage is not None:
+            self.widget_storage = widget_storage
+        elif storage is not None:
+            self.widget_storage = WidgetStorage(storage.path.with_name("widget.json"))
+        else:
+            self.widget_storage = WidgetStorage()
+
         self.notify_fn: Callable[[str, str], bool] = notify_fn or send_desktop_notification
         self.state: GoalState = self.storage.load()
         if not self.state.stones_initialized:
@@ -102,6 +111,7 @@ class GoalController:
         self.habit_state: HabitState = self.habit_storage.load()
         self.reminder_config: ReminderConfig = self.reminder_storage.load()
         self.review_state: ReviewState = self.review_storage.load()
+        self.widget_config: WidgetConfig = self.widget_storage.load()
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -217,6 +227,7 @@ class GoalController:
                 ),
             },
             "autostart_enabled": self.autostart.is_enabled(),
+            "widget": self.widget_config.to_dict(),
             "reminder": {
                 "enabled": self.reminder_config.enabled,
                 "time_hhmm": self.reminder_config.time_hhmm,
@@ -639,7 +650,31 @@ class GoalController:
                 "render": True,
             }
 
+        if action == "toggle_widget":
+            target_enabled = (
+                bool(payload["enabled"])
+                if "enabled" in payload
+                else not self.widget_config.enabled
+            )
+            self.widget_config.enabled = target_enabled
+            self.widget_storage.save(self.widget_config)
+            return {
+                "ok": True,
+                "scope": "widget",
+                "enabled": target_enabled,
+                "render": True,
+                "quiet": True,
+            }
+
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
+
+    def save_widget_position(self, x: int, y: int) -> None:
+        """Persist floating HUD screen coordinates without triggering a full UI render."""
+        if self.widget_config.x == x and self.widget_config.y == y:
+            return
+        self.widget_config.x = int(x)
+        self.widget_config.y = int(y)
+        self.widget_storage.save(self.widget_config)
 
     def check_and_send_nudge(self, now: Optional[datetime] = None) -> bool:
         """Check reminder schedule and send a once-daily desktop notification if needed."""

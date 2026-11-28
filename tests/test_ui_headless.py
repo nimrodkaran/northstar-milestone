@@ -10,8 +10,10 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gtk, WebKit2  # noqa: F401
 
 from goal_tracker.controller import GoalController
+from goal_tracker.models import GoalState
 from goal_tracker.storage import GoalStorage
 from goal_tracker.ui import load_stylesheet, web_entry_path
+from goal_tracker.widget import WidgetStorage, format_hud_text
 
 
 class TestControllerAndUISetup(unittest.TestCase):
@@ -204,6 +206,36 @@ class TestControllerAndUISetup(unittest.TestCase):
             saved_recap = ctrl.to_web_payload()["weekly_recap"]["this_week"]
             self.assertEqual(saved_recap["win_note"], "Launched weekly review")
             self.assertEqual(saved_recap["focus_note"], "Close 3 deals")
+
+            # Floating widget toggle and position persistence
+            self.assertTrue(ctrl.to_web_payload()["widget"]["enabled"])
+            res_w_off = ctrl.handle_bridge_action({"action": "toggle_widget", "enabled": False})
+            self.assertTrue(res_w_off["ok"])
+            self.assertFalse(res_w_off["enabled"])
+            self.assertFalse(ctrl.to_web_payload()["widget"]["enabled"])
+            ctrl.save_widget_position(1420, 48)
+            reloaded_w = GoalController(storage=GoalStorage(Path(tmpdir) / "data.json"))
+            self.assertFalse(reloaded_w.widget_config.enabled)
+            self.assertEqual((reloaded_w.widget_config.x, reloaded_w.widget_config.y), (1420, 48))
+
+    def test_format_hud_text_and_widget_storage(self):
+        state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
+        state.add_income(125_000.0, note="Deal")
+        snap = format_hud_text(state, now=datetime(2026, 11, 28, 20, 15, 0))
+        self.assertEqual(snap["money_line"], "$125K/$1M")
+        self.assertEqual(snap["pct_line"], "12.5%")
+        self.assertEqual(snap["hours"], "03")
+        self.assertEqual(snap["minutes"], "45")
+        self.assertEqual(snap["seconds"], "00")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            wstore = WidgetStorage(Path(tmpdir) / "widget.json")
+            cfg = wstore.load()
+            self.assertTrue(cfg.enabled)
+            cfg.x, cfg.y = 300, 40
+            wstore.save(cfg)
+            reloaded = WidgetStorage(Path(tmpdir) / "widget.json").load()
+            self.assertEqual((reloaded.x, reloaded.y), (300, 40))
 
     def test_web_assets_exist(self):
         html_path = web_entry_path()

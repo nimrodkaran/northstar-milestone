@@ -37,13 +37,16 @@ class TrayController:
         on_open_page: Callable[[str], None],
         on_toggle_autostart: Callable[[bool], None],
         on_quit: Callable[[], None],
+        on_toggle_widget: Optional[Callable[[bool], None]] = None,
     ) -> None:
         self._on_open_page = on_open_page
         self._on_toggle_autostart = on_toggle_autostart
+        self._on_toggle_widget = on_toggle_widget
         self._on_quit = on_quit
         self._syncing_check = False
         self.available = False
         self.indicator: Optional[Any] = None
+        self.widget_item: Optional[Gtk.CheckMenuItem] = None
 
         if AyatanaAppIndicator3 is None:
             return
@@ -74,6 +77,10 @@ class TrayController:
 
             menu.append(Gtk.SeparatorMenuItem())
 
+            self.widget_item = Gtk.CheckMenuItem(label="Floating Widget")
+            self.widget_item.connect("toggled", self._handle_widget_toggled)
+            menu.append(self.widget_item)
+
             self.autostart_item = Gtk.CheckMenuItem(label="Launch at Login")
             self.autostart_item.connect("toggled", self._handle_autostart_toggled)
             menu.append(self.autostart_item)
@@ -91,6 +98,11 @@ class TrayController:
             self.indicator = None
             self.available = False
 
+    def _handle_widget_toggled(self, item: Gtk.CheckMenuItem) -> None:
+        if self._syncing_check or self._on_toggle_widget is None:
+            return
+        self._on_toggle_widget(item.get_active())
+
     def _handle_autostart_toggled(self, item: Gtk.CheckMenuItem) -> None:
         if self._syncing_check:
             return
@@ -103,10 +115,15 @@ class TrayController:
         self.indicator.set_label(label, "9,999d · 99/99")
         self.summary_item.set_label(summary)
 
-        enabled = bool(payload.get("autostart_enabled", False))
-        if self.autostart_item.get_active() != enabled:
-            self._syncing_check = True
-            try:
+        self._syncing_check = True
+        try:
+            if self.widget_item is not None:
+                widget_enabled = bool(payload.get("widget", {}).get("enabled", True))
+                if self.widget_item.get_active() != widget_enabled:
+                    self.widget_item.set_active(widget_enabled)
+
+            enabled = bool(payload.get("autostart_enabled", False))
+            if self.autostart_item.get_active() != enabled:
                 self.autostart_item.set_active(enabled)
-            finally:
-                self._syncing_check = False
+        finally:
+            self._syncing_check = False

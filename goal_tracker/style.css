@@ -233,3 +233,80 @@ button.delete-btn:hover {
     font-weight: 700;
     color: #fbbf24;
 }
+
+/* Floating Always-On-Top HUD Widget */
+window.hud-window {
+    background-color: #161614;
+}
+
+window.hud-window.hud-composited {
+    background-color: transparent;
+}
+
+.hud-frame {
+    background-color: #161614;
+    border: 1px solid #33312b;
+    border-radius: 10px;
+    padding: 9px 12px 8px 12px;
+}
+
+.hud-num {
+    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: #f5f4f0;
+}
+
+.hud-unit {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #8a867c;
+}
+
+.hud-money {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2b468;
+}
+
+.hud-pct {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #34d399;
+}
+
+button.hud-close-btn {
+    background-image: none;
+    background-color: transparent;
+    color: #8a867c;
+    border: none;
+    border-radius: 5px;
+    padding: 0 4px;
+    min-height: 16px;
+    min-width: 16px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+button.hud-close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f5f4f0;
+}
+
+progressbar.hud-progress trough {
+    min-height: 3px;
+    border-radius: 999px;
+    background-color: #262522;
+    border: none;
+}
+
+progressbar.hud-progress progress {
+    min-height: 3px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: #34d399;
+}
