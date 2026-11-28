@@ -171,7 +171,6 @@
     rankXpFill: document.getElementById("rank-xp-fill"),
     rankNextLabel: document.getElementById("rank-next-label"),
     comboCount: document.getElementById("combo-count"),
-    statusPill: document.getElementById("status-pill"),
     paceBattleChip: document.getElementById("pace-battle-chip"),
     targetDateBadge: document.getElementById("target-date-badge"),
     cdDays: document.getElementById("cd-days"),
@@ -1067,8 +1066,6 @@
 
     els.comboCount.textContent = `${gam.total_logs} log${gam.total_logs === 1 ? "" : "s"}`;
 
-    els.statusPill.textContent = payload.status_label;
-    els.statusPill.className = `status-pill status-${payload.status_kind}`;
     els.pulseDot.className = payload.countdown.is_expired ? "pulse-dot stopped" : "pulse-dot";
 
     const delta = gam.pace_delta_pct;
