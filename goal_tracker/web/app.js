@@ -511,42 +511,42 @@
                     title="${h.completed_today ? "Mark incomplete" : "Check off for today"}"
                   >${h.completed_today ? checkSvg : ""}</button>`;
 
-            const countProgress = isCount
-              ? `<div class="habit-mini-bar"><div class="habit-mini-fill" style="width:${Math.min(100, h.progress_pct_today)}%"></div></div>`
-              : "";
-
-            const countControls = isCount
-              ? `<div class="counter-controls">
-                   <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="-1" title="Decrease by 1">−</button>
-                   <input class="step-count-input" type="text" value="${h.count_today}" data-habit-count-input="${escapeHtml(h.id)}" data-habit-date="${escapeHtml(dash.today_str)}" aria-label="Count today" />
-                   <span class="step-target-txt">/ ${h.target_count}${unitTxt}</span>
-                   <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="1" title="Add 1">+</button>
-                   ${h.target_count >= 10 ? `<button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="5" title="Add 5">+5</button>` : ""}
+            const countRow = isCount
+              ? `<div class="habit-count-bar-row">
+                   <div class="habit-mini-bar"><div class="habit-mini-fill" style="width:${Math.min(100, h.progress_pct_today)}%"></div></div>
+                   <div class="counter-controls">
+                     <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="-1" title="Decrease by 1">−</button>
+                     <input class="step-count-input" type="text" value="${h.count_today}" data-habit-count-input="${escapeHtml(h.id)}" data-habit-date="${escapeHtml(dash.today_str)}" aria-label="Count today" />
+                     <span class="step-target-txt">/ ${h.target_count}${unitTxt}</span>
+                     <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="1" title="Add 1">+</button>
+                     ${h.target_count >= 10 ? `<button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="5" title="Add 5">+5</button>` : ""}
+                   </div>
                  </div>`
               : "";
 
             return `
               <div class="habit-row ${h.completed_today ? "completed" : ""}">
-                <div class="habit-row-left">
-                  ${leftControl}
-                  <div class="habit-info">
-                    <div class="habit-name">${escapeHtml(h.name)}</div>
-                    <div class="habit-tags">
-                      <span class="habit-tag">${escapeHtml(h.category)}</span>
-                      <span class="habit-tag">${cadenceLabel}</span>
-                      ${isCount ? `<span class="habit-tag">Target: ${h.target_count}${unitTxt}</span>` : ""}
-                      ${restTag}
+                <div class="habit-row-top">
+                  <div class="habit-row-left">
+                    ${leftControl}
+                    <div class="habit-info">
+                      <div class="habit-name">${escapeHtml(h.name)}</div>
+                      <div class="habit-tags">
+                        <span class="habit-tag">${escapeHtml(h.category)}</span>
+                        <span class="habit-tag">${cadenceLabel}</span>
+                        ${isCount ? `<span class="habit-tag">Target: ${h.target_count}${unitTxt}</span>` : ""}
+                        ${restTag}
+                      </div>
                     </div>
-                    ${countProgress}
+                  </div>
+                  <div class="habit-row-right">
+                    <span class="${streakCls}">${h.current_streak}d streak</span>
+                    <span class="habit-best-label">Best ${h.best_streak}d</span>
+                    <button class="btn-mini" type="button" data-habit-edit="${escapeHtml(h.id)}">Edit</button>
+                    <button class="delete-entry-btn" type="button" data-habit-delete="${escapeHtml(h.id)}">Remove</button>
                   </div>
                 </div>
-                <div class="habit-row-right">
-                  ${countControls}
-                  <span class="${streakCls}">${h.current_streak}d streak</span>
-                  <span class="habit-best-label">Best ${h.best_streak}d</span>
-                  <button class="btn-mini" type="button" data-habit-edit="${escapeHtml(h.id)}">Edit</button>
-                  <button class="delete-entry-btn" type="button" data-habit-delete="${escapeHtml(h.id)}">Remove</button>
-                </div>
+                ${countRow}
               </div>`;
           })
           .join("");

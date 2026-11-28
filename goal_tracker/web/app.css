@@ -1280,10 +1280,9 @@ input:focus {
 
 .habit-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 13px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: 11px;
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
@@ -1295,7 +1294,15 @@ input:focus {
   background: linear-gradient(90deg, rgba(52, 211, 153, 0.06), var(--bg-inset));
 }
 
+.habit-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .habit-row-left {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1649,11 +1656,17 @@ input[type="number"]:focus {
   color: #111110;
 }
 
+.habit-count-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 36px;
+}
+
 .habit-mini-bar {
-  margin-top: 6px;
-  height: 4px;
-  width: 180px;
-  max-width: 100%;
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
@@ -1673,17 +1686,18 @@ input[type="number"]:focus {
 .counter-controls {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px;
+  gap: 5px;
+  padding: 3px 6px;
   border-radius: 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
 }
 
 .step-btn {
   min-width: 26px;
   height: 25px;
-  padding: 0 6px;
+  padding: 0 7px;
   border-radius: 6px;
   border: none;
   background: var(--bg-inset);
@@ -1699,30 +1713,33 @@ input[type="number"]:focus {
   color: var(--gold);
 }
 
-.step-count-input {
-  width: 44px;
+input[type="text"].step-count-input {
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
   height: 25px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
+  padding: 0 4px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background: var(--bg-inset);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-align: center;
   outline: none;
 }
 
-.step-count-input:focus {
+input[type="text"].step-count-input:focus {
   border-color: var(--gold);
-  background: var(--bg-inset);
 }
 
 .step-target-txt {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  padding-right: 4px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  padding: 0 4px 0 2px;
 }
 
 .matrix-btn.partial-count {
