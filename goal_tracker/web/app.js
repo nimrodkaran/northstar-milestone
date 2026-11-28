@@ -20,11 +20,6 @@
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
   };
 
-  const SOUND_ON_SVG =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
-  const SOUND_OFF_SVG =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
-
   let currentGoalState = null;
   let currentHabitsDash = null;
   let activePage = "countdown";
@@ -112,11 +107,6 @@
     rankNextLabel: document.getElementById("rank-next-label"),
     streakCount: document.getElementById("streak-count"),
     comboCount: document.getElementById("combo-count"),
-    soundToggleBtn: document.getElementById("sound-toggle-btn"),
-    soundIcon: document.getElementById("sound-icon"),
-    soundLabel: document.getElementById("sound-label"),
-    autostartToggleBtn: document.getElementById("autostart-toggle-btn"),
-    autostartLabel: document.getElementById("autostart-label"),
     statusPill: document.getElementById("status-pill"),
     paceBattleChip: document.getElementById("pace-battle-chip"),
     targetDateBadge: document.getElementById("target-date-badge"),
@@ -1063,10 +1053,6 @@
     renderHabits(payload.habits);
     renderCorrelation(payload.habit_correlation);
 
-    const autoEnabled = Boolean(payload.autostart_enabled);
-    els.autostartLabel.textContent = autoEnabled ? "Login: On" : "Login: Off";
-    els.autostartToggleBtn.classList.toggle("active-pill", autoEnabled);
-
     if (payload.reminder) {
       els.reminderTimeInput.value = payload.reminder.time_hhmm;
       els.reminderToggleBtn.textContent = payload.reminder.enabled ? "On" : "Paused";
@@ -1270,16 +1256,6 @@
       document.body.removeChild(area);
     }
   }
-
-  els.soundToggleBtn.addEventListener("click", () => {
-    soundEnabled = !soundEnabled;
-    els.soundIcon.innerHTML = soundEnabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
-    els.soundLabel.textContent = soundEnabled ? "Audio On" : "Muted";
-  });
-
-  els.autostartToggleBtn.addEventListener("click", () => {
-    postAction({ action: "toggle_autostart" });
-  });
 
   els.reminderToggleBtn.addEventListener("click", () => {
     const currentlyOn = currentGoalState && currentGoalState.reminder ? currentGoalState.reminder.enabled : true;
