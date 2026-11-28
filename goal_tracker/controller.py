@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Any, Optional
 
+from goal_tracker.habit_storage import HabitStorage
+from goal_tracker.habits import HabitState, compute_habits_dashboard
 from goal_tracker.models import (
     CountdownSnapshot,
     GoalState,
@@ -43,9 +45,20 @@ class DashboardViewModel:
 class GoalController:
     """Coordinates user actions, validation, and persistence independently of UI toolkit."""
 
-    def __init__(self, storage: Optional[GoalStorage] = None) -> None:
+    def __init__(
+        self,
+        storage: Optional[GoalStorage] = None,
+        habit_storage: Optional[HabitStorage] = None,
+    ) -> None:
         self.storage = storage or GoalStorage()
+        if habit_storage is not None:
+            self.habit_storage = habit_storage
+        elif storage is not None:
+            self.habit_storage = HabitStorage(storage.path.with_name("habits.json"))
+        else:
+            self.habit_storage = HabitStorage()
         self.state: GoalState = self.storage.load()
+        self.habit_state: HabitState = self.habit_storage.load()
 
     def get_view_model(self, now: Optional[datetime] = None) -> DashboardViewModel:
         countdown = compute_countdown(self.state.target_date, now=now)
@@ -77,6 +90,8 @@ class GoalController:
         """Serialize the full dashboard view model for the WebKit2 frontend."""
         vm = self.get_view_model(now=now)
         gam = compute_gamification(self.state, vm.metrics, now=now)
+        ref_today = now.date() if now is not None else date.today()
+        habits_dash = compute_habits_dashboard(self.habit_state, today=ref_today)
         target_dt = parse_target_date(self.state.target_date)
         return {
             "title": vm.title,
@@ -140,6 +155,7 @@ class GoalController:
                 }
                 for entry in vm.entries_newest_first
             ],
+            "habits": habits_dash,
         }
 
     def _snapshot_gamification(self):
@@ -264,6 +280,77 @@ class GoalController:
                 "scope": "inline",
                 "message": f"Cleared {count} log entr{'y' if count == 1 else 'ies'}.",
                 "render": True,
+            }
+
+        if action == "habit_add":
+            try:
+                habit = self.habit_state.add_habit(
+                    str(payload.get("name", "")),
+                    category=str(payload.get("category", "")),
+                    cadence=str(payload.get("cadence") or "daily"),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            return {
+                "ok": True,
+                "scope": "habit_inline",
+                "clear_habit_inputs": True,
+                "message": f"Added habit '{habit.name}'.",
+                "render": True,
+            }
+
+        if action == "habit_update":
+            try:
+                habit = self.habit_state.update_habit(
+                    str(payload.get("id", "")),
+                    str(payload.get("name", "")),
+                    category=str(payload.get("category", "")),
+                    cadence=str(payload.get("cadence") or "daily"),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_modal", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            return {
+                "ok": True,
+                "scope": "habit_modal",
+                "message": f"Updated '{habit.name}'.",
+                "render": True,
+            }
+
+        if action == "habit_delete":
+            removed = self.habit_state.delete_habit(str(payload.get("id", "")))
+            if removed:
+                self.habit_storage.save(self.habit_state)
+            return {
+                "ok": removed,
+                "scope": "habit_inline",
+                "message": "Habit removed." if removed else "Habit not found.",
+                "render": removed,
+            }
+
+        if action == "habit_toggle":
+            try:
+                completed = self.habit_state.toggle_completion(
+                    str(payload.get("id", "")),
+                    str(payload.get("date", "")),
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            dash = compute_habits_dashboard(self.habit_state)
+            day_complete = (
+                completed
+                and dash["today_scheduled_count"] > 0
+                and dash["today_completed_count"] == dash["today_scheduled_count"]
+            )
+            return {
+                "ok": True,
+                "scope": "habit_toggle",
+                "completed": completed,
+                "day_complete": day_complete,
+                "render": True,
+                "quiet": False,
             }
 
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}

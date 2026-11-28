@@ -82,6 +82,29 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertEqual(ctrl.state.current_total, 0.0)
             self.assertEqual(ctrl.state.entries, [])
 
+            # Habit bridge actions
+            res_hab = ctrl.handle_bridge_action(
+                {"action": "habit_add", "name": "Deep work", "category": "Build", "cadence": "daily"}
+            )
+            self.assertTrue(res_hab["ok"])
+            hid = ctrl.habit_state.habits[0].id
+
+            today_iso = ctrl.to_web_payload()["habits"]["today_str"]
+            res_tog = ctrl.handle_bridge_action({"action": "habit_toggle", "id": hid, "date": today_iso})
+            self.assertTrue(res_tog["ok"])
+            self.assertTrue(res_tog["completed"])
+            self.assertTrue(res_tog["day_complete"])
+
+            res_upd = ctrl.handle_bridge_action(
+                {"action": "habit_update", "id": hid, "name": "Deep work 2h", "category": "Focus", "cadence": "daily"}
+            )
+            self.assertTrue(res_upd["ok"])
+            self.assertEqual(ctrl.habit_state.habits[0].name, "Deep work 2h")
+
+            res_hdel = ctrl.handle_bridge_action({"action": "habit_delete", "id": hid})
+            self.assertTrue(res_hdel["ok"])
+            self.assertEqual(ctrl.habit_state.habits, [])
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

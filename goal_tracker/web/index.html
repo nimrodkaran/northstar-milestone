@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goal Countdown</title>
+  <title>Goal Countdown &amp; Habit Tracker</title>
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
   <div id="xp-float-layer" aria-hidden="true"></div>
 
-  <!-- Milestone / Rank Celebration Toast -->
+  <!-- Milestone / Rank / Day Complete Toast -->
   <div id="celebration-toast" class="celebration-toast hidden" role="alert">
     <div class="celebration-icon" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -25,9 +25,10 @@
   </div>
 
   <div class="app-shell">
-    <!-- Top Editorial Header -->
+    <!-- Top Editorial Header with Segmented Page Switcher -->
     <header class="top-bar">
-      <div class="player-cluster">
+      <!-- Contextual Left Meta: Countdown -->
+      <div class="player-cluster" id="header-countdown-meta">
         <div class="tier-badge" id="rank-crest" title="Current progress tier">
           <span class="tier-label">TIER</span>
           <span id="rank-level" class="tier-num">1</span>
@@ -52,22 +53,62 @@
         </div>
       </div>
 
+      <!-- Contextual Left Meta: Habits -->
+      <div class="player-cluster hidden" id="header-habits-meta">
+        <div class="tier-badge habits-score-badge" title="Habits completed today">
+          <span class="tier-label">TODAY</span>
+          <span id="habits-header-score" class="tier-num">0/0</span>
+        </div>
+
+        <div class="player-meta">
+          <div class="title-row">
+            <h1>Daily Habits</h1>
+            <span id="habits-header-pct" class="rank-pill">0%</span>
+          </div>
+          <div class="xp-bar-row">
+            <span id="habits-header-date" class="subtitle">Today</span>
+            <span class="dot-sep">·</span>
+            <span class="rank-next-label">Daily execution compounds into the goal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centered Segmented Switcher -->
+      <nav class="nav-switcher" aria-label="Workspace pages">
+        <button id="nav-countdown-btn" class="nav-tab active" type="button" data-page="countdown">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Countdown
+        </button>
+        <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          Habits
+          <span id="nav-habits-badge" class="nav-badge hidden">0/0</span>
+        </button>
+      </nav>
+
+      <!-- Right Utility Actions -->
       <div class="header-actions">
-        <div class="stat-pill streak-pill" title="Consecutive days with logged income">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-          </svg>
-          <span id="streak-count">0d streak</span>
+        <div id="header-countdown-stats" class="header-stats-group">
+          <div class="stat-pill streak-pill" title="Consecutive days with logged income">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+            <span id="streak-count">0d streak</span>
+          </div>
+
+          <div class="stat-pill combo-pill" title="Total logged income entries">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span id="combo-count">0 logs</span>
+          </div>
         </div>
 
-        <div class="stat-pill combo-pill" title="Total logged income entries">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-          </svg>
-          <span id="combo-count">0 logs</span>
-        </div>
-
-        <button id="sound-toggle-btn" class="btn btn-icon" type="button" title="Toggle subtle sound cues">
+        <button id="sound-toggle-btn" class="btn btn-icon" type="button" title="Toggle sound effects">
           <span id="sound-icon" class="icon-slot" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -84,14 +125,16 @@
           </svg>
           Edit Goal
         </button>
+
+        <button id="focus-add-habit-btn" class="btn btn-secondary hidden" type="button">
+          + New Habit
+        </button>
       </div>
     </header>
 
-    <!-- Main Two-Column Layout -->
-    <main class="dashboard-grid">
-      <!-- Left Column: Countdown + Capital Progress -->
+    <!-- PAGE 1: COUNTDOWN DASHBOARD -->
+    <main id="page-countdown" class="dashboard-grid">
       <section class="left-column">
-        <!-- Countdown Card -->
         <article class="card hero-panel">
           <div class="panel-header">
             <span class="eyebrow">TIME REMAINING</span>
@@ -127,7 +170,6 @@
           </div>
         </article>
 
-        <!-- Capital Progress & Pace Card -->
         <article class="card progress-panel">
           <div class="panel-header">
             <span class="eyebrow">CAPITAL PROGRESS &amp; REQUIRED PACE</span>
@@ -159,7 +201,6 @@
             </div>
           </div>
 
-          <!-- 20-Segment Milestone Track -->
           <div class="power-bar-section">
             <div id="power-cells" class="power-cells" aria-label="Milestone progress segments"></div>
             <div class="bar-milestones">
@@ -171,7 +212,6 @@
             </div>
           </div>
 
-          <!-- Pace Metrics Strip -->
           <div class="kpi-grid">
             <div class="kpi-card">
               <span class="kpi-label">REMAINING</span>
@@ -193,7 +233,6 @@
         </article>
       </section>
 
-      <!-- Right Column: Record Income + Milestones + History -->
       <aside class="right-column">
         <article class="card update-panel">
           <div class="panel-header">
@@ -260,6 +299,120 @@
         </article>
       </aside>
     </main>
+
+    <!-- PAGE 2: HABIT TRACKER -->
+    <main id="page-habits" class="dashboard-grid hidden">
+      <!-- Left Column: Today's Check-In + 7-Day Rolling Matrix -->
+      <section class="left-column">
+        <article class="card habits-today-panel">
+          <div class="panel-header">
+            <span class="eyebrow">TODAY'S CHECK-IN</span>
+            <span id="habits-today-pill" class="percent-chip">0 / 0 · 0%</span>
+          </div>
+
+          <div class="habits-progress-track">
+            <div id="habits-today-bar" class="habits-progress-fill" style="width: 0%"></div>
+          </div>
+
+          <div id="habits-today-list" class="habits-today-list">
+            <div class="empty-state">
+              No habits added yet. Create your first daily habit on the right to start building streaks.
+            </div>
+          </div>
+        </article>
+
+        <article class="card habits-matrix-panel">
+          <div class="panel-header">
+            <span class="eyebrow">7-DAY CHECKLIST</span>
+            <span class="meta-hint">Click any day to toggle</span>
+          </div>
+
+          <div id="habits-matrix-wrap" class="habits-matrix-wrap">
+            <div class="empty-state">Add habits to view your rolling 7-day grid.</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right Column: Consistency KPIs + 16-Week Heatmap + Add Habit -->
+      <aside class="right-column">
+        <article class="card habits-kpi-panel">
+          <div class="panel-header">
+            <span class="eyebrow">CONSISTENCY OVERVIEW</span>
+            <span class="meta-hint">All active habits</span>
+          </div>
+
+          <div class="habits-kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">BEST STREAK</span>
+              <span id="habits-kpi-streak" class="kpi-value">0d</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">7-DAY RATE</span>
+              <span id="habits-kpi-rate" class="kpi-value">0%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">30-DAY CHECK-INS</span>
+              <span id="habits-kpi-30d" class="kpi-value">0</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card heatmap-panel">
+          <div class="panel-header">
+            <span class="eyebrow">CONSISTENCY HEATMAP (16 WEEKS)</span>
+            <div class="heatmap-legend" aria-hidden="true">
+              <span>Less</span>
+              <span class="hm-cell lv-0"></span>
+              <span class="hm-cell lv-1"></span>
+              <span class="hm-cell lv-2"></span>
+              <span class="hm-cell lv-3"></span>
+              <span class="hm-cell lv-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+
+          <div class="heatmap-layout">
+            <div class="heatmap-weekdays" aria-hidden="true">
+              <span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span>
+            </div>
+            <div id="heatmap-grid" class="heatmap-grid"></div>
+          </div>
+
+          <div id="heatmap-hover-info" class="heatmap-hover-info">Hover any square to inspect daily completion</div>
+        </article>
+
+        <article class="card habit-add-panel">
+          <div class="panel-header">
+            <span class="eyebrow">ADD HABIT</span>
+            <span class="meta-hint">Separate ledger</span>
+          </div>
+
+          <form id="habit-add-form" class="update-form" novalidate>
+            <div class="field-group">
+              <label for="habit-name-input">Habit Name</label>
+              <input id="habit-name-input" type="text" placeholder="e.g. Deep work 2h, 20 outreach DMs, Workout" autocomplete="off" />
+            </div>
+
+            <div class="habit-meta-inputs">
+              <div class="field-group">
+                <label for="habit-category-input">Category</label>
+                <input id="habit-category-input" type="text" placeholder="Revenue, Health, Focus" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label for="habit-cadence-select">Schedule</label>
+                <select id="habit-cadence-select">
+                  <option value="daily">Every Day</option>
+                  <option value="weekdays">Weekdays (Mon–Fri)</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="habit-add-btn" type="submit" class="btn btn-primary">+ Add Habit</button>
+            <div id="habit-feedback" class="feedback hidden" role="status"></div>
+          </form>
+        </article>
+      </aside>
+    </main>
   </div>
 
   <!-- Edit Goal Modal -->
@@ -297,6 +450,46 @@
         <div class="modal-footer">
           <button id="cancel-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Habit Modal -->
+  <div id="habit-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="habit-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="habit-modal-title">Edit Habit</h2>
+          <p class="modal-sub">Update habit title, category, or schedule.</p>
+        </div>
+        <button id="close-habit-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <form id="habit-edit-form" class="modal-form" novalidate>
+        <div class="field-group">
+          <label for="habit-edit-name">Habit Name</label>
+          <input id="habit-edit-name" type="text" required />
+        </div>
+
+        <div class="field-group">
+          <label for="habit-edit-category">Category</label>
+          <input id="habit-edit-category" type="text" />
+        </div>
+
+        <div class="field-group">
+          <label for="habit-edit-cadence">Schedule</label>
+          <select id="habit-edit-cadence">
+            <option value="daily">Every Day</option>
+            <option value="weekdays">Weekdays (Mon–Fri)</option>
+          </select>
+        </div>
+
+        <div id="habit-modal-error" class="feedback feedback-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="cancel-habit-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Habit</button>
         </div>
       </form>
     </div>

@@ -26,12 +26,17 @@
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
   let currentGoalState = null;
+  let currentHabitsDash = null;
+  let activePage = "countdown";
+  let editingHabitId = null;
   let displayedMoney = null;
   let soundEnabled = true;
   let audioCtx = null;
   let toastTimer = null;
   let lastEntriesSignature = null;
   let lastBadgesSignature = null;
+  let lastHabitsSignature = null;
+  let lastHeatmapSignature = null;
   let lastRankColor = null;
   let targetEpochMs = null;
   let wasExpired = false;
@@ -40,6 +45,40 @@
   let clearConfirmArmed = false;
 
   const els = {
+    headerCountdownMeta: document.getElementById("header-countdown-meta"),
+    headerHabitsMeta: document.getElementById("header-habits-meta"),
+    headerCountdownStats: document.getElementById("header-countdown-stats"),
+    navCountdownBtn: document.getElementById("nav-countdown-btn"),
+    navHabitsBtn: document.getElementById("nav-habits-btn"),
+    navHabitsBadge: document.getElementById("nav-habits-badge"),
+    pageCountdown: document.getElementById("page-countdown"),
+    pageHabits: document.getElementById("page-habits"),
+    focusAddHabitBtn: document.getElementById("focus-add-habit-btn"),
+    habitsHeaderScore: document.getElementById("habits-header-score"),
+    habitsHeaderPct: document.getElementById("habits-header-pct"),
+    habitsHeaderDate: document.getElementById("habits-header-date"),
+    habitsTodayPill: document.getElementById("habits-today-pill"),
+    habitsTodayBar: document.getElementById("habits-today-bar"),
+    habitsTodayList: document.getElementById("habits-today-list"),
+    habitsMatrixWrap: document.getElementById("habits-matrix-wrap"),
+    habitsKpiStreak: document.getElementById("habits-kpi-streak"),
+    habitsKpiRate: document.getElementById("habits-kpi-rate"),
+    habitsKpi30d: document.getElementById("habits-kpi-30d"),
+    heatmapGrid: document.getElementById("heatmap-grid"),
+    heatmapHoverInfo: document.getElementById("heatmap-hover-info"),
+    habitAddForm: document.getElementById("habit-add-form"),
+    habitNameInput: document.getElementById("habit-name-input"),
+    habitCategoryInput: document.getElementById("habit-category-input"),
+    habitCadenceSelect: document.getElementById("habit-cadence-select"),
+    habitFeedback: document.getElementById("habit-feedback"),
+    habitEditModal: document.getElementById("habit-edit-modal"),
+    closeHabitModalBtn: document.getElementById("close-habit-modal-btn"),
+    cancelHabitModalBtn: document.getElementById("cancel-habit-modal-btn"),
+    habitEditForm: document.getElementById("habit-edit-form"),
+    habitEditName: document.getElementById("habit-edit-name"),
+    habitEditCategory: document.getElementById("habit-edit-category"),
+    habitEditCadence: document.getElementById("habit-edit-cadence"),
+    habitModalError: document.getElementById("habit-modal-error"),
     goalTitle: document.getElementById("goal-title"),
     goalSubtitle: document.getElementById("goal-subtitle"),
     rankLevel: document.getElementById("rank-level"),
@@ -357,6 +396,211 @@
       .join("");
   }
 
+  function playHabitTick(dayComplete) {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const t0 = ctx.currentTime;
+      const freqs = dayComplete ? [523.25, 659.25, 783.99, 1046.5] : [660.0, 880.0];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0 + idx * 0.055);
+        gain.gain.setValueAtTime(0.08, t0 + idx * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + idx * 0.055 + (dayComplete ? 0.32 : 0.16));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0 + idx * 0.055);
+        osc.stop(t0 + idx * 0.055 + (dayComplete ? 0.34 : 0.18));
+      });
+    } catch (_err) {
+      // Ignore audio errors
+    }
+  }
+
+  function showHabitFeedback(message, isError) {
+    els.habitFeedback.textContent = message;
+    els.habitFeedback.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
+  }
+
+  function hideHabitFeedback() {
+    els.habitFeedback.className = "feedback hidden";
+  }
+
+  function switchPage(page) {
+    activePage = page === "habits" ? "habits" : "countdown";
+    const isHabits = activePage === "habits";
+
+    els.navCountdownBtn.classList.toggle("active", !isHabits);
+    els.navHabitsBtn.classList.toggle("active", isHabits);
+    els.pageCountdown.classList.toggle("hidden", isHabits);
+    els.pageHabits.classList.toggle("hidden", !isHabits);
+
+    els.headerCountdownMeta.classList.toggle("hidden", isHabits);
+    els.headerHabitsMeta.classList.toggle("hidden", !isHabits);
+    els.headerCountdownStats.classList.toggle("hidden", isHabits);
+    els.openEditBtn.classList.toggle("hidden", isHabits);
+    els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
+  }
+
+  function renderHabits(dash) {
+    if (!dash) return;
+    currentHabitsDash = dash;
+
+    els.habitsHeaderScore.textContent = `${dash.today_completed_count}/${dash.today_scheduled_count}`;
+    els.habitsHeaderPct.textContent = `${Math.round(dash.today_pct)}%`;
+    els.habitsHeaderDate.textContent = dash.today_display;
+    els.habitsTodayPill.textContent = `${dash.today_completed_count} / ${dash.today_scheduled_count} · ${dash.today_pct.toFixed(0)}%`;
+    els.habitsTodayBar.style.width = `${Math.min(100, Math.max(0, dash.today_pct))}%`;
+
+    if (dash.habits.length > 0) {
+      els.navHabitsBadge.textContent = `${dash.today_completed_count}/${dash.today_scheduled_count}`;
+      els.navHabitsBadge.classList.remove("hidden");
+    } else {
+      els.navHabitsBadge.classList.add("hidden");
+    }
+
+    els.habitsKpiStreak.textContent = `${dash.best_active_streak}d`;
+    els.habitsKpiRate.textContent = `${dash.rate_7_days.toFixed(0)}%`;
+    els.habitsKpi30d.textContent = String(dash.total_30_days);
+
+    const habitsSig = JSON.stringify({
+      today: dash.today_str,
+      habits: dash.habits,
+    });
+    if (habitsSig !== lastHabitsSignature) {
+      lastHabitsSignature = habitsSig;
+      if (dash.habits.length === 0) {
+        els.habitsTodayList.innerHTML = `
+          <div class="empty-state">
+            No habits added yet. Create your first daily habit on the right to start building streaks.
+          </div>`;
+        els.habitsMatrixWrap.innerHTML = `
+          <div class="empty-state">Add habits to view your rolling 7-day grid.</div>`;
+      } else {
+        const checkSvg =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+        els.habitsTodayList.innerHTML = dash.habits
+          .map((h) => {
+            const cadenceLabel = h.cadence === "weekdays" ? "Weekdays" : "Daily";
+            const restTag = !h.scheduled_today ? '<span class="habit-tag rest">Rest day</span>' : "";
+            const streakCls = h.current_streak > 0 ? "habit-streak-pill active" : "habit-streak-pill";
+            return `
+              <div class="habit-row ${h.completed_today ? "completed" : ""}">
+                <div class="habit-row-left">
+                  <button
+                    class="habit-check-btn ${h.completed_today ? "checked" : ""} ${!h.scheduled_today ? "rest-day" : ""}"
+                    type="button"
+                    data-habit-toggle="${escapeHtml(h.id)}"
+                    data-habit-date="${escapeHtml(dash.today_str)}"
+                    title="${h.completed_today ? "Mark incomplete" : "Check off for today"}"
+                  >${h.completed_today ? checkSvg : ""}</button>
+                  <div class="habit-info">
+                    <div class="habit-name">${escapeHtml(h.name)}</div>
+                    <div class="habit-tags">
+                      <span class="habit-tag">${escapeHtml(h.category)}</span>
+                      <span class="habit-tag">${cadenceLabel}</span>
+                      ${restTag}
+                    </div>
+                  </div>
+                </div>
+                <div class="habit-row-right">
+                  <span class="${streakCls}">${h.current_streak}d streak</span>
+                  <span class="habit-best-label">Best ${h.best_streak}d</span>
+                  <button class="btn-mini" type="button" data-habit-edit="${escapeHtml(h.id)}">Edit</button>
+                  <button class="delete-entry-btn" type="button" data-habit-delete="${escapeHtml(h.id)}">Remove</button>
+                </div>
+              </div>`;
+          })
+          .join("");
+
+        const headCells = dash.last_7_days
+          .map(
+            (d) =>
+              `<th class="${d.is_today ? "today-col" : ""}">${escapeHtml(d.weekday)}<br/>${escapeHtml(d.day_num)}</th>`
+          )
+          .join("");
+
+        const bodyRows = dash.habits
+          .map((h) => {
+            const cells = h.week_cells
+              .map((c) => {
+                const cls = [
+                  "matrix-btn",
+                  c.completed ? "done" : "",
+                  c.is_today ? "today-box" : "",
+                  !c.scheduled && !c.completed ? "unscheduled" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                const symbol = c.completed ? "✓" : c.scheduled ? "" : "–";
+                return `
+                  <td class="matrix-cell-td">
+                    <button
+                      class="${cls}"
+                      type="button"
+                      data-habit-toggle="${escapeHtml(h.id)}"
+                      data-habit-date="${escapeHtml(c.date)}"
+                      title="${escapeHtml(h.name)} · ${escapeHtml(c.date)}"
+                    >${symbol}</button>
+                  </td>`;
+              })
+              .join("");
+            return `<tr><td class="matrix-habit-name" title="${escapeHtml(h.name)}">${escapeHtml(h.name)}</td>${cells}</tr>`;
+          })
+          .join("");
+
+        els.habitsMatrixWrap.innerHTML = `
+          <table class="matrix-table">
+            <thead><tr><th>HABIT</th>${headCells}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>`;
+      }
+    }
+
+    const hmSig = JSON.stringify(dash.heatmap.map((c) => `${c.level}:${c.completed}:${c.scheduled}`));
+    if (hmSig !== lastHeatmapSignature) {
+      lastHeatmapSignature = hmSig;
+      els.heatmapGrid.innerHTML = dash.heatmap
+        .map((cell) => {
+          const info = cell.is_future
+            ? `${cell.label} — Upcoming`
+            : `${cell.label} — ${cell.completed} / ${cell.scheduled} habits (${Math.round(cell.pct)}%)`;
+          const cls = [
+            "hm-cell",
+            `lv-${cell.level}`,
+            cell.is_today ? "today-cell" : "",
+            cell.is_future ? "future-cell" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return `<div class="${cls}" data-hm-info="${escapeHtml(info)}"></div>`;
+        })
+        .join("");
+    }
+  }
+
+  function openHabitEditModal(habitId) {
+    if (!currentHabitsDash) return;
+    const habit = currentHabitsDash.habits.find((h) => h.id === habitId);
+    if (!habit) return;
+    editingHabitId = habit.id;
+    els.habitEditName.value = habit.name;
+    els.habitEditCategory.value = habit.category;
+    els.habitEditCadence.value = habit.cadence;
+    els.habitModalError.className = "feedback feedback-error hidden";
+    els.habitEditModal.classList.remove("hidden");
+    els.habitEditName.focus();
+  }
+
+  function closeHabitEditModal() {
+    editingHabitId = null;
+    els.habitEditModal.classList.add("hidden");
+  }
+
   function renderEntries(entries) {
     const count = entries.length;
     els.logCount.textContent = `${count} entr${count === 1 ? "y" : "ies"}`;
@@ -486,6 +730,7 @@
 
     renderBadges(gam.badges);
     renderEntries(payload.entries);
+    renderHabits(payload.habits);
   };
 
   window.handleActionResult = function (result) {
@@ -496,6 +741,43 @@
       } else {
         els.modalError.textContent = result.message;
         els.modalError.className = "feedback feedback-error";
+      }
+      return;
+    }
+
+    if (result.scope === "habit_modal") {
+      if (result.ok) {
+        closeHabitEditModal();
+        showHabitFeedback(result.message, false);
+      } else {
+        els.habitModalError.textContent = result.message;
+        els.habitModalError.className = "feedback feedback-error";
+      }
+      return;
+    }
+
+    if (result.scope === "habit_inline") {
+      if (result.ok) {
+        if (result.clear_habit_inputs) {
+          els.habitNameInput.value = "";
+          els.habitCategoryInput.value = "";
+        }
+        showHabitFeedback(result.message, false);
+      } else {
+        showHabitFeedback(result.message, true);
+      }
+      return;
+    }
+
+    if (result.scope === "habit_toggle") {
+      if (result.ok && result.completed) {
+        playHabitTick(Boolean(result.day_complete));
+        if (result.day_complete) {
+          launchConfetti(true);
+          showCelebration("ALL HABITS COMPLETE", "100% of today's habits checked off!");
+        }
+      } else if (!result.ok && result.message) {
+        showHabitFeedback(result.message, true);
       }
       return;
     }
@@ -619,9 +901,91 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !els.editModal.classList.contains("hidden")) {
-      closeModal();
+    if (event.key === "Escape") {
+      if (!els.editModal.classList.contains("hidden")) closeModal();
+      if (!els.habitEditModal.classList.contains("hidden")) closeHabitEditModal();
     }
+    if (event.altKey && event.key === "1") {
+      event.preventDefault();
+      switchPage("countdown");
+    }
+    if (event.altKey && event.key === "2") {
+      event.preventDefault();
+      switchPage("habits");
+    }
+  });
+
+  els.navCountdownBtn.addEventListener("click", () => switchPage("countdown"));
+  els.navHabitsBtn.addEventListener("click", () => switchPage("habits"));
+  els.focusAddHabitBtn.addEventListener("click", () => {
+    els.habitNameInput.focus();
+  });
+
+  els.habitAddForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    hideHabitFeedback();
+    postAction({
+      action: "habit_add",
+      name: els.habitNameInput.value,
+      category: els.habitCategoryInput.value,
+      cadence: els.habitCadenceSelect.value,
+    });
+  });
+
+  function handleHabitClick(event) {
+    const toggleBtn = event.target.closest("[data-habit-toggle]");
+    if (toggleBtn) {
+      getAudioContext();
+      postAction({
+        action: "habit_toggle",
+        id: toggleBtn.getAttribute("data-habit-toggle"),
+        date: toggleBtn.getAttribute("data-habit-date"),
+      });
+      return;
+    }
+    const editBtn = event.target.closest("[data-habit-edit]");
+    if (editBtn) {
+      openHabitEditModal(editBtn.getAttribute("data-habit-edit"));
+      return;
+    }
+    const delBtn = event.target.closest("[data-habit-delete]");
+    if (delBtn) {
+      postAction({
+        action: "habit_delete",
+        id: delBtn.getAttribute("data-habit-delete"),
+      });
+    }
+  }
+
+  els.habitsTodayList.addEventListener("click", handleHabitClick);
+  els.habitsMatrixWrap.addEventListener("click", handleHabitClick);
+
+  els.heatmapGrid.addEventListener("mouseover", (event) => {
+    const cell = event.target.closest("[data-hm-info]");
+    if (!cell) return;
+    els.heatmapHoverInfo.textContent = cell.getAttribute("data-hm-info");
+  });
+
+  els.heatmapGrid.addEventListener("mouseleave", () => {
+    els.heatmapHoverInfo.textContent = "Hover any square to inspect daily completion";
+  });
+
+  els.closeHabitModalBtn.addEventListener("click", closeHabitEditModal);
+  els.cancelHabitModalBtn.addEventListener("click", closeHabitEditModal);
+  els.habitEditModal.addEventListener("click", (event) => {
+    if (event.target === els.habitEditModal) closeHabitEditModal();
+  });
+
+  els.habitEditForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!editingHabitId) return;
+    postAction({
+      action: "habit_update",
+      id: editingHabitId,
+      name: els.habitEditName.value,
+      category: els.habitEditCategory.value,
+      cadence: els.habitEditCadence.value,
+    });
   });
 
   els.editGoalForm.addEventListener("submit", (event) => {
