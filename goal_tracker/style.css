@@ -247,7 +247,7 @@ window.hud-window.hud-composited {
     background-color: #161614;
     border: 1px solid #33312b;
     border-radius: 10px;
-    padding: 9px 12px 8px 12px;
+    padding: 7px 10px 6px 10px;
 }
 
 window.hud-window.hud-composited .hud-frame {
@@ -257,7 +257,7 @@ window.hud-window.hud-composited .hud-frame {
 
 .hud-num {
     font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     color: #e2b468;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
@@ -265,16 +265,16 @@ window.hud-window.hud-composited .hud-frame {
 
 .hud-unit {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     color: #b5b2a8;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .hud-money {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
     color: #f5f4f0;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
@@ -282,7 +282,7 @@ window.hud-window.hud-composited .hud-frame {
 
 .hud-pct {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     color: #34d399;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
