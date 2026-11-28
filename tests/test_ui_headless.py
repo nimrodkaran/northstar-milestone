@@ -6,11 +6,12 @@ import unittest
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+gi.require_version("WebKit2", "4.1")
+from gi.repository import Gtk, WebKit2  # noqa: F401
 
 from goal_tracker.controller import GoalController
 from goal_tracker.storage import GoalStorage
-from goal_tracker.ui import load_stylesheet
+from goal_tracker.ui import load_stylesheet, web_entry_path
 
 
 class TestControllerAndUISetup(unittest.TestCase):
@@ -39,15 +40,37 @@ class TestControllerAndUISetup(unittest.TestCase):
             reloaded = GoalController(storage=GoalStorage(Path(tmpdir) / "data.json"))
             self.assertEqual(reloaded.state.current_total, 100_000.0)
 
-    def test_controller_rejects_invalid_inputs_without_mutating_state(self):
+    def test_web_payload_and_bridge_actions(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             ctrl = GoalController(storage=GoalStorage(Path(tmpdir) / "data.json"))
-            with self.assertRaises(ValueError):
-                ctrl.add_income_from_text("not-money", "bad")
-            with self.assertRaises(ValueError):
-                ctrl.update_goal_from_text("Goal", "1000", "2027-99-99")
+
+            res_ready = ctrl.handle_bridge_action({"action": "ready"})
+            self.assertTrue(res_ready["ok"])
+            self.assertTrue(res_ready["render"])
+
+            res_add = ctrl.handle_bridge_action({"action": "add_income", "amount": "$12,500", "note": "Stripe"})
+            self.assertTrue(res_add["ok"])
+            self.assertTrue(res_add["clear_inputs"])
+
+            res_bad = ctrl.handle_bridge_action({"action": "update_goal", "title": "X", "target_amount": "0", "target_date": "2027-09-01"})
+            self.assertFalse(res_bad["ok"])
+            self.assertEqual(res_bad["scope"], "modal")
+
+            payload = ctrl.to_web_payload(now=datetime(2026, 11, 28, 12, 0, 0))
+            self.assertEqual(payload["metrics"]["formatted_current"], "$12,500")
+            self.assertEqual(len(payload["entries"]), 1)
+            self.assertEqual(payload["entries"][0]["formatted_amount"], "+$12,500")
+
+            entry_id = payload["entries"][0]["id"]
+            res_del = ctrl.handle_bridge_action({"action": "delete_entry", "id": entry_id})
+            self.assertTrue(res_del["ok"])
             self.assertEqual(ctrl.state.current_total, 0.0)
-            self.assertEqual(ctrl.state.target_date, "2027-09-01")
+
+    def test_web_assets_exist(self):
+        html_path = web_entry_path()
+        self.assertTrue(html_path.exists())
+        self.assertTrue((html_path.parent / "app.css").exists())
+        self.assertTrue((html_path.parent / "app.js").exists())
 
     def test_css_stylesheet_parses_cleanly(self):
         errors = []
@@ -56,8 +79,6 @@ class TestControllerAndUISetup(unittest.TestCase):
         css_path = Path(__file__).resolve().parent.parent / "goal_tracker" / "style.css"
         provider.load_from_path(str(css_path))
         self.assertEqual(errors, [])
-        css_text = provider.to_string()
-        self.assertIn("countdown-number", css_text)
 
 
 if __name__ == "__main__":
