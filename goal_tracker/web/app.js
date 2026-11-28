@@ -105,7 +105,6 @@
     rankPill: document.getElementById("rank-pill"),
     rankXpFill: document.getElementById("rank-xp-fill"),
     rankNextLabel: document.getElementById("rank-next-label"),
-    streakCount: document.getElementById("streak-count"),
     comboCount: document.getElementById("combo-count"),
     statusPill: document.getElementById("status-pill"),
     paceBattleChip: document.getElementById("pace-battle-chip"),
@@ -996,7 +995,6 @@
       ? `Next: ${gam.next_rank_name} (${gam.formatted_to_next} away)`
       : "Top tier reached";
 
-    els.streakCount.textContent = `${gam.streak_days}d streak`;
     els.comboCount.textContent = `${gam.total_logs} log${gam.total_logs === 1 ? "" : "s"}`;
 
     els.statusPill.textContent = payload.status_label;
