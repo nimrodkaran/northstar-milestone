@@ -1,0 +1,235 @@
+window, .main-window {
+    background-color: #0b0f17;
+    color: #f3f4f6;
+}
+
+.app-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #f9fafb;
+}
+
+.app-subtitle {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.card {
+    background-color: #131a26;
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.hero-card {
+    background-color: #111927;
+    border: 1px solid #243247;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #94a3b8;
+}
+
+.status-pill {
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-active {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.status-reached {
+    background-color: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.status-expired {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.countdown-tile {
+    background-color: #0c121c;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 10px;
+}
+
+.countdown-number {
+    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+    font-size: 38px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.countdown-unit {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #64748b;
+}
+
+.amount-made {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 30px;
+    font-weight: 700;
+    color: #34d399;
+}
+
+.amount-target {
+    font-size: 15px;
+    color: #94a3b8;
+}
+
+.percent-badge {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+
+progressbar trough {
+    min-height: 14px;
+    border-radius: 999px;
+    background-color: #0b111b;
+    border: 1px solid #1e293b;
+}
+
+progressbar progress {
+    min-height: 14px;
+    border-radius: 999px;
+    background-image: linear-gradient(to right, #059669, #10b981, #34d399);
+}
+
+.stat-tile {
+    background-color: #0e1521;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.stat-value {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+entry {
+    background-color: #0b111b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 36px;
+}
+
+entry:focus {
+    border-color: #10b981;
+}
+
+button.primary-btn {
+    background-image: none;
+    background-color: #10b981;
+    color: #052e16;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+button.primary-btn:hover {
+    background-color: #34d399;
+}
+
+button.secondary-btn {
+    background-image: none;
+    background-color: #1e293b;
+    color: #e2e8f0;
+    font-weight: 600;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+button.secondary-btn:hover {
+    background-color: #283548;
+}
+
+button.delete-btn {
+    background-image: none;
+    background-color: transparent;
+    color: #64748b;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+button.delete-btn:hover {
+    background-color: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+}
+
+.feedback-error {
+    color: #fca5a5;
+    font-size: 12px;
+}
+
+.feedback-ok {
+    color: #6ee7b7;
+    font-size: 12px;
+}
+
+.log-list {
+    background-color: transparent;
+}
+
+.log-row {
+    background-color: #0e1521;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+}
+
+.log-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.log-time {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.log-pos {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #34d399;
+}
+
+.log-neg {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fbbf24;
+}
