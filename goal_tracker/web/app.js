@@ -72,14 +72,6 @@
     reminderTimeInput: document.getElementById("reminder-time-input"),
     reminderToggleBtn: document.getElementById("reminder-toggle-btn"),
     reminderTestBtn: document.getElementById("reminder-test-btn"),
-    corrScopeChip: document.getElementById("corr-scope-chip"),
-    corrHeadline: document.getElementById("corr-headline"),
-    corrDetail: document.getElementById("corr-detail"),
-    corrHighAvg: document.getElementById("corr-high-avg"),
-    corrLowAvg: document.getElementById("corr-low-avg"),
-    corrWeeksList: document.getElementById("corr-weeks-list"),
-    habitRevenueCheck: document.getElementById("habit-revenue-check"),
-    habitEditRevenueCheck: document.getElementById("habit-edit-revenue-check"),
     heatmapGrid: document.getElementById("heatmap-grid"),
     heatmapHoverInfo: document.getElementById("heatmap-hover-info"),
     habitAddForm: document.getElementById("habit-add-form"),
@@ -618,7 +610,6 @@
                       <div class="habit-tags">
                         <span class="habit-tag">${escapeHtml(h.category)}</span>
                         <span class="habit-tag">${cadenceLabel}</span>
-                        ${h.revenue_linked ? '<span class="habit-tag rev-tag">$1M Linked</span>' : ""}
                         ${isCount ? `<span class="habit-tag">Target: ${h.target_count}${unitTxt}</span>` : ""}
                         ${restTag}
                       </div>
@@ -752,32 +743,6 @@
     });
   }
 
-  function renderCorrelation(corr) {
-    if (!corr) return;
-    els.corrScopeChip.textContent = corr.scope_label;
-    els.corrHeadline.textContent = corr.headline;
-    els.corrDetail.textContent = corr.detail;
-    els.corrHighAvg.textContent = corr.formatted_high_avg;
-    els.corrLowAvg.textContent = corr.formatted_low_avg;
-
-    if (!corr.recent_weeks || corr.recent_weeks.length === 0) {
-      els.corrWeeksList.innerHTML = "";
-      return;
-    }
-
-    els.corrWeeksList.innerHTML = corr.recent_weeks
-      .map(
-        (w) => `
-      <div class="corr-week-row">
-        <span class="corr-week-lbl">${escapeHtml(w.label)}</span>
-        <div class="corr-bar-track"><div class="corr-bar-fill ${w.is_high ? "high" : ""}" style="width:${Math.min(100, Math.max(0, w.habit_pct))}%"></div></div>
-        <span class="corr-week-pct">${Math.round(w.habit_pct)}%</span>
-        <span class="corr-week-inc">${escapeHtml(w.formatted_income)}</span>
-      </div>`
-      )
-      .join("");
-  }
-
   function openHabitEditModal(habitId) {
     if (!currentHabitsDash) return;
     const habit = currentHabitsDash.habits.find((h) => h.id === habitId);
@@ -789,7 +754,6 @@
     els.habitEditUnit.value = habit.unit || "";
     setEditHabitType(habit.habit_type || "check");
     setEditHabitCadence(habit.cadence || "daily");
-    els.habitEditRevenueCheck.checked = Boolean(habit.revenue_linked);
     els.habitModalError.className = "feedback feedback-error hidden";
     els.habitEditModal.classList.remove("hidden");
     els.habitEditName.focus();
@@ -1073,7 +1037,6 @@
     renderRoadmap(payload.roadmap);
     renderRecap();
     renderHabits(payload.habits);
-    renderCorrelation(payload.habit_correlation);
 
     if (payload.reminder) {
       els.reminderTimeInput.value = payload.reminder.time_hhmm;
@@ -1131,7 +1094,6 @@
           els.habitNameInput.value = "";
           els.habitCategoryInput.value = "";
           els.habitUnitInput.value = "";
-          els.habitRevenueCheck.checked = false;
         }
         showHabitFeedback(result.message, false);
       } else {
@@ -1563,7 +1525,6 @@
       habit_type: newHabitType,
       target_count: newHabitType === "count" ? els.habitTargetInput.value : "1",
       unit: newHabitType === "count" ? els.habitUnitInput.value : "",
-      revenue_linked: els.habitRevenueCheck.checked,
     });
   });
 
@@ -1830,7 +1791,6 @@
       habit_type: editHabitType,
       target_count: editHabitType === "count" ? els.habitEditTarget.value : "1",
       unit: editHabitType === "count" ? els.habitEditUnit.value : "",
-      revenue_linked: els.habitEditRevenueCheck.checked,
     });
   });
 
