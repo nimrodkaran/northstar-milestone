@@ -58,7 +58,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         manager.connect("script-message-received::app", self._on_js_message)
 
         self.webview = WebKit2.WebView.new_with_user_content_manager(manager)
-        self.webview.set_background_color(Gdk.RGBA(0.02, 0.031, 0.063, 1.0))
+        self.webview.set_background_color(Gdk.RGBA(0.067, 0.067, 0.063, 1.0))
         self.webview.connect("context-menu", lambda *_args: True)
         self.webview.connect("load-changed", self._on_load_changed)
 

@@ -3,48 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goal Quest — Countdown HUD</title>
+  <title>Goal Countdown</title>
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
-  <div class="hud-grid-bg" aria-hidden="true"></div>
-  <div id="rank-aura" class="rank-aura" aria-hidden="true"></div>
+  <div class="ambient-glow" aria-hidden="true"></div>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
   <div id="xp-float-layer" aria-hidden="true"></div>
 
-  <!-- Level Up / Milestone Banner -->
+  <!-- Milestone / Rank Celebration Toast -->
   <div id="celebration-toast" class="celebration-toast hidden" role="alert">
-    <div class="celebration-icon">★</div>
+    <div class="celebration-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+    </div>
     <div>
-      <div id="celebration-title" class="celebration-title">RANK UP!</div>
-      <div id="celebration-sub" class="celebration-sub">Promoted to Hustler</div>
+      <div id="celebration-title" class="celebration-title">TIER PROMOTION</div>
+      <div id="celebration-sub" class="celebration-sub">Reached Level 2</div>
     </div>
   </div>
 
   <div class="app-shell">
-    <!-- Top Tactical Command Bar -->
+    <!-- Top Editorial Header -->
     <header class="top-bar">
       <div class="player-cluster">
-        <div class="rank-crest" id="rank-crest">
-          <svg viewBox="0 0 64 64" class="crest-svg">
-            <polygon points="32,3 58,16 58,42 32,61 6,42 6,16" class="crest-bg"/>
-            <polygon points="32,7 54,18 54,40 32,57 10,40 10,18" class="crest-inner"/>
-          </svg>
-          <div class="crest-text">
-            <span class="crest-lv">LV</span>
-            <span id="rank-level" class="crest-num">1</span>
-          </div>
+        <div class="tier-badge" id="rank-crest" title="Current progress tier">
+          <span class="tier-label">TIER</span>
+          <span id="rank-level" class="tier-num">1</span>
         </div>
 
         <div class="player-meta">
           <div class="title-row">
             <h1 id="goal-title">Road to $1M</h1>
-            <span id="rank-pill" class="rank-pill">ROOKIE</span>
-            <span id="status-pill" class="status-pill status-active">QUEST ACTIVE</span>
+            <span id="rank-pill" class="rank-pill">Rookie</span>
+            <span id="status-pill" class="status-pill status-active">Active</span>
           </div>
           <div class="xp-bar-row">
             <span id="goal-subtitle" class="subtitle">Target: $1,000,000 by Sep 01, 2027</span>
-            <span class="dot-sep">•</span>
+            <span class="dot-sep">·</span>
             <div class="mini-xp-wrap">
               <div class="mini-xp-track">
                 <div id="rank-xp-fill" class="mini-xp-fill" style="width: 0%"></div>
@@ -57,45 +54,48 @@
 
       <div class="header-actions">
         <div class="stat-pill streak-pill" title="Consecutive days with logged income">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13.5 2c.2 2.4-.8 4.2-2.1 5.6-1.1 1.2-1.8 2.4-1.8 3.9 0 1.4.8 2.5 2 3.1-.5-1.1-.3-2.5.6-3.5.9-1 2.2-1.9 2.4-3.6 2.1 1.5 3.4 4 3.4 6.6 0 4.2-3.4 7.9-8 7.9-4.1 0-7.5-3.2-7.5-7.4 0-3.3 1.9-6.4 4.8-8.7C9.4 4.3 11.7 2.8 13.5 2z"/>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
           </svg>
-          <span id="streak-count">0d Streak</span>
+          <span id="streak-count">0d streak</span>
         </div>
 
-        <div class="stat-pill combo-pill" title="Total income updates logged">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+        <div class="stat-pill combo-pill" title="Total logged income entries">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
-          <span id="combo-count">0 Logs</span>
+          <span id="combo-count">0 logs</span>
         </div>
 
-        <button id="sound-toggle-btn" class="btn btn-icon" type="button" title="Toggle arcade sound effects">
-          <span id="sound-icon">🔊</span>
-          <span id="sound-label">SFX On</span>
+        <button id="sound-toggle-btn" class="btn btn-icon" type="button" title="Toggle subtle sound cues">
+          <span id="sound-icon" class="icon-slot" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </span>
+          <span id="sound-label">Audio On</span>
         </button>
 
         <button id="open-edit-btn" class="btn btn-secondary" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <path d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
           </svg>
-          Configure Quest
+          Edit Goal
         </button>
       </div>
     </header>
 
-    <!-- Main Full-Screen HUD Grid -->
+    <!-- Main Two-Column Layout -->
     <main class="dashboard-grid">
-      <!-- Left Primary Column -->
+      <!-- Left Column: Countdown + Capital Progress -->
       <section class="left-column">
-        <!-- Countdown Clock HUD -->
-        <article class="hud-panel hero-panel">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-
+        <!-- Countdown Card -->
+        <article class="card hero-panel">
           <div class="panel-header">
-            <span class="eyebrow">MISSION CLOCK</span>
-            <div class="race-chip" id="pace-battle-chip">YOU VS CLOCK: 0% AHEAD</div>
+            <span class="eyebrow">TIME REMAINING</span>
+            <span class="race-chip" id="pace-battle-chip">Pace vs. clock: +0.0%</span>
           </div>
 
           <div class="countdown-grid">
@@ -121,19 +121,16 @@
             <div class="footer-left">
               <span class="pulse-dot" id="pulse-dot"></span>
               <span class="horizon-tag">HORIZON</span>
-              <span id="cd-summary" class="summary-text">Calculating mission clock…</span>
+              <span id="cd-summary" class="summary-text">Calculating remaining horizon…</span>
             </div>
             <span id="target-date-badge" class="meta-chip">Sep 01, 2027</span>
           </div>
         </article>
 
-        <!-- Vault / Boss HP Progress Panel -->
-        <article class="hud-panel progress-panel">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
-
+        <!-- Capital Progress & Pace Card -->
+        <article class="card progress-panel">
           <div class="panel-header">
-            <span class="eyebrow">VAULT COMPLETION &amp; TARGET VELOCITY</span>
+            <span class="eyebrow">CAPITAL PROGRESS &amp; REQUIRED PACE</span>
             <span id="percent-chip" class="percent-chip">0.0%</span>
           </div>
 
@@ -142,74 +139,71 @@
               <svg class="progress-ring" viewBox="0 0 130 130">
                 <defs>
                   <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#10b981"/>
-                    <stop offset="55%" stop-color="#22d3ee"/>
-                    <stop offset="100%" stop-color="#a855f7"/>
+                    <stop offset="0%" stop-color="#e5b869"/>
+                    <stop offset="100%" stop-color="#34d399"/>
                   </linearGradient>
                 </defs>
-                <circle class="ring-outer-dashed" cx="65" cy="65" r="60" />
                 <circle class="ring-track" cx="65" cy="65" r="50" />
                 <circle id="ring-fill" class="ring-fill" cx="65" cy="65" r="50" />
               </svg>
               <div class="ring-center">
                 <span id="ring-pct" class="ring-pct">0%</span>
-                <span class="ring-sub">CLEARED</span>
+                <span class="ring-sub">COMPLETE</span>
               </div>
             </div>
 
             <div class="capital-readout">
-              <div class="capital-label">TOTAL CAPTURED</div>
+              <div class="capital-label">MADE SO FAR</div>
               <div id="amount-made" class="amount-made">$0</div>
-              <div id="amount-target-line" class="amount-target-line">of $1,000,000 boss target</div>
+              <div id="amount-target-line" class="amount-target-line">of $1,000,000 target</div>
             </div>
           </div>
 
-          <!-- 20-Cell Segmented Plasma Power Bar -->
+          <!-- 20-Segment Milestone Track -->
           <div class="power-bar-section">
-            <div id="power-cells" class="power-cells" aria-label="Segmented progress bar"></div>
+            <div id="power-cells" class="power-cells" aria-label="Milestone progress segments"></div>
             <div class="bar-milestones">
               <span>0%</span>
-              <span>25% QUARTER</span>
-              <span>50% HALFWAY</span>
-              <span>75% STRETCH</span>
-              <span>100% VICTORY</span>
+              <span>25%</span>
+              <span>50%</span>
+              <span>75%</span>
+              <span>100%</span>
             </div>
           </div>
 
-          <!-- Pace KPIs -->
+          <!-- Pace Metrics Strip -->
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">BOSS HP LEFT</span>
+              <span class="kpi-label">REMAINING</span>
               <span id="kpi-remaining" class="kpi-value">$1,000,000</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">DAILY QUOTA</span>
+              <span class="kpi-label">DAILY TARGET</span>
               <span id="kpi-day" class="kpi-value">$0</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">WEEKLY QUOTA</span>
+              <span class="kpi-label">WEEKLY TARGET</span>
               <span id="kpi-week" class="kpi-value">$0</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">MONTHLY QUOTA</span>
+              <span class="kpi-label">MONTHLY TARGET</span>
               <span id="kpi-month" class="kpi-value">$0</span>
             </div>
           </div>
         </article>
       </section>
 
-      <!-- Right Action, Badges & Log Column -->
+      <!-- Right Column: Record Income + Milestones + History -->
       <aside class="right-column">
-        <!-- Quick Loot / Income Form -->
-        <article class="hud-panel update-panel">
+        <article class="card update-panel">
           <div class="panel-header">
-            <span class="eyebrow">DROP LOOT / UPDATE PROGRESS</span>
-            <span class="meta-hint">Instant XP</span>
+            <span class="eyebrow">RECORD PROGRESS</span>
+            <span class="meta-hint">Auto-saved</span>
           </div>
 
           <form id="income-form" class="update-form" novalidate>
             <div class="field-group">
-              <label for="amount-input">Amount ($)</label>
+              <label for="amount-input">Amount</label>
               <div class="currency-input-wrap">
                 <span class="currency-prefix">$</span>
                 <input id="amount-input" type="text" placeholder="5,000" autocomplete="off" />
@@ -225,12 +219,12 @@
             </div>
 
             <div class="field-group">
-              <label for="note-input">Quest Note (optional)</label>
-              <input id="note-input" type="text" placeholder="e.g. Closed deal, SaaS MRR, Bonus" autocomplete="off" />
+              <label for="note-input">Note (optional)</label>
+              <input id="note-input" type="text" placeholder="e.g. Client retainer, Product revenue" autocomplete="off" />
             </div>
 
             <div class="action-buttons">
-              <button id="add-income-btn" type="submit" class="btn btn-primary">+ Claim Income</button>
+              <button id="add-income-btn" type="submit" class="btn btn-primary">+ Add Income</button>
               <button id="set-total-btn" type="button" class="btn btn-secondary">Set Total</button>
             </div>
 
@@ -238,20 +232,18 @@
           </form>
         </article>
 
-        <!-- Trophy Case (8 Unlockable Achievements) -->
-        <article class="hud-panel badges-panel">
+        <article class="card badges-panel">
           <div class="panel-header">
-            <span class="eyebrow">ACHIEVEMENT TROPHIES</span>
-            <span id="badges-count" class="meta-chip">0 / 8 Unlocked</span>
+            <span class="eyebrow">MILESTONES</span>
+            <span id="badges-count" class="meta-chip">0 / 8 unlocked</span>
           </div>
           <div id="badges-grid" class="badges-grid"></div>
         </article>
 
-        <!-- Quest Activity Ledger -->
-        <article class="hud-panel log-panel">
+        <article class="card log-panel">
           <div class="panel-header log-header">
             <div class="log-title-group">
-              <span class="eyebrow">QUEST LEDGER</span>
+              <span class="eyebrow">HISTORY</span>
               <span id="log-count" class="meta-chip">0 entries</span>
             </div>
             <div class="log-actions">
@@ -262,7 +254,7 @@
 
           <div id="log-list" class="log-list">
             <div class="empty-state">
-              No loot logged yet. Drop your first income above to earn XP and unlock <strong>First Blood</strong>.
+              No entries yet. Enter an amount above to start tracking toward your goal.
             </div>
           </div>
         </article>
@@ -270,25 +262,25 @@
     </main>
   </div>
 
-  <!-- Configure Quest Modal -->
+  <!-- Edit Goal Modal -->
   <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h2 id="modal-title">Configure Quest Target</h2>
-          <p class="modal-sub">Set your mission name, target amount, and countdown deadline.</p>
+          <h2 id="modal-title">Edit Target &amp; Deadline</h2>
+          <p class="modal-sub">Update your goal title, target amount, or target date.</p>
         </div>
         <button id="close-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
       </div>
 
       <form id="edit-goal-form" class="modal-form" novalidate>
         <div class="field-group">
-          <label for="edit-title">Quest Title</label>
+          <label for="edit-title">Goal Name</label>
           <input id="edit-title" type="text" placeholder="Road to $1M" required />
         </div>
 
         <div class="field-group">
-          <label for="edit-amount">Target Amount ($)</label>
+          <label for="edit-amount">Target Amount</label>
           <div class="currency-input-wrap">
             <span class="currency-prefix">$</span>
             <input id="edit-amount" type="text" placeholder="1,000,000" required />
@@ -304,7 +296,7 @@
 
         <div class="modal-footer">
           <button id="cancel-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary">Lock In Target</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
     </div>

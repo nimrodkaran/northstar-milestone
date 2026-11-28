@@ -1,15 +1,29 @@
 (function () {
   const RING_CIRCUMFERENCE = 2 * Math.PI * 50;
-  const BADGE_ICONS = {
-    first_dollar: "⚔️",
-    five_fig: "💎",
-    combo_3: "⚡",
-    pct_10: "🚀",
-    pct_25: "🛡️",
-    pct_50: "🔥",
-    pct_75: "👑",
-    pct_100: "🏆",
+
+  const BADGE_SVGS = {
+    first_dollar:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>',
+    five_fig:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M2 9h20"/></svg>',
+    combo_3:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    pct_10:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/></svg>',
+    pct_25:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
+    pct_50:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    pct_75:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>',
+    pct_100:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
   };
+
+  const SOUND_ON_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const SOUND_OFF_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
   let currentGoalState = null;
   let displayedMoney = null;
@@ -101,18 +115,18 @@
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const now = ctx.currentTime;
-      const notes = kind === "levelup" ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880.0];
+      const notes = kind === "levelup" ? [523.25, 659.25, 783.99] : [587.33, 880.0];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = kind === "levelup" ? "triangle" : "sine";
+        osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now + idx * 0.075);
-        gain.gain.setValueAtTime(0.08, now + idx * 0.075);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.24);
+        gain.gain.setValueAtTime(0.06, now + idx * 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.22);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now + idx * 0.075);
-        osc.stop(now + idx * 0.075 + 0.26);
+        osc.stop(now + idx * 0.075 + 0.24);
       });
     } catch (_err) {
       // Ignore audio errors if audio device is unavailable
@@ -124,8 +138,8 @@
     const ctx = canvas.getContext("2d");
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    const colors = ["#34d399", "#22d3ee", "#fde047", "#a855f7", "#fb923c"];
-    const count = bigBurst ? 110 : 50;
+    const colors = ["#e2b468", "#34d399", "#f5f4f0", "#d4a359"];
+    const count = bigBurst ? 85 : 38;
     const rect = els.addIncomeBtn.getBoundingClientRect();
     const originX = bigBurst ? canvas.width * 0.5 : rect.left + rect.width * 0.5;
     const originY = bigBurst ? canvas.height * 0.35 : rect.top;
@@ -133,9 +147,9 @@
     const particles = Array.from({ length: count }, () => ({
       x: originX,
       y: originY,
-      vx: (Math.random() - 0.5) * (bigBurst ? 16 : 11),
-      vy: (Math.random() - 1.15) * (bigBurst ? 15 : 11),
-      size: 5 + Math.random() * 6,
+      vx: (Math.random() - 0.5) * (bigBurst ? 14 : 9),
+      vy: (Math.random() - 1.15) * (bigBurst ? 13 : 9),
+      size: 4 + Math.random() * 5,
       color: colors[Math.floor(Math.random() * colors.length)],
       alpha: 1,
       rot: Math.random() * Math.PI,
@@ -147,9 +161,9 @@
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.35;
-        p.alpha -= 0.015;
-        p.rot += 0.1;
+        p.vy += 0.34;
+        p.alpha -= 0.017;
+        p.rot += 0.09;
         if (p.alpha > 0.02) {
           alive = true;
           ctx.save();
@@ -157,7 +171,7 @@
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
           ctx.restore();
         }
       }
@@ -175,11 +189,11 @@
     const rect = els.addIncomeBtn.getBoundingClientRect();
     const el = document.createElement("div");
     el.className = "xp-float";
-    el.textContent = `${text} XP!`;
+    el.textContent = text;
     el.style.left = `${rect.left + rect.width / 2}px`;
     el.style.top = `${rect.top - 10}px`;
     els.xpFloatLayer.appendChild(el);
-    setTimeout(() => el.remove(), 1400);
+    setTimeout(() => el.remove(), 1300);
   }
 
   function showCelebration(title, sub) {
@@ -189,7 +203,7 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.celebrationToast.classList.add("hidden");
-    }, 3600);
+    }, 3400);
   }
 
   function animateMoneyCounter(targetVal, formattedFallback) {
@@ -200,17 +214,13 @@
     }
     const startVal = displayedMoney;
     const startTime = performance.now();
-    const duration = 520;
+    const duration = 450;
     function step(now) {
       const t = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       const val = startVal + (targetVal - startVal) * eased;
       els.amountMade.textContent =
-        val % 1 === 0 || t === 1
-          ? t === 1
-            ? formattedFallback
-            : `$${Math.round(val).toLocaleString("en-US")}`
-          : `$${Math.round(val).toLocaleString("en-US")}`;
+        t === 1 ? formattedFallback : `$${Math.round(val).toLocaleString("en-US")}`;
       if (t < 1) {
         requestAnimationFrame(step);
       } else {
@@ -258,12 +268,12 @@
     lastBadgesSignature = signature;
 
     const unlockedCount = badges.filter((b) => b.unlocked).length;
-    els.badgesCount.textContent = `${unlockedCount} / ${badges.length} Unlocked`;
+    els.badgesCount.textContent = `${unlockedCount} / ${badges.length} unlocked`;
     els.badgesGrid.innerHTML = badges
       .map(
         (b) => `
       <div class="badge-card ${b.unlocked ? "unlocked" : ""}" title="${escapeHtml(b.description)}">
-        <div class="badge-icon">${BADGE_ICONS[b.id] || "★"}</div>
+        <div class="badge-icon">${BADGE_SVGS[b.id] || ""}</div>
         <div class="badge-name">${escapeHtml(b.name)}</div>
         <div class="badge-desc">${escapeHtml(b.description)}</div>
       </div>`
@@ -284,7 +294,7 @@
     if (count === 0) {
       els.logList.innerHTML = `
         <div class="empty-state">
-          No loot logged yet. Drop your first income above to earn XP and unlock <strong>First Blood</strong>.
+          No entries yet. Enter an amount above to start tracking toward your goal.
         </div>`;
       return;
     }
@@ -354,14 +364,14 @@
     els.targetDateBadge.textContent = payload.target_date_badge;
 
     els.rankLevel.textContent = String(gam.level);
-    els.rankPill.textContent = gam.rank_name.toUpperCase();
+    els.rankPill.textContent = gam.rank_name;
     els.rankXpFill.style.width = `${(gam.rank_progress_fraction * 100).toFixed(1)}%`;
     els.rankNextLabel.textContent = gam.next_rank_name
       ? `Next: ${gam.next_rank_name} (${gam.formatted_to_next} away)`
-      : "MAX RANK UNLOCKED!";
+      : "Top tier reached";
 
-    els.streakCount.textContent = `${gam.streak_days}d Streak`;
-    els.comboCount.textContent = `${gam.total_logs} Log${gam.total_logs === 1 ? "" : "s"}`;
+    els.streakCount.textContent = `${gam.streak_days}d streak`;
+    els.comboCount.textContent = `${gam.total_logs} log${gam.total_logs === 1 ? "" : "s"}`;
 
     els.statusPill.textContent = payload.status_label;
     els.statusPill.className = `status-pill status-${payload.status_kind}`;
@@ -369,7 +379,9 @@
 
     const delta = gam.pace_delta_pct;
     els.paceBattleChip.textContent =
-      delta >= 0 ? `YOU VS CLOCK: +${delta.toFixed(1)}% AHEAD` : `YOU VS CLOCK: ${delta.toFixed(1)}% BEHIND`;
+      delta >= 0
+        ? `Pace vs. clock: +${delta.toFixed(1)}% ahead`
+        : `Pace vs. clock: ${delta.toFixed(1)}% behind`;
     els.paceBattleChip.className = delta >= 0 ? "race-chip" : "race-chip behind";
 
     targetEpochMs = payload.countdown.target_epoch_ms;
@@ -388,7 +400,7 @@
     els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - payload.metrics.clamped_fraction));
 
     animateMoneyCounter(payload.metrics.current_total, payload.metrics.formatted_current);
-    els.amountTargetLine.textContent = `of ${payload.metrics.formatted_target} boss target`;
+    els.amountTargetLine.textContent = `of ${payload.metrics.formatted_target} target`;
     renderPowerCells(payload.metrics.clamped_fraction);
 
     els.kpiRemaining.textContent = payload.metrics.formatted_remaining;
@@ -427,9 +439,9 @@
       }
 
       if (result.leveled_up) {
-        showCelebration(`RANK UP • LEVEL ${result.new_level}`, `Promoted to ${result.new_rank}!`);
+        showCelebration(`TIER ${result.new_level} REACHED`, `Advanced to ${result.new_rank}`);
       } else if (result.unlocked_badges && result.unlocked_badges.length > 0) {
-        showCelebration("TROPHY UNLOCKED!", result.unlocked_badges.join(" • "));
+        showCelebration("MILESTONE UNLOCKED", result.unlocked_badges.join(" · "));
       }
     } else {
       showFeedback(result.message, true);
@@ -453,8 +465,8 @@
 
   els.soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    els.soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
-    els.soundLabel.textContent = soundEnabled ? "SFX On" : "Muted";
+    els.soundIcon.innerHTML = soundEnabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
+    els.soundLabel.textContent = soundEnabled ? "Audio On" : "Muted";
   });
 
   els.incomeForm.addEventListener("submit", (event) => {
