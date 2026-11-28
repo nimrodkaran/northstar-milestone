@@ -21,7 +21,7 @@ class TestAutostartManager(unittest.TestCase):
             self.assertTrue(mgr.set_enabled(True))
             self.assertTrue(mgr.is_enabled())
             text = desktop_path.read_text(encoding="utf-8")
-            self.assertIn(f"Exec=/usr/bin/python3 {main_script}", text)
+            self.assertIn(f"Exec=/usr/bin/python3 {main_script} --tray --widget", text)
             self.assertIn("X-GNOME-Autostart-enabled=true", text)
 
             validator = shutil.which("desktop-file-validate")

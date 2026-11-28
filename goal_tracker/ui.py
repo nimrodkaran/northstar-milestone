@@ -234,9 +234,10 @@ class GoalApplication(Gtk.Application):
                 controller.handle_bridge_action({"action": "toggle_widget", "enabled": True})
             self.window = GoalCountdownWindow(self, controller)
 
-        if created and self.start_minimized and self.window.tray.available:
+        if created and self.start_minimized and (self.window.tray.available or self.window.controller.widget_config.enabled):
             self.hold()
             self.window.sync_widget_visibility()
+            GLib.timeout_add_seconds(2, self.window.hud._restore_if_enabled)
             return
 
         self.window.sync_widget_visibility()

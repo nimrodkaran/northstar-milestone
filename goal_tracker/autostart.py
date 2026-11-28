@@ -44,7 +44,7 @@ class AutostartManager:
             "Type=Application\n"
             "Name=Goal Countdown\n"
             "Comment=Track countdown, $1M target progress, and daily habits\n"
-            f"Exec=/usr/bin/python3 {self.main_script}\n"
+            f"Exec=/usr/bin/python3 {self.main_script} --tray --widget\n"
             f"Path={app_dir}\n"
             "Icon=accessories-clock\n"
             "Terminal=false\n"
