@@ -3054,6 +3054,12 @@ input[type="time"]:focus {
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.crm-subnav::-webkit-scrollbar {
+  display: none;
+  height: 0;
 }
 
 .crm-subtab {
