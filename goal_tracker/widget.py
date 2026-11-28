@@ -119,11 +119,13 @@ class FloatingHudWindow(Gtk.Window):
         self.get_style_context().add_class("hud-window")
 
         screen = self.get_screen()
-        if screen is not None and screen.is_composited():
+        if screen is not None:
             visual = screen.get_rgba_visual()
             if visual is not None:
                 self.set_visual(visual)
+            if screen.is_composited():
                 self.get_style_context().add_class("hud-composited")
+            screen.connect("composited-changed", self._on_composited_changed)
 
         frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         frame.get_style_context().add_class("hud-frame")
@@ -248,6 +250,14 @@ class FloatingHudWindow(Gtk.Window):
         gdk_win = self.get_window()
         if gdk_win is not None:
             gdk_win.set_group(gdk_win)
+
+    def _on_composited_changed(self, screen: Gdk.Screen) -> None:
+        ctx = self.get_style_context()
+        if screen.is_composited():
+            ctx.add_class("hud-composited")
+        else:
+            ctx.remove_class("hud-composited")
+        self.queue_draw()
 
     def _restore_if_enabled(self) -> bool:
         if not self._user_hidden and self.get_visible():
