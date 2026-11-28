@@ -288,24 +288,6 @@ window.hud-window.hud-composited .hud-frame {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-button.hud-close-btn {
-    background-image: none;
-    background-color: transparent;
-    color: #8a867c;
-    border: none;
-    border-radius: 5px;
-    padding: 0 4px;
-    min-height: 16px;
-    min-width: 16px;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-button.hud-close-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #f5f4f0;
-}
-
 progressbar.hud-progress trough {
     min-height: 3px;
     border-radius: 999px;

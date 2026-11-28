@@ -130,21 +130,9 @@ class FloatingHudWindow(Gtk.Window):
         frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         frame.get_style_context().add_class("hud-frame")
 
-        top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._money_label = Gtk.Label(label="$0/$1,000,000")
         self._money_label.set_halign(Gtk.Align.START)
         self._money_label.get_style_context().add_class("hud-money")
-
-        close_btn = Gtk.Button(label="×")
-        close_btn.set_can_focus(False)
-        close_btn.set_relief(Gtk.ReliefStyle.NONE)
-        close_btn.set_valign(Gtk.Align.CENTER)
-        close_btn.set_tooltip_text("Hide floating widget (re-enable from tray)")
-        close_btn.get_style_context().add_class("hud-close-btn")
-        close_btn.connect("clicked", self._handle_close_clicked)
-
-        top_row.pack_start(self._money_label, False, False, 0)
-        top_row.pack_end(close_btn, False, False, 0)
 
         bottom_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         time_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -170,7 +158,7 @@ class FloatingHudWindow(Gtk.Window):
         self._progress = Gtk.ProgressBar()
         self._progress.get_style_context().add_class("hud-progress")
 
-        frame.pack_start(top_row, False, False, 0)
+        frame.pack_start(self._money_label, False, False, 0)
         frame.pack_start(bottom_row, False, False, 0)
         frame.pack_start(self._progress, False, False, 0)
 
@@ -311,10 +299,6 @@ class FloatingHudWindow(Gtk.Window):
         self._save_move_id = None
         self._on_move(x_val, y_val)
         return False
-
-    def _handle_close_clicked(self, *_args) -> None:
-        self.hide_hud()
-        self._on_hide()
 
     def _on_delete_event(self, *_args) -> bool:
         self.hide_hud()
