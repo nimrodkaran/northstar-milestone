@@ -283,6 +283,16 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_re_snap["ok"])
             self.assertAlmostEqual(ctrl.to_web_payload()["net_worth"]["snapshots"][0]["net_worth"], 120_000.0)
 
+            # Optional shortcut: add_income with add_to_cash=True updates both Income and Cash asset
+            nw_before_cash = ctrl.net_worth_state.net_worth
+            inc_before_cash = ctrl.state.current_total
+            res_cash_inc = ctrl.handle_bridge_action(
+                {"action": "add_income", "amount": "5,000", "note": "Cash deal", "add_to_cash": True}
+            )
+            self.assertTrue(res_cash_inc["ok"])
+            self.assertAlmostEqual(ctrl.state.current_total, inc_before_cash + 5_000.0)
+            self.assertAlmostEqual(ctrl.net_worth_state.net_worth, nw_before_cash + 5_000.0)
+
     def test_format_hud_text_and_widget_storage(self):
         state = GoalState(target_amount=1_000_000.0, target_date="2027-09-01")
         state.add_income(125_000.0, note="Deal")

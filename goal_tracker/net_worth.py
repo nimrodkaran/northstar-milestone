@@ -346,6 +346,30 @@ class NetWorthState:
         self.snapshots.sort(key=lambda s: s.month_key)
         return snap
 
+    def deposit_cash(self, amount: float, updated_at: Optional[str] = None) -> AssetItem:
+        """Add amount to the primary Cash asset, creating one if none exists."""
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError("Cash deposit amount must be greater than zero.")
+        target_day = updated_at or date.today().isoformat()
+        cash_assets = [a for a in self.assets if a.category.lower() == "cash"]
+        if cash_assets:
+            preferred = next((a for a in cash_assets if a.name.strip().lower() == "cash"), cash_assets[0])
+            return self.update_asset(
+                preferred.id,
+                preferred.name,
+                preferred.category,
+                round(preferred.value + amount, 2),
+                description=preferred.description,
+                updated_at=target_day,
+            )
+        return self.add_asset(
+            "Cash",
+            "Cash",
+            round(amount, 2),
+            description="Cash on hand & deposits",
+            updated_at=target_day,
+        )
+
     def delete_snapshot(self, month_key: str) -> Optional[MonthlySnapshot]:
         """Remove a recorded monthly snapshot by YYYY-MM key (e.g. to undo a mistake)."""
         cleaned = month_key.strip()

@@ -265,6 +265,7 @@
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
+    addToCashCheckbox: document.getElementById("add-to-cash-checkbox"),
     addIncomeBtn: document.getElementById("add-income-btn"),
     setTotalBtn: document.getElementById("set-total-btn"),
     feedbackBanner: document.getElementById("feedback-banner"),
@@ -1208,6 +1209,7 @@
       if (result.clear_inputs) {
         els.amountInput.value = "";
         els.noteInput.value = "";
+        if (els.addToCashCheckbox) els.addToCashCheckbox.checked = false;
       }
       showFeedback(result.message, false);
 
@@ -1481,6 +1483,7 @@
       action: "add_income",
       amount: els.amountInput.value,
       note: els.noteInput.value,
+      add_to_cash: Boolean(els.addToCashCheckbox && els.addToCashCheckbox.checked),
     });
   });
 

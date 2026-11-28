@@ -135,6 +135,18 @@ class TestNetWorthSystem(unittest.TestCase):
             self.assertEqual(len(reloaded.snapshots), 1)
             self.assertEqual(reloaded.assets[0].description, "Cold wallet")
 
+    def test_deposit_cash_creates_or_increments_cash_asset(self):
+        state = NetWorthState()
+        created = state.deposit_cash(5_000.0, updated_at="2026-11-28")
+        self.assertEqual(created.name, "Cash")
+        self.assertEqual(created.category, "Cash")
+        self.assertAlmostEqual(state.net_worth, 5_000.0)
+
+        updated = state.deposit_cash(2_500.0, updated_at="2026-11-28")
+        self.assertEqual(updated.id, created.id)
+        self.assertAlmostEqual(state.total_assets, 7_500.0)
+        self.assertAlmostEqual(state.net_worth, 7_500.0)
+
 
 if __name__ == "__main__":
     unittest.main()

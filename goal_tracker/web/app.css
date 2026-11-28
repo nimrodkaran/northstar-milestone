@@ -922,6 +922,34 @@ input:focus {
   gap: 9px;
 }
 
+.cash-deposit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.cash-deposit-toggle:hover {
+  border-color: var(--gold-border);
+  color: var(--text-primary);
+}
+
+.cash-deposit-toggle input[type="checkbox"] {
+  accent-color: var(--sage);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

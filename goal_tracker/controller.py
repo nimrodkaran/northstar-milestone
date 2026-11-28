@@ -291,6 +291,12 @@ class GoalController:
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "inline", "message": str(exc), "render": False}
+            add_to_cash = bool(payload.get("add_to_cash"))
+            cash_asset_name = ""
+            if add_to_cash and entry.amount > 0:
+                cash_item = self.net_worth_state.deposit_cash(entry.amount)
+                self.net_worth_storage.save(self.net_worth_state)
+                cash_asset_name = cash_item.name
             after = self._snapshot_gamification()
             unlocked = [
                 b.name
@@ -298,11 +304,16 @@ class GoalController:
                 if b.unlocked and not b_before.unlocked
             ]
             crossed_stones = self._crossed_stone_titles(before_total, self.state.current_total)
+            msg = (
+                f"+{format_currency(entry.amount)} logged & added to {cash_asset_name}!"
+                if cash_asset_name
+                else f"+{format_currency(entry.amount)} XP logged!"
+            )
             return {
                 "ok": True,
                 "scope": "inline",
                 "clear_inputs": True,
-                "message": f"+{format_currency(entry.amount)} XP logged!",
+                "message": msg,
                 "celebrate": True,
                 "delta_formatted": f"+{format_currency(entry.amount)}",
                 "leveled_up": after.level > before.level,
