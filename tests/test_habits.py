@@ -102,6 +102,8 @@ class TestHabitStreaksAndDashboard(unittest.TestCase):
         self.assertEqual(row["target_count"], 20)
         self.assertEqual(row["progress_pct_today"], 50.0)
         self.assertFalse(row["completed_today"])
+        self.assertEqual(row["daily_counts"], {"2026-11-27": 20, "2026-11-28": 10})
+        self.assertEqual(row["completed_dates"], [])
         self.assertEqual(row["current_streak"], 1)  # Yesterday hit 20/20
 
         today_hm = next(c for c in dash["heatmap"] if c["date"] == "2026-11-28")

@@ -129,6 +129,10 @@ class TestControllerAndUISetup(unittest.TestCase):
             res_setc = ctrl.handle_bridge_action({"action": "habit_set_count", "id": cid, "date": today_iso, "count": "20"})
             self.assertTrue(res_setc["ok"])
             self.assertTrue(res_setc["day_complete"])
+            res_past_c = ctrl.handle_bridge_action({"action": "habit_set_count", "id": cid, "date": "2026-10-15", "count": "12"})
+            self.assertTrue(res_past_c["ok"])
+            self.assertFalse(res_past_c["day_complete"])
+            self.assertEqual(ctrl.to_web_payload()["habits"]["habits"][0]["daily_counts"].get("2026-10-15"), 12)
 
             # Autostart toggle action
             self.assertFalse(ctrl.to_web_payload()["autostart_enabled"])

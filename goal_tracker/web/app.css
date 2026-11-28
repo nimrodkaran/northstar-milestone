@@ -2440,3 +2440,216 @@ input[type="time"]:focus {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* Habit Name Click Trigger + Monthly Calendar Modal */
+.matrix-habit-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.matrix-habit-btn:hover {
+  background: var(--bg-inset);
+  border-color: var(--gold-border);
+  color: var(--gold);
+}
+
+.matrix-habit-btn-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matrix-cal-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.matrix-habit-btn:hover .matrix-cal-icon {
+  color: var(--gold);
+  opacity: 1;
+}
+
+.cal-modal-card {
+  max-width: 520px;
+}
+
+.cal-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cal-month-label {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cal-spacer {
+  min-height: 46px;
+}
+
+.cal-day-btn {
+  min-height: 46px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.cal-day-btn:hover:not(:disabled) {
+  border-color: var(--gold-border);
+  background: var(--bg-hover);
+}
+
+.cal-day-btn.done {
+  border-color: var(--sage-border);
+  background: rgba(52, 211, 153, 0.16);
+}
+
+.cal-day-btn.partial {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+}
+
+.cal-day-btn.today {
+  box-shadow: inset 0 0 0 1px rgba(226, 180, 104, 0.55);
+}
+
+.cal-day-btn.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+
+.cal-day-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-day-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.cal-day-btn.done .cal-day-num {
+  color: var(--text-primary);
+}
+
+.cal-day-mark {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.cal-day-btn.done .cal-day-mark {
+  color: var(--sage);
+}
+
+.cal-day-btn.partial .cal-day-mark {
+  color: var(--gold);
+}
+
+.cal-mode-hint {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.cal-rep-editor {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cal-rep-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cal-rep-date-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-selected-date-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cal-rep-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.cal-rep-input {
+  width: 78px !important;
+  height: 32px !important;
+  text-align: center;
+  padding: 0 8px !important;
+}
+
+.cal-save-rep-btn {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 0.8rem;
+  margin-left: auto;
+}

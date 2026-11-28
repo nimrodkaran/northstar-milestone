@@ -26,6 +26,10 @@
   let editingHabitId = null;
   let editingStoneId = null;
   let activeRecapKey = "this_week";
+  let calendarHabitId = null;
+  let calendarYear = null;
+  let calendarMonth = null;
+  let calendarSelectedDate = null;
   let newHabitType = "check";
   let editHabitType = "check";
   let newHabitCadence = "daily";
@@ -182,6 +186,22 @@
     recapWinInput: document.getElementById("recap-win-input"),
     recapFocusInput: document.getElementById("recap-focus-input"),
     recapFeedback: document.getElementById("recap-feedback"),
+    habitCalendarModal: document.getElementById("habit-calendar-modal"),
+    calHabitTitle: document.getElementById("cal-habit-title"),
+    calHabitSubtitle: document.getElementById("cal-habit-subtitle"),
+    closeCalModalBtn: document.getElementById("close-cal-modal-btn"),
+    calDoneBtn: document.getElementById("cal-done-btn"),
+    calPrevBtn: document.getElementById("cal-prev-btn"),
+    calMonthLabel: document.getElementById("cal-month-label"),
+    calNextBtn: document.getElementById("cal-next-btn"),
+    calGrid: document.getElementById("cal-grid"),
+    calModeHint: document.getElementById("cal-mode-hint"),
+    calRepEditor: document.getElementById("cal-rep-editor"),
+    calSelectedDateLabel: document.getElementById("cal-selected-date-label"),
+    calSelectedProgress: document.getElementById("cal-selected-progress"),
+    calRepInput: document.getElementById("cal-rep-input"),
+    calSetTargetBtn: document.getElementById("cal-set-target-btn"),
+    calModalError: document.getElementById("cal-modal-error"),
     incomeForm: document.getElementById("income-form"),
     amountInput: document.getElementById("amount-input"),
     noteInput: document.getElementById("note-input"),
@@ -664,7 +684,7 @@
                   </td>`;
               })
               .join("");
-            return `<tr><td class="matrix-habit-name" title="${escapeHtml(h.name)}">${escapeHtml(h.name)}</td>${cells}</tr>`;
+            return `<tr><td class="matrix-habit-name"><button type="button" class="matrix-habit-btn" data-habit-calendar="${escapeHtml(h.id)}" title="Open monthly calendar &amp; rep history for ${escapeHtml(h.name)}"><span class="matrix-habit-btn-lbl">${escapeHtml(h.name)}</span><svg class="matrix-cal-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button></td>${cells}</tr>`;
           })
           .join("");
 
@@ -674,6 +694,10 @@
             <tbody>${bodyRows}</tbody>
           </table>`;
       }
+    }
+
+    if (calendarHabitId && els.habitCalendarModal && !els.habitCalendarModal.classList.contains("hidden")) {
+      renderHabitCalendar();
     }
 
     const hmSig = JSON.stringify(dash.heatmap.map((c) => `${c.level}:${c.completed}:${c.scheduled}`));
@@ -1234,6 +1258,136 @@
     els.recapModal.classList.add("hidden");
   }
 
+  function parseIsoLocalDate(isoStr) {
+    const parts = (isoStr || "").split("-").map(Number);
+    if (parts.length !== 3) return new Date();
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function openHabitCalendarModal(habitId) {
+    if (!currentHabitsDash || !currentHabitsDash.habits) return;
+    const habit = currentHabitsDash.habits.find((h) => h.id === habitId);
+    if (!habit) return;
+    calendarHabitId = habit.id;
+    const todayDate = parseIsoLocalDate(currentHabitsDash.today_str);
+    calendarYear = todayDate.getFullYear();
+    calendarMonth = todayDate.getMonth();
+    calendarSelectedDate = currentHabitsDash.today_str;
+    els.calModalError.className = "feedback feedback-error hidden";
+    renderHabitCalendar();
+    els.habitCalendarModal.classList.remove("hidden");
+  }
+
+  function closeHabitCalendarModal() {
+    els.habitCalendarModal.classList.add("hidden");
+    calendarHabitId = null;
+  }
+
+  function renderHabitCalendar() {
+    if (!currentHabitsDash || !calendarHabitId) return;
+    const habit = (currentHabitsDash.habits || []).find((h) => h.id === calendarHabitId);
+    if (!habit) {
+      closeHabitCalendarModal();
+      return;
+    }
+
+    const isCount = habit.habit_type === "count";
+    const unitTxt = habit.unit ? ` ${habit.unit}` : "";
+    const todayStr = currentHabitsDash.today_str;
+    const todayDate = parseIsoLocalDate(todayStr);
+
+    els.calHabitTitle.textContent = habit.name;
+    els.calHabitSubtitle.textContent = isCount
+      ? `Count target: ${habit.target_count}${unitTxt} · ${habit.current_streak}d streak · Best ${habit.best_streak}d`
+      : `Done / Not Done · ${habit.current_streak}d streak · Best ${habit.best_streak}d`;
+
+    const monthStart = new Date(calendarYear, calendarMonth, 1);
+    els.calMonthLabel.textContent = monthStart.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+    const atCurrentMonth =
+      calendarYear > todayDate.getFullYear() ||
+      (calendarYear === todayDate.getFullYear() && calendarMonth >= todayDate.getMonth());
+    els.calNextBtn.disabled = atCurrentMonth;
+
+    const firstWeekdayMon = (monthStart.getDay() + 6) % 7;
+    const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+    const completedSet = new Set(habit.completed_dates || []);
+    const countsMap = habit.daily_counts || {};
+
+    let cellsHtml = "";
+    for (let i = 0; i < firstWeekdayMon; i += 1) {
+      cellsHtml += '<div class="cal-spacer"></div>';
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const mStr = String(calendarMonth + 1).padStart(2, "0");
+      const dStr = String(day).padStart(2, "0");
+      const iso = `${calendarYear}-${mStr}-${dStr}`;
+      const isFuture = iso > todayStr;
+      const isToday = iso === todayStr;
+      const isSelected = isCount && iso === calendarSelectedDate;
+
+      let isDone = false;
+      let isPartial = false;
+      let markText = "·";
+      if (isCount) {
+        const val = Number(countsMap[iso] || 0);
+        isDone = val >= habit.target_count;
+        isPartial = val > 0 && val < habit.target_count;
+        markText = val > 0 ? String(val) : isFuture ? "" : "0";
+      } else {
+        isDone = completedSet.has(iso);
+        markText = isDone ? "✓" : isFuture ? "" : "·";
+      }
+
+      const cls = [
+        "cal-day-btn",
+        isDone ? "done" : "",
+        isPartial ? "partial" : "",
+        isToday ? "today" : "",
+        isSelected ? "selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      cellsHtml += `
+        <button
+          type="button"
+          class="${cls}"
+          data-cal-date="${iso}"
+          ${isFuture ? "disabled" : ""}
+          title="${escapeHtml(iso)}"
+        >
+          <span class="cal-day-num">${day}</span>
+          <span class="cal-day-mark">${escapeHtml(markText)}</span>
+        </button>`;
+    }
+    els.calGrid.innerHTML = cellsHtml;
+
+    if (isCount) {
+      els.calModeHint.textContent = "Click any date to select it, then edit reps below.";
+      els.calRepEditor.classList.remove("hidden");
+      if (!calendarSelectedDate || calendarSelectedDate > todayStr) {
+        calendarSelectedDate = todayStr;
+      }
+      const selDateObj = parseIsoLocalDate(calendarSelectedDate);
+      els.calSelectedDateLabel.textContent = selDateObj.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+      const selCount = Number(countsMap[calendarSelectedDate] || 0);
+      els.calSelectedProgress.textContent = `${selCount} / ${habit.target_count}${unitTxt}`;
+      if (document.activeElement !== els.calRepInput) {
+        els.calRepInput.value = String(selCount);
+      }
+    } else {
+      els.calModeHint.textContent = "Click any date up to today to mark done or undo.";
+      els.calRepEditor.classList.add("hidden");
+    }
+  }
+
   function copyTextToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).catch(() => copyTextFallback(text));
@@ -1356,6 +1510,7 @@
       if (!els.habitEditModal.classList.contains("hidden")) closeHabitEditModal();
       if (!els.stoneModal.classList.contains("hidden")) closeStoneModal();
       if (!els.recapModal.classList.contains("hidden")) closeRecapModal();
+      if (!els.habitCalendarModal.classList.contains("hidden")) closeHabitCalendarModal();
     }
     if (event.altKey && event.key === "1") {
       event.preventDefault();
@@ -1413,13 +1568,18 @@
   });
 
   function handleHabitClick(event) {
+    const calBtn = event.target.closest("[data-habit-calendar]");
+    if (calBtn) {
+      openHabitCalendarModal(calBtn.getAttribute("data-habit-calendar"));
+      return;
+    }
     const incBtn = event.target.closest("[data-habit-inc]");
     if (incBtn && currentHabitsDash) {
       getAudioContext();
       postAction({
         action: "habit_increment",
         id: incBtn.getAttribute("data-habit-inc"),
-        date: currentHabitsDash.today_str,
+        date: incBtn.getAttribute("data-habit-date") || currentHabitsDash.today_str,
         delta: Number(incBtn.getAttribute("data-delta") || 1),
       });
       return;
@@ -1481,6 +1641,92 @@
   els.cancelHabitModalBtn.addEventListener("click", closeHabitEditModal);
   els.habitEditModal.addEventListener("click", (event) => {
     if (event.target === els.habitEditModal) closeHabitEditModal();
+  });
+
+  els.closeCalModalBtn.addEventListener("click", closeHabitCalendarModal);
+  els.calDoneBtn.addEventListener("click", closeHabitCalendarModal);
+  els.habitCalendarModal.addEventListener("click", (event) => {
+    if (event.target === els.habitCalendarModal) closeHabitCalendarModal();
+  });
+  els.calPrevBtn.addEventListener("click", () => {
+    if (calendarMonth === 0) {
+      calendarMonth = 11;
+      calendarYear -= 1;
+    } else {
+      calendarMonth -= 1;
+    }
+    els.calModalError.className = "feedback feedback-error hidden";
+    renderHabitCalendar();
+  });
+  els.calNextBtn.addEventListener("click", () => {
+    if (els.calNextBtn.disabled) return;
+    if (calendarMonth === 11) {
+      calendarMonth = 0;
+      calendarYear += 1;
+    } else {
+      calendarMonth += 1;
+    }
+    els.calModalError.className = "feedback feedback-error hidden";
+    renderHabitCalendar();
+  });
+  els.calGrid.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-cal-date]");
+    if (!btn || btn.disabled || !currentHabitsDash || !calendarHabitId) return;
+    const habit = (currentHabitsDash.habits || []).find((h) => h.id === calendarHabitId);
+    if (!habit) return;
+    const iso = btn.getAttribute("data-cal-date");
+    els.calModalError.className = "feedback feedback-error hidden";
+
+    if (habit.habit_type === "count") {
+      calendarSelectedDate = iso;
+      const val = Number((habit.daily_counts || {})[iso] || 0);
+      els.calRepInput.value = String(val);
+      renderHabitCalendar();
+      els.calRepInput.focus();
+      els.calRepInput.select();
+    } else {
+      getAudioContext();
+      postAction({
+        action: "habit_toggle",
+        id: habit.id,
+        date: iso,
+      });
+    }
+  });
+  els.calRepEditor.addEventListener("click", (event) => {
+    const stepBtn = event.target.closest("[data-cal-inc]");
+    if (!stepBtn || !calendarHabitId || !calendarSelectedDate) return;
+    getAudioContext();
+    postAction({
+      action: "habit_increment",
+      id: calendarHabitId,
+      date: calendarSelectedDate,
+      delta: Number(stepBtn.getAttribute("data-cal-inc") || 1),
+    });
+  });
+  els.calSetTargetBtn.addEventListener("click", () => {
+    if (!calendarHabitId || !calendarSelectedDate || !currentHabitsDash) return;
+    const habit = (currentHabitsDash.habits || []).find((h) => h.id === calendarHabitId);
+    if (!habit) return;
+    getAudioContext();
+    els.calRepInput.value = String(habit.target_count);
+    postAction({
+      action: "habit_set_count",
+      id: calendarHabitId,
+      date: calendarSelectedDate,
+      count: String(habit.target_count),
+    });
+  });
+  els.calRepEditor.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!calendarHabitId || !calendarSelectedDate) return;
+    getAudioContext();
+    postAction({
+      action: "habit_set_count",
+      id: calendarHabitId,
+      date: calendarSelectedDate,
+      count: els.calRepInput.value,
+    });
   });
 
   els.openStonesBtn.addEventListener("click", () => openStoneModal());

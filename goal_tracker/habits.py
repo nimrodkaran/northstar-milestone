@@ -385,6 +385,8 @@ def compute_habits_dashboard(
                 "completed_today": comp_today,
                 "current_streak": cur_streak,
                 "best_streak": best_streak,
+                "completed_dates": list(habit.completed_dates),
+                "daily_counts": dict(habit.daily_counts),
                 "week_cells": [
                     {
                         "date": d.isoformat(),

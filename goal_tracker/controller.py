@@ -443,17 +443,19 @@ class GoalController:
             }
 
         if action == "habit_toggle":
+            day_str = str(payload.get("date", ""))
             try:
                 completed = self.habit_state.toggle_completion(
                     str(payload.get("id", "")),
-                    str(payload.get("date", "")),
+                    day_str,
                 )
             except ValueError as exc:
                 return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
             self.habit_storage.save(self.habit_state)
             dash = compute_habits_dashboard(self.habit_state)
             day_complete = (
-                completed
+                day_str == date.today().isoformat()
+                and completed
                 and dash["today_scheduled_count"] > 0
                 and dash["today_completed_count"] == dash["today_scheduled_count"]
             )
@@ -480,7 +482,8 @@ class GoalController:
             self.habit_storage.save(self.habit_state)
             dash = compute_habits_dashboard(self.habit_state)
             day_complete = (
-                now_completed
+                day_str == date.today().isoformat()
+                and now_completed
                 and not was_completed
                 and dash["today_scheduled_count"] > 0
                 and dash["today_completed_count"] == dash["today_scheduled_count"]
@@ -512,7 +515,8 @@ class GoalController:
             self.habit_storage.save(self.habit_state)
             dash = compute_habits_dashboard(self.habit_state)
             day_complete = (
-                now_completed
+                day_str == date.today().isoformat()
+                and now_completed
                 and not was_completed
                 and dash["today_scheduled_count"] > 0
                 and dash["today_completed_count"] == dash["today_scheduled_count"]

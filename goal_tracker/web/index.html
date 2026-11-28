@@ -372,7 +372,7 @@
         <article class="card habits-matrix-panel">
           <div class="panel-header">
             <span class="eyebrow">7-DAY CHECKLIST</span>
-            <span class="meta-hint">Click any day to toggle</span>
+            <span class="meta-hint">Click day to toggle · Habit name for calendar</span>
           </div>
 
           <div id="habits-matrix-wrap" class="habits-matrix-wrap">
@@ -765,6 +765,56 @@
           <button id="recap-save-btn" type="submit" class="btn btn-primary">Save Notes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Habit Monthly Calendar & Rep History Modal -->
+  <div id="habit-calendar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cal-habit-title">
+    <div class="modal-card modal-card-wide cal-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="cal-habit-title">Habit Calendar</h2>
+          <p id="cal-habit-subtitle" class="modal-sub">Monthly history</p>
+        </div>
+        <button id="close-cal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="cal-nav-row">
+        <button id="cal-prev-btn" type="button" class="btn-subtle" aria-label="Previous month">‹ Prev</button>
+        <span id="cal-month-label" class="cal-month-label">November 2026</span>
+        <button id="cal-next-btn" type="button" class="btn-subtle" aria-label="Next month">Next ›</button>
+      </div>
+
+      <div class="cal-weekdays" aria-hidden="true">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div id="cal-grid" class="cal-grid"></div>
+
+      <div id="cal-mode-hint" class="cal-mode-hint">Click any date up to today to mark done or undo.</div>
+
+      <form id="cal-rep-editor" class="cal-rep-editor hidden" novalidate>
+        <div class="cal-rep-top">
+          <div class="cal-rep-date-wrap">
+            <span class="kpi-label">SELECTED DATE</span>
+            <span id="cal-selected-date-label" class="cal-selected-date-label">Today</span>
+          </div>
+          <span id="cal-selected-progress" class="meta-chip">0 / 20</span>
+        </div>
+        <div class="cal-rep-controls">
+          <button type="button" class="step-btn" data-cal-inc="-1" title="Decrease by 1">−1</button>
+          <input id="cal-rep-input" type="number" min="0" step="1" class="cal-rep-input" aria-label="Reps for selected date" />
+          <button type="button" class="step-btn" data-cal-inc="1" title="Add 1">+1</button>
+          <button type="button" class="step-btn" data-cal-inc="5" title="Add 5">+5</button>
+          <button id="cal-set-target-btn" type="button" class="btn-subtle">Set Target</button>
+          <button type="submit" class="btn btn-primary cal-save-rep-btn">Save</button>
+        </div>
+      </form>
+
+      <div id="cal-modal-error" class="feedback feedback-error hidden"></div>
+
+      <div class="modal-footer">
+        <button id="cal-done-btn" type="button" class="btn btn-secondary">Done</button>
+      </div>
     </div>
   </div>
 
