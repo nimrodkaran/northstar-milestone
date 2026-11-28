@@ -71,6 +71,17 @@ class TestControllerAndUISetup(unittest.TestCase):
             self.assertTrue(res_del["ok"])
             self.assertEqual(ctrl.state.current_total, 0.0)
 
+            ctrl.handle_bridge_action({"action": "add_income", "amount": "1000", "note": "A"})
+            ctrl.handle_bridge_action({"action": "add_income", "amount": "2000", "note": "B"})
+            res_undo = ctrl.handle_bridge_action({"action": "undo_last"})
+            self.assertTrue(res_undo["ok"])
+            self.assertEqual(ctrl.state.current_total, 1000.0)
+
+            res_clear = ctrl.handle_bridge_action({"action": "clear_entries"})
+            self.assertTrue(res_clear["ok"])
+            self.assertEqual(ctrl.state.current_total, 0.0)
+            self.assertEqual(ctrl.state.entries, [])
+
     def test_web_assets_exist(self):
         html_path = web_entry_path()
         self.assertTrue(html_path.exists())

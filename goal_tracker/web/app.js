@@ -15,6 +15,10 @@
   let displayedMoney = null;
   let soundEnabled = true;
   let toastTimer = null;
+  let lastEntriesSignature = null;
+  let lastBadgesSignature = null;
+  let clearConfirmTimer = null;
+  let clearConfirmArmed = false;
 
   const els = {
     goalTitle: document.getElementById("goal-title"),
@@ -57,6 +61,8 @@
     badgesGrid: document.getElementById("badges-grid"),
     logCount: document.getElementById("log-count"),
     logList: document.getElementById("log-list"),
+    undoLastBtn: document.getElementById("undo-last-btn"),
+    clearAllBtn: document.getElementById("clear-all-btn"),
     editModal: document.getElementById("edit-modal"),
     openEditBtn: document.getElementById("open-edit-btn"),
     closeModalBtn: document.getElementById("close-modal-btn"),
@@ -243,6 +249,10 @@
   }
 
   function renderBadges(badges) {
+    const signature = badges.map((b) => `${b.id}:${b.unlocked ? 1 : 0}`).join("|");
+    if (signature === lastBadgesSignature) return;
+    lastBadgesSignature = signature;
+
     const unlockedCount = badges.filter((b) => b.unlocked).length;
     els.badgesCount.textContent = `${unlockedCount} / ${badges.length} Unlocked`;
     els.badgesGrid.innerHTML = badges
@@ -260,6 +270,13 @@
   function renderEntries(entries) {
     const count = entries.length;
     els.logCount.textContent = `${count} entr${count === 1 ? "y" : "ies"}`;
+    els.undoLastBtn.disabled = count === 0;
+    els.clearAllBtn.disabled = count === 0;
+
+    const signature = entries.map((e) => e.id).join("|");
+    if (signature === lastEntriesSignature) return;
+    lastEntriesSignature = signature;
+
     if (count === 0) {
       els.logList.innerHTML = `
         <div class="empty-state">
@@ -282,7 +299,7 @@
             </div>
             <div class="log-item-right">
               <span class="log-amount ${cls}">${escapeHtml(entry.formatted_amount)}</span>
-              <button class="delete-entry-btn" type="button" data-delete-id="${escapeHtml(entry.id)}" title="Remove entry">×</button>
+              <button class="delete-entry-btn" type="button" data-delete-id="${escapeHtml(entry.id)}" title="Remove this entry">Remove</button>
             </div>
           </div>`;
       })
@@ -434,6 +451,32 @@
       action: "delete_entry",
       id: btn.getAttribute("data-delete-id"),
     });
+  });
+
+  els.undoLastBtn.addEventListener("click", () => {
+    hideFeedback();
+    postAction({ action: "undo_last" });
+  });
+
+  function disarmClear() {
+    clearConfirmArmed = false;
+    els.clearAllBtn.textContent = "Clear All";
+    if (clearConfirmTimer) {
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+    }
+  }
+
+  els.clearAllBtn.addEventListener("click", () => {
+    if (!clearConfirmArmed) {
+      clearConfirmArmed = true;
+      els.clearAllBtn.textContent = "Confirm Clear?";
+      clearConfirmTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    hideFeedback();
+    postAction({ action: "clear_entries" });
   });
 
   els.openEditBtn.addEventListener("click", openModal);

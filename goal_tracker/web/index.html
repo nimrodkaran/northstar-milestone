@@ -248,9 +248,15 @@
 
         <!-- Quest Activity Ledger -->
         <article class="hud-panel log-panel">
-          <div class="panel-header">
-            <span class="eyebrow">QUEST LEDGER</span>
-            <span id="log-count" class="meta-chip">0 entries</span>
+          <div class="panel-header log-header">
+            <div class="log-title-group">
+              <span class="eyebrow">QUEST LEDGER</span>
+              <span id="log-count" class="meta-chip">0 entries</span>
+            </div>
+            <div class="log-actions">
+              <button id="undo-last-btn" class="btn-mini" type="button" title="Remove the most recent entry">Undo Last</button>
+              <button id="clear-all-btn" class="btn-mini btn-mini-danger" type="button" title="Remove all logged entries">Clear All</button>
+            </div>
           </div>
 
           <div id="log-list" class="log-list">

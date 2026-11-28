@@ -240,6 +240,31 @@ class GoalController:
                 "render": removed,
             }
 
+        if action == "undo_last":
+            if not self.state.entries:
+                return {"ok": False, "scope": "inline", "message": "No entries to undo.", "render": False}
+            last_entry = self.state.entries.pop()
+            self.storage.save(self.state)
+            return {
+                "ok": True,
+                "scope": "inline",
+                "message": f"Undid {format_currency(last_entry.amount)} ({last_entry.note}).",
+                "render": True,
+            }
+
+        if action == "clear_entries":
+            if not self.state.entries:
+                return {"ok": False, "scope": "inline", "message": "Log is already empty.", "render": False}
+            count = len(self.state.entries)
+            self.state.entries.clear()
+            self.storage.save(self.state)
+            return {
+                "ok": True,
+                "scope": "inline",
+                "message": f"Cleared {count} log entr{'y' if count == 1 else 'ies'}.",
+                "render": True,
+            }
+
         return {"ok": False, "scope": "inline", "message": f"Unknown action: {action}", "render": False}
 
     def add_income_from_text(self, amount_text: str, note_text: str = "") -> IncomeEntry:
