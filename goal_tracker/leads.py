@@ -237,10 +237,12 @@ class LeadsState:
 
     def undo_last_action(self) -> Optional[tuple[str, Lead]]:
         """Undo the most recent add, update, or delete action."""
+        now_iso = datetime.now().isoformat(timespec="seconds")
         while self._undo_stack:
             kind, data = self._undo_stack.pop()
             if kind == "delete":
                 idx, item = data
+                item.updated_at = now_iso
                 insert_at = min(max(0, idx), len(self.leads))
                 self.leads.insert(insert_at, item)
                 return ("delete", item)
@@ -252,6 +254,7 @@ class LeadsState:
                         return ("add", item)
             if kind == "update":
                 prev_lead = data
+                prev_lead.updated_at = now_iso
                 for idx, item in enumerate(self.leads):
                     if item.id == prev_lead.id:
                         self.leads[idx] = prev_lead

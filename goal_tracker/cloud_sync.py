@@ -176,76 +176,81 @@ class CloudCrmSync:
 
         with self._lock:
             api_url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
-            status, body = self._github_request("GET", api_url, cfg["token"])
-            sha: Optional[str] = None
-            remote_leads: list[dict[str, Any]] = []
-            remote_deleted: dict[str, str] = {}
+            for _attempt in range(2):
+                status, body = self._github_request("GET", api_url, cfg["token"])
+                sha: Optional[str] = None
+                remote_leads: list[dict[str, Any]] = []
+                remote_deleted: dict[str, str] = {}
 
-            if status == 200:
-                sha = body.get("sha")
-                b64 = str(body.get("content") or "").replace("\n", "")
-                if b64:
-                    try:
-                        decoded = json.loads(base64.b64decode(b64).decode("utf-8"))
-                        if isinstance(decoded, dict):
-                            if isinstance(decoded.get("leads"), list):
-                                remote_leads = decoded["leads"]
-                            if isinstance(decoded.get("deleted"), dict):
-                                remote_deleted = {str(k): str(v) for k, v in decoded["deleted"].items() if k and v}
-                    except Exception:
-                        remote_leads = []
-            elif status != 404:
-                return False
+                if status == 200:
+                    sha = body.get("sha")
+                    b64 = str(body.get("content") or "").replace("\n", "")
+                    if b64:
+                        try:
+                            decoded = json.loads(base64.b64decode(b64).decode("utf-8"))
+                            if isinstance(decoded, dict):
+                                if isinstance(decoded.get("leads"), list):
+                                    remote_leads = decoded["leads"]
+                                if isinstance(decoded.get("deleted"), dict):
+                                    remote_deleted = {str(k): str(v) for k, v in decoded["deleted"].items() if k and v}
+                        except Exception:
+                            remote_leads = []
+                elif status != 404:
+                    return False
 
-            local_leads = [lead.to_dict() for lead in self.controller.leads_state.leads]
-            local_ids = {str(l.get("id") or "") for l in local_leads if l.get("id")}
-            remote_ids = {str(l.get("id") or "") for l in remote_leads if l.get("id")}
-            known_ids, local_deleted = self._load_sync_state()
+                local_leads = [lead.to_dict() for lead in self.controller.leads_state.leads]
+                local_ids = {str(l.get("id") or "") for l in local_leads if l.get("id")}
+                remote_ids = {str(l.get("id") or "") for l in remote_leads if l.get("id")}
+                known_ids, local_deleted = self._load_sync_state()
 
-            now_utc = datetime.now(timezone.utc).isoformat()
-            merged_deleted: dict[str, str] = dict(local_deleted)
-            for k, v in remote_deleted.items():
-                if _parse_ts(v) > _parse_ts(merged_deleted.get(k)):
-                    merged_deleted[k] = v
+                now_utc = datetime.now(timezone.utc).isoformat()
+                merged_deleted: dict[str, str] = dict(local_deleted)
+                for k, v in remote_deleted.items():
+                    if _parse_ts(v) > _parse_ts(merged_deleted.get(k)):
+                        merged_deleted[k] = v
 
-            # Any previously synced ID missing from either side is treated as a deletion.
-            for kid in known_ids:
-                if kid not in local_ids or (status == 200 and kid not in remote_ids):
-                    merged_deleted.setdefault(kid, now_utc)
+                # Any previously synced ID missing from either side is treated as a deletion.
+                for kid in known_ids:
+                    if kid not in local_ids or (status == 200 and kid not in remote_ids):
+                        merged_deleted.setdefault(kid, now_utc)
 
-            merged, changed_local, changed_remote = merge_leads_lists(local_leads, remote_leads, merged_deleted)
-            new_known = {str(l.get("id") or "") for l in merged if l.get("id")}
-            self._save_sync_state(new_known, merged_deleted)
+                merged, changed_local, changed_remote = merge_leads_lists(local_leads, remote_leads, merged_deleted)
+                new_known = {str(l.get("id") or "") for l in merged if l.get("id")}
 
-            if changed_local:
-                self.controller.leads_state = LeadsState.from_dict({"leads": merged})
-                self.controller.leads_storage.save(self.controller.leads_state)
-                if self.on_local_updated is not None:
-                    try:
-                        self.on_local_updated()
-                    except Exception:
-                        pass
+                if changed_local:
+                    self.controller.leads_state = LeadsState.from_dict({"leads": merged})
+                    self.controller.leads_storage.save(self.controller.leads_state)
+                    if self.on_local_updated is not None:
+                        try:
+                            self.on_local_updated()
+                        except Exception:
+                            pass
 
-            deleted_changed_remote = merged_deleted != remote_deleted
-            if changed_remote or deleted_changed_remote or sha is None:
-                content_obj = {
-                    "leads": merged,
-                    "deleted": dict(sorted(merged_deleted.items(), key=lambda kv: _parse_ts(kv[1]), reverse=True)[:500]),
-                    "updated_at": now_utc,
-                }
-                encoded = base64.b64encode(
-                    json.dumps(content_obj, indent=2).encode("utf-8")
-                ).decode("ascii")
-                put_payload: dict[str, Any] = {
-                    "message": "Sync CRM leads",
-                    "content": encoded,
-                }
-                if sha:
-                    put_payload["sha"] = sha
-                put_status, _ = self._github_request("PUT", api_url, cfg["token"], put_payload)
-                return put_status in (200, 201)
+                deleted_changed_remote = merged_deleted != remote_deleted
+                if changed_remote or deleted_changed_remote or sha is None:
+                    content_obj = {
+                        "leads": merged,
+                        "deleted": dict(sorted(merged_deleted.items(), key=lambda kv: _parse_ts(kv[1]), reverse=True)[:500]),
+                        "updated_at": now_utc,
+                    }
+                    encoded = base64.b64encode(
+                        json.dumps(content_obj, indent=2).encode("utf-8")
+                    ).decode("ascii")
+                    put_payload: dict[str, Any] = {
+                        "message": "Sync CRM leads",
+                        "content": encoded,
+                    }
+                    if sha:
+                        put_payload["sha"] = sha
+                    put_status, _ = self._github_request("PUT", api_url, cfg["token"], put_payload)
+                    if put_status == 409:
+                        continue
+                    if put_status not in (200, 201):
+                        return False
 
-            return True
+                self._save_sync_state(new_known, merged_deleted)
+                return True
+            return False
 
     def sync_async(self) -> None:
         if not self.is_configured():
