@@ -1505,7 +1505,7 @@
         };
         const afterIdx = body.insert_after_id ? dashData.leads.findIndex((l) => l.id === body.insert_after_id) : -1;
         if (afterIdx >= 0) dashData.leads.splice(afterIdx + 1, 0, newItem);
-        else dashData.leads.unshift(newItem);
+        else dashData.leads.push(newItem);
         persistCachedDash();
         return tempId;
       }

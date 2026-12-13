@@ -86,7 +86,7 @@ def merge_leads_lists(
             continue
         if lid not in by_id:
             by_id[lid] = item
-            order.insert(0, lid)
+            order.append(lid)
             changed_local = True
         else:
             if _lead_freshness(item) > _lead_freshness(by_id[lid]):
