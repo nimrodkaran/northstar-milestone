@@ -365,6 +365,123 @@
       padding: 7px 11px;
       font-size: 0.78rem;
     }
+    .view-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .view-toggle {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .view-toggle button.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .sheet-wrap {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sheet-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.78rem;
+    }
+    .sheet-table th {
+      background: #141412;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .sheet-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--surface);
+    }
+    .sheet-table tr:last-child td { border-bottom: none; }
+    .sheet-table th.col-num, .sheet-table td.col-num {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: 34px;
+      min-width: 34px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .sheet-table th.col-brand, .sheet-table td.col-brand {
+      position: sticky;
+      left: 34px;
+      z-index: 3;
+      min-width: 128px;
+      max-width: 150px;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+    }
+    .sheet-brand-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sheet-domain {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sheet-select {
+      height: 30px;
+      padding: 2px 6px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      min-width: 108px;
+    }
+    .sheet-touch-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
     .search-wrap {
       position: relative;
       display: flex;
@@ -705,6 +822,13 @@
       <section id="view-list" class="hidden">
         <div id="kpi-strip" class="kpi-strip"></div>
         <div class="card" style="gap:10px; padding:12px;">
+          <div class="view-switch-row">
+            <div class="view-toggle" role="tablist" aria-label="Leads layout">
+              <button id="btn-mode-card" class="active" type="button">Card View</button>
+              <button id="btn-mode-sheet" type="button">Sheet View</button>
+            </div>
+            <span id="lead-count-hint" class="lead-sub"></span>
+          </div>
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -715,6 +839,7 @@
           <div id="q-status-chips" class="chips-scroll"></div>
         </div>
         <div id="lead-list" class="lead-list"></div>
+        <div id="lead-sheet" class="sheet-wrap hidden"></div>
       </section>
 
       <section id="view-analytics" class="hidden">
@@ -1635,10 +1760,33 @@
       return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
     }
 
+    const VIEW_MODE_KEY = "northstar_mobile_view_mode_v1";
+    let listViewMode = localStorage.getItem(VIEW_MODE_KEY) === "sheet" ? "sheet" : "card";
+
+    function updateViewToggleUI() {
+      document.getElementById("btn-mode-card").classList.toggle("active", listViewMode === "card");
+      document.getElementById("btn-mode-sheet").classList.toggle("active", listViewMode === "sheet");
+      document.getElementById("lead-list").classList.toggle("hidden", listViewMode !== "card");
+      document.getElementById("lead-sheet").classList.toggle("hidden", listViewMode !== "sheet");
+    }
+    document.getElementById("btn-mode-card").addEventListener("click", () => {
+      listViewMode = "card";
+      localStorage.setItem(VIEW_MODE_KEY, "card");
+      updateViewToggleUI();
+      renderList();
+    });
+    document.getElementById("btn-mode-sheet").addEventListener("click", () => {
+      listViewMode = "sheet";
+      localStorage.setItem(VIEW_MODE_KEY, "sheet");
+      updateViewToggleUI();
+      renderList();
+    });
+    updateViewToggleUI();
+
     function renderList() {
       const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
       const today = dashData.today_str || todayIso();
-      const leads = (dashData.leads || []).filter((l) => {
+      const allFiltered = (dashData.leads || []).filter((l) => {
         if (listStatusFilter === "__overdue__") {
           if (!l.follow_up_date || l.status === "Won" || l.status === "Lost" || l.follow_up_date >= today) return false;
         } else if (listStatusFilter && l.status !== listStatusFilter) {
@@ -1646,12 +1794,76 @@
         }
         if (!q) return true;
         return [l.brand_name, l.contact_name, l.niche, l.contact_info, l.problem_found].some((v) => String(v || "").toLowerCase().includes(q));
-      }).slice(0, 60);
+      });
+      const leads = allFiltered.slice(0, listViewMode === "sheet" ? 150 : 60);
+      const hintEl = document.getElementById("lead-count-hint");
+      if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
+
       const listEl = document.getElementById("lead-list");
+      const sheetEl = document.getElementById("lead-sheet");
       if (!leads.length) {
-        listEl.innerHTML = `<div class="lead-sub" style="text-align:center; padding:24px;">No matching leads.</div>`;
+        const empty = `<div class="lead-sub" style="text-align:center; padding:24px;">No matching leads.</div>`;
+        listEl.innerHTML = empty;
+        sheetEl.innerHTML = empty;
         return;
       }
+
+      if (listViewMode === "sheet") {
+        sheetEl.innerHTML = `
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th class="col-brand">BRAND</th>
+                <th>STATUS</th>
+                <th>TOUCHES</th>
+                <th>NICHE</th>
+                <th>CONTACT</th>
+                <th>CONTACT INFO</th>
+                <th>DATE</th>
+                <th>FOLLOW-UP</th>
+                <th>PROBLEM</th>
+                <th>NOTES</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${leads.map((l, idx) => {
+                const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
+                  ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
+                  : "");
+                const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
+                return `
+                  <tr>
+                    <td class="col-num">${idx + 1}</td>
+                    <td class="col-brand">
+                      <button type="button" class="sheet-brand-btn" data-edit-id="${esc(l.id)}">${esc(l.brand_name)}</button>
+                      <span class="sheet-domain">${esc(l.website_url || "")}</span>
+                    </td>
+                    <td>
+                      <select class="sheet-select" data-sheet-status-id="${esc(l.id)}">
+                        ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+                      </select>
+                    </td>
+                    <td>
+                      <div class="sheet-touch-cell">
+                        <span>${l.touch_count || 0}</span>
+                        <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
+                      </div>
+                    </td>
+                    <td>${esc(l.niche || "—")}</td>
+                    <td>${esc(l.contact_name || "—")}</td>
+                    <td title="${esc(l.contact_info || "")}">${esc(l.contact_info || "—")}</td>
+                    <td>${esc(l.date_contacted || "—")}</td>
+                    <td style="color:${fuColor};">${esc(l.follow_up_date || "—")}</td>
+                    <td title="${esc(l.problem_found || "")}">${esc(l.problem_found || "—")}</td>
+                    <td title="${esc(l.notes || "")}">${esc(l.notes || "—")}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+        return;
+      }
+
       listEl.innerHTML = leads.map((l) => {
         const today = dashData.today_str || todayIso();
         const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
@@ -1686,7 +1898,7 @@
       }).join("");
     }
 
-    document.getElementById("lead-list").addEventListener("click", async (e) => {
+    async function handleListActionClick(e) {
       const eBtn = e.target.closest("[data-edit-id]");
       if (eBtn) {
         const id = eBtn.getAttribute("data-edit-id");
@@ -1729,6 +1941,27 @@
         if (!res) enqueueMutation("/api/leads/update", body);
         else fetchLeads();
       }
+    }
+
+    document.getElementById("lead-list").addEventListener("click", handleListActionClick);
+    document.getElementById("lead-sheet").addEventListener("click", handleListActionClick);
+    document.getElementById("lead-sheet").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-sheet-status-id]");
+      if (!sel) return;
+      const body = { id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() };
+      if (isHostedRemote) {
+        applyLocalMutation("/api/leads/update", body);
+        const okPush = await pushCloudLeads().catch(() => false);
+        if (!okPush) enqueueMutation("/api/leads/update", body);
+        return;
+      }
+      const res = await fetch(apiUrl("/api/leads/update"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null);
+      if (!res) enqueueMutation("/api/leads/update", body);
+      else fetchLeads();
     });
 
     function switchMobileTab(tab) {
