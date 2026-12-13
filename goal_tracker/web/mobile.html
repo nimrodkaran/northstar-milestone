@@ -434,21 +434,14 @@
     }
     .sheet-table tr:last-child td { border-bottom: none; }
     .sheet-table th.col-num, .sheet-table td.col-num {
-      position: sticky;
-      left: 0;
-      z-index: 3;
       width: 34px;
       min-width: 34px;
       text-align: center;
       color: var(--muted);
     }
     .sheet-table th.col-brand, .sheet-table td.col-brand {
-      position: sticky;
-      left: 34px;
-      z-index: 3;
       min-width: 128px;
-      max-width: 150px;
-      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+      max-width: 165px;
     }
     .sheet-brand-btn {
       background: none;
@@ -1815,14 +1808,16 @@
               <tr>
                 <th class="col-num">#</th>
                 <th class="col-brand">BRAND</th>
+                <th>CONTACT NAME</th>
+                <th>CHANNEL</th>
+                <th>CONTACT INFO</th>
+                <th>NICHE</th>
+                <th>PROBLEM FOUND</th>
+                <th>CONTACTED</th>
+                <th>FOLLOW-UP</th>
                 <th>STATUS</th>
                 <th>TOUCHES</th>
-                <th>NICHE</th>
-                <th>CONTACT</th>
-                <th>CONTACT INFO</th>
-                <th>DATE</th>
-                <th>FOLLOW-UP</th>
-                <th>PROBLEM</th>
+                <th>DEAL $</th>
                 <th>NOTES</th>
               </tr>
             </thead>
@@ -1832,6 +1827,8 @@
                   ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
                   : "");
                 const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
+                const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "—");
+                const dealVal = Number(l.deal_value || 0);
                 return `
                   <tr>
                     <td class="col-num">${idx + 1}</td>
@@ -1839,6 +1836,13 @@
                       <button type="button" class="sheet-brand-btn" data-edit-id="${esc(l.id)}">${esc(l.brand_name)}</button>
                       <span class="sheet-domain">${esc(l.website_url || "")}</span>
                     </td>
+                    <td>${esc(l.contact_name || "—")}</td>
+                    <td>${esc(chText)}</td>
+                    <td title="${esc(l.contact_info || "")}">${esc(l.contact_info || "—")}</td>
+                    <td>${esc(l.niche || "—")}</td>
+                    <td title="${esc(l.problem_found || "")}">${esc(l.problem_found || "—")}</td>
+                    <td>${esc(l.date_contacted || "—")}</td>
+                    <td style="color:${fuColor};">${esc(l.follow_up_date || "—")}</td>
                     <td>
                       <select class="sheet-select" data-sheet-status-id="${esc(l.id)}">
                         ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
@@ -1850,12 +1854,7 @@
                         <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
                       </div>
                     </td>
-                    <td>${esc(l.niche || "—")}</td>
-                    <td>${esc(l.contact_name || "—")}</td>
-                    <td title="${esc(l.contact_info || "")}">${esc(l.contact_info || "—")}</td>
-                    <td>${esc(l.date_contacted || "—")}</td>
-                    <td style="color:${fuColor};">${esc(l.follow_up_date || "—")}</td>
-                    <td title="${esc(l.problem_found || "")}">${esc(l.problem_found || "—")}</td>
+                    <td>${dealVal > 0 ? `$${Math.round(dealVal).toLocaleString()}` : "—"}</td>
                     <td title="${esc(l.notes || "")}">${esc(l.notes || "—")}</td>
                   </tr>`;
               }).join("")}
