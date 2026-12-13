@@ -617,11 +617,11 @@
       const cur = getGhToken();
       const next = prompt("Paste your GitHub token (stored only on this phone):", cur);
       if (next !== null) {
-        const trimmed = next.trim();
+        const trimmed = next.trim().replace(/^["']|["']$/g, "");
         if (trimmed) {
           localStorage.setItem(GH_TOKEN_KEY, trimmed);
           document.getElementById("cloud-setup-banner").classList.add("hidden");
-          fetchLeads();
+          fetchLeads(true);
         } else {
           localStorage.removeItem(GH_TOKEN_KEY);
           document.getElementById("cloud-setup-banner").classList.remove("hidden");
@@ -821,7 +821,7 @@
       return new TextDecoder().decode(bytes);
     }
 
-    async function fetchCloudLeads() {
+    async function fetchCloudLeads(showFeedback = false) {
       const token = getGhToken();
       if (!token) return false;
       const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?t=${Date.now()}`, {
@@ -834,7 +834,10 @@
         lastRemoteSha = null;
         return true;
       }
-      if (!res.ok) return false;
+      if (!res.ok) {
+        if (showFeedback) showToast(`GitHub sync failed (${res.status}). Check token.`, false);
+        return false;
+      }
       const data = await res.json();
       lastRemoteSha = data.sha || null;
       if (data.content) {
@@ -842,6 +845,7 @@
         if (parsed && Array.isArray(parsed.leads)) {
           dashData = { leads: parsed.leads, today_str: todayIso() };
           persistCachedDash();
+          if (showFeedback) showToast(`Synced ${parsed.leads.length} leads!`, true);
         }
       }
       return true;
@@ -874,17 +878,19 @@
       return true;
     }
 
-    async function fetchLeads() {
+    async function fetchLeads(showFeedback = false) {
       try {
         if (isHostedRemote) {
-          await fetchCloudLeads();
+          await fetchCloudLeads(showFeedback);
           return;
         }
         const res = await fetch(apiUrl("/api/leads"));
         if (!res.ok) return;
         dashData = await res.json();
         persistCachedDash();
-      } catch (_e) {}
+      } catch (err) {
+        if (showFeedback) showToast("Sync error: " + (err && err.message ? err.message : "offline"), false);
+      }
     }
 
     function syncProblemChips() {
@@ -1292,8 +1298,12 @@
         return;
       }
       listEl.innerHTML = leads.map((l) => {
-        const fuColor = l.follow_up_bucket === "overdue" ? "var(--red)" : l.follow_up_bucket === "today" ? "var(--gold)" : "var(--muted)";
-        const fuLabel = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
+        const today = dashData.today_str || todayIso();
+        const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
+          ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
+          : "");
+        const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
+        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
         return `
         <div class="lead-item">
           <div class="lead-top">
