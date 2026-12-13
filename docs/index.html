@@ -55,6 +55,28 @@
       font-size: 1.02rem;
       letter-spacing: 0.01em;
     }
+    .sync-status-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      padding: 0;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .sync-dot.live { background: var(--sage); }
+    .sync-dot.busy { background: var(--gold); }
+    .sync-dot.off { background: var(--red); }
     .stats-pill {
       font-family: ui-monospace, monospace;
       font-size: 0.74rem;
@@ -812,7 +834,13 @@
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand-title">Northstar CRM</div>
+      <div>
+        <div class="brand-title">Northstar CRM</div>
+        <button id="btn-sync-status" type="button" class="sync-status-btn">
+          <span id="sync-dot" class="sync-dot"></span>
+          <span id="sync-label">Tap to refresh</span>
+        </button>
+      </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <button id="btn-server-url" type="button" class="mini-btn hidden">Cloud DB</button>
         <div id="hdr-stats" class="stats-pill">To Call: 0 / 0</div>
@@ -1024,6 +1052,7 @@
           localStorage.setItem(SB_KEY_STORAGE, trimmed);
           document.getElementById("cloud-setup-banner").classList.add("hidden");
           fetchLeads(true);
+          connectRealtime();
         } else {
           localStorage.removeItem(SB_KEY_STORAGE);
           document.getElementById("cloud-setup-banner").classList.remove("hidden");
@@ -1308,12 +1337,47 @@
       };
     }
 
+    let lastSyncedAt = 0;
+    let syncStateKind = "idle";
+
+    function updateSyncLabel() {
+      const lbl = document.getElementById("sync-label");
+      const dot = document.getElementById("sync-dot");
+      if (!lbl || !dot) return;
+      if (syncStateKind === "busy") {
+        dot.className = "sync-dot busy";
+        lbl.textContent = "Syncing...";
+        return;
+      }
+      if (syncStateKind === "off") {
+        dot.className = "sync-dot off";
+        lbl.textContent = "Offline · Tap to retry";
+        return;
+      }
+      if (!lastSyncedAt) {
+        dot.className = "sync-dot";
+        lbl.textContent = "Tap to refresh";
+        return;
+      }
+      const sec = Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000));
+      const ago = sec < 5 ? "just now" : sec < 60 ? `${sec}s ago` : `${Math.floor(sec / 60)}m ago`;
+      dot.className = "sync-dot live";
+      lbl.textContent = `Synced ${ago} · ↻`;
+    }
+
+    document.getElementById("btn-sync-status").addEventListener("click", () => fetchLeads(true));
+    setInterval(updateSyncLabel, 5000);
+
     async function fetchCloudLeads(showFeedback = false) {
       if (!getSbKey()) return false;
+      syncStateKind = "busy";
+      updateSyncLabel();
       const res = await fetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`, {
         headers: sbHeaders(),
       });
       if (!res.ok) {
+        syncStateKind = "off";
+        updateSyncLabel();
         if (showFeedback) showToast(`Supabase sync failed (${res.status}). Check key.`, false);
         return false;
       }
@@ -1321,7 +1385,10 @@
       if (Array.isArray(rows)) {
         dashData = { leads: rows, today_str: todayIso() };
         persistCachedDash();
-        if (showFeedback) showToast(`Loaded ${rows.length} leads!`, true);
+        lastSyncedAt = Date.now();
+        syncStateKind = "live";
+        updateSyncLabel();
+        if (showFeedback) showToast(`Synced ${rows.length} leads!`, true);
       }
       return true;
     }
@@ -1385,11 +1452,23 @@
           await fetchCloudLeads(showFeedback);
           return;
         }
+        syncStateKind = "busy";
+        updateSyncLabel();
         const res = await fetch(apiUrl("/api/leads"));
-        if (!res.ok) return;
+        if (!res.ok) {
+          syncStateKind = "off";
+          updateSyncLabel();
+          return;
+        }
         dashData = await res.json();
         persistCachedDash();
+        lastSyncedAt = Date.now();
+        syncStateKind = "live";
+        updateSyncLabel();
+        if (showFeedback) showToast(`Synced ${(dashData.leads || []).length} leads!`, true);
       } catch (err) {
+        syncStateKind = "off";
+        updateSyncLabel();
         if (showFeedback) showToast("Sync error: " + (err && err.message ? err.message : "offline"), false);
       }
     }
@@ -2071,6 +2150,8 @@
                       ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
                       <div class="sheet-brand-meta">
                         <span class="sheet-domain">${esc(l.website_url || "")}</span>
+                        ${l.website_url ? `<a class="sheet-edit-link" href="${esc(String(l.website_url).startsWith("http") ? l.website_url : "https://" + l.website_url)}" target="_blank" rel="noopener noreferrer" title="Open website">↗</a>` : ""}
+                        <button type="button" class="sheet-edit-link" data-copy-id="${esc(l.id)}" title="Copy summary">Copy</button>
                         <button type="button" class="sheet-edit-link" data-edit-id="${esc(l.id)}">Edit</button>
                       </div>
                     </td>
@@ -2128,6 +2209,7 @@
           ${l.problem_found ? `<div class="lead-problem">${esc(l.problem_found)}</div>` : ""}
           <div class="lead-actions">
             <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
+            <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
             <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+1 Touch</button>
             <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>
             <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Replied">Replied</button>
@@ -2137,7 +2219,40 @@
       }).join("");
     }
 
+    async function copyLeadSummary(lead) {
+      if (!lead) return;
+      const lines = [
+        `Brand: ${lead.brand_name || ""}`,
+        lead.website_url ? `URL: ${lead.website_url}` : "",
+        (lead.contact_name || lead.contact_info) ? `Contact: ${[lead.contact_name, lead.contact_info].filter(Boolean).join(" · ")}` : "",
+        lead.problem_found ? `Problem: ${lead.problem_found}` : "",
+        `Touches: ${lead.touch_count || 0}`,
+        lead.notes ? `Notes: ${lead.notes}` : "",
+      ].filter(Boolean).join("\n");
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(lines);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = lines;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showToast(`Copied ${lead.brand_name || "lead"} summary!`, true);
+      } catch (_e) {
+        showToast("Could not copy to clipboard.", false);
+      }
+    }
+
     async function handleListActionClick(e) {
+      const cBtn = e.target.closest("[data-copy-id]");
+      if (cBtn) {
+        const lead = (dashData.leads || []).find((l) => l.id === cBtn.getAttribute("data-copy-id"));
+        if (lead) await copyLeadSummary(lead);
+        return;
+      }
       const eBtn = e.target.closest("[data-edit-id]");
       if (eBtn) {
         const id = eBtn.getAttribute("data-edit-id");
@@ -2423,14 +2538,64 @@
     }
     loadCachedDash();
     renderOfflineBanner();
+    let rtSocket = null;
+    let rtTimer = null;
+    let rtHb = null;
+    function connectRealtime() {
+      if (!isHostedRemote || !getSbKey() || document.visibilityState !== "visible") return;
+      if (rtSocket && (rtSocket.readyState === WebSocket.OPEN || rtSocket.readyState === WebSocket.CONNECTING)) return;
+      try {
+        const wsUrl = `${SB_URL.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(getSbKey())}&vsn=1.0.0`;
+        rtSocket = new WebSocket(wsUrl);
+        rtSocket.onopen = () => {
+          rtSocket.send(JSON.stringify({
+            topic: "realtime:public:leads",
+            event: "phx_join",
+            payload: { config: { postgres_changes: [{ event: "*", schema: "public", table: "leads" }] } },
+            ref: "1",
+          }));
+          if (rtHb) clearInterval(rtHb);
+          rtHb = setInterval(() => {
+            if (rtSocket && rtSocket.readyState === WebSocket.OPEN) {
+              rtSocket.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: "hb" }));
+            }
+          }, 25000);
+        };
+        rtSocket.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg && msg.event === "postgres_changes") {
+              if (rtTimer) clearTimeout(rtTimer);
+              rtTimer = setTimeout(() => {
+                const active = document.activeElement;
+                if (active && active.closest && active.closest("#lead-sheet")) return;
+                if (!getOfflineQueue().length) fetchLeads(false);
+              }, 250);
+            }
+          } catch (_e) {}
+        };
+        rtSocket.onclose = () => {
+          if (rtHb) { clearInterval(rtHb); rtHb = null; }
+        };
+      } catch (_e) {}
+    }
+
     fetchLeads().then(() => {
       if (getOfflineQueue().length) syncOfflineQueue(false);
+      connectRealtime();
     });
     if (isHostedRemote) {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          connectRealtime();
+          if (!getOfflineQueue().length) fetchLeads(false);
+        }
+      });
       setInterval(() => {
         if (document.visibilityState !== "visible" || getOfflineQueue().length) return;
         const active = document.activeElement;
         if (active && active.closest && active.closest("#lead-sheet")) return;
+        connectRealtime();
         fetchLeads(false);
       }, 15000);
     }
