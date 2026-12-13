@@ -2172,7 +2172,6 @@
                         <span class="sheet-domain">${esc(l.website_url || "")}</span>
                         ${l.website_url ? `<a class="sheet-edit-link" href="${esc(String(l.website_url).startsWith("http") ? l.website_url : "https://" + l.website_url)}" target="_blank" rel="noopener noreferrer" title="Open website">↗</a>` : ""}
                         <button type="button" class="sheet-edit-link" data-copy-id="${esc(l.id)}" title="Copy summary">Copy</button>
-                        <button type="button" class="sheet-edit-link" data-edit-id="${esc(l.id)}">Edit</button>
                       </div>
                     </td>
                     <td>${cellDiv(l.id, "contact_name", l.contact_name)}</td>
