@@ -422,14 +422,12 @@
       white-space: nowrap;
     }
     .sheet-table td {
-      padding: 8px 10px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border);
       border-right: 1px solid var(--border);
-      vertical-align: middle;
-      white-space: nowrap;
-      max-width: 210px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      vertical-align: top;
+      white-space: normal;
+      word-break: break-word;
       background: var(--surface);
     }
     .sheet-table tr:last-child td { border-bottom: none; }
@@ -438,23 +436,40 @@
       min-width: 34px;
       text-align: center;
       color: var(--muted);
+      vertical-align: middle;
     }
     .sheet-table th.col-brand, .sheet-table td.col-brand {
-      min-width: 128px;
-      max-width: 165px;
+      min-width: 145px;
     }
-    .sheet-brand-btn {
-      background: none;
-      border: none;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.8rem;
-      text-align: left;
-      cursor: pointer;
-      display: block;
+    .sheet-cell-ta {
       width: 100%;
+      min-width: 130px;
+      min-height: 30px;
+      height: auto;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      resize: none;
       overflow: hidden;
-      text-overflow: ellipsis;
+      field-sizing: content;
+    }
+    .sheet-cell-ta:focus {
+      background: var(--inset);
+      border-color: var(--gold);
+    }
+    .sheet-cell-ta.wide { min-width: 195px; }
+    .sheet-cell-ta.brand-ta { font-weight: 700; min-width: 135px; }
+    .sheet-brand-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 6px;
+      margin-top: 2px;
     }
     .sheet-domain {
       display: block;
@@ -462,6 +477,43 @@
       color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 115px;
+    }
+    .sheet-edit-link {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sheet-date-input {
+      height: 30px;
+      min-width: 124px;
+      padding: 2px 6px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .sheet-date-input:focus {
+      background: var(--inset);
+      border-color: var(--gold);
+    }
+    .sheet-num-input {
+      height: 30px;
+      min-width: 78px;
+      padding: 2px 6px;
+      font-size: 0.76rem;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .sheet-num-input:focus {
+      background: var(--inset);
+      border-color: var(--gold);
     }
     .sheet-select {
       height: 30px;
@@ -1833,16 +1885,19 @@
                   <tr>
                     <td class="col-num">${idx + 1}</td>
                     <td class="col-brand">
-                      <button type="button" class="sheet-brand-btn" data-edit-id="${esc(l.id)}">${esc(l.brand_name)}</button>
-                      <span class="sheet-domain">${esc(l.website_url || "")}</span>
+                      <textarea class="sheet-cell-ta brand-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="brand_name">${esc(l.brand_name || "")}</textarea>
+                      <div class="sheet-brand-meta">
+                        <span class="sheet-domain">${esc(l.website_url || "")}</span>
+                        <button type="button" class="sheet-edit-link" data-edit-id="${esc(l.id)}">Edit</button>
+                      </div>
                     </td>
-                    <td>${esc(l.contact_name || "—")}</td>
-                    <td>${esc(chText)}</td>
-                    <td title="${esc(l.contact_info || "")}">${esc(l.contact_info || "—")}</td>
-                    <td>${esc(l.niche || "—")}</td>
-                    <td title="${esc(l.problem_found || "")}">${esc(l.problem_found || "—")}</td>
-                    <td>${esc(l.date_contacted || "—")}</td>
-                    <td style="color:${fuColor};">${esc(l.follow_up_date || "—")}</td>
+                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="contact_name">${esc(l.contact_name || "")}</textarea></td>
+                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="channel">${esc(chText === "—" ? "" : chText)}</textarea></td>
+                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="contact_info">${esc(l.contact_info || "")}</textarea></td>
+                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="niche">${esc(l.niche || "")}</textarea></td>
+                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="problem_found">${esc(l.problem_found || "")}</textarea></td>
+                    <td><input type="date" class="sheet-date-input" data-sheet-id="${esc(l.id)}" data-sheet-field="date_contacted" value="${esc(l.date_contacted || "")}" /></td>
+                    <td><input type="date" class="sheet-date-input" style="color:${fuColor};" data-sheet-id="${esc(l.id)}" data-sheet-field="follow_up_date" value="${esc(l.follow_up_date || "")}" /></td>
                     <td>
                       <select class="sheet-select" data-sheet-status-id="${esc(l.id)}">
                         ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
@@ -1854,12 +1909,16 @@
                         <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
                       </div>
                     </td>
-                    <td>${dealVal > 0 ? `$${Math.round(dealVal).toLocaleString()}` : "—"}</td>
-                    <td title="${esc(l.notes || "")}">${esc(l.notes || "—")}</td>
+                    <td><input type="number" class="sheet-num-input" data-sheet-id="${esc(l.id)}" data-sheet-field="deal_value" value="${dealVal > 0 ? Math.round(dealVal) : ""}" /></td>
+                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="notes">${esc(l.notes || "")}</textarea></td>
                   </tr>`;
               }).join("")}
             </tbody>
           </table>`;
+        sheetEl.querySelectorAll(".sheet-cell-ta").forEach((ta) => {
+          ta.style.height = "auto";
+          ta.style.height = `${Math.max(30, ta.scrollHeight)}px`;
+        });
         return;
       }
 
@@ -1944,10 +2003,32 @@
 
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
     document.getElementById("lead-sheet").addEventListener("click", handleListActionClick);
+    document.getElementById("lead-sheet").addEventListener("input", (e) => {
+      const ta = e.target.closest(".sheet-cell-ta");
+      if (!ta) return;
+      ta.style.height = "auto";
+      ta.style.height = `${Math.max(30, ta.scrollHeight)}px`;
+    });
     document.getElementById("lead-sheet").addEventListener("change", async (e) => {
+      let body = null;
       const sel = e.target.closest("[data-sheet-status-id]");
-      if (!sel) return;
-      const body = { id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() };
+      if (sel) {
+        body = { id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() };
+      } else {
+        const inp = e.target.closest("[data-sheet-id][data-sheet-field]");
+        if (!inp) return;
+        const id = inp.getAttribute("data-sheet-id");
+        const field = inp.getAttribute("data-sheet-field");
+        const raw = inp.value;
+        if (field === "channel") {
+          const chs = String(raw || "").split(",").map((s) => s.trim()).filter(Boolean);
+          body = { id, channel: chs.join(", "), channels: chs };
+        } else if (field === "deal_value") {
+          body = { id, deal_value: Number(raw || 0) };
+        } else {
+          body = { id, [field]: raw.trim() };
+        }
+      }
       if (isHostedRemote) {
         applyLocalMutation("/api/leads/update", body);
         const okPush = await pushCloudLeads().catch(() => false);
