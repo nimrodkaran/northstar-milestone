@@ -49,6 +49,48 @@ class TestCloudCrmSync(unittest.TestCase):
             reloaded = GoalController(storage=GoalStorage(root / "state.json"))
             self.assertEqual(reloaded.leads_state.leads[0].touch_count, 2)
 
+    def test_mutual_deletions_between_desktop_and_remote(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = GoalController(storage=GoalStorage(root / "state.json"))
+            ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "Keep Brand"})
+            ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "Delete Desktop"})
+            ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "Delete Mobile"})
+            keep_id = ctrl.leads_state.leads[0].id
+            del_desk_id = ctrl.leads_state.leads[1].id
+            del_mob_id = ctrl.leads_state.leads[2].id
+
+            cfg_path = root / "cloud_sync.json"
+            cfg_path.write_text(json.dumps({"repo": "u/r", "path": "leads.json", "token": "tok"}), encoding="utf-8")
+
+            remote_state: dict = {"leads": [l.to_dict() for l in ctrl.leads_state.leads], "deleted": {}}
+            sync = CloudCrmSync(ctrl, config_path=cfg_path)
+
+            def fake_gh(method, url, token, payload=None):
+                if method == "GET":
+                    enc = base64.b64encode(json.dumps(remote_state).encode("utf-8")).decode("ascii")
+                    return (200, {"sha": "s1", "content": enc})
+                decoded = json.loads(base64.b64decode(payload["content"]).decode("utf-8"))
+                remote_state["leads"] = decoded["leads"]
+                remote_state["deleted"] = decoded.get("deleted", {})
+                return (200, {})
+
+            sync._github_request = fake_gh  # type: ignore[method-assign]
+            self.assertTrue(sync.sync_now())
+            self.assertEqual(len(ctrl.leads_state.leads), 3)
+
+            # 1) Delete on desktop -> must stay deleted (not resurrected from remote)
+            ctrl.handle_bridge_action({"action": "lead_delete", "id": del_desk_id})
+            self.assertTrue(sync.sync_now())
+            self.assertEqual({l.id for l in ctrl.leads_state.leads}, {keep_id, del_mob_id})
+            self.assertEqual({l["id"] for l in remote_state["leads"]}, {keep_id, del_mob_id})
+
+            # 2) Delete on mobile -> desktop must remove it too
+            remote_state["leads"] = [l for l in remote_state["leads"] if l["id"] != del_mob_id]
+            remote_state["deleted"][del_mob_id] = datetime.now(timezone.utc).isoformat()
+            self.assertTrue(sync.sync_now())
+            self.assertEqual([l.id for l in ctrl.leads_state.leads], [keep_id])
+
 
 if __name__ == "__main__":
     unittest.main()

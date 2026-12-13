@@ -54,22 +54,35 @@ def _lead_freshness(lead: dict[str, Any]) -> tuple[float, int]:
 def merge_leads_lists(
     local_leads: list[dict[str, Any]],
     remote_leads: list[dict[str, Any]],
+    deleted: Optional[dict[str, str]] = None,
 ) -> tuple[list[dict[str, Any]], bool, bool]:
-    """Merge local and remote lead dicts by id, keeping the fresher version of each."""
+    """Merge local and remote lead dicts by id, respecting deletion tombstones."""
+    deleted_map = deleted or {}
     by_id: dict[str, dict[str, Any]] = {}
     order: list[str] = []
 
+    def is_deleted(lead: dict[str, Any]) -> bool:
+        lid = str(lead.get("id") or "")
+        del_ts = _parse_ts(deleted_map.get(lid))
+        if del_ts <= 0:
+            return False
+        lead_ts = _parse_ts(lead.get("updated_at") or lead.get("created_at") or "")
+        return del_ts >= lead_ts
+
+    changed_local = False
     for item in local_leads:
         lid = str(item.get("id") or "")
         if not lid:
             continue
+        if is_deleted(item):
+            changed_local = True
+            continue
         by_id[lid] = item
         order.append(lid)
 
-    changed_local = False
     for item in remote_leads:
         lid = str(item.get("id") or "")
-        if not lid:
+        if not lid or is_deleted(item):
             continue
         if lid not in by_id:
             by_id[lid] = item
@@ -96,8 +109,31 @@ class CloudCrmSync:
     ) -> None:
         self.controller = controller
         self.config_path = config_path or DEFAULT_CLOUD_CONFIG_PATH
+        self.state_path = self.config_path.with_name("sync_state.json")
         self.on_local_updated = on_local_updated
         self._lock = threading.Lock()
+
+    def _load_sync_state(self) -> tuple[set[str], dict[str, str]]:
+        if not self.state_path.exists():
+            return set(), {}
+        try:
+            raw = json.loads(self.state_path.read_text(encoding="utf-8"))
+            known = {str(x) for x in (raw.get("known_ids") or []) if x}
+            deleted = {str(k): str(v) for k, v in (raw.get("deleted") or {}).items() if k and v}
+            return known, deleted
+        except Exception:
+            return set(), {}
+
+    def _save_sync_state(self, known_ids: set[str], deleted: dict[str, str]) -> None:
+        try:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            trimmed = dict(sorted(deleted.items(), key=lambda kv: _parse_ts(kv[1]), reverse=True)[:500])
+            self.state_path.write_text(
+                json.dumps({"known_ids": sorted(known_ids), "deleted": trimmed}, indent=2),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
 
     def is_configured(self) -> bool:
         return load_cloud_config(self.config_path) is not None
@@ -143,6 +179,7 @@ class CloudCrmSync:
             status, body = self._github_request("GET", api_url, cfg["token"])
             sha: Optional[str] = None
             remote_leads: list[dict[str, Any]] = []
+            remote_deleted: dict[str, str] = {}
 
             if status == 200:
                 sha = body.get("sha")
@@ -150,15 +187,35 @@ class CloudCrmSync:
                 if b64:
                     try:
                         decoded = json.loads(base64.b64decode(b64).decode("utf-8"))
-                        if isinstance(decoded, dict) and isinstance(decoded.get("leads"), list):
-                            remote_leads = decoded["leads"]
+                        if isinstance(decoded, dict):
+                            if isinstance(decoded.get("leads"), list):
+                                remote_leads = decoded["leads"]
+                            if isinstance(decoded.get("deleted"), dict):
+                                remote_deleted = {str(k): str(v) for k, v in decoded["deleted"].items() if k and v}
                     except Exception:
                         remote_leads = []
             elif status != 404:
                 return False
 
             local_leads = [lead.to_dict() for lead in self.controller.leads_state.leads]
-            merged, changed_local, changed_remote = merge_leads_lists(local_leads, remote_leads)
+            local_ids = {str(l.get("id") or "") for l in local_leads if l.get("id")}
+            remote_ids = {str(l.get("id") or "") for l in remote_leads if l.get("id")}
+            known_ids, local_deleted = self._load_sync_state()
+
+            now_utc = datetime.now(timezone.utc).isoformat()
+            merged_deleted: dict[str, str] = dict(local_deleted)
+            for k, v in remote_deleted.items():
+                if _parse_ts(v) > _parse_ts(merged_deleted.get(k)):
+                    merged_deleted[k] = v
+
+            # Any previously synced ID missing from either side is treated as a deletion.
+            for kid in known_ids:
+                if kid not in local_ids or (status == 200 and kid not in remote_ids):
+                    merged_deleted.setdefault(kid, now_utc)
+
+            merged, changed_local, changed_remote = merge_leads_lists(local_leads, remote_leads, merged_deleted)
+            new_known = {str(l.get("id") or "") for l in merged if l.get("id")}
+            self._save_sync_state(new_known, merged_deleted)
 
             if changed_local:
                 self.controller.leads_state = LeadsState.from_dict({"leads": merged})
@@ -169,10 +226,12 @@ class CloudCrmSync:
                     except Exception:
                         pass
 
-            if changed_remote or sha is None:
+            deleted_changed_remote = merged_deleted != remote_deleted
+            if changed_remote or deleted_changed_remote or sha is None:
                 content_obj = {
                     "leads": merged,
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                    "deleted": dict(sorted(merged_deleted.items(), key=lambda kv: _parse_ts(kv[1]), reverse=True)[:500]),
+                    "updated_at": now_utc,
                 }
                 encoded = base64.b64encode(
                     json.dumps(content_obj, indent=2).encode("utf-8")

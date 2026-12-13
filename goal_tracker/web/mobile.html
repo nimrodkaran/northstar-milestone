@@ -1230,6 +1230,21 @@
     }
 
     const CACHE_DASH_KEY = "northstar_mobile_cached_dash_v1";
+    const DELETED_KEY = "northstar_mobile_deleted_v1";
+
+    function getDeletedMap() {
+      try {
+        const raw = localStorage.getItem(DELETED_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveDeletedMap(map) {
+      try { localStorage.setItem(DELETED_KEY, JSON.stringify(map)); } catch (_e) {}
+    }
 
     function updateHeaderStats() {
       const leads = dashData.leads || [];
@@ -1296,9 +1311,22 @@
       if (data.content) {
         const parsed = JSON.parse(b64DecodeUnicode(data.content));
         if (parsed && Array.isArray(parsed.leads)) {
-          dashData = { leads: parsed.leads, today_str: todayIso() };
+          const delMap = getDeletedMap();
+          if (parsed.deleted && typeof parsed.deleted === "object") {
+            Object.entries(parsed.deleted).forEach(([k, v]) => {
+              if (!delMap[k] || String(v) > String(delMap[k])) delMap[k] = String(v);
+            });
+            saveDeletedMap(delMap);
+          }
+          const filteredRemote = parsed.leads.filter((l) => {
+            const dts = delMap[l.id];
+            if (!dts) return true;
+            const lts = String(l.updated_at || l.created_at || "");
+            return Date.parse(lts) > Date.parse(dts);
+          });
+          dashData = { leads: filteredRemote, today_str: todayIso() };
           persistCachedDash();
-          if (showFeedback) showToast(`Synced ${parsed.leads.length} leads!`, true);
+          if (showFeedback) showToast(`Synced ${filteredRemote.length} leads!`, true);
         }
       }
       return true;
@@ -1309,7 +1337,11 @@
       if (!token) return false;
       const payload = {
         message: "Update CRM leads from mobile",
-        content: b64EncodeUnicode(JSON.stringify({ leads: dashData.leads || [], updated_at: new Date().toISOString() }, null, 2)),
+        content: b64EncodeUnicode(JSON.stringify({
+          leads: dashData.leads || [],
+          deleted: getDeletedMap(),
+          updated_at: new Date().toISOString(),
+        }, null, 2)),
         ...(lastRemoteSha ? { sha: lastRemoteSha } : {}),
       };
       const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}`, {
@@ -1412,6 +1444,9 @@
       if (!Array.isArray(dashData.leads)) dashData.leads = [];
       const nowIso = new Date().toISOString();
       if (endpoint === "/api/leads/delete") {
+        const delMap = getDeletedMap();
+        delMap[body.id] = nowIso;
+        saveDeletedMap(delMap);
         dashData.leads = dashData.leads.filter((l) => l.id !== body.id);
         persistCachedDash();
         return body.id;
