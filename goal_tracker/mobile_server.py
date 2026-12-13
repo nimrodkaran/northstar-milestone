@@ -179,6 +179,8 @@ class MobileCrmServer:
                     action_payload = {**payload, "action": "lead_add"}
                 elif path == "/api/leads/update":
                     action_payload = {**payload, "action": "lead_update"}
+                elif path == "/api/leads/delete":
+                    action_payload = {**payload, "action": "lead_delete"}
                 else:
                     self.send_error(404, "Not found")
                     return

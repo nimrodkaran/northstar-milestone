@@ -403,7 +403,8 @@
       -webkit-overflow-scrolling: touch;
     }
     .sheet-table {
-      width: 100%;
+      width: max-content;
+      min-width: 100%;
       border-collapse: separate;
       border-spacing: 0;
       font-size: 0.78rem;
@@ -433,14 +434,21 @@
     .sheet-table tr:last-child td { border-bottom: none; }
     .sheet-table tbody tr { contain: layout style; }
     .sheet-table th.col-num, .sheet-table td.col-num {
-      width: 34px;
-      min-width: 34px;
+      width: 44px;
+      min-width: 44px;
+      white-space: nowrap;
+      word-break: normal;
       text-align: center;
       color: var(--muted);
       vertical-align: middle;
+      cursor: pointer;
+    }
+    .sheet-table td.col-num:active {
+      color: var(--gold);
+      background: var(--gold-soft) !important;
     }
     .sheet-table th.col-brand, .sheet-table td.col-brand {
-      min-width: 145px;
+      min-width: 170px;
     }
     .sheet-val {
       min-width: 120px;
@@ -496,12 +504,13 @@
     }
     .sheet-domain {
       display: block;
+      flex: 1;
+      min-width: 0;
       font-size: 0.68rem;
       color: var(--muted);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 115px;
     }
     .sheet-edit-link {
       background: none;
@@ -510,7 +519,9 @@
       font-size: 0.68rem;
       font-weight: 600;
       cursor: pointer;
-      padding: 0;
+      padding: 0 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .sheet-date-input {
       height: 30px;
@@ -561,7 +572,59 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
+    .sheet-touch-num {
+      min-width: 24px;
+      text-align: center;
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: text;
+    }
+    .sheet-touch-num:active { background: var(--gold-soft); }
+    .row-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .row-sheet-menu {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border-top: 1px solid var(--border-strong);
+      border-radius: 18px 18px 0 0;
+      padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .row-sheet-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--gold);
+      padding: 4px 6px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+    }
+    .row-sheet-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .row-sheet-btn.danger { color: var(--red); border-color: rgba(248, 113, 113, 0.25); }
     .search-wrap {
       position: relative;
       display: flex;
@@ -926,6 +989,19 @@
         <div id="analytics-body" class="ana-stack"></div>
       </section>
     </main>
+  </div>
+
+  <div id="row-action-backdrop" class="row-sheet-backdrop hidden">
+    <div class="row-sheet-menu" role="menu">
+      <div id="row-action-title" class="row-sheet-title">Row Options</div>
+      <button type="button" class="row-sheet-btn" data-row-act="edit">Edit Full Details</button>
+      <button type="button" class="row-sheet-btn" data-row-act="called">Mark Called Today</button>
+      <button type="button" class="row-sheet-btn" data-row-act="fu3">Follow-up in 3 Days</button>
+      <button type="button" class="row-sheet-btn" data-row-act="duplicate">Duplicate Row</button>
+      <button type="button" class="row-sheet-btn" data-row-act="insert_below">Insert Row Below</button>
+      <button type="button" class="row-sheet-btn danger" data-row-act="delete">Delete Row</button>
+      <button type="button" class="row-sheet-btn" data-row-act="close" style="color:var(--muted); text-align:center;">Cancel</button>
+    </div>
   </div>
 
   <script>
@@ -1335,15 +1411,23 @@
     function applyLocalMutation(endpoint, body) {
       if (!Array.isArray(dashData.leads)) dashData.leads = [];
       const nowIso = new Date().toISOString();
+      if (endpoint === "/api/leads/delete") {
+        dashData.leads = dashData.leads.filter((l) => l.id !== body.id);
+        persistCachedDash();
+        return body.id;
+      }
       if (endpoint === "/api/leads") {
         const tempId = body._localId || (isHostedRemote ? `mob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` : `offline-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
-        dashData.leads.unshift({
+        const newItem = {
           ...body,
           id: tempId,
-          touch_count: 0,
+          touch_count: Number(body.touch_count || 0),
           created_at: nowIso,
           updated_at: nowIso,
-        });
+        };
+        const afterIdx = body.insert_after_id ? dashData.leads.findIndex((l) => l.id === body.insert_after_id) : -1;
+        if (afterIdx >= 0) dashData.leads.splice(afterIdx + 1, 0, newItem);
+        else dashData.leads.unshift(newItem);
         persistCachedDash();
         return tempId;
       }
@@ -1928,7 +2012,7 @@
                 const dealVal = Number(l.deal_value || 0);
                 return `
                   <tr>
-                    <td class="col-num">${idx + 1}</td>
+                    <td class="col-num" data-row-lead-id="${esc(l.id)}">${idx + 1}</td>
                     <td class="col-brand">
                       ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
                       <div class="sheet-brand-meta">
@@ -1950,7 +2034,8 @@
                     </td>
                     <td>
                       <div class="sheet-touch-cell">
-                        <span>${l.touch_count || 0}</span>
+                        <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}">−</button>
+                        <span class="sheet-touch-num" data-cell-id="${esc(l.id)}" data-cell-field="touch_count">${l.touch_count || 0}</span>
                         <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
                       </div>
                     </td>
@@ -2043,27 +2128,105 @@
       }
     }
 
-    async function commitSheetBody(body) {
+    async function commitSheetEndpoint(endpoint, body) {
       if (isHostedRemote) {
-        applyLocalMutation("/api/leads/update", body);
+        applyLocalMutation(endpoint, body);
         const okPush = await pushCloudLeads().catch(() => false);
-        if (!okPush) enqueueMutation("/api/leads/update", body);
+        if (!okPush) enqueueMutation(endpoint, body);
         return;
       }
-      const res = await fetch(apiUrl("/api/leads/update"), {
+      const res = await fetch(apiUrl(endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).catch(() => null);
-      if (!res) enqueueMutation("/api/leads/update", body);
+      if (!res) enqueueMutation(endpoint, body);
       else fetchLeads();
     }
 
+    async function commitSheetBody(body) {
+      return commitSheetEndpoint("/api/leads/update", body);
+    }
+
+    let rowMenuLeadId = null;
+    const rowActionBackdrop = document.getElementById("row-action-backdrop");
+    function openRowMenu(lead) {
+      if (!lead) return;
+      rowMenuLeadId = lead.id;
+      document.getElementById("row-action-title").textContent = `${lead.brand_name || "Lead"}`;
+      rowActionBackdrop.classList.remove("hidden");
+    }
+    function closeRowMenu() {
+      rowActionBackdrop.classList.add("hidden");
+    }
+    rowActionBackdrop.addEventListener("click", async (e) => {
+      if (e.target === rowActionBackdrop) {
+        closeRowMenu();
+        return;
+      }
+      const btn = e.target.closest("[data-row-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-row-act");
+      const lead = (dashData.leads || []).find((l) => l.id === rowMenuLeadId);
+      closeRowMenu();
+      if (!lead || act === "close") return;
+      if (act === "edit") {
+        loadLeadIntoForm(lead);
+      } else if (act === "called") {
+        await commitSheetBody({ id: lead.id, log_touch: true, status: "Called", date_contacted: todayIso() });
+      } else if (act === "fu3") {
+        await commitSheetBody({ id: lead.id, status: "Follow-up", follow_up_date: addDaysIso(3) });
+      } else if (act === "duplicate") {
+        await commitSheetEndpoint("/api/leads", {
+          brand_name: `${lead.brand_name} (copy)`,
+          website_url: lead.website_url || "",
+          contact_name: lead.contact_name || "",
+          contact_info: lead.contact_info || "",
+          niche: lead.niche || "",
+          channel: lead.channel || "Cold Call",
+          channels: lead.channels || [lead.channel || "Cold Call"],
+          problem_found: lead.problem_found || "",
+          status: lead.status || "To Call",
+          date_contacted: todayIso(),
+          follow_up_date: lead.follow_up_date || "",
+          deal_value: lead.deal_value || 0,
+          notes: lead.notes || "",
+          insert_after_id: lead.id,
+        });
+      } else if (act === "insert_below") {
+        await commitSheetEndpoint("/api/leads", {
+          brand_name: "New Lead",
+          website_url: "",
+          status: "To Call",
+          date_contacted: todayIso(),
+          insert_after_id: lead.id,
+        });
+      } else if (act === "delete") {
+        await commitSheetEndpoint("/api/leads/delete", { id: lead.id });
+      }
+    });
+
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
-    document.getElementById("lead-sheet").addEventListener("click", (e) => {
+    document.getElementById("lead-sheet").addEventListener("click", async (e) => {
       if (e.target && e.target.id === "btn-sheet-more") {
         sheetLimit += 30;
         renderList();
+        return;
+      }
+      const numCell = e.target.closest("td.col-num[data-row-lead-id]");
+      if (numCell) {
+        const lead = (dashData.leads || []).find((l) => l.id === numCell.getAttribute("data-row-lead-id"));
+        if (lead) openRowMenu(lead);
+        return;
+      }
+      const decBtn = e.target.closest("[data-touch-dec-id]");
+      if (decBtn) {
+        const id = decBtn.getAttribute("data-touch-dec-id");
+        const lead = (dashData.leads || []).find((l) => l.id === id);
+        if (lead) {
+          const nextTouches = Math.max(0, Number(lead.touch_count || 0) - 1);
+          await commitSheetBody({ id, touch_count: nextTouches });
+        }
         return;
       }
       const cell = e.target.closest("[data-cell-id][data-cell-field]");
@@ -2075,6 +2238,7 @@
         let curVal = "";
         if (field === "channel") curVal = Array.isArray(lead.channels) && lead.channels.length ? lead.channels.join(", ") : (lead.channel || "");
         else if (field === "deal_value") curVal = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
+        else if (field === "touch_count") curVal = String(Number(lead.touch_count || 0));
         else curVal = String(lead[field] || "");
 
         let editor;
@@ -2085,9 +2249,10 @@
           editor.style.borderColor = "var(--gold)";
           editor.style.background = "var(--inset)";
           editor.value = curVal;
-        } else if (field === "deal_value") {
+        } else if (field === "deal_value" || field === "touch_count") {
           editor = document.createElement("input");
           editor.type = "number";
+          editor.min = "0";
           editor.className = "sheet-num-input";
           editor.style.borderColor = "var(--gold)";
           editor.style.background = "var(--inset)";
@@ -2119,7 +2284,9 @@
             const chs = String(next || "").split(",").map((s) => s.trim()).filter(Boolean);
             await commitSheetBody({ id, channel: chs.join(", "), channels: chs });
           } else if (field === "deal_value") {
-            await commitSheetBody({ id, deal_value: Number(next || 0) });
+            await commitSheetBody({ id, deal_value: Math.max(0, Number(next || 0)) });
+          } else if (field === "touch_count") {
+            await commitSheetBody({ id, touch_count: Math.max(0, Math.round(Number(next || 0))) });
           } else {
             await commitSheetBody({ id, [field]: next.trim() });
           }
