@@ -95,19 +95,32 @@
     }
     main { padding-top: 12px; }
     .hidden { display: none !important; }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 84px;
+    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 2px 0;
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.9;
     }
     .field {
       display: flex;
@@ -158,7 +171,7 @@
     }
     textarea {
       resize: vertical;
-      min-height: 68px;
+      min-height: 54px;
       line-height: 1.4;
     }
     input:focus, textarea:focus, select:focus {
@@ -174,21 +187,13 @@
       height: 44px;
       padding: 0 14px;
       border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--inset);
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
       color: var(--gold);
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-    }
-    .niche-select {
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      text-align: center;
-      color: var(--muted);
-      cursor: pointer;
     }
     .mini-btn {
       border: 1px solid var(--border-strong);
@@ -237,18 +242,54 @@
       background: var(--gold-soft);
       color: var(--gold);
     }
+    .date-row {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      gap: 7px;
+      align-items: center;
+    }
+    .date-row .chip {
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+    }
+    .date-row input[type="date"] {
+      height: 40px;
+      font-size: 14px;
+      padding: 6px 10px;
+    }
+    .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: rgba(17, 17, 16, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .sticky-inner {
+      max-width: 532px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .form-actions {
       display: grid;
       grid-template-columns: auto 1fr;
       gap: 10px;
-      margin-top: 2px;
     }
     .clear-btn {
       height: 46px;
       padding: 0 18px;
       border: 1px solid var(--border-strong);
-      border-radius: 11px;
-      background: var(--inset);
+      border-radius: 12px;
+      background: var(--surface);
       color: var(--muted);
       font-weight: 600;
       font-size: 0.94rem;
@@ -257,7 +298,7 @@
     .submit-btn {
       height: 46px;
       border: none;
-      border-radius: 11px;
+      border-radius: 12px;
       background: var(--gold);
       color: #141310;
       font-weight: 700;
@@ -453,7 +494,7 @@
 
     <main>
       <section id="view-add">
-        <form id="add-form" class="card" novalidate>
+        <form id="add-form" class="stack" novalidate>
           <div class="field">
             <div class="search-wrap">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -474,112 +515,105 @@
             <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
           </div>
 
-          <div class="divider"></div>
+          <!-- Card 1: Brand & Contact -->
+          <div class="card">
+            <div class="sec-head"><span>01 · Brand &amp; Contact</span></div>
 
-          <div class="field">
-            <label for="f-brand">Brand Name *</label>
-            <input id="f-brand" type="text" required autocomplete="off" />
-          </div>
-
-          <div class="field">
-            <label for="f-url">Website URL *</label>
-            <div class="inline-group">
-              <input id="f-url" type="url" required autocomplete="off" />
-              <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
+            <div class="field">
+              <label for="f-url">Website URL *</label>
+              <div class="inline-group">
+                <input id="f-url" type="url" required autocomplete="off" />
+                <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
+              </div>
             </div>
-          </div>
 
-          <div class="field">
-            <label for="f-niche">Niche</label>
-            <div class="inline-group">
+            <div class="field">
+              <label for="f-brand">Brand Name *</label>
+              <input id="f-brand" type="text" required autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="f-niche">Niche</label>
+              <div id="f-niche-chips" class="chips-scroll"></div>
               <input id="f-niche" type="text" autocomplete="off" />
-              <select id="f-niche-preset" class="niche-select" aria-label="Niche presets">
-                <option value="">▾</option>
-                <option value="Skincare">Skincare</option>
-                <option value="Apparel">Apparel</option>
-                <option value="Beauty">Beauty</option>
-                <option value="Supplements">Supplements</option>
-                <option value="Beverages">Beverages</option>
-                <option value="Food">Food</option>
-                <option value="Clothing Accessories">Clothing Accessories</option>
-                <option value="Candy & Sweets">Candy & Sweets</option>
-                <option value="Perfumes & Fragrances">Perfumes & Fragrances</option>
-              </select>
+            </div>
+
+            <div class="field">
+              <label for="f-contact">Contact Name</label>
+              <input id="f-contact" type="text" autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="f-info">Contact Info * (phone, email, or social)</label>
+                <button id="btn-paste-info" type="button" class="mini-btn">Paste</button>
+              </div>
+              <textarea id="f-info" rows="2" required></textarea>
+            </div>
+
+            <div class="field">
+              <label>Channels Contacted On</label>
+              <div id="f-channels" class="chips"></div>
             </div>
           </div>
 
-          <div class="field">
-            <label for="f-contact">Contact Name</label>
-            <input id="f-contact" type="text" autocomplete="off" />
+          <!-- Card 2: Audit & Notes -->
+          <div class="card">
+            <div class="sec-head"><span>02 · Problem &amp; Notes</span></div>
+
+            <div class="field">
+              <label for="f-problem">Problem Found *</label>
+              <div id="f-prob-chips" class="chips"></div>
+              <textarea id="f-problem" rows="2" required></textarea>
+            </div>
+
+            <div class="field">
+              <label for="f-notes">Notes</label>
+              <textarea id="f-notes" rows="1"></textarea>
+            </div>
           </div>
 
-          <div class="field">
-            <label for="f-info">Contact Info * (phone, email, or social URL)</label>
-            <textarea id="f-info" rows="2" required></textarea>
-          </div>
+          <!-- Card 3: Status & Dates -->
+          <div class="card">
+            <div class="sec-head"><span>03 · Status &amp; Schedule</span></div>
 
-          <div class="field">
-            <label>Channels Contacted On</label>
-            <div id="f-channels" class="chips"></div>
-          </div>
+            <div class="field">
+              <label>Status</label>
+              <input id="f-status" type="hidden" value="To Call" />
+              <div id="f-status-chips" class="chips"></div>
+            </div>
 
-          <div class="divider"></div>
-
-          <div class="field">
-            <label for="f-status">Status</label>
-            <select id="f-status">
-              <option value="To Call">To Call</option>
-              <option value="Called">Called</option>
-              <option value="Didn't Connect">Didn't Connect</option>
-              <option value="Follow-up">Follow-up</option>
-              <option value="Replied">Replied</option>
-              <option value="Booked">Booked</option>
-              <option value="Won">Won</option>
-              <option value="Lost">Lost</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <div class="label-row">
+            <div class="field">
               <label for="f-date">Date Contacted *</label>
-              <div class="label-actions">
-                <button id="btn-date-today" type="button" class="mini-btn">Today</button>
-                <button id="btn-date-tomorrow" type="button" class="mini-btn">Tomorrow</button>
+              <div class="date-row">
+                <button id="btn-date-today" type="button" class="chip active">Today</button>
+                <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
+                <input id="f-date" type="date" required />
               </div>
             </div>
-            <input id="f-date" type="date" required />
+
+            <div class="field">
+              <div class="label-row">
+                <label for="f-followup">Follow-up Date</label>
+                <div class="label-actions">
+                  <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
+                  <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
+                  <button id="btn-fu-7d" type="button" class="mini-btn">+7d</button>
+                  <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+                </div>
+              </div>
+              <input id="f-followup" type="date" />
+            </div>
           </div>
 
-          <div class="field">
-            <div class="label-row">
-              <label for="f-followup">Follow-up Date</label>
-              <div class="label-actions">
-                <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
-                <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
-                <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+          <div class="sticky-bar">
+            <div class="sticky-inner">
+              <div id="add-toast" class="toast hidden"></div>
+              <div class="form-actions">
+                <button id="btn-clear" type="button" class="clear-btn">Clear</button>
+                <button id="btn-submit" class="submit-btn" type="submit">Save Lead</button>
               </div>
             </div>
-            <input id="f-followup" type="date" />
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="field">
-            <label for="f-problem">Problem Found *</label>
-            <textarea id="f-problem" rows="2" required></textarea>
-            <div id="f-prob-chips" class="chips"></div>
-          </div>
-
-          <div class="field">
-            <label for="f-notes">Notes</label>
-            <textarea id="f-notes" rows="2"></textarea>
-          </div>
-
-          <div id="add-toast" class="toast hidden"></div>
-
-          <div class="form-actions">
-            <button id="btn-clear" type="button" class="clear-btn">Clear</button>
-            <button id="btn-submit" class="submit-btn" type="submit">Save Lead</button>
           </div>
         </form>
       </section>
@@ -714,11 +748,54 @@
       if (urlEl.value.trim()) applyCleanUrl(urlEl.value);
     });
 
-    document.getElementById("f-niche-preset").addEventListener("change", (e) => {
-      if (e.target.value) {
-        document.getElementById("f-niche").value = e.target.value;
-      }
-      e.target.value = "";
+    const NICHES = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+    const STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+
+    function renderNicheChips() {
+      const cur = document.getElementById("f-niche").value.trim().toLowerCase();
+      document.getElementById("f-niche-chips").innerHTML = NICHES.map((n) =>
+        `<button type="button" class="chip ${n.toLowerCase() === cur ? "active" : ""}" data-niche="${esc(n)}">${esc(n)}</button>`
+      ).join("");
+    }
+    renderNicheChips();
+    document.getElementById("f-niche-chips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-niche]");
+      if (!b) return;
+      const val = b.getAttribute("data-niche");
+      const inp = document.getElementById("f-niche");
+      inp.value = inp.value.trim().toLowerCase() === val.toLowerCase() ? "" : val;
+      renderNicheChips();
+    });
+    document.getElementById("f-niche").addEventListener("input", renderNicheChips);
+
+    function renderStatusChips() {
+      const cur = document.getElementById("f-status").value || "To Call";
+      document.getElementById("f-status-chips").innerHTML = STATUSES.map((s) =>
+        `<button type="button" class="chip ${s === cur ? "active" : ""}" data-st-pick="${esc(s)}">${esc(s)}</button>`
+      ).join("");
+    }
+    renderStatusChips();
+    document.getElementById("f-status-chips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-st-pick]");
+      if (!b) return;
+      document.getElementById("f-status").value = b.getAttribute("data-st-pick");
+      renderStatusChips();
+    });
+
+    document.getElementById("btn-paste-info").addEventListener("click", async () => {
+      const infoEl = document.getElementById("f-info");
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = await navigator.clipboard.readText();
+          if (clip && clip.trim()) {
+            infoEl.value = clip.trim();
+            infoEl.dispatchEvent(new Event("input"));
+            return;
+          }
+        }
+      } catch (_e) {}
+      infoEl.focus();
+      showToast("Tap & paste into Contact Info — channel auto-detects.", true);
     });
 
     function renderChannels() {
@@ -907,10 +984,14 @@
     function cancelEdit() {
       editingLeadId = null;
       document.getElementById("add-form").reset();
+      document.getElementById("f-status").value = "To Call";
       document.getElementById("f-date").value = todayIso();
       document.getElementById("f-followup").value = "";
       selectedChannels = ["Cold Call"];
       renderChannels();
+      renderNicheChips();
+      renderStatusChips();
+      syncDateChips();
       syncProblemChips();
       document.getElementById("edit-banner").classList.add("hidden");
       document.getElementById("dup-banner").classList.add("hidden");
@@ -1120,6 +1201,9 @@
         : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
       selectedChannels = chs.length ? chs : ["Cold Call"];
       renderChannels();
+      renderNicheChips();
+      renderStatusChips();
+      syncDateChips();
       syncProblemChips();
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
       document.getElementById("edit-banner").classList.remove("hidden");
@@ -1390,21 +1474,43 @@
       fetchLeads();
     });
 
+    function syncDateChips() {
+      const d = document.getElementById("f-date").value;
+      document.getElementById("btn-date-today").classList.toggle("active", d === todayIso());
+      document.getElementById("btn-date-tomorrow").classList.toggle("active", d === addDaysIso(1));
+      const fu = document.getElementById("f-followup").value;
+      document.getElementById("btn-fu-2d").classList.toggle("active", fu === addDaysIso(2));
+      document.getElementById("btn-fu-3d").classList.toggle("active", fu === addDaysIso(3));
+      document.getElementById("btn-fu-7d").classList.toggle("active", fu === addDaysIso(7));
+    }
+
+    document.getElementById("f-date").addEventListener("change", syncDateChips);
+    document.getElementById("f-followup").addEventListener("change", syncDateChips);
     document.getElementById("btn-date-today").addEventListener("click", () => {
       document.getElementById("f-date").value = todayIso();
+      syncDateChips();
     });
     document.getElementById("btn-date-tomorrow").addEventListener("click", () => {
       document.getElementById("f-date").value = addDaysIso(1);
+      syncDateChips();
     });
     document.getElementById("btn-fu-2d").addEventListener("click", () => {
       document.getElementById("f-followup").value = addDaysIso(2);
+      syncDateChips();
     });
     document.getElementById("btn-fu-3d").addEventListener("click", () => {
       document.getElementById("f-followup").value = addDaysIso(3);
+      syncDateChips();
+    });
+    document.getElementById("btn-fu-7d").addEventListener("click", () => {
+      document.getElementById("f-followup").value = addDaysIso(7);
+      syncDateChips();
     });
     document.getElementById("btn-fu-clear").addEventListener("click", () => {
       document.getElementById("f-followup").value = "";
+      syncDateChips();
     });
+    syncDateChips();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
