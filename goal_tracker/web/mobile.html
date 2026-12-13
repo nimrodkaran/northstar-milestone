@@ -74,7 +74,7 @@
     }
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       padding-top: 12px;
     }
@@ -464,6 +464,89 @@
       font-size: 0.75rem;
       font-weight: 600;
     }
+    .kpi-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .kpi-strip::-webkit-scrollbar { display: none; }
+    .kpi-card {
+      flex: 0 0 auto;
+      min-width: 96px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .kpi-card.kpi-gold { border-color: var(--gold-border); background: rgba(226, 180, 104, 0.08); }
+    .kpi-card.kpi-red { border-color: rgba(248, 113, 113, 0.35); }
+    .kpi-card.kpi-green { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06); }
+    .kpi-card.active { box-shadow: inset 0 0 0 1px var(--gold); }
+    .kpi-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .kpi-val {
+      font-family: ui-monospace, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .ana-stack { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+    .funnel-list { display: flex; flex-direction: column; gap: 9px; }
+    .funnel-row { display: flex; flex-direction: column; gap: 4px; }
+    .funnel-top { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; }
+    .funnel-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .funnel-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--sage));
+    }
+    .ana-table-wrap { overflow-x: auto; }
+    .ana-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .ana-table th {
+      text-align: left;
+      font-family: ui-monospace, monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .ana-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .ana-table tr:last-child td { border-bottom: none; }
+    .rate-pill {
+      font-family: ui-monospace, monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: 999px;
+      padding: 2px 7px;
+    }
   </style>
 </head>
 <body>
@@ -488,8 +571,9 @@
     </div>
 
     <div class="tabs">
-      <button id="tab-add" class="tab-btn active" type="button">+ Add Lead</button>
+      <button id="tab-add" class="tab-btn active" type="button">+ Add</button>
       <button id="tab-list" class="tab-btn" type="button">Leads</button>
+      <button id="tab-analytics" class="tab-btn" type="button">Analytics</button>
     </div>
 
     <main>
@@ -619,6 +703,7 @@
       </section>
 
       <section id="view-list" class="hidden">
+        <div id="kpi-strip" class="kpi-strip"></div>
         <div class="card" style="gap:10px; padding:12px;">
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -630,6 +715,10 @@
           <div id="q-status-chips" class="chips-scroll"></div>
         </div>
         <div id="lead-list" class="lead-list"></div>
+      </section>
+
+      <section id="view-analytics" class="hidden">
+        <div id="analytics-body" class="ana-stack"></div>
       </section>
     </main>
   </div>
@@ -872,7 +961,9 @@
     function persistCachedDash() {
       try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
       updateHeaderStats();
+      renderKpis();
       renderList();
+      renderAnalytics();
     }
 
     function loadCachedDash() {
@@ -881,7 +972,9 @@
         if (!raw) return;
         dashData = JSON.parse(raw);
         updateHeaderStats();
+        renderKpis();
         renderList();
+        renderAnalytics();
       } catch (_e) {}
     }
 
@@ -996,7 +1089,7 @@
       document.getElementById("edit-banner").classList.add("hidden");
       document.getElementById("dup-banner").classList.add("hidden");
       document.getElementById("btn-submit").textContent = "Save Lead";
-      document.getElementById("tab-add").textContent = "+ Add Lead";
+      document.getElementById("tab-add").textContent = "+ Add";
     }
 
     document.getElementById("btn-clear").addEventListener("click", cancelEdit);
@@ -1307,7 +1400,7 @@
       }
     });
 
-    const qChips = ["", "To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked"];
+    const qChips = ["", "To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
     const qChipsBox = document.getElementById("q-status-chips");
     const renderQChips = () => {
       qChipsBox.innerHTML = qChips.map((s) => `<button type="button" class="chip ${listStatusFilter === s ? "active" : ""}" data-qs="${s}">${s || "All"}</button>`).join("");
@@ -1318,9 +1411,182 @@
       if (!b) return;
       listStatusFilter = b.getAttribute("data-qs") || "";
       renderQChips();
+      renderKpis();
       renderList();
     });
     document.getElementById("q-search").addEventListener("input", renderList);
+
+    function computeKpis() {
+      const all = dashData.leads || [];
+      const today = dashData.today_str || todayIso();
+      const counts = { "To Call": 0, "Called": 0, "Didn't Connect": 0, "Follow-up": 0, "Replied": 0, "Booked": 0, "Won": 0, "Lost": 0 };
+      let toCallToday = 0;
+      let dueToday = 0;
+      let overdue = 0;
+      let wonVal = 0;
+      all.forEach((l) => {
+        const st = l.status || "To Call";
+        counts[st] = (counts[st] || 0) + 1;
+        if (st === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))) {
+          toCallToday += 1;
+        }
+        if (l.follow_up_date && st !== "Won" && st !== "Lost") {
+          if (l.follow_up_date < today) overdue += 1;
+          else if (l.follow_up_date === today) dueToday += 1;
+        }
+        if (st === "Won") wonVal += Number(l.deal_value || 0);
+      });
+      return { total: all.length, counts, toCallToday, dueToday, overdue, wonVal };
+    }
+
+    function renderKpis() {
+      const el = document.getElementById("kpi-strip");
+      if (!el) return;
+      const k = computeKpis();
+      const items = [
+        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "kpi-gold", color: "#a78bfa" },
+        { key: "To Call", label: "TO CALL", val: `${k.toCallToday} / ${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
+        { key: "Follow-up", label: "FOLLOW UPS", val: `${k.dueToday} / ${k.counts["Follow-up"]}`, cls: "kpi-gold", color: "var(--gold)" },
+        { key: "__overdue__", label: "OVERDUE", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
+        { key: "Didn't Connect", label: "DIDN'T CONNECT", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
+        { key: "Replied", label: "REPLIED", val: String(k.counts.Replied), cls: "", color: "#60a5fa" },
+        { key: "Booked", label: "BOOKED", val: String(k.counts.Booked), cls: "", color: "var(--gold)" },
+        { key: "Lost", label: "LOST", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
+        { key: "Won", label: "WON", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
+      ];
+      el.innerHTML = items.map((it) => `
+        <button type="button" class="kpi-card ${it.cls} ${listStatusFilter === it.key ? "active" : ""}" data-kpi-filter="${esc(it.key)}">
+          <div class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</div>
+          <div class="kpi-val" style="color:${it.color};">${esc(it.val)}</div>
+        </button>`).join("");
+    }
+
+    document.getElementById("kpi-strip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-kpi-filter]");
+      if (!btn) return;
+      const key = btn.getAttribute("data-kpi-filter") || "";
+      listStatusFilter = listStatusFilter === key ? "" : key;
+      renderKpis();
+      renderQChips();
+      renderList();
+    });
+
+    function renderAnalytics() {
+      const box = document.getElementById("analytics-body");
+      if (!box) return;
+      const all = dashData.leads || [];
+      const total = all.length;
+      const pct = (num, den) => (den > 0 ? `${((num / den) * 100).toFixed(1)}%` : "0.0%");
+      const barW = (num, den) => (den > 0 ? Math.min(100, Math.round((num / den) * 100)) : 0);
+      const contacted = all.filter((l) => l.status !== "To Call");
+      const repliedPlus = all.filter((l) => ["Replied", "Booked", "Won"].includes(l.status));
+      const bookedPlus = all.filter((l) => ["Booked", "Won"].includes(l.status));
+      const wonLeads = all.filter((l) => l.status === "Won");
+      const totalTouches = all.reduce((s, l) => s + Number(l.touch_count || 0), 0);
+      const avgTouches = total > 0 ? (totalTouches / total).toFixed(1) : "0.0";
+      const wonVal = wonLeads.reduce((s, l) => s + Number(l.deal_value || 0), 0);
+
+      const stages = [
+        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0 },
+        { label: "Contacted", val: contacted.length, pctTxt: pct(contacted.length, total), w: barW(contacted.length, total) },
+        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contacted.length), w: barW(repliedPlus.length, contacted.length) },
+        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contacted.length), w: barW(bookedPlus.length, contacted.length) },
+        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contacted.length), w: barW(wonLeads.length, contacted.length) },
+      ];
+
+      const buildBreakdown = (getKeys) => {
+        const map = new Map();
+        all.forEach((l) => {
+          getKeys(l).forEach((k) => {
+            if (!map.has(k)) map.set(k, { key: k, total: 0, contacted: 0, replied: 0, booked: 0, won: 0 });
+            const row = map.get(k);
+            row.total += 1;
+            if (l.status !== "To Call") row.contacted += 1;
+            if (["Replied", "Booked", "Won"].includes(l.status)) row.replied += 1;
+            if (["Booked", "Won"].includes(l.status)) row.booked += 1;
+            if (l.status === "Won") row.won += 1;
+          });
+        });
+        return [...map.values()].sort((a, b) => b.total - a.total || b.replied - a.replied);
+      };
+
+      const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]));
+      const nicheRows = buildBreakdown((l) => [String(l.niche || "").trim() || "Unspecified"]);
+
+      const probMap = new Map();
+      all.forEach((l) => {
+        String(l.problem_found || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((p) => {
+          if (!probMap.has(p)) probMap.set(p, { name: p, count: 0, replied: 0 });
+          const item = probMap.get(p);
+          item.count += 1;
+          if (["Replied", "Booked", "Won"].includes(l.status)) item.replied += 1;
+        });
+      });
+      const topProblems = [...probMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+
+      const renderTable = (rows, colLabel) => {
+        if (!rows.length) return `<div class="lead-sub">No leads yet.</div>`;
+        return `
+          <div class="ana-table-wrap">
+            <table class="ana-table">
+              <thead><tr><th>${colLabel}</th><th>Leads</th><th>Sent</th><th>Rep+</th><th>Bk+</th><th>Won</th><th>Rep %</th></tr></thead>
+              <tbody>
+                ${rows.map((r) => `
+                  <tr>
+                    <td>${esc(r.key)}</td>
+                    <td>${r.total}</td>
+                    <td>${r.contacted}</td>
+                    <td>${r.replied}</td>
+                    <td>${r.booked}</td>
+                    <td>${r.won}</td>
+                    <td><span class="rate-pill">${pct(r.replied, r.contacted)}</span></td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      };
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="sec-head">
+            <span>Conversion Funnel</span>
+            <span style="color:var(--muted);">${totalTouches} touches · ${avgTouches}/lead · $${Math.round(wonVal).toLocaleString()}</span>
+          </div>
+          <div class="funnel-list">
+            ${stages.map((st) => `
+              <div class="funnel-row">
+                <div class="funnel-top"><span>${st.label}</span><span>${st.val} <span style="color:var(--muted);">(${st.pctTxt})</span></span></div>
+                <div class="funnel-track"><div class="funnel-fill" style="width:${st.w}%;"></div></div>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-head"><span>By Channel</span><span style="color:var(--muted);">${chRows.length}</span></div>
+          ${renderTable(chRows, "Channel")}
+        </div>
+        <div class="card">
+          <div class="sec-head"><span>By Niche</span><span style="color:var(--muted);">${nicheRows.length}</span></div>
+          ${renderTable(nicheRows, "Niche")}
+        </div>
+        <div class="card">
+          <div class="sec-head"><span>Top Problems Found</span><span style="color:var(--muted);">${topProblems.length}</span></div>
+          ${topProblems.length ? `
+            <div class="ana-table-wrap">
+              <table class="ana-table">
+                <thead><tr><th>Problem</th><th>Count</th><th>Replied+</th><th>Rep %</th></tr></thead>
+                <tbody>
+                  ${topProblems.map((p) => `
+                    <tr>
+                      <td>${esc(p.name)}</td>
+                      <td>${p.count}</td>
+                      <td>${p.replied}</td>
+                      <td><span class="rate-pill">${pct(p.replied, p.count)}</span></td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>` : `<div class="lead-sub">No problems logged yet.</div>`}
+        </div>`;
+    }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1371,8 +1637,13 @@
 
     function renderList() {
       const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
+      const today = dashData.today_str || todayIso();
       const leads = (dashData.leads || []).filter((l) => {
-        if (listStatusFilter && l.status !== listStatusFilter) return false;
+        if (listStatusFilter === "__overdue__") {
+          if (!l.follow_up_date || l.status === "Won" || l.status === "Lost" || l.follow_up_date >= today) return false;
+        } else if (listStatusFilter && l.status !== listStatusFilter) {
+          return false;
+        }
         if (!q) return true;
         return [l.brand_name, l.contact_name, l.niche, l.contact_info, l.problem_found].some((v) => String(v || "").toLowerCase().includes(q));
       }).slice(0, 60);
@@ -1460,17 +1731,23 @@
       }
     });
 
-    document.getElementById("tab-add").addEventListener("click", () => {
-      document.getElementById("tab-add").classList.add("active");
-      document.getElementById("tab-list").classList.remove("active");
-      document.getElementById("view-add").classList.remove("hidden");
-      document.getElementById("view-list").classList.add("hidden");
-    });
+    function switchMobileTab(tab) {
+      document.getElementById("tab-add").classList.toggle("active", tab === "add");
+      document.getElementById("tab-list").classList.toggle("active", tab === "list");
+      document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
+      document.getElementById("view-add").classList.toggle("hidden", tab !== "add");
+      document.getElementById("view-list").classList.toggle("hidden", tab !== "list");
+      document.getElementById("view-analytics").classList.toggle("hidden", tab !== "analytics");
+    }
+
+    document.getElementById("tab-add").addEventListener("click", () => switchMobileTab("add"));
     document.getElementById("tab-list").addEventListener("click", () => {
-      document.getElementById("tab-list").classList.add("active");
-      document.getElementById("tab-add").classList.remove("active");
-      document.getElementById("view-list").classList.remove("hidden");
-      document.getElementById("view-add").classList.add("hidden");
+      switchMobileTab("list");
+      fetchLeads();
+    });
+    document.getElementById("tab-analytics").addEventListener("click", () => {
+      switchMobileTab("analytics");
+      renderAnalytics();
       fetchLeads();
     });
 
