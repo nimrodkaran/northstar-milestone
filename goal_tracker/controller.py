@@ -553,9 +553,9 @@ class GoalController:
             brand = str(payload.get("brand_name", "")).strip()
             if not brand:
                 return {"ok": False, "scope": "lead_inline", "message": "Brand name is required.", "render": False}
-            self.leads_state.add_lead(payload)
+            added = self.leads_state.add_lead(payload)
             self.leads_storage.save(self.leads_state)
-            return {"ok": True, "scope": "lead_inline", "message": f"Added {brand}.", "render": True}
+            return {"ok": True, "scope": "lead_inline", "message": f"Added {brand}.", "render": True, "lead": added.to_dict()}
 
         if action == "lead_update":
             lead_id = str(payload.get("id", ""))
@@ -563,13 +563,14 @@ class GoalController:
             if updated is None:
                 return {"ok": False, "scope": "lead_inline", "message": "Lead not found.", "render": False}
             self.leads_storage.save(self.leads_state)
-            return {"ok": True, "scope": "lead_inline", "message": f"Updated {updated.brand_name}.", "render": True}
+            return {"ok": True, "scope": "lead_inline", "message": f"Updated {updated.brand_name}.", "render": True, "lead": updated.to_dict()}
 
         if action == "lead_delete":
-            removed = self.leads_state.delete_lead(str(payload.get("id", "")))
+            del_id = str(payload.get("id", ""))
+            removed = self.leads_state.delete_lead(del_id)
             if removed:
                 self.leads_storage.save(self.leads_state)
-            return {"ok": removed, "scope": "lead_inline", "message": "Lead removed." if removed else "Lead not found.", "render": removed}
+            return {"ok": removed, "scope": "lead_inline", "message": "Lead removed." if removed else "Lead not found.", "render": removed, **({"deleted_id": del_id} if removed else {})}
 
         if action in ("lead_undo_delete", "lead_undo"):
             undone = self.leads_state.undo_last_action()
@@ -578,7 +579,8 @@ class GoalController:
             kind, lead = undone
             self.leads_storage.save(self.leads_state)
             verb = "Restored" if kind == "delete" else ("Removed" if kind == "add" else "Reverted")
-            return {"ok": True, "scope": "lead_inline", "message": f"{verb} {lead.brand_name}.", "render": True}
+            extra = {"deleted_id": lead.id} if kind == "add" else {"lead": lead.to_dict()}
+            return {"ok": True, "scope": "lead_inline", "message": f"{verb} {lead.brand_name}.", "render": True, **extra}
 
         if action == "lead_export_csv":
             raw_ids = payload.get("lead_ids")

@@ -814,7 +814,7 @@
     <div class="header-inner">
       <div class="brand-title">Northstar CRM</div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button id="btn-server-url" type="button" class="mini-btn hidden">Cloud Sync</button>
+        <button id="btn-server-url" type="button" class="mini-btn hidden">Cloud DB</button>
         <div id="hdr-stats" class="stats-pill">To Call: 0 / 0</div>
       </div>
     </div>
@@ -822,7 +822,7 @@
 
   <div class="shell">
     <div id="cloud-setup-banner" class="offline-banner hidden">
-      <span>Connect Cloud Sync to load &amp; save leads anywhere</span>
+      <span>Connect Supabase key to load &amp; save leads live</span>
       <button id="btn-connect-cloud" type="button" class="mini-btn">Connect</button>
     </div>
     <div id="offline-banner" class="offline-banner hidden">
@@ -1005,29 +1005,27 @@
   </div>
 
   <script>
-    const GH_TOKEN_KEY = "northstar_gh_token_v1";
-    const GH_REPO = "nimrodkaran/northstar-crm-data";
-    const GH_PATH = "leads.json";
+    const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
+    const SB_KEY_STORAGE = "northstar_sb_key_v1";
     const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
-    let lastRemoteSha = null;
 
-    function getGhToken() {
-      return (localStorage.getItem(GH_TOKEN_KEY) || "").trim();
+    function getSbKey() {
+      return (localStorage.getItem(SB_KEY_STORAGE) || "").trim();
     }
     function apiUrl(path) {
       return path;
     }
-    function promptCloudToken() {
-      const cur = getGhToken();
-      const next = prompt("Paste your GitHub token (stored only on this phone):", cur);
+    function promptCloudKey() {
+      const cur = getSbKey();
+      const next = prompt("Paste your Supabase publishable/anon key (stored only on this phone):", cur);
       if (next !== null) {
         const trimmed = next.trim().replace(/^["']|["']$/g, "");
         if (trimmed) {
-          localStorage.setItem(GH_TOKEN_KEY, trimmed);
+          localStorage.setItem(SB_KEY_STORAGE, trimmed);
           document.getElementById("cloud-setup-banner").classList.add("hidden");
           fetchLeads(true);
         } else {
-          localStorage.removeItem(GH_TOKEN_KEY);
+          localStorage.removeItem(SB_KEY_STORAGE);
           document.getElementById("cloud-setup-banner").classList.remove("hidden");
         }
       }
@@ -1035,9 +1033,9 @@
     if (isHostedRemote) {
       const srvBtn = document.getElementById("btn-server-url");
       srvBtn.classList.remove("hidden");
-      srvBtn.addEventListener("click", promptCloudToken);
-      document.getElementById("btn-connect-cloud").addEventListener("click", promptCloudToken);
-      if (!getGhToken()) {
+      srvBtn.addEventListener("click", promptCloudKey);
+      document.getElementById("btn-connect-cloud").addEventListener("click", promptCloudKey);
+      if (!getSbKey()) {
         document.getElementById("cloud-setup-banner").classList.remove("hidden");
       }
     }
@@ -1230,21 +1228,6 @@
     }
 
     const CACHE_DASH_KEY = "northstar_mobile_cached_dash_v1";
-    const DELETED_KEY = "northstar_mobile_deleted_v1";
-
-    function getDeletedMap() {
-      try {
-        const raw = localStorage.getItem(DELETED_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch (_e) {
-        return {};
-      }
-    }
-
-    function saveDeletedMap(map) {
-      try { localStorage.setItem(DELETED_KEY, JSON.stringify(map)); } catch (_e) {}
-    }
 
     function updateHeaderStats() {
       const leads = dashData.leads || [];
@@ -1276,134 +1259,124 @@
       } catch (_e) {}
     }
 
-    function b64EncodeUnicode(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      bytes.forEach((b) => { bin += String.fromCharCode(b); });
-      return btoa(bin);
-    }
+    const DB_COLS = [
+      "id", "brand_name", "contact_name", "website_url", "niche", "channel", "channels",
+      "contact_info", "country", "date_contacted", "problem_found", "status",
+      "follow_up_date", "deal_value", "last_outcome", "notes", "pinned",
+      "touch_count", "activity_log", "sort_order", "created_at", "updated_at",
+    ];
 
-    function b64DecodeUnicode(b64) {
-      const bin = atob(String(b64 || "").replace(/\s+/g, ""));
-      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
-    }
-
-    function mergeCloudIntoDash(remoteLeads, remoteDeleted) {
-      const delMap = getDeletedMap();
-      if (remoteDeleted && typeof remoteDeleted === "object") {
-        Object.entries(remoteDeleted).forEach(([k, v]) => {
-          if (!delMap[k] || Date.parse(String(v)) > Date.parse(String(delMap[k]))) {
-            delMap[k] = String(v);
-          }
-        });
-        saveDeletedMap(delMap);
+    function genLeadId() {
+      if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
       }
-      const isDel = (lead) => {
-        const dts = delMap[lead.id];
-        if (!dts) return false;
-        const lts = String(lead.updated_at || lead.created_at || "");
-        return Date.parse(dts) >= Date.parse(lts);
-      };
-      const byId = new Map();
-      const order = [];
-      (dashData.leads || []).forEach((l) => {
-        if (!l || !l.id || isDel(l)) return;
-        byId.set(l.id, l);
-        order.push(l.id);
-      });
-      (remoteLeads || []).forEach((rl) => {
-        if (!rl || !rl.id || isDel(rl)) return;
-        const cur = byId.get(rl.id);
-        if (!cur) {
-          byId.set(rl.id, rl);
-          order.push(rl.id);
-        } else {
-          const curTs = Date.parse(String(cur.updated_at || cur.created_at || "")) || 0;
-          const remTs = Date.parse(String(rl.updated_at || rl.created_at || "")) || 0;
-          if (remTs > curTs || (remTs === curTs && Number(rl.touch_count || 0) > Number(cur.touch_count || 0))) {
-            byId.set(rl.id, rl);
+      return (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 12);
+    }
+
+    function computeSortOrder(afterId) {
+      const leads = dashData.leads || [];
+      if (afterId) {
+        const idx = leads.findIndex((l) => l.id === afterId);
+        if (idx >= 0) {
+          const prevOrd = Number(leads[idx].sort_order || idx + 1);
+          if (idx + 1 < leads.length) {
+            const nextOrd = Number(leads[idx + 1].sort_order || idx + 2);
+            return (prevOrd + nextOrd) / 2;
           }
+          return prevOrd + 1;
         }
+      }
+      const maxOrd = leads.reduce((m, l, i) => Math.max(m, Number(l.sort_order || i + 1)), 0);
+      return Math.max(maxOrd, leads.length) + 1;
+    }
+
+    function toDbRow(lead) {
+      const row = {};
+      DB_COLS.forEach((c) => {
+        if (lead[c] !== undefined) row[c] = lead[c];
       });
-      // When no offline queue items exist and this is a clean pull, prefer remote order while preserving deletions/fresher edits
-      const hasOffline = getOfflineQueue().length > 0;
-      const merged = hasOffline
-        ? order.map((id) => byId.get(id)).filter(Boolean)
-        : [
-            ...(remoteLeads || []).map((rl) => byId.get(rl.id)).filter(Boolean),
-            ...order.filter((id) => !(remoteLeads || []).some((rl) => rl.id === id)).map((id) => byId.get(id)).filter(Boolean),
-          ];
-      dashData = { leads: merged, today_str: todayIso() };
-      persistCachedDash();
-      return merged;
+      return row;
+    }
+
+    function sbHeaders(extra = {}) {
+      const key = getSbKey();
+      return {
+        "apikey": key,
+        "Authorization": `Bearer ${key}`,
+        "Accept": "application/json",
+        ...extra,
+      };
     }
 
     async function fetchCloudLeads(showFeedback = false) {
-      const token = getGhToken();
-      if (!token) return false;
-      const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?t=${Date.now()}`, {
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/vnd.github+json",
-        },
+      if (!getSbKey()) return false;
+      const res = await fetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`, {
+        headers: sbHeaders(),
       });
-      if (res.status === 404) {
-        lastRemoteSha = null;
-        return true;
-      }
       if (!res.ok) {
-        if (showFeedback) showToast(`GitHub sync failed (${res.status}). Check token.`, false);
+        if (showFeedback) showToast(`Supabase sync failed (${res.status}). Check key.`, false);
         return false;
       }
-      const data = await res.json();
-      lastRemoteSha = data.sha || null;
-      if (data.content) {
-        const parsed = JSON.parse(b64DecodeUnicode(data.content));
-        if (parsed && Array.isArray(parsed.leads)) {
-          const merged = mergeCloudIntoDash(parsed.leads, parsed.deleted);
-          if (showFeedback) showToast(`Synced ${merged.length} leads!`, true);
-        }
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        dashData = { leads: rows, today_str: todayIso() };
+        persistCachedDash();
+        if (showFeedback) showToast(`Loaded ${rows.length} leads!`, true);
       }
       return true;
     }
 
-    async function pushCloudLeads() {
-      const token = getGhToken();
-      if (!token) return false;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const payload = {
-          message: "Update CRM leads from mobile",
-          content: b64EncodeUnicode(JSON.stringify({
-            leads: dashData.leads || [],
-            deleted: getDeletedMap(),
-            updated_at: new Date().toISOString(),
-          }, null, 2)),
-          ...(lastRemoteSha ? { sha: lastRemoteSha } : {}),
-        };
-        const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}`, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        });
-        if (res.status === 409) {
-          // Merge latest remote state cleanly while preserving our local update, then retry PUT once
-          const prevLeads = dashData.leads || [];
-          const okFetch = await fetchCloudLeads(false);
-          if (!okFetch) return false;
-          mergeCloudIntoDash(prevLeads, getDeletedMap());
-          continue;
+    async function sbUpsertLead(lead) {
+      if (!getSbKey()) return false;
+      const res = await fetch(`${SB_URL}/rest/v1/leads?on_conflict=id`, {
+        method: "POST",
+        headers: sbHeaders({
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal",
+        }),
+        body: JSON.stringify(toDbRow(lead)),
+      });
+      return res.ok;
+    }
+
+    async function sbPatchLead(id, fields) {
+      if (!getSbKey()) return false;
+      const patch = {};
+      DB_COLS.forEach((c) => {
+        if (c !== "id" && fields[c] !== undefined) patch[c] = fields[c];
+      });
+      const res = await fetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: sbHeaders({
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal",
+        }),
+        body: JSON.stringify(patch),
+      });
+      return res.ok;
+    }
+
+    async function sbDeleteLead(id) {
+      if (!getSbKey()) return false;
+      const res = await fetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: sbHeaders(),
+      });
+      return res.ok;
+    }
+
+    async function pushCloudAction(endpoint, body, appliedLead) {
+      try {
+        if (endpoint === "/api/leads/delete") {
+          return await sbDeleteLead(body.id);
         }
-        if (!res.ok) return false;
-        const out = await res.json();
-        if (out && out.content && out.content.sha) lastRemoteSha = out.content.sha;
-        return true;
+        if (endpoint === "/api/leads") {
+          return await sbUpsertLead(appliedLead || body);
+        }
+        return await sbPatchLead(body.id, appliedLead || body);
+      } catch (_e) {
+        return false;
       }
-      return false;
     }
 
     async function fetchLeads(showFeedback = false) {
@@ -1487,19 +1460,35 @@
       if (!Array.isArray(dashData.leads)) dashData.leads = [];
       const nowIso = new Date().toISOString();
       if (endpoint === "/api/leads/delete") {
-        const delMap = getDeletedMap();
-        delMap[body.id] = nowIso;
-        saveDeletedMap(delMap);
         dashData.leads = dashData.leads.filter((l) => l.id !== body.id);
         persistCachedDash();
-        return body.id;
+        return null;
       }
       if (endpoint === "/api/leads") {
-        const tempId = body._localId || (isHostedRemote ? `mob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` : `offline-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+        const tempId = body.id || body._localId || genLeadId();
+        const sortOrd = Number(body.sort_order || computeSortOrder(body.insert_after_id));
+        const st = body.status || "To Call";
         const newItem = {
-          ...body,
+          brand_name: body.brand_name || "",
+          contact_name: body.contact_name || "",
+          website_url: body.website_url || "",
+          niche: body.niche || "",
+          channel: body.channel || "Cold Call",
+          channels: Array.isArray(body.channels) && body.channels.length ? body.channels : ["Cold Call"],
+          contact_info: body.contact_info || "",
+          country: body.country || "",
+          date_contacted: body.date_contacted || todayIso(),
+          problem_found: body.problem_found || "",
+          status: st,
+          follow_up_date: (st === "Won" || st === "Lost") ? "" : (body.follow_up_date || ""),
+          deal_value: Number(body.deal_value || 0),
+          last_outcome: body.last_outcome || "",
+          notes: body.notes || "",
+          pinned: Boolean(body.pinned),
+          touch_count: Number(body.touch_count || (st !== "To Call" ? 1 : 0)),
+          activity_log: [{ at: nowIso, type: "created", status: st, summary: `Added (${st})` }],
+          sort_order: sortOrd,
           id: tempId,
-          touch_count: Number(body.touch_count || 0),
           created_at: nowIso,
           updated_at: nowIso,
         };
@@ -1507,41 +1496,45 @@
         if (afterIdx >= 0) dashData.leads.splice(afterIdx + 1, 0, newItem);
         else dashData.leads.push(newItem);
         persistCachedDash();
-        return tempId;
+        return newItem;
       }
       const lead = dashData.leads.find((l) => l.id === body.id);
       if (lead) {
+        const prevStatus = lead.status;
         if (body.log_touch) lead.touch_count = (lead.touch_count || 0) + 1;
         Object.keys(body).forEach((k) => {
           if (k !== "id" && k !== "log_touch" && k !== "touch_summary") {
             lead[k] = body[k];
           }
         });
+        if (lead.status === "Won" || lead.status === "Lost") lead.follow_up_date = "";
+        if (body.log_touch || lead.status !== prevStatus) {
+          if (!body.log_touch && body.touch_count === undefined && lead.status !== prevStatus && lead.status !== "To Call") {
+            lead.touch_count = (lead.touch_count || 0) + 1;
+          }
+          const log = Array.isArray(lead.activity_log) ? lead.activity_log.slice() : [];
+          log.push({
+            at: nowIso,
+            type: body.log_touch ? "call" : "status",
+            status: lead.status,
+            summary: body.touch_summary || `Status → ${lead.status}`,
+          });
+          lead.activity_log = log.slice(-50);
+        }
         lead.updated_at = nowIso;
         persistCachedDash();
+        return lead;
       }
-      return body.id;
+      return null;
     }
 
     function enqueueMutation(endpoint, body, alreadyApplied = false) {
       const q = getOfflineQueue();
       if (endpoint === "/api/leads") {
-        const localId = alreadyApplied ? body.id : applyLocalMutation(endpoint, body);
-        q.push({ _endpoint: "/api/leads", _localId: localId, _body: body });
+        const created = alreadyApplied ? body : applyLocalMutation(endpoint, body);
+        q.push({ _endpoint: "/api/leads", _localId: created.id, _body: created });
       } else {
         if (!alreadyApplied) applyLocalMutation(endpoint, body);
-        if (String(body.id || "").startsWith("offline-") || String(body.id || "").startsWith("mob-")) {
-          const pendingAdd = q.find((item) => item._localId === body.id);
-          if (pendingAdd && pendingAdd._body) {
-            Object.keys(body).forEach((k) => {
-              if (k !== "id" && k !== "log_touch" && k !== "touch_summary") {
-                pendingAdd._body[k] = body[k];
-              }
-            });
-            saveOfflineQueue(q);
-            return q.length;
-          }
-        }
         q.push({ _endpoint: endpoint, _body: body });
       }
       saveOfflineQueue(q);
@@ -1551,48 +1544,30 @@
     async function syncOfflineQueue(showFeedback = false) {
       const q = getOfflineQueue();
       if (!q.length) return;
-      if (isHostedRemote) {
-        try {
-          const okFetch = await fetchCloudLeads();
-          if (!okFetch) {
-            if (showFeedback) showToast("Offline or missing token — will auto-sync.", false);
-            return;
-          }
-          for (const item of q) {
-            const endpoint = item._endpoint || "/api/leads";
-            const body = item._body || item;
-            applyLocalMutation(endpoint, body);
-          }
-          const okPush = await pushCloudLeads();
-          if (okPush) {
-            saveOfflineQueue([]);
-            if (showFeedback) showToast(`Synced ${q.length} offline change${q.length === 1 ? "" : "s"}!`, true);
-          } else if (showFeedback) {
-            showToast("Sync conflict/error — tap Sync Now to retry.", false);
-          }
-        } catch (_e) {
-          if (showFeedback) showToast("Still offline — will auto-sync when connected.", false);
-        }
-        return;
-      }
       const remaining = [];
       let synced = 0;
       for (const item of q) {
         const endpoint = item._endpoint || "/api/leads";
         const body = item._body || item;
-        try {
-          const res = await fetch(apiUrl(endpoint), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          });
-          if (!res.ok) {
-            if (res.status >= 500) remaining.push(item);
-          } else {
-            synced += 1;
+        if (isHostedRemote) {
+          const ok = await pushCloudAction(endpoint, body, body);
+          if (ok) synced += 1;
+          else remaining.push(item);
+        } else {
+          try {
+            const res = await fetch(apiUrl(endpoint), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+            if (!res.ok) {
+              if (res.status >= 500) remaining.push(item);
+            } else {
+              synced += 1;
+            }
+          } catch (_e) {
+            remaining.push(item);
           }
-        } catch (_e) {
-          remaining.push(item);
         }
       }
       saveOfflineQueue(remaining);
@@ -1736,14 +1711,14 @@
       };
       const endpoint = isEdit ? "/api/leads/update" : "/api/leads";
       if (isHostedRemote) {
-        const appliedId = applyLocalMutation(endpoint, payload);
-        if (!isEdit) payload.id = appliedId;
-        const okPush = await pushCloudLeads().catch(() => false);
+        const appliedLead = applyLocalMutation(endpoint, payload);
+        if (!isEdit && appliedLead) payload.id = appliedLead.id;
+        const okPush = await pushCloudAction(endpoint, payload, appliedLead);
         if (okPush) {
           showToast(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, true);
           cancelEdit();
         } else {
-          const pendingCount = enqueueMutation(endpoint, payload, true);
+          const pendingCount = enqueueMutation(endpoint, appliedLead || payload, true);
           showToast(`Offline — saved ${brand} locally (${pendingCount} pending)`, true);
           cancelEdit();
         }
@@ -2174,8 +2149,8 @@
       if (tBtn) {
         const body = { id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" };
         if (isHostedRemote) {
-          applyLocalMutation("/api/leads/update", body);
-          const okPush = await pushCloudLeads().catch(() => false);
+          const appliedLead = applyLocalMutation("/api/leads/update", body);
+          const okPush = await pushCloudAction("/api/leads/update", body, appliedLead);
           if (!okPush) enqueueMutation("/api/leads/update", body, true);
           return;
         }
@@ -2192,8 +2167,8 @@
       if (sBtn) {
         const body = { id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() };
         if (isHostedRemote) {
-          applyLocalMutation("/api/leads/update", body);
-          const okPush = await pushCloudLeads().catch(() => false);
+          const appliedLead = applyLocalMutation("/api/leads/update", body);
+          const okPush = await pushCloudAction("/api/leads/update", body, appliedLead);
           if (!okPush) enqueueMutation("/api/leads/update", body, true);
           return;
         }
@@ -2209,10 +2184,10 @@
 
     async function commitSheetEndpoint(endpoint, body) {
       if (isHostedRemote) {
-        const appliedId = applyLocalMutation(endpoint, body);
-        if (endpoint === "/api/leads") body.id = appliedId;
-        const okPush = await pushCloudLeads().catch(() => false);
-        if (!okPush) enqueueMutation(endpoint, body, true);
+        const appliedLead = applyLocalMutation(endpoint, body);
+        if (endpoint === "/api/leads" && appliedLead) body.id = appliedLead.id;
+        const okPush = await pushCloudAction(endpoint, body, appliedLead);
+        if (!okPush) enqueueMutation(endpoint, appliedLead || body, true);
         return;
       }
       const res = await fetch(apiUrl(endpoint), {
@@ -2451,6 +2426,14 @@
     fetchLeads().then(() => {
       if (getOfflineQueue().length) syncOfflineQueue(false);
     });
+    if (isHostedRemote) {
+      setInterval(() => {
+        if (document.visibilityState !== "visible" || getOfflineQueue().length) return;
+        const active = document.activeElement;
+        if (active && active.closest && active.closest("#lead-sheet")) return;
+        fetchLeads(false);
+      }, 15000);
+    }
   </script>
 </body>
 </html>

@@ -60,6 +60,7 @@ class Lead:
     pinned: bool = False
     touch_count: int = 0
     activity_log: list[dict[str, Any]] = field(default_factory=list)
+    sort_order: float = 0.0
     created_at: str = ""
     updated_at: str = ""
 
@@ -84,6 +85,7 @@ class Lead:
             "pinned": self.pinned,
             "touch_count": self.touch_count,
             "activity_log": [dict(x) for x in self.activity_log],
+            "sort_order": self.sort_order,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -142,6 +144,7 @@ class Lead:
             pinned=bool(data.get("pinned", False)),
             touch_count=touch_count,
             activity_log=activity_log,
+            sort_order=float(data.get("sort_order") or 0.0),
             created_at=str(data.get("created_at") or now_iso),
             updated_at=str(data.get("updated_at") or now_iso),
         )
@@ -173,10 +176,20 @@ class LeadsState:
         if after_id:
             for idx, existing in enumerate(self.leads):
                 if existing.id == after_id:
+                    if not lead.sort_order:
+                        prev_ord = existing.sort_order or float(idx + 1)
+                        if idx + 1 < len(self.leads):
+                            next_ord = self.leads[idx + 1].sort_order or float(idx + 2)
+                            lead.sort_order = (prev_ord + next_ord) / 2.0
+                        else:
+                            lead.sort_order = prev_ord + 1.0
                     self.leads.insert(idx + 1, lead)
                     inserted = True
                     break
         if not inserted:
+            if not lead.sort_order:
+                max_ord = max((float(x.sort_order or 0.0) for x in self.leads), default=0.0)
+                lead.sort_order = max(max_ord, float(len(self.leads))) + 1.0
             self.leads.append(lead)
         self._undo_stack.append(("add", lead.id))
         return lead

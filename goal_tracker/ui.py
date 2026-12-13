@@ -16,6 +16,7 @@ from goal_tracker.controller import GoalController  # noqa: E402
 from goal_tracker.lead_widget import FloatingLeadWindow  # noqa: E402
 from goal_tracker.mobile_server import MobileCrmServer  # noqa: E402
 from goal_tracker.reminders import send_desktop_notification  # noqa: E402
+from goal_tracker.supabase_store import SupabaseLeadsSync  # noqa: E402
 from goal_tracker.tray import TrayController  # noqa: E402
 from goal_tracker.widget import FloatingHudWindow  # noqa: E402
 
@@ -125,11 +126,20 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         )
         self.mobile_server.start()
 
+        self.supabase_sync = SupabaseLeadsSync(
+            controller=self.controller,
+            on_local_updated=lambda: GLib.idle_add(self._on_mobile_leads_changed),
+        )
         self.cloud_sync = CloudCrmSync(
             controller=self.controller,
             on_local_updated=lambda: GLib.idle_add(self._on_mobile_leads_changed),
         )
-        self.cloud_sync.sync_async()
+        self._supabase_timer_id: Optional[int] = None
+        if self.supabase_sync.is_configured():
+            self.supabase_sync.pull_async()
+            self._supabase_timer_id = GLib.timeout_add_seconds(15, self._on_supabase_poll)
+        else:
+            self.cloud_sync.sync_async()
 
         self.connect("realize", lambda *_: _apply_screen_fill_size(self))
         self.connect("window-state-event", self._on_window_state_event)
@@ -177,6 +187,9 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
     def _on_destroy(self, *_args) -> None:
         if getattr(self, "mobile_server", None) is not None:
             self.mobile_server.stop()
+        if getattr(self, "_supabase_timer_id", None) is not None:
+            GLib.source_remove(self._supabase_timer_id)
+            self._supabase_timer_id = None
         if self._tray_timer_id is not None:
             GLib.source_remove(self._tray_timer_id)
             self._tray_timer_id = None
@@ -217,10 +230,31 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         if result.get("render"):
             self._push_state()
 
+    def _on_supabase_poll(self) -> bool:
+        if getattr(self, "supabase_sync", None) is not None and self.supabase_sync.is_configured():
+            self.supabase_sync.pull_async()
+        return True
+
+    def _sync_lead_action(self, result: dict) -> None:
+        if not result.get("ok"):
+            return
+        sb = getattr(self, "supabase_sync", None)
+        if sb is not None and sb.is_configured():
+            if result.get("deleted_id"):
+                sb.push_delete_async(str(result["deleted_id"]))
+            elif isinstance(result.get("lead"), dict):
+                sb.push_upsert_async(result["lead"])
+            return
+        if getattr(self, "cloud_sync", None) is not None:
+            self.cloud_sync.sync_async()
+
     def _on_tray_tick(self) -> bool:
         self.tray.update(self.controller.to_web_payload())
         self.controller.check_and_send_nudge()
-        if getattr(self, "cloud_sync", None) is not None:
+        sb = getattr(self, "supabase_sync", None)
+        if sb is not None and sb.is_configured():
+            sb.pull_async()
+        elif getattr(self, "cloud_sync", None) is not None:
             self.cloud_sync.sync_async()
         return True
 
@@ -304,8 +338,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         result = self.controller.handle_bridge_action({"action": action, **payload})
         if result.get("render") and self._page_ready:
             self._push_state()
-        if result.get("ok") and getattr(self, "cloud_sync", None) is not None:
-            self.cloud_sync.sync_async()
+        self._sync_lead_action(result)
 
     def _on_mobile_leads_changed(self) -> bool:
         if getattr(self, "lead_hud", None) is not None:
@@ -349,8 +382,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         if result.get("render"):
             self._page_ready = True
             self._push_state()
-        if str(action or "").startswith("lead_") and result.get("ok") and getattr(self, "cloud_sync", None) is not None:
-            self.cloud_sync.sync_async()
+        if str(action or "").startswith("lead_"):
+            self._sync_lead_action(result)
 
         if not result.get("quiet"):
             res_json = json.dumps(result)
