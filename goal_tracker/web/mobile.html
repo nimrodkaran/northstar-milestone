@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111110" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>Northstar CRM · Mobile</title>
   <style>
     :root {
@@ -28,14 +29,21 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
-      padding-bottom: 28px;
+      padding-bottom: 32px;
+      line-height: 1.35;
     }
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--surface);
+      background: rgba(24, 24, 22, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 560px;
+      margin: 0 auto;
       padding: 12px 16px;
       display: flex;
       align-items: center;
@@ -44,32 +52,40 @@
     }
     .brand-title {
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 1.02rem;
       letter-spacing: 0.01em;
     }
     .stats-pill {
       font-family: ui-monospace, monospace;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
+      font-weight: 600;
       color: var(--gold);
       background: var(--gold-soft);
       border: 1px solid var(--gold-border);
       border-radius: 999px;
       padding: 4px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .shell {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 14px;
     }
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      padding: 12px 16px 4px;
+      padding-top: 12px;
     }
     .tab-btn {
-      height: 40px;
-      border-radius: 10px;
+      height: 42px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       cursor: pointer;
     }
     .tab-btn.active {
@@ -77,26 +93,50 @@
       background: var(--gold-soft);
       color: var(--gold);
     }
-    main { padding: 12px 16px; max-width: 600px; margin: 0 auto; }
+    main { padding-top: 12px; }
     .hidden { display: none !important; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .label-row { display: flex; align-items: center; justify-content: space-between; }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+    }
+    .label-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     label {
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
+      letter-spacing: 0.01em;
     }
     input, textarea, select {
       width: 100%;
+      min-width: 0;
       background: var(--inset);
       color: var(--text);
       border: 1px solid var(--border-strong);
@@ -105,36 +145,115 @@
       font-size: 16px;
       font-family: inherit;
       outline: none;
+      color-scheme: dark;
     }
-    input:focus, textarea:focus, select:focus { border-color: var(--gold); }
-    textarea { resize: vertical; min-height: 64px; }
+    input, select {
+      height: 44px;
+    }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: flex;
+      align-items: center;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.4;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+    .inline-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .inline-btn {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--gold);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .niche-select {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+    }
     .mini-btn {
       border: 1px solid var(--border-strong);
       background: var(--inset);
       color: var(--muted);
-      border-radius: 7px;
-      padding: 4px 9px;
-      font-size: 0.74rem;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .mini-btn.active {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chips-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips-scroll::-webkit-scrollbar { display: none; }
     .chip {
       border: 1px solid var(--border);
       background: var(--inset);
       color: var(--muted);
       border-radius: 999px;
-      padding: 6px 11px;
+      padding: 7px 12px;
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .chip.active {
       border-color: var(--gold-border);
       background: var(--gold-soft);
       color: var(--gold);
     }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-actions {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .clear-btn {
+      height: 46px;
+      padding: 0 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--inset);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+    }
     .submit-btn {
       height: 46px;
       border: none;
@@ -153,20 +272,74 @@
     }
     .toast.ok { background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); color: var(--sage); }
     .toast.err { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); color: var(--red); }
-    .lead-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .lead-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .lead-item {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
-    .lead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .lead-brand { font-weight: 700; font-size: 0.96rem; }
-    .lead-sub { font-size: 0.8rem; color: var(--muted); }
-    .lead-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .lead-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lead-head { min-width: 0; }
+    .lead-brand {
+      font-weight: 700;
+      font-size: 0.98rem;
+      word-break: break-word;
+    }
+    .lead-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .lead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .lead-problem {
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 2px;
+    }
+    .lead-actions .mini-btn {
+      padding: 7px 11px;
+      font-size: 0.78rem;
+    }
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-wrap input[type="search"] {
+      padding-left: 36px;
+    }
     .search-results {
       display: flex;
       flex-direction: column;
@@ -175,7 +348,7 @@
       border: 1px solid var(--border-strong);
       border-radius: 10px;
       padding: 6px;
-      max-height: 180px;
+      max-height: 190px;
       overflow-y: auto;
     }
     .search-hit {
@@ -183,7 +356,7 @@
       background: transparent;
       border: 1px solid transparent;
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       color: var(--text);
       font-size: 0.86rem;
       cursor: pointer;
@@ -197,7 +370,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
+      padding: 9px 12px;
       border-radius: 10px;
       background: var(--gold-soft);
       border: 1px solid var(--gold-border);
@@ -210,7 +383,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
+      padding: 9px 12px;
       border-radius: 10px;
       background: rgba(248, 113, 113, 0.12);
       border: 1px solid rgba(248, 113, 113, 0.35);
@@ -219,9 +392,9 @@
       font-weight: 600;
     }
     .offline-banner {
-      margin: 10px 16px 0;
-      padding: 9px 12px;
-      border-radius: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
       background: var(--gold-soft);
       border: 1px solid var(--gold-border);
       color: var(--gold);
@@ -236,7 +409,6 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 2px;
     }
     .contact-pill {
       display: inline-flex;
@@ -246,85 +418,109 @@
       border: 1px solid var(--gold-border);
       background: var(--gold-soft);
       color: var(--gold);
-      border-radius: 7px;
-      padding: 4px 9px;
-      font-size: 0.74rem;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
       font-weight: 600;
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand-title">Northstar CRM</div>
-    <div id="hdr-stats" class="stats-pill">To Call: 0</div>
+    <div class="header-inner">
+      <div class="brand-title">Northstar CRM</div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="btn-server-url" type="button" class="mini-btn hidden">Sync IP</button>
+        <div id="hdr-stats" class="stats-pill">To Call: 0 / 0</div>
+      </div>
+    </div>
   </header>
 
-  <div id="offline-banner" class="offline-banner hidden">
-    <span id="offline-banner-text">0 offline leads pending sync</span>
-    <button id="btn-sync-now" type="button" class="mini-btn">Sync Now</button>
-  </div>
+  <div class="shell">
+    <div id="offline-banner" class="offline-banner hidden">
+      <span id="offline-banner-text">0 offline leads pending sync</span>
+      <button id="btn-sync-now" type="button" class="mini-btn">Sync Now</button>
+    </div>
 
-  <div class="tabs">
-    <button id="tab-add" class="tab-btn active" type="button">+ Add Lead</button>
-    <button id="tab-list" class="tab-btn" type="button">Leads</button>
-  </div>
+    <div class="tabs">
+      <button id="tab-add" class="tab-btn active" type="button">+ Add Lead</button>
+      <button id="tab-list" class="tab-btn" type="button">Leads</button>
+    </div>
 
-  <main>
-    <section id="view-add">
-      <form id="add-form" class="card" novalidate>
-        <div class="field">
-          <input id="add-edit-search" type="search" placeholder="Search existing lead to edit..." autocomplete="off" />
-          <div id="add-edit-results" class="search-results hidden"></div>
-        </div>
-        <div id="edit-banner" class="edit-banner hidden">
-          <span id="edit-banner-text">Editing lead</span>
-          <button id="btn-cancel-edit" type="button" class="mini-btn">Cancel</button>
-        </div>
-        <div id="dup-banner" class="dup-banner hidden">
-          <span id="dup-banner-text">Already in CRM</span>
-          <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
-        </div>
-        <div class="field">
-          <label for="f-brand">Brand Name *</label>
-          <input id="f-brand" type="text" required autocomplete="off" />
-        </div>
-        <div class="field">
-          <div class="label-row">
-            <label for="f-url">Website URL *</label>
-            <button id="btn-paste-url" type="button" class="mini-btn">Paste</button>
+    <main>
+      <section id="view-add">
+        <form id="add-form" class="card" novalidate>
+          <div class="field">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="add-edit-search" type="search" placeholder="Search existing lead to edit..." autocomplete="off" />
+            </div>
+            <div id="add-edit-results" class="search-results hidden"></div>
           </div>
-          <input id="f-url" type="url" required autocomplete="off" />
-        </div>
-        <div class="row2">
+
+          <div id="edit-banner" class="edit-banner hidden">
+            <span id="edit-banner-text">Editing lead</span>
+            <button id="btn-cancel-edit" type="button" class="mini-btn">Cancel</button>
+          </div>
+          <div id="dup-banner" class="dup-banner hidden">
+            <span id="dup-banner-text">Already in CRM</span>
+            <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label for="f-brand">Brand Name *</label>
+            <input id="f-brand" type="text" required autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="f-url">Website URL *</label>
+            <div class="inline-group">
+              <input id="f-url" type="url" required autocomplete="off" />
+              <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
+            </div>
+          </div>
+
           <div class="field">
             <label for="f-contact">Contact Name</label>
-            <textarea id="f-contact" rows="2"></textarea>
+            <input id="f-contact" type="text" autocomplete="off" />
           </div>
+
           <div class="field">
             <label for="f-niche">Niche</label>
-            <input id="f-niche" type="text" list="niche-list" />
-            <datalist id="niche-list">
-              <option value="Skincare"></option>
-              <option value="Apparel"></option>
-              <option value="Beauty"></option>
-              <option value="Supplements"></option>
-              <option value="Beverages"></option>
-              <option value="Food"></option>
-              <option value="Clothing Accessories"></option>
-              <option value="Candy & Sweets"></option>
-              <option value="Perfumes & Fragrances"></option>
-            </datalist>
+            <div class="inline-group">
+              <input id="f-niche" type="text" autocomplete="off" />
+              <select id="f-niche-preset" class="niche-select" aria-label="Niche presets">
+                <option value="">▾</option>
+                <option value="Skincare">Skincare</option>
+                <option value="Apparel">Apparel</option>
+                <option value="Beauty">Beauty</option>
+                <option value="Supplements">Supplements</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Food">Food</option>
+                <option value="Clothing Accessories">Clothing Accessories</option>
+                <option value="Candy & Sweets">Candy & Sweets</option>
+                <option value="Perfumes & Fragrances">Perfumes & Fragrances</option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="f-info">Contact Info * (phone, email, or social URL)</label>
-          <textarea id="f-info" rows="2" required></textarea>
-        </div>
-        <div class="field">
-          <label>Channels Contacted On</label>
-          <div id="f-channels" class="chips"></div>
-        </div>
-        <div class="row2">
+
+          <div class="field">
+            <label for="f-info">Contact Info * (phone, email, or social URL)</label>
+            <textarea id="f-info" rows="2" required></textarea>
+          </div>
+
+          <div class="field">
+            <label>Channels Contacted On</label>
+            <div id="f-channels" class="chips"></div>
+          </div>
+
+          <div class="divider"></div>
+
           <div class="field">
             <label for="f-status">Status</label>
             <select id="f-status">
@@ -338,35 +534,91 @@
               <option value="Lost">Lost</option>
             </select>
           </div>
+
           <div class="field">
-            <label for="f-date">Date Contacted *</label>
+            <div class="label-row">
+              <label for="f-date">Date Contacted *</label>
+              <div class="label-actions">
+                <button id="btn-date-today" type="button" class="mini-btn">Today</button>
+                <button id="btn-date-tomorrow" type="button" class="mini-btn">Tomorrow</button>
+              </div>
+            </div>
             <input id="f-date" type="date" required />
           </div>
-        </div>
-        <div class="field">
-          <label for="f-problem">Problem Found *</label>
-          <textarea id="f-problem" rows="2" required></textarea>
-          <div id="f-prob-chips" class="chips"></div>
-        </div>
-        <div class="field">
-          <label for="f-notes">Notes</label>
-          <textarea id="f-notes" rows="2"></textarea>
-        </div>
-        <div id="add-toast" class="toast hidden"></div>
-        <button id="btn-submit" class="submit-btn" type="submit">Save Lead</button>
-      </form>
-    </section>
 
-    <section id="view-list" class="hidden">
-      <div class="card" style="gap:8px;">
-        <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
-        <div id="q-status-chips" class="chips"></div>
-      </div>
-      <div id="lead-list" class="lead-list"></div>
-    </section>
-  </main>
+          <div class="field">
+            <div class="label-row">
+              <label for="f-followup">Follow-up Date</label>
+              <div class="label-actions">
+                <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
+                <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
+                <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+              </div>
+            </div>
+            <input id="f-followup" type="date" />
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label for="f-problem">Problem Found *</label>
+            <textarea id="f-problem" rows="2" required></textarea>
+            <div id="f-prob-chips" class="chips"></div>
+          </div>
+
+          <div class="field">
+            <label for="f-notes">Notes</label>
+            <textarea id="f-notes" rows="2"></textarea>
+          </div>
+
+          <div id="add-toast" class="toast hidden"></div>
+
+          <div class="form-actions">
+            <button id="btn-clear" type="button" class="clear-btn">Clear</button>
+            <button id="btn-submit" class="submit-btn" type="submit">Save Lead</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-list" class="hidden">
+        <div class="card" style="gap:10px; padding:12px;">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
+          </div>
+          <div id="q-status-chips" class="chips-scroll"></div>
+        </div>
+        <div id="lead-list" class="lead-list"></div>
+      </section>
+    </main>
+  </div>
 
   <script>
+    const API_BASE_KEY = "northstar_api_base_v1";
+    const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
+    function getApiBase() {
+      if (!isHostedRemote) return "";
+      return (localStorage.getItem(API_BASE_KEY) || "http://10.168.170.42:8765").replace(/\/+$/, "");
+    }
+    function apiUrl(path) {
+      return `${getApiBase()}${path}`;
+    }
+    if (isHostedRemote) {
+      const srvBtn = document.getElementById("btn-server-url");
+      srvBtn.classList.remove("hidden");
+      srvBtn.addEventListener("click", () => {
+        const cur = getApiBase();
+        const next = prompt("Laptop sync URL (e.g. http://10.168.170.42:8765):", cur);
+        if (next && next.trim()) {
+          localStorage.setItem(API_BASE_KEY, next.trim().replace(/\/+$/, ""));
+          fetchLeads();
+        }
+      });
+    }
+
     const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
     const PROBLEMS = [
       "No signup popup",
@@ -385,6 +637,11 @@
 
     const todayIso = () => {
       const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const addDaysIso = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
     document.getElementById("f-date").value = todayIso();
@@ -433,10 +690,16 @@
     document.getElementById("f-url").addEventListener("paste", () => {
       setTimeout(() => applyCleanUrl(), 0);
     });
-
     document.getElementById("f-url").addEventListener("blur", () => {
       const urlEl = document.getElementById("f-url");
       if (urlEl.value.trim()) applyCleanUrl(urlEl.value);
+    });
+
+    document.getElementById("f-niche-preset").addEventListener("change", (e) => {
+      if (e.target.value) {
+        document.getElementById("f-niche").value = e.target.value;
+      }
+      e.target.value = "";
     });
 
     function renderChannels() {
@@ -500,10 +763,27 @@
       setTimeout(() => t.classList.add("hidden"), 2600);
     }
 
+    const CACHE_DASH_KEY = "northstar_mobile_cached_dash_v1";
+
+    function loadCachedDash() {
+      try {
+        const raw = localStorage.getItem(CACHE_DASH_KEY);
+        if (!raw) return;
+        dashData = JSON.parse(raw);
+        const leads = dashData.leads || [];
+        const today = dashData.today_str || todayIso();
+        const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
+        document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${dashData.to_call_count || 0}`;
+        renderList();
+      } catch (_e) {}
+    }
+
     async function fetchLeads() {
       try {
-        const res = await fetch("/api/leads");
+        const res = await fetch(apiUrl("/api/leads"));
+        if (!res.ok) return;
         dashData = await res.json();
+        try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
         const leads = dashData.leads || [];
         const today = dashData.today_str || todayIso();
         const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
@@ -527,6 +807,7 @@
       editingLeadId = null;
       document.getElementById("add-form").reset();
       document.getElementById("f-date").value = todayIso();
+      document.getElementById("f-followup").value = "";
       selectedChannels = ["Cold Call"];
       renderChannels();
       syncProblemChips();
@@ -535,6 +816,8 @@
       document.getElementById("btn-submit").textContent = "Save Lead";
       document.getElementById("tab-add").textContent = "+ Add Lead";
     }
+
+    document.getElementById("btn-clear").addEventListener("click", cancelEdit);
 
     const OFFLINE_KEY = "northstar_mobile_offline_queue_v1";
     let matchedDupLead = null;
@@ -574,7 +857,7 @@
       let synced = 0;
       for (const item of q) {
         try {
-          const res = await fetch("/api/leads", {
+          const res = await fetch(apiUrl("/api/leads"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item),
@@ -648,6 +931,7 @@
       document.getElementById("f-info").value = lead.contact_info || "";
       document.getElementById("f-status").value = lead.status || "To Call";
       document.getElementById("f-date").value = lead.date_contacted || todayIso();
+      document.getElementById("f-followup").value = lead.follow_up_date || "";
       document.getElementById("f-problem").value = lead.problem_found || "";
       document.getElementById("f-notes").value = lead.notes || "";
       const chs = Array.isArray(lead.channels) && lead.channels.length
@@ -658,6 +942,7 @@
       syncProblemChips();
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
       document.getElementById("edit-banner").classList.remove("hidden");
+      document.getElementById("dup-banner").classList.add("hidden");
       document.getElementById("btn-submit").textContent = "Update Lead";
       document.getElementById("tab-add").textContent = "Edit Lead";
       document.getElementById("add-edit-search").value = "";
@@ -718,10 +1003,11 @@
         channel: selectedChannels.join(", "),
         status: document.getElementById("f-status").value,
         date_contacted: dateC,
+        follow_up_date: document.getElementById("f-followup").value.trim(),
         problem_found: problem,
         notes: document.getElementById("f-notes").value.trim(),
       };
-      const res = await fetch(isEdit ? "/api/leads/update" : "/api/leads", {
+      const res = await fetch(apiUrl(isEdit ? "/api/leads/update" : "/api/leads"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -748,7 +1034,7 @@
       }
     });
 
-    const qChips = ["", "To Call", "Follow-up", "Replied", "Booked"];
+    const qChips = ["", "To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked"];
     const qChipsBox = document.getElementById("q-status-chips");
     const renderQChips = () => {
       qChipsBox.innerHTML = qChips.map((s) => `<button type="button" class="chip ${listStatusFilter === s ? "active" : ""}" data-qs="${s}">${s || "All"}</button>`).join("");
@@ -822,18 +1108,25 @@
         listEl.innerHTML = `<div class="lead-sub" style="text-align:center; padding:24px;">No matching leads.</div>`;
         return;
       }
-      listEl.innerHTML = leads.map((l) => `
+      listEl.innerHTML = leads.map((l) => {
+        const fuColor = l.follow_up_bucket === "overdue" ? "var(--red)" : l.follow_up_bucket === "today" ? "var(--gold)" : "var(--muted)";
+        const fuLabel = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
+        return `
         <div class="lead-item">
           <div class="lead-top">
-            <div>
+            <div class="lead-head">
               <div class="lead-brand">${esc(l.brand_name)}</div>
-              <div class="lead-sub">${esc(l.website_url || "")} ${l.niche ? "· " + esc(l.niche) : ""}</div>
+              <div class="lead-sub">${esc(l.website_url || "")}${l.niche ? " · " + esc(l.niche) : ""}</div>
             </div>
             <span class="stats-pill">${esc(l.status)} · ${l.touch_count || 0}t</span>
           </div>
-          ${l.contact_info ? `<div class="lead-sub">${esc(l.contact_info)}</div>` : ""}
+          ${l.contact_name ? `<div class="lead-sub">Contact: ${esc(l.contact_name)}</div>` : ""}
           ${buildContactLinks(l)}
-          ${l.problem_found ? `<div class="lead-sub" style="color:var(--text);">Problem: ${esc(l.problem_found)}</div>` : ""}
+          <div class="lead-meta">
+            ${l.date_contacted ? `<span>Contacted: ${esc(l.date_contacted)}</span>` : ""}
+            ${l.follow_up_date ? `<span style="color:${fuColor};">Follow-up: ${esc(l.follow_up_date)}${fuLabel}</span>` : ""}
+          </div>
+          ${l.problem_found ? `<div class="lead-problem">${esc(l.problem_found)}</div>` : ""}
           <div class="lead-actions">
             <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
             <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+1 Touch</button>
@@ -841,7 +1134,8 @@
             <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Replied">Replied</button>
             <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Booked">Booked</button>
           </div>
-        </div>`).join("");
+        </div>`;
+      }).join("");
     }
 
     document.getElementById("lead-list").addEventListener("click", async (e) => {
@@ -854,7 +1148,7 @@
       }
       const tBtn = e.target.closest("[data-touch-id]");
       if (tBtn) {
-        await fetch("/api/leads/update", {
+        await fetch(apiUrl("/api/leads/update"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" }),
@@ -864,7 +1158,7 @@
       }
       const sBtn = e.target.closest("[data-status-id]");
       if (sBtn) {
-        await fetch("/api/leads/update", {
+        await fetch(apiUrl("/api/leads/update"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() }),
@@ -887,6 +1181,26 @@
       fetchLeads();
     });
 
+    document.getElementById("btn-date-today").addEventListener("click", () => {
+      document.getElementById("f-date").value = todayIso();
+    });
+    document.getElementById("btn-date-tomorrow").addEventListener("click", () => {
+      document.getElementById("f-date").value = addDaysIso(1);
+    });
+    document.getElementById("btn-fu-2d").addEventListener("click", () => {
+      document.getElementById("f-followup").value = addDaysIso(2);
+    });
+    document.getElementById("btn-fu-3d").addEventListener("click", () => {
+      document.getElementById("f-followup").value = addDaysIso(3);
+    });
+    document.getElementById("btn-fu-clear").addEventListener("click", () => {
+      document.getElementById("f-followup").value = "";
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    loadCachedDash();
     renderOfflineBanner();
     fetchLeads().then(() => {
       if (getOfflineQueue().length) syncOfflineQueue(false);

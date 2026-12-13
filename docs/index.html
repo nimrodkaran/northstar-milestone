@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111110" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>Northstar CRM · Mobile</title>
+  <style>
+    :root {
+      --bg: #111110;
+      --surface: #181816;
+      --inset: #121210;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text: #f5f4f0;
+      --muted: #9a978f;
+      --gold: #e2b468;
+      --gold-soft: rgba(226, 180, 104, 0.14);
+      --gold-border: rgba(226, 180, 104, 0.36);
+      --sage: #34d399;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 32px;
+      line-height: 1.35;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(24, 24, 22, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: 0.01em;
+    }
+    .stats-pill {
+      font-family: ui-monospace, monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .shell {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 12px;
+    }
+    .tab-btn {
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    main { padding-top: 12px; }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+    }
+    .label-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+    input, textarea, select {
+      width: 100%;
+      min-width: 0;
+      background: var(--inset);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+    input, select {
+      height: 44px;
+    }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: flex;
+      align-items: center;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.4;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+    .inline-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .inline-btn {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--gold);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .niche-select {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-btn.active {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chips-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.active {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .form-actions {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .clear-btn {
+      height: 46px;
+      padding: 0 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--inset);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+    }
+    .submit-btn {
+      height: 46px;
+      border: none;
+      border-radius: 11px;
+      background: var(--gold);
+      color: #141310;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+    .toast {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .toast.ok { background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); color: var(--sage); }
+    .toast.err { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); color: var(--red); }
+    .lead-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .lead-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lead-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lead-head { min-width: 0; }
+    .lead-brand {
+      font-weight: 700;
+      font-size: 0.98rem;
+      word-break: break-word;
+    }
+    .lead-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .lead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .lead-problem {
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 2px;
+    }
+    .lead-actions .mini-btn {
+      padding: 7px 11px;
+      font-size: 0.78rem;
+    }
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-wrap input[type="search"] {
+      padding-left: 36px;
+    }
+    .search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--inset);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .search-hit {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--text);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .search-hit:active, .search-hit:hover {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+    }
+    .edit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .dup-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--red);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .offline-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand-title">Northstar CRM</div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="btn-server-url" type="button" class="mini-btn hidden">Sync IP</button>
+        <div id="hdr-stats" class="stats-pill">To Call: 0 / 0</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <div id="offline-banner" class="offline-banner hidden">
+      <span id="offline-banner-text">0 offline leads pending sync</span>
+      <button id="btn-sync-now" type="button" class="mini-btn">Sync Now</button>
+    </div>
+
+    <div class="tabs">
+      <button id="tab-add" class="tab-btn active" type="button">+ Add Lead</button>
+      <button id="tab-list" class="tab-btn" type="button">Leads</button>
+    </div>
+
+    <main>
+      <section id="view-add">
+        <form id="add-form" class="card" novalidate>
+          <div class="field">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="add-edit-search" type="search" placeholder="Search existing lead to edit..." autocomplete="off" />
+            </div>
+            <div id="add-edit-results" class="search-results hidden"></div>
+          </div>
+
+          <div id="edit-banner" class="edit-banner hidden">
+            <span id="edit-banner-text">Editing lead</span>
+            <button id="btn-cancel-edit" type="button" class="mini-btn">Cancel</button>
+          </div>
+          <div id="dup-banner" class="dup-banner hidden">
+            <span id="dup-banner-text">Already in CRM</span>
+            <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label for="f-brand">Brand Name *</label>
+            <input id="f-brand" type="text" required autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="f-url">Website URL *</label>
+            <div class="inline-group">
+              <input id="f-url" type="url" required autocomplete="off" />
+              <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-contact">Contact Name</label>
+            <input id="f-contact" type="text" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="f-niche">Niche</label>
+            <div class="inline-group">
+              <input id="f-niche" type="text" autocomplete="off" />
+              <select id="f-niche-preset" class="niche-select" aria-label="Niche presets">
+                <option value="">▾</option>
+                <option value="Skincare">Skincare</option>
+                <option value="Apparel">Apparel</option>
+                <option value="Beauty">Beauty</option>
+                <option value="Supplements">Supplements</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Food">Food</option>
+                <option value="Clothing Accessories">Clothing Accessories</option>
+                <option value="Candy & Sweets">Candy & Sweets</option>
+                <option value="Perfumes & Fragrances">Perfumes & Fragrances</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-info">Contact Info * (phone, email, or social URL)</label>
+            <textarea id="f-info" rows="2" required></textarea>
+          </div>
+
+          <div class="field">
+            <label>Channels Contacted On</label>
+            <div id="f-channels" class="chips"></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label for="f-status">Status</label>
+            <select id="f-status">
+              <option value="To Call">To Call</option>
+              <option value="Called">Called</option>
+              <option value="Didn't Connect">Didn't Connect</option>
+              <option value="Follow-up">Follow-up</option>
+              <option value="Replied">Replied</option>
+              <option value="Booked">Booked</option>
+              <option value="Won">Won</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="f-date">Date Contacted *</label>
+              <div class="label-actions">
+                <button id="btn-date-today" type="button" class="mini-btn">Today</button>
+                <button id="btn-date-tomorrow" type="button" class="mini-btn">Tomorrow</button>
+              </div>
+            </div>
+            <input id="f-date" type="date" required />
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="f-followup">Follow-up Date</label>
+              <div class="label-actions">
+                <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
+                <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
+                <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+              </div>
+            </div>
+            <input id="f-followup" type="date" />
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label for="f-problem">Problem Found *</label>
+            <textarea id="f-problem" rows="2" required></textarea>
+            <div id="f-prob-chips" class="chips"></div>
+          </div>
+
+          <div class="field">
+            <label for="f-notes">Notes</label>
+            <textarea id="f-notes" rows="2"></textarea>
+          </div>
+
+          <div id="add-toast" class="toast hidden"></div>
+
+          <div class="form-actions">
+            <button id="btn-clear" type="button" class="clear-btn">Clear</button>
+            <button id="btn-submit" class="submit-btn" type="submit">Save Lead</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-list" class="hidden">
+        <div class="card" style="gap:10px; padding:12px;">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
+          </div>
+          <div id="q-status-chips" class="chips-scroll"></div>
+        </div>
+        <div id="lead-list" class="lead-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE_KEY = "northstar_api_base_v1";
+    const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
+    function getApiBase() {
+      if (!isHostedRemote) return "";
+      return (localStorage.getItem(API_BASE_KEY) || "http://10.168.170.42:8765").replace(/\/+$/, "");
+    }
+    function apiUrl(path) {
+      return `${getApiBase()}${path}`;
+    }
+    if (isHostedRemote) {
+      const srvBtn = document.getElementById("btn-server-url");
+      srvBtn.classList.remove("hidden");
+      srvBtn.addEventListener("click", () => {
+        const cur = getApiBase();
+        const next = prompt("Laptop sync URL (e.g. http://10.168.170.42:8765):", cur);
+        if (next && next.trim()) {
+          localStorage.setItem(API_BASE_KEY, next.trim().replace(/\/+$/, ""));
+          fetchLeads();
+        }
+      });
+    }
+
+    const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
+    const PROBLEMS = [
+      "No signup popup",
+      "No incentive",
+      "No welcome flow",
+      "No SMS",
+      "Weak abandoned cart",
+      "No footer form",
+      "Double opt-in",
+      "Landed in spam",
+    ];
+    let selectedChannels = ["Cold Call"];
+    let dashData = { leads: [] };
+    let listStatusFilter = "";
+    let editingLeadId = null;
+
+    const todayIso = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const addDaysIso = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    document.getElementById("f-date").value = todayIso();
+
+    function cleanDomain(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      try {
+        const u = new URL(s.startsWith("http") ? s : "https://" + s);
+        return u.hostname.replace(/^www\./i, "");
+      } catch (_e) {
+        return s;
+      }
+    }
+
+    function applyCleanUrl(raw) {
+      const urlEl = document.getElementById("f-url");
+      const clean = cleanDomain(raw !== undefined ? raw : urlEl.value);
+      urlEl.value = clean;
+      const brandEl = document.getElementById("f-brand");
+      if (!brandEl.value.trim() && clean) {
+        brandEl.value = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      checkDuplicate();
+    }
+
+    document.getElementById("btn-paste-url").addEventListener("click", async () => {
+      const urlEl = document.getElementById("f-url");
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = await navigator.clipboard.readText();
+          if (clip && clip.trim()) {
+            applyCleanUrl(clip);
+            return;
+          }
+        }
+      } catch (_e) {}
+      urlEl.focus();
+      if (urlEl.value.trim()) {
+        applyCleanUrl(urlEl.value);
+      } else {
+        showToast("Tap & paste into Website URL — it auto-cleans.", true);
+      }
+    });
+
+    document.getElementById("f-url").addEventListener("paste", () => {
+      setTimeout(() => applyCleanUrl(), 0);
+    });
+    document.getElementById("f-url").addEventListener("blur", () => {
+      const urlEl = document.getElementById("f-url");
+      if (urlEl.value.trim()) applyCleanUrl(urlEl.value);
+    });
+
+    document.getElementById("f-niche-preset").addEventListener("change", (e) => {
+      if (e.target.value) {
+        document.getElementById("f-niche").value = e.target.value;
+      }
+      e.target.value = "";
+    });
+
+    function renderChannels() {
+      const box = document.getElementById("f-channels");
+      box.innerHTML = CHANNELS.map((c) => {
+        const on = selectedChannels.includes(c);
+        return `<button type="button" class="chip ${on ? "active" : ""}" data-ch="${c}">${c}</button>`;
+      }).join("");
+    }
+    renderChannels();
+    document.getElementById("f-channels").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ch]");
+      if (!b) return;
+      const c = b.getAttribute("data-ch");
+      const i = selectedChannels.indexOf(c);
+      if (i >= 0) {
+        if (selectedChannels.length > 1) selectedChannels.splice(i, 1);
+      } else {
+        selectedChannels.push(c);
+      }
+      renderChannels();
+    });
+
+    document.getElementById("f-info").addEventListener("input", (e) => {
+      const text = e.target.value || "";
+      const found = [];
+      const stripped = text
+        .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
+        .replace(/(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/?)[^\s,;]+/gi, " ");
+      if (/\d[\d\s\-().]{5,}\d/.test(stripped) || stripped.replace(/\D+/g, "").length >= 7) found.push("Cold Call");
+      if (/(?:instagram\.com|instagr\.am)/i.test(text)) found.push("Instagram DM");
+      if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) found.push("Cold Email");
+      if (/linkedin\.com/i.test(text)) found.push("LinkedIn");
+      if (/wa\.me|whatsapp/i.test(text)) found.push("WhatsApp");
+      if (/tiktok\.com/i.test(text)) found.push("TikTok");
+      if (found.length) {
+        selectedChannels = found;
+        renderChannels();
+      }
+    });
+
+    const probChipsBox = document.getElementById("f-prob-chips");
+    probChipsBox.innerHTML = PROBLEMS.map((p) => `<button type="button" class="chip" data-prob="${p}">${p}</button>`).join("");
+    probChipsBox.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-prob]");
+      if (!b) return;
+      const val = b.getAttribute("data-prob");
+      const inp = document.getElementById("f-problem");
+      const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
+      const idx = parts.findIndex((x) => x.toLowerCase() === val.toLowerCase());
+      if (idx >= 0) parts.splice(idx, 1);
+      else parts.push(val);
+      inp.value = parts.join(", ");
+      b.classList.toggle("active", idx < 0);
+    });
+
+    function showToast(msg, ok) {
+      const t = document.getElementById("add-toast");
+      t.textContent = msg;
+      t.className = `toast ${ok ? "ok" : "err"}`;
+      setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    const CACHE_DASH_KEY = "northstar_mobile_cached_dash_v1";
+
+    function loadCachedDash() {
+      try {
+        const raw = localStorage.getItem(CACHE_DASH_KEY);
+        if (!raw) return;
+        dashData = JSON.parse(raw);
+        const leads = dashData.leads || [];
+        const today = dashData.today_str || todayIso();
+        const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
+        document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${dashData.to_call_count || 0}`;
+        renderList();
+      } catch (_e) {}
+    }
+
+    async function fetchLeads() {
+      try {
+        const res = await fetch(apiUrl("/api/leads"));
+        if (!res.ok) return;
+        dashData = await res.json();
+        try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
+        const leads = dashData.leads || [];
+        const today = dashData.today_str || todayIso();
+        const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
+        document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${dashData.to_call_count || 0}`;
+        renderList();
+      } catch (_e) {}
+    }
+
+    function syncProblemChips() {
+      const parts = (document.getElementById("f-problem").value || "")
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      document.querySelectorAll("#f-prob-chips .chip").forEach((c) => {
+        const val = (c.getAttribute("data-prob") || "").toLowerCase();
+        c.classList.toggle("active", parts.includes(val));
+      });
+    }
+
+    function cancelEdit() {
+      editingLeadId = null;
+      document.getElementById("add-form").reset();
+      document.getElementById("f-date").value = todayIso();
+      document.getElementById("f-followup").value = "";
+      selectedChannels = ["Cold Call"];
+      renderChannels();
+      syncProblemChips();
+      document.getElementById("edit-banner").classList.add("hidden");
+      document.getElementById("dup-banner").classList.add("hidden");
+      document.getElementById("btn-submit").textContent = "Save Lead";
+      document.getElementById("tab-add").textContent = "+ Add Lead";
+    }
+
+    document.getElementById("btn-clear").addEventListener("click", cancelEdit);
+
+    const OFFLINE_KEY = "northstar_mobile_offline_queue_v1";
+    let matchedDupLead = null;
+
+    function getOfflineQueue() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveOfflineQueue(items) {
+      try {
+        localStorage.setItem(OFFLINE_KEY, JSON.stringify(items));
+      } catch (_e) {}
+      renderOfflineBanner();
+    }
+
+    function renderOfflineBanner() {
+      const q = getOfflineQueue();
+      const banner = document.getElementById("offline-banner");
+      if (!q.length) {
+        banner.classList.add("hidden");
+        return;
+      }
+      document.getElementById("offline-banner-text").textContent = `${q.length} offline lead${q.length === 1 ? "" : "s"} pending sync`;
+      banner.classList.remove("hidden");
+    }
+
+    async function syncOfflineQueue(showFeedback = false) {
+      const q = getOfflineQueue();
+      if (!q.length) return;
+      const remaining = [];
+      let synced = 0;
+      for (const item of q) {
+        try {
+          const res = await fetch(apiUrl("/api/leads"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          });
+          if (!res.ok) {
+            if (res.status >= 500) remaining.push(item);
+          } else {
+            synced += 1;
+          }
+        } catch (_e) {
+          remaining.push(item);
+        }
+      }
+      saveOfflineQueue(remaining);
+      if (synced > 0) {
+        await fetchLeads();
+        if (showFeedback) showToast(`Synced ${synced} offline lead${synced === 1 ? "" : "s"}!`, true);
+      } else if (showFeedback && remaining.length) {
+        showToast("Still offline — will auto-sync when connected.", false);
+      }
+    }
+
+    document.getElementById("btn-sync-now").addEventListener("click", () => syncOfflineQueue(true));
+    window.addEventListener("online", () => syncOfflineQueue(true));
+    setInterval(() => {
+      if (getOfflineQueue().length) syncOfflineQueue(false);
+    }, 15000);
+
+    function findDuplicateLead(brand, url) {
+      const b = String(brand || "").trim().toLowerCase();
+      const u = cleanDomain(url).toLowerCase();
+      for (const lead of dashData.leads || []) {
+        if (editingLeadId && lead.id === editingLeadId) continue;
+        if (b && String(lead.brand_name || "").trim().toLowerCase() === b) return lead;
+        if (u) {
+          const lu = cleanDomain(lead.website_url || "").toLowerCase();
+          if (lu && lu === u) return lead;
+        }
+      }
+      return null;
+    }
+
+    function checkDuplicate() {
+      const dup = findDuplicateLead(
+        document.getElementById("f-brand").value,
+        document.getElementById("f-url").value
+      );
+      matchedDupLead = dup;
+      const banner = document.getElementById("dup-banner");
+      if (dup) {
+        document.getElementById("dup-banner-text").textContent = `Already in CRM: ${dup.brand_name} (${dup.status})`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("f-brand").addEventListener("input", checkDuplicate);
+    document.getElementById("f-url").addEventListener("input", checkDuplicate);
+    document.getElementById("btn-load-dup").addEventListener("click", () => {
+      if (matchedDupLead) loadLeadIntoForm(matchedDupLead);
+    });
+
+    function loadLeadIntoForm(lead) {
+      if (!lead) return;
+      editingLeadId = lead.id;
+      document.getElementById("f-brand").value = lead.brand_name || "";
+      document.getElementById("f-url").value = lead.website_url || "";
+      document.getElementById("f-contact").value = lead.contact_name || "";
+      document.getElementById("f-niche").value = lead.niche || "";
+      document.getElementById("f-info").value = lead.contact_info || "";
+      document.getElementById("f-status").value = lead.status || "To Call";
+      document.getElementById("f-date").value = lead.date_contacted || todayIso();
+      document.getElementById("f-followup").value = lead.follow_up_date || "";
+      document.getElementById("f-problem").value = lead.problem_found || "";
+      document.getElementById("f-notes").value = lead.notes || "";
+      const chs = Array.isArray(lead.channels) && lead.channels.length
+        ? lead.channels
+        : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
+      selectedChannels = chs.length ? chs : ["Cold Call"];
+      renderChannels();
+      syncProblemChips();
+      document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
+      document.getElementById("edit-banner").classList.remove("hidden");
+      document.getElementById("dup-banner").classList.add("hidden");
+      document.getElementById("btn-submit").textContent = "Update Lead";
+      document.getElementById("tab-add").textContent = "Edit Lead";
+      document.getElementById("add-edit-search").value = "";
+      document.getElementById("add-edit-results").classList.add("hidden");
+      document.getElementById("tab-add").click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("btn-cancel-edit").addEventListener("click", cancelEdit);
+
+    document.getElementById("add-edit-search").addEventListener("input", (e) => {
+      const q = (e.target.value || "").trim().toLowerCase();
+      const box = document.getElementById("add-edit-results");
+      if (!q) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      const hits = (dashData.leads || []).filter((l) =>
+        [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info].some((v) => String(v || "").toLowerCase().includes(q))
+      ).slice(0, 10);
+      if (!hits.length) {
+        box.innerHTML = `<div class="lead-sub" style="padding:6px 8px;">No matching leads</div>`;
+      } else {
+        box.innerHTML = hits.map((l) => `<button type="button" class="search-hit" data-pick-id="${esc(l.id)}"><strong>${esc(l.brand_name)}</strong> <span class="lead-sub">${esc(l.status)} · ${esc(l.niche || l.website_url || "")}</span></button>`).join("");
+      }
+      box.classList.remove("hidden");
+    });
+
+    document.getElementById("add-edit-results").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick-id]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-pick-id");
+      const lead = (dashData.leads || []).find((l) => l.id === id);
+      if (lead) loadLeadIntoForm(lead);
+    });
+
+    document.getElementById("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const brand = document.getElementById("f-brand").value.trim();
+      const url = document.getElementById("f-url").value.trim();
+      const info = document.getElementById("f-info").value.trim();
+      const dateC = document.getElementById("f-date").value.trim();
+      const problem = document.getElementById("f-problem").value.trim();
+      if (!brand || !url || !info || !dateC || !problem) {
+        showToast("Please fill all required (*) fields.", false);
+        return;
+      }
+      const isEdit = Boolean(editingLeadId);
+      const payload = {
+        ...(isEdit ? { id: editingLeadId } : {}),
+        brand_name: brand,
+        website_url: url,
+        contact_name: document.getElementById("f-contact").value.trim(),
+        niche: document.getElementById("f-niche").value.trim(),
+        contact_info: info,
+        channels: selectedChannels,
+        channel: selectedChannels.join(", "),
+        status: document.getElementById("f-status").value,
+        date_contacted: dateC,
+        follow_up_date: document.getElementById("f-followup").value.trim(),
+        problem_found: problem,
+        notes: document.getElementById("f-notes").value.trim(),
+      };
+      const res = await fetch(apiUrl(isEdit ? "/api/leads/update" : "/api/leads"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => null);
+      if (!res) {
+        if (isEdit) {
+          showToast("Offline — cannot update existing lead right now.", false);
+          return;
+        }
+        const q = getOfflineQueue();
+        q.push(payload);
+        saveOfflineQueue(q);
+        showToast(`Offline — queued ${brand} (${q.length} pending)`, true);
+        cancelEdit();
+        return;
+      }
+      const out = await res.json();
+      if (out.ok) {
+        showToast(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, true);
+        cancelEdit();
+        fetchLeads();
+      } else {
+        showToast(out.message || "Could not save lead.", false);
+      }
+    });
+
+    const qChips = ["", "To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked"];
+    const qChipsBox = document.getElementById("q-status-chips");
+    const renderQChips = () => {
+      qChipsBox.innerHTML = qChips.map((s) => `<button type="button" class="chip ${listStatusFilter === s ? "active" : ""}" data-qs="${s}">${s || "All"}</button>`).join("");
+    };
+    renderQChips();
+    qChipsBox.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-qs]");
+      if (!b) return;
+      listStatusFilter = b.getAttribute("data-qs") || "";
+      renderQChips();
+      renderList();
+    });
+    document.getElementById("q-search").addEventListener("input", renderList);
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function buildContactLinks(lead) {
+      const info = String(lead.contact_info || "");
+      const links = [];
+      const seen = new Set();
+      const pushLink = (href, label, external = false) => {
+        if (!href || seen.has(href)) return;
+        seen.add(href);
+        const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : "";
+        links.push(`<a class="contact-pill" href="${esc(href)}"${attrs}>${label}</a>`);
+      };
+
+      const emails = info.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+      emails.forEach((em) => pushLink(`mailto:${em}`, `✉️ ${esc(em)}`));
+
+      const urls = info.match(/(?:https?:\/\/|www\.)[^\s,;]+/gi) || [];
+      urls.forEach((u) => {
+        const full = u.startsWith("http") ? u : `https://${u}`;
+        if (/instagram\.com|instagr\.am/i.test(full)) pushLink(full, "📸 Instagram", true);
+        else if (/wa\.me|whatsapp/i.test(full)) pushLink(full, "💬 WhatsApp", true);
+        else if (/linkedin\.com/i.test(full)) pushLink(full, "💼 LinkedIn", true);
+        else if (/tiktok\.com/i.test(full)) pushLink(full, "🎵 TikTok", true);
+        else pushLink(full, "🔗 Link", true);
+      });
+
+      const stripped = info
+        .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
+        .replace(/(?:https?:\/\/|www\.)[^\s,;]+/gi, " ");
+      const phones = stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || [];
+      phones.forEach((ph) => {
+        const tel = ph.replace(/[^\d+]/g, "");
+        if (tel.replace(/\D/g, "").length >= 7) {
+          pushLink(`tel:${tel}`, `📞 Call ${esc(ph.trim())}`);
+        }
+      });
+
+      if (lead.website_url) {
+        const site = String(lead.website_url).trim();
+        const href = site.startsWith("http") ? site : `https://${site}`;
+        pushLink(href, "🌐 Site", true);
+      }
+      return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
+    }
+
+    function renderList() {
+      const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
+      const leads = (dashData.leads || []).filter((l) => {
+        if (listStatusFilter && l.status !== listStatusFilter) return false;
+        if (!q) return true;
+        return [l.brand_name, l.contact_name, l.niche, l.contact_info, l.problem_found].some((v) => String(v || "").toLowerCase().includes(q));
+      }).slice(0, 60);
+      const listEl = document.getElementById("lead-list");
+      if (!leads.length) {
+        listEl.innerHTML = `<div class="lead-sub" style="text-align:center; padding:24px;">No matching leads.</div>`;
+        return;
+      }
+      listEl.innerHTML = leads.map((l) => {
+        const fuColor = l.follow_up_bucket === "overdue" ? "var(--red)" : l.follow_up_bucket === "today" ? "var(--gold)" : "var(--muted)";
+        const fuLabel = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
+        return `
+        <div class="lead-item">
+          <div class="lead-top">
+            <div class="lead-head">
+              <div class="lead-brand">${esc(l.brand_name)}</div>
+              <div class="lead-sub">${esc(l.website_url || "")}${l.niche ? " · " + esc(l.niche) : ""}</div>
+            </div>
+            <span class="stats-pill">${esc(l.status)} · ${l.touch_count || 0}t</span>
+          </div>
+          ${l.contact_name ? `<div class="lead-sub">Contact: ${esc(l.contact_name)}</div>` : ""}
+          ${buildContactLinks(l)}
+          <div class="lead-meta">
+            ${l.date_contacted ? `<span>Contacted: ${esc(l.date_contacted)}</span>` : ""}
+            ${l.follow_up_date ? `<span style="color:${fuColor};">Follow-up: ${esc(l.follow_up_date)}${fuLabel}</span>` : ""}
+          </div>
+          ${l.problem_found ? `<div class="lead-problem">${esc(l.problem_found)}</div>` : ""}
+          <div class="lead-actions">
+            <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
+            <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+1 Touch</button>
+            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>
+            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Replied">Replied</button>
+            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Booked">Booked</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    document.getElementById("lead-list").addEventListener("click", async (e) => {
+      const eBtn = e.target.closest("[data-edit-id]");
+      if (eBtn) {
+        const id = eBtn.getAttribute("data-edit-id");
+        const lead = (dashData.leads || []).find((l) => l.id === id);
+        if (lead) loadLeadIntoForm(lead);
+        return;
+      }
+      const tBtn = e.target.closest("[data-touch-id]");
+      if (tBtn) {
+        await fetch(apiUrl("/api/leads/update"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" }),
+        });
+        fetchLeads();
+        return;
+      }
+      const sBtn = e.target.closest("[data-status-id]");
+      if (sBtn) {
+        await fetch(apiUrl("/api/leads/update"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() }),
+        });
+        fetchLeads();
+      }
+    });
+
+    document.getElementById("tab-add").addEventListener("click", () => {
+      document.getElementById("tab-add").classList.add("active");
+      document.getElementById("tab-list").classList.remove("active");
+      document.getElementById("view-add").classList.remove("hidden");
+      document.getElementById("view-list").classList.add("hidden");
+    });
+    document.getElementById("tab-list").addEventListener("click", () => {
+      document.getElementById("tab-list").classList.add("active");
+      document.getElementById("tab-add").classList.remove("active");
+      document.getElementById("view-list").classList.remove("hidden");
+      document.getElementById("view-add").classList.add("hidden");
+      fetchLeads();
+    });
+
+    document.getElementById("btn-date-today").addEventListener("click", () => {
+      document.getElementById("f-date").value = todayIso();
+    });
+    document.getElementById("btn-date-tomorrow").addEventListener("click", () => {
+      document.getElementById("f-date").value = addDaysIso(1);
+    });
+    document.getElementById("btn-fu-2d").addEventListener("click", () => {
+      document.getElementById("f-followup").value = addDaysIso(2);
+    });
+    document.getElementById("btn-fu-3d").addEventListener("click", () => {
+      document.getElementById("f-followup").value = addDaysIso(3);
+    });
+    document.getElementById("btn-fu-clear").addEventListener("click", () => {
+      document.getElementById("f-followup").value = "";
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    loadCachedDash();
+    renderOfflineBanner();
+    fetchLeads().then(() => {
+      if (getOfflineQueue().length) syncOfflineQueue(false);
+    });
+  </script>
+</body>
+</html>
