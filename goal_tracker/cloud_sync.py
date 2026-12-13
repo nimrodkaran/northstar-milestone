@@ -30,8 +30,23 @@ def load_cloud_config(config_path: Optional[Path] = None) -> Optional[dict[str, 
     return {"repo": repo, "token": token, "path": file_path}
 
 
-def _lead_freshness(lead: dict[str, Any]) -> tuple[str, int]:
-    ts = str(lead.get("updated_at") or lead.get("created_at") or "")
+def _parse_ts(raw: Any) -> float:
+    s = str(raw or "").strip()
+    if not s:
+        return 0.0
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.astimezone()
+        return dt.timestamp()
+    except Exception:
+        return 0.0
+
+
+def _lead_freshness(lead: dict[str, Any]) -> tuple[float, int]:
+    ts = _parse_ts(lead.get("updated_at") or lead.get("created_at") or "")
     touches = int(lead.get("touch_count") or 0)
     return (ts, touches)
 
@@ -147,7 +162,7 @@ class CloudCrmSync:
 
             if changed_local:
                 self.controller.leads_state = LeadsState.from_dict({"leads": merged})
-                self.controller.save_leads()
+                self.controller.leads_storage.save(self.controller.leads_state)
                 if self.on_local_updated is not None:
                     try:
                         self.on_local_updated()

@@ -522,6 +522,18 @@
       border-radius: 7px;
       min-width: 108px;
     }
+    .sheet-table tbody tr:nth-child(odd) td {
+      background: #141412;
+    }
+    .sheet-table tbody tr:nth-child(even) td {
+      background: #1e1e1b;
+    }
+    .sheet-select[data-status="Won"] { color: var(--sage); font-weight: 700; }
+    .sheet-select[data-status="Booked"] { color: var(--gold); font-weight: 700; }
+    .sheet-select[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
+    .sheet-select[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
+    .sheet-select[data-status="Called"] { color: #a78bfa; }
+    .sheet-select[data-status="Lost"] { color: var(--red); }
     .sheet-touch-cell {
       display: inline-flex;
       align-items: center;
@@ -1899,7 +1911,7 @@
                     <td><input type="date" class="sheet-date-input" data-sheet-id="${esc(l.id)}" data-sheet-field="date_contacted" value="${esc(l.date_contacted || "")}" /></td>
                     <td><input type="date" class="sheet-date-input" style="color:${fuColor};" data-sheet-id="${esc(l.id)}" data-sheet-field="follow_up_date" value="${esc(l.follow_up_date || "")}" /></td>
                     <td>
-                      <select class="sheet-select" data-sheet-status-id="${esc(l.id)}">
+                      <select class="sheet-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
                         ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
                       </select>
                     </td>
