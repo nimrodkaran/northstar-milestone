@@ -765,15 +765,26 @@
 
     const CACHE_DASH_KEY = "northstar_mobile_cached_dash_v1";
 
+    function updateHeaderStats() {
+      const leads = dashData.leads || [];
+      const today = dashData.today_str || todayIso();
+      const toCallTotal = leads.filter((l) => l.status === "To Call").length;
+      const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
+      document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${toCallTotal}`;
+    }
+
+    function persistCachedDash() {
+      try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
+      updateHeaderStats();
+      renderList();
+    }
+
     function loadCachedDash() {
       try {
         const raw = localStorage.getItem(CACHE_DASH_KEY);
         if (!raw) return;
         dashData = JSON.parse(raw);
-        const leads = dashData.leads || [];
-        const today = dashData.today_str || todayIso();
-        const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
-        document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${dashData.to_call_count || 0}`;
+        updateHeaderStats();
         renderList();
       } catch (_e) {}
     }
@@ -783,12 +794,7 @@
         const res = await fetch(apiUrl("/api/leads"));
         if (!res.ok) return;
         dashData = await res.json();
-        try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
-        const leads = dashData.leads || [];
-        const today = dashData.today_str || todayIso();
-        const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
-        document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${dashData.to_call_count || 0}`;
-        renderList();
+        persistCachedDash();
       } catch (_e) {}
     }
 
@@ -846,8 +852,59 @@
         banner.classList.add("hidden");
         return;
       }
-      document.getElementById("offline-banner-text").textContent = `${q.length} offline lead${q.length === 1 ? "" : "s"} pending sync`;
+      document.getElementById("offline-banner-text").textContent = `${q.length} offline change${q.length === 1 ? "" : "s"} pending sync`;
       banner.classList.remove("hidden");
+    }
+
+    function applyLocalMutation(endpoint, body) {
+      if (!Array.isArray(dashData.leads)) dashData.leads = [];
+      if (endpoint === "/api/leads") {
+        const tempId = body._localId || `offline-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        dashData.leads.unshift({
+          ...body,
+          id: tempId,
+          touch_count: 0,
+          created_at: new Date().toISOString(),
+        });
+        persistCachedDash();
+        return tempId;
+      }
+      const lead = dashData.leads.find((l) => l.id === body.id);
+      if (lead) {
+        if (body.log_touch) lead.touch_count = (lead.touch_count || 0) + 1;
+        Object.keys(body).forEach((k) => {
+          if (k !== "id" && k !== "log_touch" && k !== "touch_summary") {
+            lead[k] = body[k];
+          }
+        });
+        persistCachedDash();
+      }
+      return body.id;
+    }
+
+    function enqueueMutation(endpoint, body) {
+      const q = getOfflineQueue();
+      if (endpoint === "/api/leads") {
+        const localId = applyLocalMutation(endpoint, body);
+        q.push({ _endpoint: "/api/leads", _localId: localId, _body: body });
+      } else {
+        applyLocalMutation(endpoint, body);
+        if (String(body.id || "").startsWith("offline-")) {
+          const pendingAdd = q.find((item) => item._localId === body.id);
+          if (pendingAdd && pendingAdd._body) {
+            Object.keys(body).forEach((k) => {
+              if (k !== "id" && k !== "log_touch" && k !== "touch_summary") {
+                pendingAdd._body[k] = body[k];
+              }
+            });
+            saveOfflineQueue(q);
+            return q.length;
+          }
+        }
+        q.push({ _endpoint: endpoint, _body: body });
+      }
+      saveOfflineQueue(q);
+      return q.length;
     }
 
     async function syncOfflineQueue(showFeedback = false) {
@@ -856,11 +913,13 @@
       const remaining = [];
       let synced = 0;
       for (const item of q) {
+        const endpoint = item._endpoint || "/api/leads";
+        const body = item._body || item;
         try {
-          const res = await fetch(apiUrl("/api/leads"), {
+          const res = await fetch(apiUrl(endpoint), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item),
+            body: JSON.stringify(body),
           });
           if (!res.ok) {
             if (res.status >= 500) remaining.push(item);
@@ -874,7 +933,7 @@
       saveOfflineQueue(remaining);
       if (synced > 0) {
         await fetchLeads();
-        if (showFeedback) showToast(`Synced ${synced} offline lead${synced === 1 ? "" : "s"}!`, true);
+        if (showFeedback) showToast(`Synced ${synced} offline change${synced === 1 ? "" : "s"}!`, true);
       } else if (showFeedback && remaining.length) {
         showToast("Still offline — will auto-sync when connected.", false);
       }
@@ -1007,20 +1066,15 @@
         problem_found: problem,
         notes: document.getElementById("f-notes").value.trim(),
       };
-      const res = await fetch(apiUrl(isEdit ? "/api/leads/update" : "/api/leads"), {
+      const endpoint = isEdit ? "/api/leads/update" : "/api/leads";
+      const res = await fetch(apiUrl(endpoint), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }).catch(() => null);
       if (!res) {
-        if (isEdit) {
-          showToast("Offline — cannot update existing lead right now.", false);
-          return;
-        }
-        const q = getOfflineQueue();
-        q.push(payload);
-        saveOfflineQueue(q);
-        showToast(`Offline — queued ${brand} (${q.length} pending)`, true);
+        const pendingCount = enqueueMutation(endpoint, payload);
+        showToast(`Offline — saved ${brand} locally (${pendingCount} pending)`, true);
         cancelEdit();
         return;
       }
@@ -1148,22 +1202,26 @@
       }
       const tBtn = e.target.closest("[data-touch-id]");
       if (tBtn) {
-        await fetch(apiUrl("/api/leads/update"), {
+        const body = { id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" };
+        const res = await fetch(apiUrl("/api/leads/update"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" }),
-        });
-        fetchLeads();
+          body: JSON.stringify(body),
+        }).catch(() => null);
+        if (!res) enqueueMutation("/api/leads/update", body);
+        else fetchLeads();
         return;
       }
       const sBtn = e.target.closest("[data-status-id]");
       if (sBtn) {
-        await fetch(apiUrl("/api/leads/update"), {
+        const body = { id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() };
+        const res = await fetch(apiUrl("/api/leads/update"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() }),
-        });
-        fetchLeads();
+          body: JSON.stringify(body),
+        }).catch(() => null);
+        if (!res) enqueueMutation("/api/leads/update", body);
+        else fetchLeads();
       }
     });
 
