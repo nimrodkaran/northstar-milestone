@@ -101,6 +101,7 @@ class TestHabitStreaksAndDashboard(unittest.TestCase):
         self.assertEqual(row["count_today"], 10)
         self.assertEqual(row["target_count"], 20)
         self.assertEqual(row["progress_pct_today"], 50.0)
+        self.assertEqual(dash["today_pct"], 50.0)
         self.assertFalse(row["completed_today"])
         self.assertEqual(row["daily_counts"], {"2026-11-27": 20, "2026-11-28": 10})
         self.assertEqual(row["completed_dates"], [])
@@ -166,6 +167,18 @@ class TestHabitStorage(unittest.TestCase):
             recovered = storage.load()
             self.assertEqual(recovered.habits, [])
             self.assertEqual(len(list(Path(tmpdir).glob("habits.json.corrupt.*"))), 1)
+
+    def test_excused_day_preserves_streak_across_missed_day(self):
+        from goal_tracker.habits import compute_habit_streaks
+        state = HabitState()
+        h = state.add_habit("Prospecting", cadence="daily")
+        state.toggle_completion(h.id, "2026-11-26", today=date(2026, 11, 28))
+        state.toggle_excused(h.id, "2026-11-27", today=date(2026, 11, 28))
+        state.toggle_completion(h.id, "2026-11-28", today=date(2026, 11, 28))
+
+        cur, best = compute_habit_streaks(h, today=date(2026, 11, 28))
+        self.assertEqual(cur, 2)
+        self.assertEqual(best, 2)
 
 
 if __name__ == "__main__":

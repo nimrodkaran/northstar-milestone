@@ -1,0 +1,1174 @@
+from __future__ import annotations
+
+import re
+import subprocess
+import time
+from datetime import date, timedelta
+from typing import Any, Callable, Optional
+from urllib.parse import urlparse
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from goal_tracker.leads import LEAD_CHANNELS, LEAD_STATUSES
+
+PROBLEM_PRESETS = (
+    "No signup popup",
+    "No incentive",
+    "No welcome flow",
+    "No SMS",
+    "Weak abandoned cart",
+    "No footer form",
+    "Double opt-in",
+)
+PRIMARY_PROBLEMS = (
+    ("No popup", "No signup popup"),
+    ("No incentive", "No incentive"),
+    ("No welcome", "No welcome flow"),
+    ("No footer", "No footer form"),
+)
+EXTRA_PROBLEMS = (
+    "Weak abandoned cart",
+    "No SMS",
+    "Double opt-in",
+    "Landed in spam",
+)
+
+NICHE_PRESETS = ("Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances")
+
+
+class FloatingLeadWindow(Gtk.Window):
+    """Always-on-top compact floating window for adding leads while prospecting in a browser."""
+
+    def __init__(
+        self,
+        on_save_lead: Callable[[dict[str, Any]], None],
+        check_duplicate: Optional[Callable[[str, str], bool]] = None,
+        on_open_crm: Optional[Callable[[], None]] = None,
+        on_visibility_changed: Optional[Callable[[bool], None]] = None,
+        get_today_count: Optional[Callable[[], int]] = None,
+        get_coords: Optional[Callable[[], tuple[Optional[int], Optional[int]]]] = None,
+        on_move: Optional[Callable[[int, int], None]] = None,
+        get_leads: Optional[Callable[[], list[dict[str, Any]]]] = None,
+        find_duplicate: Optional[Callable[[str, str], Optional[dict[str, Any]]]] = None,
+    ) -> None:
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self._on_save_lead = on_save_lead
+        self._check_duplicate = check_duplicate
+        self._find_duplicate = find_duplicate
+        self._on_open_crm = on_open_crm
+        self._on_visibility_changed = on_visibility_changed
+        self._get_today_count = get_today_count
+        self._get_coords = get_coords
+        self._on_move = on_move
+        self._get_leads = get_leads
+        self._editing_lead_id: Optional[str] = None
+        self._dup_lead: Optional[dict[str, Any]] = None
+        self._leads_by_id: dict[str, dict[str, Any]] = {}
+        self._loading_lead = False
+        self._positioned = False
+        self._save_move_id: Optional[int] = None
+        self._auto_filled_date = False
+        self._updating_date_programmatically = False
+        self._restoring_undo = False
+        self._undo_stack: list[dict[str, str]] = []
+        self._last_snapshot: dict[str, str] = {}
+        self._last_edit_time = 0.0
+        self._last_edit_field = ""
+
+        self.set_title("Add Lead")
+        self.set_decorated(False)
+        self.set_resizable(False)
+        self.set_keep_above(True)
+        self.stick()
+        self.set_skip_taskbar_hint(True)
+        self.set_accept_focus(True)
+        self.set_default_size(1, -1)
+        self.get_style_context().add_class("hud-window")
+        self.get_style_context().add_class("lead-hud")
+        screen = self.get_screen()
+        if screen is not None:
+            visual = screen.get_rgba_visual()
+            if visual is not None:
+                self.set_visual(visual)
+            if screen.is_composited():
+                self.get_style_context().add_class("hud-composited")
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect("button-press-event", self._on_window_click)
+        self.connect("key-press-event", self._on_key_press)
+        self.connect("configure-event", self._on_configured)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        outer.get_style_context().add_class("hud-frame")
+
+        # Draggable header bar
+        header_event = Gtk.EventBox()
+        header_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        self._title_lbl = Gtk.Label(label="ADD LEAD")
+        self._title_lbl.get_style_context().add_class("hud-money")
+        self._title_lbl.set_halign(Gtk.Align.START)
+        self._today_lbl = Gtk.Label(label="Today: 0")
+        self._today_lbl.get_style_context().add_class("hud-pct")
+        self._today_lbl.set_halign(Gtk.Align.START)
+        self._today_lbl.set_valign(Gtk.Align.CENTER)
+        self._today_lbl.set_margin_start(6)
+        self._today_lbl.set_tooltip_text("Leads added today")
+        self._today_lbl.set_no_show_all(True)
+        self._today_lbl.hide()
+        self._tocall_lbl = Gtk.Label(label="To Call: 0 / 0")
+        self._tocall_lbl.get_style_context().add_class("hud-habits")
+        self._tocall_lbl.set_halign(Gtk.Align.START)
+        self._tocall_lbl.set_valign(Gtk.Align.CENTER)
+        self._tocall_lbl.set_margin_start(4)
+        self._tocall_lbl.set_tooltip_text("To Call leads (Today / Total)")
+        self._tocall_lbl.set_no_show_all(True)
+        self._tocall_lbl.hide()
+        self._min_btn = Gtk.Button(label="+")
+        self._min_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self._min_btn.set_tooltip_text("Roll up / Expand")
+        self._min_btn.connect("clicked", lambda *_: self._toggle_rollup(self._min_btn))
+        close_btn = Gtk.Button(label="×")
+        close_btn.set_relief(Gtk.ReliefStyle.NONE)
+        close_btn.connect("clicked", lambda *_: self.hide())
+        header_box.pack_start(self._title_lbl, False, False, 0)
+        header_box.pack_start(self._today_lbl, False, False, 0)
+        header_box.pack_start(self._tocall_lbl, True, True, 0)
+        header_box.pack_end(close_btn, False, False, 0)
+        header_box.pack_end(self._min_btn, False, False, 0)
+        if self._on_open_crm is not None:
+            crm_btn = Gtk.Button(label="CRM")
+            crm_btn.set_relief(Gtk.ReliefStyle.NONE)
+            crm_btn.set_tooltip_text("Open Leads CRM")
+            crm_btn.connect("clicked", lambda *_: self._on_open_crm())
+            header_box.pack_end(crm_btn, False, False, 0)
+        header_event.add(header_box)
+        header_event.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        header_event.connect("button-press-event", self._on_drag)
+        outer.pack_start(header_event, False, False, 0)
+
+        self._body_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        outer.pack_start(self._body_box, True, True, 0)
+
+        # Search existing lead to edit
+        self._search_entry = Gtk.Entry()
+        self._search_entry.set_width_chars(9)
+        self._search_entry.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "system-search-symbolic")
+        self._search_entry.connect("focus-in-event", lambda *_: (self._refresh_search_store(), False)[1])
+        self._search_entry.connect("changed", lambda *_: self._on_search_changed())
+        self._search_entry.connect("activate", lambda *_: self._select_first_search_result())
+        self._body_box.pack_start(self._wrap_entry_placeholder(self._search_entry, "Search existing lead to edit...", margin_start=30), False, False, 0)
+
+        self._search_results = Gtk.ListBox()
+        self._search_results.get_style_context().add_class("lead-search-list")
+        self._search_results.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self._search_results.set_activate_on_single_click(True)
+        self._search_results.connect("row-activated", self._on_search_row_activated)
+        self._search_scroll = Gtk.ScrolledWindow()
+        self._search_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self._search_scroll.set_max_content_height(130)
+        self._search_scroll.set_propagate_natural_height(True)
+        self._search_scroll.add(self._search_results)
+        self._search_scroll.set_no_show_all(True)
+        self._search_scroll.hide()
+        self._body_box.pack_start(self._search_scroll, False, False, 0)
+
+        # Row 1: Brand + URL + Paste
+        self._brand = self._make_entry("Brand Name *")
+        self._url = self._make_entry("Website URL *")
+        self._brand.connect("changed", lambda *_: self._update_dup_warning())
+        self._url.connect("changed", lambda *_: (self._update_dup_warning(), self._sync_open_url_btn()))
+        self._open_url_btn = Gtk.Button(label="↗")
+        self._open_url_btn.get_style_context().add_class("lead-prob-chip")
+        self._open_url_btn.set_tooltip_text("Open website in Firefox")
+        self._open_url_btn.connect("clicked", lambda *_: self._open_url_in_browser())
+        self._open_url_btn.set_no_show_all(True)
+        self._open_url_btn.hide()
+        paste_btn = Gtk.Button(label="Paste")
+        paste_btn.set_tooltip_text("Paste URL from clipboard & auto-fill Brand (Ctrl+Shift+V)")
+        paste_btn.connect("clicked", lambda *_: self._paste_url())
+        self._contact_name_box, self._contact_name_tv, self._contact_name_buf = self._make_multiline_entry("Contact Name")
+        self._niche = self._make_entry("Niche")
+
+        row1 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        row1.pack_start(self._wrap_entry_placeholder(self._brand, "Brand Name *"), True, True, 0)
+        row1.pack_start(self._wrap_entry_placeholder(self._url, "Website URL *"), True, True, 0)
+        row1.pack_start(self._open_url_btn, False, False, 0)
+        row1.pack_start(paste_btn, False, False, 0)
+        self._body_box.pack_start(row1, False, False, 0)
+
+        # Row 2: Contact Name + Phone / Email * + Niche + Niche presets dropdown
+        self._info_box, self._info_tv, self._info_buf = self._make_multiline_entry("Contact Info *")
+        self._info_buf.connect("changed", lambda *_: self._auto_detect_channels())
+        niche_btn = Gtk.MenuButton(label="▾")
+        niche_btn.set_tooltip_text("Pick a common niche")
+        niche_menu = Gtk.Menu()
+        for n in NICHE_PRESETS:
+            item = Gtk.MenuItem(label=n)
+            item.connect("activate", lambda _w, val=n: self._niche.set_text(val))
+            niche_menu.append(item)
+        niche_menu.show_all()
+        niche_btn.set_popup(niche_menu)
+
+        niche_wrap = self._wrap_entry_placeholder(self._niche, "Niche")
+        row2_sg = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        row2_sg.add_widget(self._contact_name_box)
+        row2_sg.add_widget(self._info_box)
+        row2_sg.add_widget(niche_wrap)
+
+        row2 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        row2.pack_start(self._contact_name_box, True, True, 0)
+        row2.pack_start(self._info_box, True, True, 0)
+        row2.pack_start(niche_wrap, True, True, 0)
+        row2.pack_start(niche_btn, False, False, 0)
+        self._body_box.pack_start(row2, False, False, 0)
+
+        # Row 3: Channels dropdown + Contacted Date + Today/Tomorrow
+        self._channel_btn = Gtk.MenuButton(label="Cold Call ▾")
+        self._channel_btn.set_tooltip_text("Select one or more outreach channels")
+        ch_menu = Gtk.Menu()
+        self._channel_items: dict[str, Gtk.CheckMenuItem] = {}
+        for ch in LEAD_CHANNELS:
+            item = Gtk.CheckMenuItem(label=ch)
+            if ch == "Cold Call":
+                item.set_active(True)
+            item.connect("toggled", lambda *_: self._update_channel_btn_label())
+            ch_menu.append(item)
+            self._channel_items[ch] = item
+        ch_menu.show_all()
+        self._channel_btn.set_popup(ch_menu)
+
+        date_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        self._date_contacted = self._make_entry("Contacted Date")
+        self._date_contacted.set_tooltip_text("Click to pick a date from calendar")
+        self._date_contacted.connect("changed", self._on_date_contacted_changed)
+        self._date_contacted.connect("button-press-event", self._on_date_entry_clicked)
+        today_btn = Gtk.Button(label="Today")
+        today_btn.connect("clicked", lambda *_: self._set_contacted_date(date.today().strftime("%d-%m-%Y"), auto=False))
+        tmrw_btn = Gtk.Button(label="Tomorrow")
+        tmrw_btn.connect("clicked", lambda *_: self._set_contacted_date((date.today() + timedelta(days=1)).strftime("%d-%m-%Y"), auto=False))
+        date_row.pack_start(self._channel_btn, False, False, 0)
+        date_row.pack_start(self._wrap_entry_placeholder(self._date_contacted, "Date Contacted *"), True, True, 0)
+        date_row.pack_start(today_btn, False, False, 0)
+        date_row.pack_start(tmrw_btn, False, False, 0)
+        self._body_box.pack_start(date_row, False, False, 0)
+
+        # Row 4: Status + Quick notes
+        self._status = Gtk.ComboBoxText()
+        for st in LEAD_STATUSES:
+            self._status.append_text(st)
+        self._status.set_active(0)
+        self._status.connect("changed", self._on_status_changed)
+
+        self._notes = self._make_entry("Quick notes...")
+        status_notes_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        status_notes_row.pack_start(self._status, False, False, 0)
+        status_notes_row.pack_start(self._wrap_entry_placeholder(self._notes, "Quick notes..."), True, True, 0)
+        self._body_box.pack_start(status_notes_row, False, False, 0)
+
+        # Problem Found *
+        self._body_box.pack_start(self._section_label("PROBLEM FOUND *"), False, False, 0)
+        self._problem_buf = Gtk.TextBuffer()
+        self._prob_tv = Gtk.TextView(buffer=self._problem_buf)
+        self._prob_tv.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        self._prob_tv.set_can_focus(True)
+        self._prob_tv.set_left_margin(8)
+        self._prob_tv.set_right_margin(28)
+        self._prob_tv.set_top_margin(6)
+        self._prob_tv.set_bottom_margin(6)
+        self._prob_tv.connect("key-press-event", self._on_key_press)
+        prob_scroll = Gtk.ScrolledWindow()
+        prob_scroll.get_style_context().add_class("lead-prob-scroll")
+        prob_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        prob_scroll.set_min_content_height(30)
+        prob_scroll.set_max_content_height(42)
+        prob_scroll.add(self._prob_tv)
+        prob_scroll.connect("button-press-event", lambda *_: (self._prob_tv.grab_focus(), False)[1])
+        prob_overlay = Gtk.Overlay()
+        prob_overlay.add(prob_scroll)
+        copy_prob_btn = Gtk.Button()
+        copy_img = Gtk.Image.new_from_icon_name("edit-copy-symbolic", Gtk.IconSize.MENU)
+        copy_img.set_pixel_size(11)
+        copy_prob_btn.set_image(copy_img)
+        copy_prob_btn.get_style_context().add_class("lead-copy-btn")
+        copy_prob_btn.set_relief(Gtk.ReliefStyle.NONE)
+        copy_prob_btn.set_tooltip_text("Copy problem text")
+        copy_prob_btn.set_halign(Gtk.Align.END)
+        copy_prob_btn.set_valign(Gtk.Align.START)
+        copy_prob_btn.set_margin_end(3)
+        copy_prob_btn.set_margin_top(3)
+        copy_prob_btn.connect("clicked", lambda *_: self._copy_problem_text())
+        prob_overlay.add_overlay(copy_prob_btn)
+        self._body_box.pack_start(prob_overlay, False, False, 0)
+
+        self._prob_chips_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        self._prob_buttons: list[Gtk.ToggleButton] = []
+        for short_lbl, full_text in PRIMARY_PROBLEMS:
+            tb = Gtk.ToggleButton(label=short_lbl)
+            tb.get_style_context().add_class("lead-prob-chip")
+            tb.set_tooltip_text(full_text)
+            tb.connect("toggled", self._on_problem_toggled, short_lbl, full_text)
+            self._prob_chips_box.pack_start(tb, True, True, 0)
+            self._prob_buttons.append(tb)
+
+        self._more_prob_btn = Gtk.MenuButton(label=f"+{len(EXTRA_PROBLEMS)} ▾")
+        self._more_prob_btn.get_style_context().add_class("lead-prob-chip")
+        self._more_prob_btn.set_tooltip_text("More problem presets")
+        more_menu = Gtk.Menu()
+        self._extra_prob_items: list[Gtk.CheckMenuItem] = []
+        for full_text in EXTRA_PROBLEMS:
+            item = Gtk.CheckMenuItem(label=full_text)
+            item.connect("toggled", self._on_extra_problem_toggled, full_text)
+            more_menu.append(item)
+            self._extra_prob_items.append(item)
+        more_menu.show_all()
+        self._more_prob_btn.set_popup(more_menu)
+        self._prob_chips_box.pack_start(self._more_prob_btn, False, False, 0)
+        self._body_box.pack_start(self._prob_chips_box, False, False, 0)
+
+        # Edit-mode Quick Bar: Touch counter (+1 Touch) + Quick Status Chips
+        self._edit_quick_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        self._touch_lbl = Gtk.Label(label="0 touches")
+        self._touch_lbl.get_style_context().add_class("hud-habits")
+        self._plus_touch_btn = Gtk.Button(label="+1 Touch")
+        self._plus_touch_btn.get_style_context().add_class("lead-prob-chip")
+        self._plus_touch_btn.set_tooltip_text("Log +1 outreach touch immediately")
+        self._plus_touch_btn.connect("clicked", lambda *_: self._log_quick_touch())
+        self._edit_quick_bar.pack_start(self._touch_lbl, False, False, 0)
+        self._edit_quick_bar.pack_start(self._plus_touch_btn, False, False, 0)
+
+        self._quick_status_btns: list[tuple[str, Gtk.Button]] = []
+        for st_val, st_lbl in (
+            ("Called", "Called"),
+            ("Didn't Connect", "No Ans"),
+            ("Replied", "Replied"),
+            ("Booked", "Booked"),
+            ("Lost", "Lost"),
+        ):
+            sb = Gtk.Button(label=st_lbl)
+            sb.get_style_context().add_class("lead-prob-chip")
+            sb.set_tooltip_text(f"Set status to {st_val}")
+            sb.connect("clicked", lambda _w, s=st_val: self._set_quick_status(s))
+            self._edit_quick_bar.pack_start(sb, False, False, 0)
+            self._quick_status_btns.append((st_val, sb))
+        self._status.connect("changed", lambda *_: self._sync_quick_status_chips())
+        self._edit_quick_bar.set_no_show_all(True)
+        self._edit_quick_bar.hide()
+        self._body_box.pack_start(self._edit_quick_bar, False, False, 0)
+
+        # Status feedback + Clear + Save & Next
+        foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._feedback = Gtk.Label(label="")
+        self._feedback.set_halign(Gtk.Align.START)
+        self._feedback.get_style_context().add_class("hud-pct")
+        self._dup_edit_btn = Gtk.Button(label="Edit")
+        self._dup_edit_btn.get_style_context().add_class("lead-prob-chip")
+        self._dup_edit_btn.set_tooltip_text("Load this existing lead into the widget to edit")
+        self._dup_edit_btn.connect("clicked", lambda *_: self._dup_lead and self._load_lead_for_edit(self._dup_lead))
+        self._dup_edit_btn.set_no_show_all(True)
+        self._dup_edit_btn.hide()
+        clear_btn = Gtk.Button(label="Clear")
+        clear_btn.connect("clicked", lambda *_: self._clear())
+        self._save_btn = Gtk.Button(label="Save & Next")
+        self._save_btn.get_style_context().add_class("lead-save-btn")
+        self._save_btn.set_tooltip_text("Save lead and clear form (Ctrl+Enter)")
+        self._save_btn.connect("clicked", lambda *_: self._submit())
+        foot.pack_start(self._feedback, False, False, 0)
+        foot.pack_start(self._dup_edit_btn, False, False, 0)
+        foot.pack_end(self._save_btn, False, False, 0)
+        foot.pack_end(clear_btn, False, False, 0)
+        self._body_box.pack_start(foot, False, False, 0)
+
+        self.add(outer)
+        self._body_box.set_no_show_all(True)
+        self._body_box.hide()
+        self.resize(1, 1)
+        self.connect("delete-event", lambda *_a: (self.set_visible_state(False), True)[1])
+        self.connect("hide", lambda *_a: self._on_visibility_changed and self._on_visibility_changed(False))
+        self.connect("show", lambda *_a: self._on_visibility_changed and self._on_visibility_changed(True))
+        self._init_undo_tracking()
+        self.refresh_today_count()
+
+    @staticmethod
+    def _section_label(text: str) -> Gtk.Label:
+        lbl = Gtk.Label(label=text)
+        lbl.set_halign(Gtk.Align.START)
+        lbl.get_style_context().add_class("lead-sec-lbl")
+        return lbl
+
+    def _make_entry(self, _placeholder: str) -> Gtk.Entry:
+        entry = Gtk.Entry()
+        entry.set_width_chars(9)
+        return entry
+
+    def _wrap_entry_placeholder(self, entry: Gtk.Entry, placeholder: str, margin_start: int = 7) -> Gtk.Overlay:
+        overlay = Gtk.Overlay()
+        overlay.add(entry)
+        ph = Gtk.Label(label=placeholder)
+        ph.get_style_context().add_class("lead-inline-ph")
+        ph.set_halign(Gtk.Align.START)
+        ph.set_valign(Gtk.Align.CENTER)
+        ph.set_margin_start(margin_start)
+        ph.set_ellipsize(3)
+        ph.set_sensitive(False)
+        ph.set_no_show_all(True)
+        ph.show()
+        overlay.add_overlay(ph)
+        overlay.set_overlay_pass_through(ph, True)
+        if margin_start > 10:
+            def _sync_ph_margin(_w, _alloc):
+                if entry.get_realized():
+                    rect = entry.get_text_area()
+                    if rect.x > 0:
+                        ph.set_margin_start(rect.x + 1)
+            entry.connect("size-allocate", _sync_ph_margin)
+        entry.connect("changed", lambda e: ph.set_visible(len(e.get_text()) == 0))
+        return overlay
+
+    def _make_multiline_entry(self, placeholder: str) -> tuple[Gtk.Overlay, Gtk.TextView, Gtk.TextBuffer]:
+        buf = Gtk.TextBuffer()
+        tv = Gtk.TextView(buffer=buf)
+        tv.get_style_context().add_class("lead-inline-tv")
+        tv.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        tv.set_can_focus(True)
+        tv.set_accepts_tab(False)
+        tv.set_left_margin(6)
+        tv.set_right_margin(6)
+        tv.set_top_margin(5)
+        tv.set_bottom_margin(3)
+        tv.connect("key-press-event", self._on_key_press)
+        scroll = Gtk.ScrolledWindow()
+        scroll.get_style_context().add_class("lead-inline-scroll")
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.EXTERNAL)
+        scroll.set_propagate_natural_height(True)
+        scroll.set_min_content_height(24)
+        scroll.set_max_content_height(26)
+        scroll.add(tv)
+        scroll.connect("button-press-event", lambda *_: (tv.grab_focus(), False)[1])
+        overlay = Gtk.Overlay()
+        overlay.add(scroll)
+        ph = Gtk.Label(label=placeholder)
+        ph.get_style_context().add_class("lead-inline-ph")
+        ph.set_halign(Gtk.Align.START)
+        ph.set_valign(Gtk.Align.CENTER)
+        ph.set_margin_start(7)
+        ph.set_ellipsize(3)
+        ph.set_sensitive(False)
+        ph.set_no_show_all(True)
+        ph.show()
+        overlay.add_overlay(ph)
+        overlay.set_overlay_pass_through(ph, True)
+        buf.connect("changed", lambda b: ph.set_visible(b.get_char_count() == 0))
+        return overlay, tv, buf
+
+    @staticmethod
+    def _buf_text(buf: Gtk.TextBuffer) -> str:
+        start, end = buf.get_bounds()
+        return buf.get_text(start, end, True)
+
+    def _auto_detect_channels(self) -> None:
+        if self._restoring_undo or self._loading_lead:
+            return
+        text = self._buf_text(self._info_buf)
+        if not text.strip():
+            return
+        detected: list[str] = []
+        stripped = re.sub(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", " ", text)
+        stripped = re.sub(r"(?:https?://|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)/?)[^\s,;]+", " ", stripped, flags=re.IGNORECASE)
+        if len(re.sub(r"\D+", "", stripped)) >= 7:
+            detected.append("Cold Call")
+        if re.search(r"(?:instagram\.com|instagr\.am)", text, re.IGNORECASE):
+            detected.append("Instagram DM")
+        if re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", text):
+            detected.append("Cold Email")
+        if re.search(r"linkedin\.com", text, re.IGNORECASE):
+            detected.append("LinkedIn")
+        if re.search(r"(?:wa\.me|whatsapp)", text, re.IGNORECASE):
+            detected.append("WhatsApp")
+        if re.search(r"tiktok\.com", text, re.IGNORECASE):
+            detected.append("TikTok")
+        if detected:
+            for ch, item in self._channel_items.items():
+                item.set_active(ch in detected)
+            self._update_channel_btn_label()
+
+    def _update_channel_btn_label(self) -> None:
+        selected = [ch for ch, item in self._channel_items.items() if item.get_active()]
+        if not selected:
+            self._channel_btn.set_label("Channel ▾")
+            self._channel_btn.set_tooltip_text("Select one or more outreach channels")
+        elif len(selected) == 1:
+            self._channel_btn.set_label(f"{selected[0]} ▾")
+            self._channel_btn.set_tooltip_text(f"Channel: {selected[0]}")
+        else:
+            self._channel_btn.set_label(f"{len(selected)} Channels ▾")
+            self._channel_btn.set_tooltip_text("Channels: " + ", ".join(selected))
+
+    def _toggle_rollup(self, btn: Gtk.Button) -> None:
+        visible = not self._body_box.get_visible()
+        if visible:
+            self._today_lbl.show()
+            self._tocall_lbl.show()
+            self._body_box.set_no_show_all(False)
+            self._body_box.show_all()
+            self._body_box.set_no_show_all(True)
+            btn.set_label("—")
+            self.refresh_today_count()
+            self._brand.grab_focus()
+        else:
+            self._today_lbl.hide()
+            self._tocall_lbl.hide()
+            self._body_box.hide()
+            btn.set_label("+")
+            self.resize(1, 1)
+
+    def _copy_problem_text(self) -> None:
+        text = self._buf_text(self._problem_buf).strip()
+        if not text:
+            return
+        clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clip.set_text(text, -1)
+        self._feedback.get_style_context().remove_class("hud-negative")
+        self._feedback.set_text("Copied problem")
+        GLib.timeout_add(1500, lambda: (self._feedback.set_text("") if self._feedback.get_text() == "Copied problem" else None, False)[1])
+
+    def _paste_url(self) -> None:
+        clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        raw = (clip.wait_for_text() or "").strip()
+        if not raw:
+            return
+        parse_target = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+        host = urlparse(parse_target).netloc.lower()
+        host = re.sub(r"^www\.", "", host)
+        clean_url = host or raw
+        self._url.set_text(clean_url)
+        if not self._brand.get_text().strip():
+            brand_part = host.split(".")[0] if host else ""
+            if brand_part:
+                self._brand.set_text(brand_part.replace("-", " ").title())
+
+    def _sync_open_url_btn(self) -> None:
+        has_url = bool(self._url.get_text().strip())
+        if has_url:
+            self._open_url_btn.show()
+        else:
+            self._open_url_btn.hide()
+
+    def _open_url_in_browser(self) -> None:
+        raw = self._url.get_text().strip()
+        if not raw:
+            return
+        if not raw.startswith(("http://", "https://")):
+            raw = f"https://{raw}"
+        try:
+            subprocess.Popen(["firefox", raw], start_new_session=True)
+        except Exception:
+            pass
+
+    def _on_key_press(self, _w: Gtk.Widget, event: Gdk.EventKey) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            self.hide()
+            return True
+        if (event.state & Gdk.ModifierType.CONTROL_MASK) and event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._submit()
+            return True
+        if event.keyval == Gdk.KEY_slash:
+            focused = self.get_focus()
+            if (event.state & Gdk.ModifierType.CONTROL_MASK) or not isinstance(focused, (Gtk.Entry, Gtk.TextView)):
+                self._search_entry.grab_focus()
+                self._search_entry.select_region(0, -1)
+                return True
+        if (
+            (event.state & Gdk.ModifierType.CONTROL_MASK)
+            and (event.state & Gdk.ModifierType.SHIFT_MASK)
+            and event.keyval in (Gdk.KEY_v, Gdk.KEY_V)
+        ):
+            self._paste_url()
+            if not self._brand.get_text().strip():
+                self._brand.grab_focus()
+            else:
+                self._contact_name_tv.grab_focus()
+            return True
+        if (
+            (event.state & Gdk.ModifierType.CONTROL_MASK)
+            and (event.state & Gdk.ModifierType.SHIFT_MASK)
+            and event.keyval in (Gdk.KEY_l, Gdk.KEY_L)
+        ):
+            self.toggle_visible()
+            return True
+        if (
+            (event.state & Gdk.ModifierType.CONTROL_MASK)
+            and not (event.state & Gdk.ModifierType.SHIFT_MASK)
+            and event.keyval in (Gdk.KEY_z, Gdk.KEY_Z)
+        ):
+            self._undo()
+            return True
+        return False
+
+    def _undo_fields(self) -> dict[str, Any]:
+        return {
+            "brand": self._brand,
+            "url": self._url,
+            "niche": self._niche,
+            "date_contacted": self._date_contacted,
+            "notes": self._notes,
+        }
+
+    def _undo_buffers(self) -> dict[str, Gtk.TextBuffer]:
+        return {
+            "contact_name": self._contact_name_buf,
+            "info": self._info_buf,
+            "problem": self._problem_buf,
+        }
+
+    def _snapshot_fields(self) -> dict[str, str]:
+        snap = {k: w.get_text() for k, w in self._undo_fields().items()}
+        for k, buf in self._undo_buffers().items():
+            snap[k] = self._buf_text(buf)
+        return snap
+
+    def _init_undo_tracking(self) -> None:
+        self._last_snapshot = self._snapshot_fields()
+        for name, widget in self._undo_fields().items():
+            widget.connect("changed", lambda *_a, n=name: self._record_field_change(n))
+        for name, buf in self._undo_buffers().items():
+            buf.connect("changed", lambda *_a, n=name: self._record_field_change(n))
+
+    def _record_field_change(self, field_name: str, force_new_step: bool = False) -> None:
+        if self._restoring_undo or self._updating_date_programmatically:
+            return
+        cur = self._snapshot_fields()
+        if cur == self._last_snapshot:
+            return
+        now = time.monotonic()
+        prev_val = self._last_snapshot.get(field_name, "")
+        cur_val = cur.get(field_name, "")
+        is_single_char_typing = (
+            not force_new_step
+            and field_name == self._last_edit_field
+            and (now - self._last_edit_time) < 0.8
+            and abs(len(cur_val) - len(prev_val)) == 1
+        )
+        if not is_single_char_typing:
+            self._undo_stack.append(dict(self._last_snapshot))
+            if len(self._undo_stack) > 50:
+                self._undo_stack.pop(0)
+        self._last_snapshot = cur
+        self._last_edit_time = now
+        self._last_edit_field = field_name
+
+    def _undo(self) -> None:
+        if not self._undo_stack:
+            return
+        snap = self._undo_stack.pop()
+        cur = self._snapshot_fields()
+        self._restoring_undo = True
+        focused = None
+        try:
+            for name, widget in self._undo_fields().items():
+                val = snap.get(name, "")
+                if widget.get_text() != val:
+                    widget.set_text(val)
+                    if focused is None:
+                        focused = widget
+            for name, buf in self._undo_buffers().items():
+                val = snap.get(name, "")
+                if cur.get(name, "") != val:
+                    buf.set_text(val)
+            self._last_snapshot = dict(snap)
+            self._last_edit_field = ""
+        finally:
+            self._restoring_undo = False
+        if focused is not None:
+            focused.grab_focus()
+            focused.set_position(-1)
+        self._feedback.get_style_context().remove_class("hud-negative")
+        self._feedback.set_text("Undone")
+        GLib.timeout_add(1500, lambda: (self._feedback.set_text("") if self._feedback.get_text() == "Undone" else None, False)[1])
+
+    def _compute_to_call_counts(self) -> tuple[int, int]:
+        if self._get_leads is None:
+            return (0, 0)
+        try:
+            leads = self._get_leads() or []
+        except Exception:
+            return (0, 0)
+        today_str = date.today().isoformat()
+        today_cnt = 0
+        total_cnt = 0
+        for lead in leads:
+            if str(lead.get("status") or "") != "To Call":
+                continue
+            total_cnt += 1
+            dc = str(lead.get("date_contacted") or "")
+            ca = str(lead.get("created_at") or "")
+            if dc == today_str or (not dc and ca.startswith(today_str)):
+                today_cnt += 1
+        return (today_cnt, total_cnt)
+
+    def refresh_today_count(self) -> None:
+        if self._get_today_count is not None:
+            try:
+                count = int(self._get_today_count())
+            except Exception:
+                count = 0
+            self._today_lbl.set_text(f"Today: {count}")
+        to_call_today, to_call_total = self._compute_to_call_counts()
+        self._tocall_lbl.set_text(f"To Call: {to_call_today} / {to_call_total}")
+
+    def _set_contacted_date(self, value: str, auto: bool) -> None:
+        self._updating_date_programmatically = True
+        try:
+            self._date_contacted.set_text(value)
+            self._auto_filled_date = auto
+        finally:
+            self._updating_date_programmatically = False
+
+    def _on_date_contacted_changed(self, *_args) -> None:
+        if not self._updating_date_programmatically:
+            self._auto_filled_date = False
+
+    def _on_date_entry_clicked(self, _w: Gtk.Widget, event: Gdk.EventButton) -> bool:
+        if event.button != 1:
+            return False
+        pop = Gtk.Popover.new(self._date_contacted)
+        cal = Gtk.Calendar()
+        cur = self._date_contacted.get_text().strip()
+        m = re.match(r"^(\d{2})-(\d{2})-(\d{4})$", cur)
+        init_date = date.today()
+        if m:
+            try:
+                init_date = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+            except ValueError:
+                pass
+        cal.select_month(init_date.month - 1, init_date.year)
+        cal.select_day(init_date.day)
+        ready = {"ok": False}
+
+        def _on_day_selected(c: Gtk.Calendar) -> None:
+            if not ready["ok"]:
+                return
+            y, mo, d = c.get_date()
+            self._set_contacted_date(f"{d:02d}-{mo + 1:02d}-{y:04d}", auto=False)
+            pop.popdown()
+
+        cal.connect("day-selected", _on_day_selected)
+        pop.add(cal)
+        pop.show_all()
+        ready["ok"] = True
+        return False
+
+    def _on_status_changed(self, *_args) -> None:
+        status = self._status.get_active_text() or "To Call"
+        cur_date = self._date_contacted.get_text().strip()
+        if status != "To Call":
+            if not cur_date:
+                self._set_contacted_date(date.today().strftime("%d-%m-%Y"), auto=True)
+        elif self._auto_filled_date:
+            self._set_contacted_date("", auto=False)
+
+    def _on_window_click(self, _w: Gtk.Widget, event: Gdk.EventButton) -> bool:
+        target = Gtk.get_event_widget(event)
+        if not isinstance(target, (Gtk.Entry, Gtk.TextView)):
+            self.set_focus(None)
+        return False
+
+    def _on_drag(self, _w: Gtk.Widget, event: Gdk.EventButton) -> bool:
+        if event.button == 1 and event.type == Gdk.EventType.BUTTON_PRESS:
+            self.begin_move_drag(event.button, int(event.x_root), int(event.y_root), event.time)
+            return True
+        return False
+
+    def _sync_chip_style(self, btn: Gtk.ToggleButton, base_label: str) -> None:
+        ctx = btn.get_style_context()
+        if btn.get_active():
+            ctx.add_class("chip-active")
+        else:
+            ctx.remove_class("chip-active")
+        btn.set_label(base_label)
+
+    def _apply_problem_toggle(self, active: bool, text: str) -> None:
+        start, end = self._problem_buf.get_bounds()
+        cur = self._problem_buf.get_text(start, end, True)
+        parts = [p.strip() for p in cur.split(",") if p.strip()]
+        lower = [p.lower() for p in parts]
+        if active:
+            if text.lower() not in lower:
+                parts.append(text)
+        else:
+            parts = [p for p in parts if p.lower() != text.lower()]
+        self._problem_buf.set_text(", ".join(parts))
+
+    def _refresh_search_store(self) -> None:
+        self._leads_by_id.clear()
+        if self._get_leads is None:
+            return
+        for lead in self._get_leads():
+            lid = str(lead.get("id") or "")
+            if lid:
+                self._leads_by_id[lid] = lead
+
+    def _on_search_changed(self) -> None:
+        q = self._search_entry.get_text().strip().lower()
+        for child in self._search_results.get_children():
+            self._search_results.remove(child)
+        if not q:
+            self._search_scroll.hide()
+            self.resize(1, 1)
+            return
+        if not self._leads_by_id:
+            self._refresh_search_store()
+        matches: list[dict[str, Any]] = []
+        for lead in self._leads_by_id.values():
+            hay = " ".join(
+                str(lead.get(k) or "")
+                for k in ("brand_name", "website_url", "contact_name", "contact_info", "niche")
+            ).lower()
+            if q in hay:
+                matches.append(lead)
+                if len(matches) >= 6:
+                    break
+        if not matches:
+            self._search_scroll.hide()
+            self.resize(1, 1)
+            return
+        for lead in matches:
+            row = Gtk.ListBoxRow()
+            row.lead_id = str(lead.get("id") or "")
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            box.set_margin_start(6)
+            box.set_margin_end(6)
+            box.set_margin_top(4)
+            box.set_margin_bottom(4)
+            brand_lbl = Gtk.Label(label=str(lead.get("brand_name") or ""))
+            brand_lbl.set_halign(Gtk.Align.START)
+            brand_lbl.set_ellipsize(3)  # PANGO_ELLIPSIZE_END
+            brand_lbl.get_style_context().add_class("lead-search-brand")
+            url_txt = str(lead.get("website_url") or "").replace("https://", "").replace("http://", "").rstrip("/")
+            url_lbl = Gtk.Label(label=url_txt)
+            url_lbl.set_halign(Gtk.Align.START)
+            url_lbl.set_ellipsize(3)
+            url_lbl.get_style_context().add_class("lead-search-meta")
+            status_lbl = Gtk.Label(label=str(lead.get("status") or "To Call"))
+            status_lbl.set_halign(Gtk.Align.END)
+            status_lbl.get_style_context().add_class("lead-search-status")
+            left = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            left.pack_start(brand_lbl, False, False, 0)
+            if url_txt:
+                left.pack_start(url_lbl, True, True, 0)
+            box.pack_start(left, True, True, 0)
+            box.pack_end(status_lbl, False, False, 0)
+            row.add(box)
+            self._search_results.add(row)
+        self._search_results.show_all()
+        self._search_scroll.show()
+
+    def _on_search_row_activated(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
+        lid = getattr(row, "lead_id", "")
+        lead = self._leads_by_id.get(lid)
+        if lead is not None:
+            self._search_scroll.hide()
+            self._load_lead_for_edit(lead)
+            self.resize(1, 1)
+
+    def _select_first_search_result(self) -> None:
+        rows = self._search_results.get_children()
+        if rows:
+            self._on_search_row_activated(self._search_results, rows[0])
+
+    @staticmethod
+    def _to_dmy_date(raw: str) -> str:
+        s = raw.strip()
+        m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+        if m:
+            return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        return s
+
+    def _load_lead_for_edit(self, lead: dict[str, Any]) -> None:
+        self._loading_lead = True
+        self._restoring_undo = True
+        try:
+            self._editing_lead_id = str(lead.get("id") or "") or None
+            self._editing_touch_count = int(lead.get("touch_count") or 0)
+            self._brand.set_text(str(lead.get("brand_name") or ""))
+            self._url.set_text(str(lead.get("website_url") or ""))
+            self._contact_name_buf.set_text(str(lead.get("contact_name") or ""))
+            self._info_buf.set_text(str(lead.get("contact_info") or ""))
+            self._niche.set_text(str(lead.get("niche") or ""))
+            self._notes.set_text(str(lead.get("notes") or ""))
+
+            raw_channels = lead.get("channels")
+            if isinstance(raw_channels, list) and raw_channels:
+                ch_set = {str(c).strip() for c in raw_channels if str(c).strip()}
+            else:
+                ch_set = {c.strip() for c in str(lead.get("channel") or "Cold Call").split(",") if c.strip()}
+            for ch, item in self._channel_items.items():
+                item.set_active(ch in ch_set)
+            self._update_channel_btn_label()
+
+            status = str(lead.get("status") or "To Call")
+            if status in LEAD_STATUSES:
+                self._status.set_active(LEAD_STATUSES.index(status))
+            else:
+                self._status.set_active(0)
+
+            self._set_contacted_date(self._to_dmy_date(str(lead.get("date_contacted") or "")), auto=False)
+
+            problem_text = str(lead.get("problem_found") or "")
+            self._problem_buf.set_text(problem_text)
+            prob_parts = {p.strip().lower() for p in problem_text.split(",") if p.strip()}
+            for tb, (short_lbl, full_text) in zip(self._prob_buttons, PRIMARY_PROBLEMS):
+                tb.set_active(full_text.lower() in prob_parts)
+                self._sync_chip_style(tb, short_lbl)
+            extra_count = 0
+            for item, full_text in zip(self._extra_prob_items, EXTRA_PROBLEMS):
+                active = full_text.lower() in prob_parts
+                item.set_active(active)
+                if active:
+                    extra_count += 1
+            self._more_prob_btn.set_label(f"{extra_count}/{len(EXTRA_PROBLEMS)}" if extra_count else f"+{len(EXTRA_PROBLEMS)} ▾")
+
+            self._search_entry.set_text("")
+            self._dup_lead = None
+            self._dup_edit_btn.hide()
+            self._save_btn.set_label("Update Lead")
+            self._save_btn.set_tooltip_text("Save changes to CRM (Ctrl+Enter)")
+            self._update_touch_label()
+            self._sync_quick_status_chips()
+            self._edit_quick_bar.set_no_show_all(False)
+            self._edit_quick_bar.show_all()
+            self._edit_quick_bar.set_no_show_all(True)
+            self._feedback.get_style_context().remove_class("hud-negative")
+            self._feedback.set_text(f"Editing: {lead.get('brand_name', '')}")
+            self._last_snapshot = self._snapshot_fields()
+            self._undo_stack.clear()
+        finally:
+            self._restoring_undo = False
+            self._loading_lead = False
+        self._brand.grab_focus()
+
+    def _on_problem_toggled(self, btn: Gtk.ToggleButton, short_lbl: str, full_text: str) -> None:
+        self._sync_chip_style(btn, short_lbl)
+        if not self._loading_lead:
+            self._apply_problem_toggle(btn.get_active(), full_text)
+
+    def _on_extra_problem_toggled(self, item: Gtk.CheckMenuItem, full_text: str) -> None:
+        if not self._loading_lead:
+            self._apply_problem_toggle(item.get_active(), full_text)
+        count = sum(1 for it in self._extra_prob_items if it.get_active())
+        total = len(EXTRA_PROBLEMS)
+        self._more_prob_btn.set_label(f"{count}/{total}" if count else f"+{total} ▾")
+
+    def _update_dup_warning(self) -> None:
+        if self._editing_lead_id is not None:
+            self._dup_lead = None
+            self._dup_edit_btn.hide()
+            return
+        brand = self._brand.get_text().strip()
+        url = self._url.get_text().strip()
+        dup = self._find_duplicate(brand, url) if (self._find_duplicate and (brand or url)) else None
+        is_dup = dup is not None or (self._check_duplicate is not None and (brand or url) and self._check_duplicate(brand, url))
+        if is_dup:
+            self._dup_lead = dup
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Already in CRM")
+            if dup is not None:
+                self._dup_edit_btn.show()
+            else:
+                self._dup_edit_btn.hide()
+        else:
+            self._dup_lead = None
+            self._dup_edit_btn.hide()
+            if self._feedback.get_text() == "Already in CRM":
+                self._feedback.get_style_context().remove_class("hud-negative")
+                self._feedback.set_text("")
+
+    @staticmethod
+    def _to_iso_date(raw: str) -> str:
+        s = raw.strip()
+        m = re.match(r"^(\d{2})-(\d{2})-(\d{4})$", s)
+        if m:
+            return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        return s
+
+    def _submit(self) -> None:
+        brand = self._brand.get_text().strip()
+        if not brand:
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Brand name required")
+            self._brand.grab_focus()
+            return
+        url = self._url.get_text().strip()
+        if not url:
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Website URL required")
+            self._url.grab_focus()
+            return
+        contact_info = self._buf_text(self._info_buf).strip()
+        if not contact_info:
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Contact info required")
+            self._info_tv.grab_focus()
+            return
+        date_contacted = self._to_iso_date(self._date_contacted.get_text())
+        if not date_contacted:
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Date contacted required")
+            self._date_contacted.grab_focus()
+            return
+        start, end = self._problem_buf.get_bounds()
+        problem_text = self._problem_buf.get_text(start, end, True).strip()
+        if not problem_text:
+            self._feedback.get_style_context().add_class("hud-negative")
+            self._feedback.set_text("Problem found required")
+            self._prob_tv.grab_focus()
+            return
+        selected_channels = [ch for ch, item in self._channel_items.items() if item.get_active()] or ["Cold Call"]
+        payload = {
+            "brand_name": brand,
+            "website_url": url,
+            "contact_name": self._buf_text(self._contact_name_buf).strip(),
+            "niche": self._niche.get_text().strip(),
+            "channel": ", ".join(selected_channels),
+            "channels": selected_channels,
+            "status": self._status.get_active_text() or "To Call",
+            "contact_info": contact_info,
+            "date_contacted": date_contacted,
+            "problem_found": problem_text,
+            "notes": self._notes.get_text().strip(),
+        }
+        was_editing = self._editing_lead_id is not None
+        if was_editing:
+            payload["id"] = self._editing_lead_id
+        self._on_save_lead(payload)
+        self._clear()
+        self.refresh_today_count()
+        self._refresh_search_store()
+        self._feedback.get_style_context().remove_class("hud-negative")
+        self._feedback.set_text(f"Updated {brand}!" if was_editing else f"Saved {brand}!")
+        GLib.timeout_add(2500, lambda: (self._feedback.set_text(""), False)[1])
+        if self._body_box.get_visible():
+            self._toggle_rollup(self._min_btn)
+
+    def _update_touch_label(self) -> None:
+        tc = getattr(self, "_editing_touch_count", 0)
+        self._touch_lbl.set_text(f"{tc} {'touch' if tc == 1 else 'touches'}")
+
+    def _sync_quick_status_chips(self) -> None:
+        cur = self._status.get_active_text() or "To Call"
+        for st_val, sb in self._quick_status_btns:
+            ctx = sb.get_style_context()
+            if cur == st_val:
+                ctx.add_class("lead-chip-active")
+            else:
+                ctx.remove_class("lead-chip-active")
+
+    def _set_quick_status(self, status_val: str) -> None:
+        if status_val in LEAD_STATUSES:
+            self._status.set_active(LEAD_STATUSES.index(status_val))
+            self._sync_quick_status_chips()
+
+    def _log_quick_touch(self) -> None:
+        if not self._editing_lead_id:
+            return
+        self._editing_touch_count = getattr(self, "_editing_touch_count", 0) + 1
+        self._update_touch_label()
+        today_iso = date.today().isoformat()
+        self._on_save_lead(
+            {
+                "id": self._editing_lead_id,
+                "date_contacted": today_iso,
+                "log_touch": True,
+                "touch_summary": "Logged touch from widget",
+            }
+        )
+        self.refresh_today_count()
+        self._refresh_search_store()
+        self._feedback.get_style_context().remove_class("hud-negative")
+        self._feedback.set_text("Logged +1 touch!")
+        GLib.timeout_add(1800, lambda: (self._feedback.set_text("") if self._feedback.get_text() == "Logged +1 touch!" else None, False)[1])
+
+    def _clear(self) -> None:
+        self._editing_lead_id = None
+        self._editing_touch_count = 0
+        self._edit_quick_bar.hide()
+        self._dup_lead = None
+        self._dup_edit_btn.hide()
+        self._save_btn.set_label("Save & Next")
+        self._save_btn.set_tooltip_text("Save lead and clear form (Ctrl+Enter)")
+        self._search_entry.set_text("")
+        self._brand.set_text("")
+        self._url.set_text("")
+        self._contact_name_buf.set_text("")
+        self._niche.set_text("")
+        self._info_buf.set_text("")
+        self._set_contacted_date("", auto=False)
+        self._status.set_active(0)
+        self._problem_buf.set_text("")
+        self._notes.set_text("")
+        for tb in self._prob_buttons:
+            tb.set_active(False)
+        for item in self._extra_prob_items:
+            item.set_active(False)
+        self._more_prob_btn.set_label(f"+{len(EXTRA_PROBLEMS)} ▾")
+        for ch, item in self._channel_items.items():
+            item.set_active(ch == "Cold Call")
+        self._update_channel_btn_label()
+        self._feedback.get_style_context().remove_class("hud-negative")
+        self._feedback.set_text("")
+
+    def _ensure_position(self) -> None:
+        if self._get_coords is not None:
+            saved_x, saved_y = self._get_coords()
+            if saved_x is not None and saved_y is not None:
+                self.move(saved_x, saved_y)
+                self._positioned = True
+                return
+        if self._positioned:
+            return
+        display = Gdk.Display.get_default()
+        if display is not None:
+            monitor = display.get_primary_monitor() or display.get_monitor(0)
+            if monitor is not None:
+                workarea = monitor.get_workarea()
+                alloc_w = max(self.get_allocated_width(), 320)
+                pos_x = max(workarea.x, workarea.x + workarea.width - alloc_w - 22)
+                pos_y = workarea.y + 120
+                self.move(pos_x, pos_y)
+                self._positioned = True
+
+    def _on_configured(self, _widget: Gtk.Widget, event: Gdk.EventConfigure) -> bool:
+        if not self.get_visible() or not self._positioned or self._on_move is None:
+            return False
+        if self._save_move_id is not None:
+            GLib.source_remove(self._save_move_id)
+        x_val, y_val = int(event.x), int(event.y)
+        self._save_move_id = GLib.timeout_add(350, self._flush_move, x_val, y_val)
+        return False
+
+    def _flush_move(self, x_val: int, y_val: int) -> bool:
+        self._save_move_id = None
+        if self._on_move is not None:
+            self._on_move(x_val, y_val)
+        return False
+
+    def set_visible_state(self, visible: bool) -> None:
+        if visible:
+            self.refresh_today_count()
+            self._ensure_position()
+            self.show_all()
+            self._ensure_position()
+            self.present()
+            self.set_keep_above(True)
+            self.stick()
+            if self._body_box.get_visible():
+                self._brand.grab_focus()
+            else:
+                self.resize(1, 1)
+        else:
+            self.hide()
+
+    def toggle_visible(self) -> None:
+        self.set_visible_state(not self.get_visible())

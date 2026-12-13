@@ -22,7 +22,7 @@
 
   let currentGoalState = null;
   let currentHabitsDash = null;
-  let activePage = "countdown";
+  let activePage = "leads";
   let editingHabitId = null;
   let editingStoneId = null;
   let activeRecapKey = "this_week";
@@ -65,6 +65,44 @@
     navNwBadge: document.getElementById("nav-nw-badge"),
     navHabitsBtn: document.getElementById("nav-habits-btn"),
     navHabitsBadge: document.getElementById("nav-habits-badge"),
+    navFocusBtn: document.getElementById("nav-focus-btn"),
+    navFocusBadge: document.getElementById("nav-focus-badge"),
+    pageFocus: document.getElementById("page-focus"),
+    headerFocusMeta: document.getElementById("header-focus-meta"),
+    focusHeaderToday: document.getElementById("focus-header-today"),
+    focusHeaderPct: document.getElementById("focus-header-pct"),
+    focusHeaderGoal: document.getElementById("focus-header-goal"),
+    focusSetGoalBtn: document.getElementById("focus-set-goal-btn"),
+    focusModeStopwatch: document.getElementById("focus-mode-stopwatch"),
+    focusModeTimer: document.getElementById("focus-mode-timer"),
+    focusTaskInput: document.getElementById("focus-task-input"),
+    focusCategorySelect: document.getElementById("focus-category-select"),
+    focusPresetsRow: document.getElementById("focus-presets-row"),
+    focusQuickChips: document.getElementById("focus-quick-chips"),
+    focusRingProgress: document.getElementById("focus-ring-progress"),
+    focusStatusPill: document.getElementById("focus-status-pill"),
+    focusClockDisplay: document.getElementById("focus-clock-display"),
+    focusStartBtn: document.getElementById("focus-start-btn"),
+    focusFinishBtn: document.getElementById("focus-finish-btn"),
+    focusResetBtn: document.getElementById("focus-reset-btn"),
+    focusFeedback: document.getElementById("focus-feedback"),
+    focusGoalPill: document.getElementById("focus-goal-pill"),
+    focusGoalBar: document.getElementById("focus-goal-bar"),
+    focusKpiToday: document.getElementById("focus-kpi-today"),
+    focusKpiWeek: document.getElementById("focus-kpi-week"),
+    focusKpiSessions: document.getElementById("focus-kpi-sessions"),
+    focusCategoriesList: document.getElementById("focus-categories-list"),
+    focusSessionsList: document.getElementById("focus-sessions-list"),
+    navLeadsBtn: document.getElementById("nav-leads-btn"),
+    navLeadsBadge: document.getElementById("nav-leads-badge"),
+    pageLeads: document.getElementById("page-leads"),
+    headerLeadsMeta: document.getElementById("header-leads-meta"),
+    leadsExportBtn: document.getElementById("leads-export-btn"),
+    leadsFloatBtn: document.getElementById("leads-float-btn"),
+    leadsAddBtn: document.getElementById("leads-add-btn"),
+    sidebarNav: document.getElementById("sidebar-nav"),
+    sidebarCollapseBtn: document.getElementById("sidebar-collapse-btn"),
+    sidebarNwPill: document.getElementById("sidebar-nw-pill"),
     pageCountdown: document.getElementById("page-countdown"),
     pageNetworth: document.getElementById("page-networth"),
     pageHabits: document.getElementById("page-habits"),
@@ -177,6 +215,10 @@
     cdHours: document.getElementById("cd-hours"),
     cdMinutes: document.getElementById("cd-minutes"),
     cdSeconds: document.getElementById("cd-seconds"),
+    sbDays: document.getElementById("sb-days"),
+    sbHours: document.getElementById("sb-hours"),
+    sbMinutes: document.getElementById("sb-minutes"),
+    sbSeconds: document.getElementById("sb-seconds"),
     cdSummary: document.getElementById("cd-summary"),
     pulseDot: document.getElementById("pulse-dot"),
     percentChip: document.getElementById("percent-chip"),
@@ -238,6 +280,7 @@
     recapPerfectDays: document.getElementById("recap-perfect-days"),
     recapDaysSub: document.getElementById("recap-days-sub"),
     recapTopLog: document.getElementById("recap-top-log"),
+    recapCrmSummary: document.getElementById("recap-crm-summary"),
     recapNextStone: document.getElementById("recap-next-stone"),
     recapBestHabit: document.getElementById("recap-best-habit"),
     recapWeakHabit: document.getElementById("recap-weak-habit"),
@@ -589,33 +632,679 @@
       activePage = "habits";
     } else if (page === "networth") {
       activePage = "networth";
+    } else if (page === "focus") {
+      activePage = "focus";
+    } else if (page === "leads") {
+      activePage = "leads";
     } else {
       activePage = "countdown";
     }
     const isCountdown = activePage === "countdown";
     const isNetworth = activePage === "networth";
     const isHabits = activePage === "habits";
+    const isFocus = activePage === "focus";
+    const isLeads = activePage === "leads";
 
     els.navCountdownBtn.classList.toggle("active", isCountdown);
     els.navNetworthBtn.classList.toggle("active", isNetworth);
     els.navHabitsBtn.classList.toggle("active", isHabits);
+    if (els.navFocusBtn) els.navFocusBtn.classList.toggle("active", isFocus);
+    if (els.navLeadsBtn) els.navLeadsBtn.classList.toggle("active", isLeads);
     els.pageCountdown.classList.toggle("hidden", !isCountdown);
     els.pageNetworth.classList.toggle("hidden", !isNetworth);
     els.pageHabits.classList.toggle("hidden", !isHabits);
+    if (els.pageFocus) els.pageFocus.classList.toggle("hidden", !isFocus);
+    if (els.pageLeads) els.pageLeads.classList.toggle("hidden", !isLeads);
 
     els.headerCountdownMeta.classList.toggle("hidden", !isCountdown);
     els.headerNetworthMeta.classList.toggle("hidden", !isNetworth);
     els.headerHabitsMeta.classList.toggle("hidden", !isHabits);
+    if (els.headerFocusMeta) els.headerFocusMeta.classList.toggle("hidden", !isFocus);
+    if (els.headerLeadsMeta) els.headerLeadsMeta.classList.toggle("hidden", !isLeads);
     els.headerCountdownStats.classList.toggle("hidden", !isCountdown);
     els.openEditBtn.classList.toggle("hidden", !isCountdown);
+    if (els.openRecapBtn) els.openRecapBtn.classList.toggle("hidden", isFocus || isLeads);
+
+    if (currentGoalState) {
+      if (isHabits) renderHabits(currentGoalState.habits);
+      else if (isNetworth) renderNetWorth(currentGoalState.net_worth);
+      else if (isFocus) renderFocus(currentGoalState.focus);
+      else if (isLeads) renderLeads(currentGoalState.leads);
+    }
     els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
+    if (els.focusSetGoalBtn) els.focusSetGoalBtn.classList.toggle("hidden", !isFocus);
+    if (els.leadsExportBtn) els.leadsExportBtn.classList.toggle("hidden", !isLeads);
+    if (els.leadsFloatBtn) els.leadsFloatBtn.classList.toggle("hidden", !isLeads);
+    if (els.leadsAddBtn) els.leadsAddBtn.classList.toggle("hidden", !isLeads);
   }
   window.switchAppPage = switchPage;
+  switchPage(activePage);
+
+  const winTitlebar = document.getElementById("win-titlebar");
+  const winMinBtn = document.getElementById("win-min-btn");
+  const winMaxBtn = document.getElementById("win-max-btn");
+  const winCloseBtn = document.getElementById("win-close-btn");
+  if (winMinBtn) winMinBtn.addEventListener("click", () => postAction({ action: "window_minimize" }));
+  if (winMaxBtn) winMaxBtn.addEventListener("click", () => postAction({ action: "window_toggle_maximize" }));
+  if (winCloseBtn) winCloseBtn.addEventListener("click", () => postAction({ action: "window_close" }));
+  window.setMaximizedState = function (isMax) {
+    if (!winMaxBtn) return;
+    winMaxBtn.title = isMax ? "Restore" : "Maximize";
+    winMaxBtn.innerHTML = isMax
+      ? '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3.5" width="6.5" height="6.5" rx="1"/><path d="M4 3.5V2.2a.7.7 0 0 1 .7-.7h5.1a.7.7 0 0 1 .7.7v5.1a.7.7 0 0 1-.7.7H8.5"/></svg>'
+      : '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>';
+  };
+  if (winTitlebar) {
+    winTitlebar.addEventListener("dblclick", (e) => {
+      if (!e.target.closest("button")) postAction({ action: "window_toggle_maximize" });
+    });
+    winTitlebar.addEventListener("mousedown", (e) => {
+      if (e.button === 0 && !e.target.closest("button")) {
+        postAction({ action: "window_begin_drag" });
+      }
+    });
+  }
+
+  function isoToDmy(iso) {
+    if (!iso) return "";
+    const m = String(iso).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : String(iso);
+  }
+
+  function dmyToIso(dmy) {
+    if (!dmy) return "";
+    const s = String(dmy).trim();
+    const m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+  }
+
+  let currentLeadsDash = null;
+  let leadsActiveView = "sheet";
+  let leadsStatusTab = "All";
+  let leadsBucketFilter = "";
+  let leadsSort = { field: "", dir: "asc" };
+
+  function getFilteredLeads() {
+    if (!currentLeadsDash || !currentLeadsDash.leads) return [];
+    const q = ((document.getElementById("leads-search-input") || {}).value || "").trim().toLowerCase();
+    const ch = ((document.getElementById("leads-channel-filter") || {}).value || "").trim();
+    const niche = ((document.getElementById("leads-niche-filter") || {}).value || "").trim().toLowerCase();
+    const st = ((document.getElementById("leads-status-filter") || {}).value || "").trim();
+    const qDigits = q.replace(/\D+/g, "");
+    const qCompact = q.replace(/\s+/g, "");
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const scored = [];
+    for (const l of currentLeadsDash.leads) {
+      const chList = Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel];
+      if (ch && !chList.includes(ch)) continue;
+      if (niche && (l.niche || "").trim().toLowerCase() !== niche) continue;
+      if (st && l.status !== st) continue;
+      if (leadsBucketFilter && l.follow_up_bucket !== leadsBucketFilter) continue;
+      if (q) {
+        const brand = String(l.brand_name || "").toLowerCase();
+        const url = String(l.website_url || "").toLowerCase();
+        const info = String(l.contact_info || "").toLowerCase();
+        const infoDigits = info.replace(/\D+/g, "");
+        const hay = `${brand} ${url} ${l.contact_name || ""} ${l.niche || ""} ${l.problem_found || ""} ${info} ${l.notes || ""}`.toLowerCase();
+        const brandCompact = brand.replace(/\s+/g, "");
+        const digitMatch = qDigits.length >= 3 && infoDigits.includes(qDigits);
+        const tokenMatch = tokens.every((t) => hay.includes(t));
+        const compactMatch = qCompact.length >= 2 && brandCompact.includes(qCompact);
+        if (!digitMatch && !tokenMatch && !compactMatch) continue;
+        let score = 0;
+        if (brand === q || brandCompact === qCompact) score = 5;
+        else if (brand.startsWith(q) || brandCompact.startsWith(qCompact)) score = 4;
+        else if (brand.includes(q) || compactMatch) score = 3;
+        else if (digitMatch || info.includes(q) || url.includes(q)) score = 2;
+        else score = 1;
+        scored.push({ l, score });
+      } else {
+        scored.push({ l, score: 0 });
+      }
+    }
+    if (q && !leadsSort.field) {
+      scored.sort((a, b) => b.score - a.score);
+    }
+    return scored.map((x) => x.l);
+  }
+
+  function renderLeads(dash) {
+    if (!dash || !els.pageLeads) return;
+    currentLeadsDash = dash;
+    const dueTotal = (dash.to_call_count || 0) + (dash.due_today_count || 0) + (dash.overdue_count || 0);
+    const dueEl = document.getElementById("leads-header-due");
+    if (dueEl) dueEl.textContent = String(dueTotal);
+
+    if (els.navLeadsBadge) {
+      if (dueTotal > 0) {
+        els.navLeadsBadge.textContent = String(dueTotal);
+        els.navLeadsBadge.classList.remove("hidden");
+      } else {
+        els.navLeadsBadge.classList.add("hidden");
+      }
+    }
+
+    const nicheFilter = document.getElementById("leads-niche-filter");
+    if (nicheFilter) {
+      const prevNiche = nicheFilter.value;
+      const niches = [...new Set((dash.leads || []).map((l) => String(l.niche || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      nicheFilter.innerHTML = `<option value="">All Niches</option>` + niches.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+      if (niches.includes(prevNiche)) nicheFilter.value = prevNiche;
+    }
+
+    const counts = dash.status_counts || {};
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    const toCallToday = (dash.leads || []).filter(
+      (l) => l.status === "To Call" && (l.date_contacted === dash.today_str || (!l.date_contacted && String(l.created_at || "").startsWith(dash.today_str || "")))
+    ).length;
+    setTxt("leads-kpi-total", dash.total_leads || 0);
+    setTxt("leads-kpi-tocall", `${toCallToday} / ${dash.to_call_count || 0}`);
+    setTxt("leads-kpi-due", `${dash.due_today_count || 0} / ${counts["Follow-up"] || 0}`);
+    setTxt("leads-kpi-overdue", dash.overdue_count || 0);
+    setTxt("leads-kpi-didnt-connect", counts["Didn't Connect"] || 0);
+    setTxt("leads-kpi-replied", counts.Replied || 0);
+    setTxt("leads-kpi-booked", dash.booked_count || 0);
+    setTxt("leads-kpi-lost", counts.Lost || 0);
+    setTxt("leads-kpi-won", `${dash.won_count || 0} ($${Math.round(dash.won_value || 0).toLocaleString()})`);
+
+    const activeStVal = ((document.getElementById("leads-status-filter") || {}).value || "").trim();
+    document.querySelectorAll(".leads-kpi-card[data-kpi-filter]").forEach((card) => {
+      const f = card.getAttribute("data-kpi-filter") || "";
+      const isActive =
+        (f === "all" && !activeStVal && !leadsBucketFilter) ||
+        (f.startsWith("status:") && activeStVal === f.slice(7) && !leadsBucketFilter) ||
+        (f.startsWith("bucket:") && leadsBucketFilter === f.slice(7));
+      card.classList.toggle("active-kpi", isActive);
+    });
+
+    const filtered = getFilteredLeads();
+    if (!leadsSort.field && activeStVal === "Follow-up") {
+      const bucketRank = { overdue: 0, today: 1, upcoming: 2 };
+      filtered.sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        const ra = bucketRank[a.follow_up_bucket] ?? 3;
+        const rb = bucketRank[b.follow_up_bucket] ?? 3;
+        if (ra !== rb) return ra - rb;
+        return String(a.follow_up_date || "9999").localeCompare(String(b.follow_up_date || "9999"));
+      });
+    } else if (leadsSort.field) {
+      const f = leadsSort.field;
+      const mult = leadsSort.dir === "desc" ? -1 : 1;
+      filtered.sort((a, b) => {
+        if (f === "deal_value" || f === "touch_count") return (Number(a[f] || 0) - Number(b[f] || 0)) * mult;
+        const va = String(a[f] || "").toLowerCase();
+        const vb = String(b[f] || "").toLowerCase();
+        if (!va && vb) return 1;
+        if (va && !vb) return -1;
+        return va.localeCompare(vb) * mult;
+      });
+    } else {
+      filtered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+    }
+    document.querySelectorAll(".sortable-th").forEach((th) => {
+      const f = th.getAttribute("data-sort");
+      th.classList.toggle("sort-asc", leadsSort.field === f && leadsSort.dir === "asc");
+      th.classList.toggle("sort-desc", leadsSort.field === f && leadsSort.dir === "desc");
+    });
+    const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+    const channels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
+
+    const renderContactActions = (raw) => {
+      const text = String(raw || "");
+      const emails = [...new Set(text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [])];
+      const urls = [...new Set(text.match(/(?:https?:\/\/|www\.|(?:instagram|facebook|fb|tiktok|linkedin)\.com\/)[^\s,;]+/gi) || [])];
+      if (!emails.length && !urls.length) return "";
+      const urlLabel = (u) => {
+        const l = u.toLowerCase();
+        if (l.includes("instagram.com")) return "IG";
+        if (l.includes("facebook.com") || l.includes("fb.com")) return "FB";
+        if (l.includes("tiktok.com")) return "TikTok";
+        if (l.includes("linkedin.com")) return "LI";
+        return "Link";
+      };
+      const pills = [
+        ...emails.map((em) => `<button type="button" class="sheet-mini-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">📋 ${escapeHtml(em)}</button>`),
+        ...urls.flatMap((u) => [
+          `<button type="button" class="sheet-mini-pill" data-open-url="${escapeHtml(u)}" title="Open ${escapeHtml(u)}">↗ ${urlLabel(u)}</button>`,
+          `<button type="button" class="sheet-mini-pill" data-copy-text="${escapeHtml(u)}" title="Copy ${escapeHtml(u)}">📋</button>`,
+        ]),
+      ];
+      return `<div class="sheet-contact-actions">${pills.join("")}</div>`;
+    };
+
+    // 1. Sheet view (Windowed Editable Spreadsheet + Quick-Add Row)
+    const tbody = document.getElementById("leads-table-body");
+    if (tbody) {
+      const chOpts = (sel) => channels.map((c) => `<option value="${c}" ${sel === c ? "selected" : ""}>${c}</option>`).join("");
+      const stOpts = (sel) => statuses.map((s) => `<option value="${s}" ${sel === s ? "selected" : ""}>${s}</option>`).join("");
+
+      const newRowHtml = `
+        <tr class="leads-new-row">
+          <td class="sheet-rownum-cell">${filtered.length + 1}</td>
+          <td><input id="sheet-new-brand" class="sheet-cell-input" type="text" /></td>
+          <td><input id="sheet-new-contact" class="sheet-cell-input" type="text" /></td>
+          <td><select id="sheet-new-channel" class="sheet-cell-select"><option value=""></option>${chOpts("")}</select></td>
+          <td><input id="sheet-new-info" class="sheet-cell-input" type="text" /></td>
+          <td><input id="sheet-new-niche" class="sheet-cell-input" type="text" /></td>
+          <td><input id="sheet-new-problem" class="sheet-cell-input" type="text" /></td>
+          <td><input id="sheet-new-contacted" class="sheet-cell-input app-date-input" type="text" placeholder="DD-MM-YYYY" /></td>
+          <td><input id="sheet-new-followup" class="sheet-cell-input app-date-input" type="text" placeholder="DD-MM-YYYY" /></td>
+          <td><select id="sheet-new-status" class="sheet-cell-select"><option value=""></option>${stOpts("")}</select></td>
+          <td class="sheet-touch-td" style="text-align:center; color:var(--text-muted);">—</td>
+          <td><input id="sheet-new-value" class="sheet-cell-input sheet-num" type="number" min="0" /></td>
+          <td><input id="sheet-new-notes" class="sheet-cell-input" type="text" /></td>
+        </tr>`;
+
+      const brandCounts = new Map();
+      const domainCounts = new Map();
+      const normDom = (u) => String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+      (dash.leads || []).forEach((item) => {
+        const bn = String(item.brand_name || "").trim().toLowerCase();
+        if (bn) brandCounts.set(bn, (brandCounts.get(bn) || 0) + 1);
+        const dm = normDom(item.website_url);
+        if (dm) domainCounts.set(dm, (domainCounts.get(dm) || 0) + 1);
+      });
+
+      const renderSheetRow = (l, idx) => {
+        const fuCls = l.follow_up_bucket === "overdue" ? "fu-overdue" : l.follow_up_bucket === "today" ? "fu-today" : "";
+        const dcTxt = isoToDmy(l.date_contacted || "");
+        const fuTxt = isoToDmy(l.follow_up_date || "");
+        const isDup = (brandCounts.get(String(l.brand_name || "").trim().toLowerCase()) || 0) > 1 || (normDom(l.website_url) && (domainCounts.get(normDom(l.website_url)) || 0) > 1);
+        return `
+          <tr class="${idx % 2 === 1 ? "sheet-row-alt" : ""}">
+            <td class="sheet-rownum-cell" data-row-lead-id="${escapeHtml(l.id)}" title="Right-click for row options">${idx + 1}</td>
+            <td>
+              <div class="sheet-brand-row">
+                <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
+                <span class="sheet-ro-val sheet-ro-brand" data-ro-edit="brand_name" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.brand_name)}</span>
+                ${isDup ? `<span class="sheet-dup-badge" title="Duplicate brand or domain">DUP</span>` : ""}
+                <button type="button" class="sheet-brand-copy-btn" data-copy-lead-summary="${escapeHtml(l.id)}" title="Copy brand, URL, contact, problem, touches &amp; notes"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+              <div class="sheet-url-row">
+                <span class="sheet-ro-val sheet-ro-url ${l.website_url ? "" : "is-empty"}" data-ro-edit="website_url" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.website_url || "website url")}</span>
+                ${l.website_url ? `<button class="sheet-url-open" type="button" data-open-url="${escapeHtml(l.website_url)}" title="Open in Firefox">↗</button>` : ""}
+              </div>
+            </td>
+            <td class="sheet-contact-td"><div class="sheet-ro-val sheet-ro-multi ${l.contact_name ? "" : "is-empty"}" data-ro-edit="contact_name" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.contact_name || "—")}</div></td>
+            <td><button type="button" class="sheet-cell-input sheet-channel-btn" data-lead-ch-id="${escapeHtml(l.id)}" title="Click to toggle channels">${escapeHtml((l.channels && l.channels.length ? l.channels.join(", ") : l.channel) || "Cold Call")}</button></td>
+            <td class="sheet-contact-td"><div class="sheet-ro-val sheet-ro-multi ${l.contact_info ? "" : "is-empty"}" data-ro-edit="contact_info" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.contact_info || "—")}</div><button type="button" class="sheet-expand-btn sheet-contact-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="contact_info" title="Expand Contact Info"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${renderContactActions(l.contact_info)}</td>
+            <td><div class="sheet-ro-val ${l.niche ? "" : "is-empty"}" data-ro-edit="niche" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.niche || "—")}</div></td>
+            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.problem_found ? "" : "is-empty"}" data-ro-edit="problem_found" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.problem_found || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="problem_found" title="Expand Problem Found"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${l.problem_found ? `<button type="button" class="sheet-copy-prob-btn" data-copy-problem title="Copy problem"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ""}</td>
+            <td><div class="sheet-ro-val ${dcTxt ? "" : "is-empty"}" data-ro-edit="date_contacted" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(dcTxt || "—")}</div></td>
+            <td><div class="sheet-ro-val ${fuTxt ? fuCls : "is-empty"}" data-ro-edit="follow_up_date" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(fuTxt || "—")}</div></td>
+            <td><div class="sheet-ro-val sheet-ro-status" data-ro-edit="status" data-lead-id="${escapeHtml(l.id)}" data-status="${escapeHtml(l.status)}">${escapeHtml(l.status)}</div></td>
+            <td class="sheet-touch-td"><div class="sheet-touch-wrap"><span class="sheet-ro-val sheet-touch-ro ${(l.touch_count || 0) > 0 ? "has-touches" : ""}" data-ro-edit="touch_count" data-lead-id="${escapeHtml(l.id)}">${l.touch_count || 0}</span><button type="button" class="sheet-touch-plus" data-lead-log-touch="${escapeHtml(l.id)}" title="Log +1 touch">+</button></div></td>
+            <td><div class="sheet-ro-val sheet-num ${l.deal_value > 0 ? "" : "is-empty"}" data-ro-edit="deal_value" data-lead-id="${escapeHtml(l.id)}">${l.deal_value > 0 ? Math.round(l.deal_value) : "0"}</div></td>
+            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.notes ? "" : "is-empty"}" data-ro-edit="notes" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.notes || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="notes" title="Expand Notes"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${l.notes ? `<button type="button" class="sheet-copy-prob-btn" data-copy-problem title="Copy notes"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ""}</td>
+          </tr>`;
+      };
+
+      const hasActiveFilter = Boolean(
+        leadsBucketFilter ||
+        ((document.getElementById("leads-status-filter") || {}).value || "").trim() ||
+        ((document.getElementById("leads-channel-filter") || {}).value || "").trim() ||
+        ((document.getElementById("leads-niche-filter") || {}).value || "").trim() ||
+        ((document.getElementById("leads-search-input") || {}).value || "").trim()
+      );
+      const emptyFilterRow = (!filtered.length && (dash.total_leads || 0) > 0)
+        ? `<tr><td colspan="13" style="padding:44px 16px; text-align:center; border:0;"><div style="color:var(--text-secondary); font-size:0.86rem; font-weight:600; margin-bottom:6px;">No leads in this filter</div><div style="color:var(--text-muted); font-size:0.74rem; margin-bottom:12px;">Everything here is cleared out or handled.</div><button type="button" class="btn-mini" id="leads-clear-filter-btn" style="border-color:var(--gold-border); color:var(--gold); padding:5px 14px;">Show All Leads</button></td></tr>`
+        : "";
+
+      const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+      const sheetSection = document.getElementById("leads-view-sheet");
+      const OVERSCAN = 8;
+      const WIN = 28;
+      const renderWindow = (force) => {
+        const ROW_H = (sheetSection && sheetSection.classList.contains("sheet-compact")) ? 40 : 54;
+        if (!filtered.length) {
+          tbody._winState = null;
+          tbody.innerHTML = emptyFilterRow + (hasActiveFilter ? "" : newRowHtml);
+          if (wrap) wrap.scrollLeft = 0;
+          return;
+        }
+        if (filtered.length <= 32) {
+          tbody._winState = null;
+          tbody.innerHTML = filtered.map((l, idx) => renderSheetRow(l, idx)).join("") + (hasActiveFilter ? "" : newRowHtml);
+          return;
+        }
+        const st = wrap ? wrap.scrollTop : 0;
+        const vh = wrap ? (wrap.clientHeight || 600) : 600;
+        const visFirst = Math.floor(st / ROW_H);
+        const visLast = Math.ceil((st + vh) / ROW_H);
+        const prev = tbody._winState;
+        if (
+          !force &&
+          prev &&
+          prev.total === filtered.length &&
+          (prev.start === 0 || visFirst >= prev.start + 3) &&
+          (prev.end === filtered.length || visLast <= prev.end - 3)
+        ) {
+          return;
+        }
+        const start = Math.max(0, visFirst - OVERSCAN);
+        const end = Math.min(filtered.length, start + WIN);
+        tbody._winState = { start, end, total: filtered.length };
+        const topPad = start > 0 ? `<tr class="sheet-spacer-row" style="height:${start * ROW_H}px"><td colspan="13"></td></tr>` : "";
+        const botPad = end < filtered.length ? `<tr class="sheet-spacer-row" style="height:${(filtered.length - end) * ROW_H}px"><td colspan="13"></td></tr>` : "";
+        const sliceHtml = filtered.slice(start, end).map((l, i) => renderSheetRow(l, start + i)).join("");
+        tbody.innerHTML = topPad + sliceHtml + botPad + (!hasActiveFilter && end === filtered.length ? newRowHtml : "");
+      };
+
+      tbody._renderWindow = renderWindow;
+      if (wrap && !wrap._sheetScrollBound) {
+        wrap._sheetScrollBound = true;
+        let rafId = 0;
+        wrap.addEventListener("scroll", () => {
+          if (rafId) return;
+          rafId = requestAnimationFrame(() => {
+            rafId = 0;
+            if (tbody._renderWindow) tbody._renderWindow(false);
+          });
+        }, { passive: true });
+      }
+      renderWindow(true);
+      if (window._pendingSheetFocus) {
+        const pf = window._pendingSheetFocus;
+        window._pendingSheetFocus = null;
+        const targetRo = tbody.querySelector(`[data-ro-edit="${CSS.escape(pf.field)}"][data-lead-id="${CSS.escape(pf.id)}"]`);
+        if (targetRo && typeof window._openSheetCellEditor === "function") {
+          window._openSheetCellEditor(targetRo);
+        }
+      }
+    }
+
+    const renderLeadCard = (l, primaryLabel) => `
+      <div class="lead-card ${l.pinned ? "pinned" : ""}">
+        <div class="lead-card-top">
+          <div>
+            <div class="lead-card-title-row">
+              <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
+              <div class="lead-card-title">${escapeHtml(l.brand_name)}</div>
+            </div>
+            <div class="lead-sub">${escapeHtml(l.contact_name || "No contact")} · ${escapeHtml(l.niche || "General")}</div>
+          </div>
+          <span class="habit-streak-pill lead-status-pill" data-status="${escapeHtml(l.status)}">${escapeHtml(l.status)}</span>
+        </div>
+        <div class="lead-card-meta">
+          ${(l.channels && l.channels.length ? l.channels : [l.channel]).map((c) => `<span class="habit-tag">${escapeHtml(c)}</span>`).join("")}
+          ${l.contact_info ? `<span class="habit-tag">${escapeHtml(l.contact_info)}</span>` : ""}
+          ${l.follow_up_date ? `<span class="habit-tag">FU: ${escapeHtml(isoToDmy(l.follow_up_date))}</span>` : ""}
+          <span class="habit-tag">${l.touch_count || 0} ${(l.touch_count || 0) === 1 ? "touch" : "touches"}</span>
+        </div>
+        ${l.problem_found ? `<div class="lead-card-problem"><strong>Problem:</strong> ${escapeHtml(l.problem_found)}</div>` : ""}
+        ${l.notes ? `<div class="lead-card-notes">${escapeHtml(l.notes)}</div>` : ""}
+        <div class="lead-card-actions">
+          <button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>
+          <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
+          <button class="delete-entry-btn" type="button" data-lead-delete="${escapeHtml(l.id)}">Delete</button>
+        </div>
+      </div>`;
+
+    // 2. Status Tabs view
+    const pillsEl = document.getElementById("leads-status-pills");
+    const cardsEl = document.getElementById("leads-cards-grid");
+    if (pillsEl && cardsEl) {
+      const counts = dash.status_counts || {};
+      const allTabs = ["All", ...statuses];
+      pillsEl.innerHTML = allTabs.map((t) => {
+        const cnt = t === "All" ? (dash.total_leads || 0) : (counts[t] || 0);
+        return `<button class="btn-mini ${leadsStatusTab === t ? "active" : ""}" type="button" data-lead-statustab="${t}">${t} (${cnt})</button>`;
+      }).join("");
+
+      const tabLeads = leadsStatusTab === "All" ? filtered : filtered.filter((l) => l.status === leadsStatusTab);
+      if (tabLeads.length === 0) {
+        cardsEl.innerHTML = `<div class="empty-state">No leads in "${escapeHtml(leadsStatusTab)}".</div>`;
+      } else {
+        cardsEl.innerHTML = tabLeads.map((l) => renderLeadCard(l, "Called Today")).join("");
+      }
+    }
+
+    // 3. Follow-ups view
+    const fuWrap = document.getElementById("leads-followups-wrap");
+    if (fuWrap) {
+      const overdue = (dash.leads || []).filter((l) => l.follow_up_bucket === "overdue");
+      const todayList = (dash.leads || []).filter((l) => l.follow_up_bucket === "today");
+      const upcoming = (dash.leads || []).filter((l) => l.follow_up_bucket === "upcoming");
+      const renderGroup = (title, items, cls) => {
+        if (items.length === 0) return "";
+        return `
+          <div class="fu-group">
+            <div class="eyebrow ${cls}" style="margin-bottom: 10px;">${title} (${items.length})</div>
+            <div class="leads-cards-grid">
+              ${items.map((l) => renderLeadCard(l, "Done Today")).join("")}
+            </div>
+          </div>`;
+      };
+      fuWrap.innerHTML = renderGroup("OVERDUE FOLLOW-UPS", overdue, "fu-overdue")
+        + renderGroup("DUE TODAY", todayList, "fu-today")
+        + renderGroup("UPCOMING", upcoming, "")
+        || '<div class="empty-state">No follow-ups scheduled yet. Add a follow-up date on any lead.</div>';
+    }
+
+    // 4. To Call & 5. Booked views
+    const toCallGrid = document.getElementById("leads-tocall-grid");
+    if (toCallGrid) {
+      const list = filtered.filter((l) => l.status === "To Call");
+      toCallGrid.innerHTML = list.length > 0
+        ? list.map((l) => renderLeadCard(l, "Called Today")).join("")
+        : '<div class="empty-state">No leads marked "To Call".</div>';
+    }
+
+    const bookedGrid = document.getElementById("leads-booked-grid");
+    if (bookedGrid) {
+      const list = filtered.filter((l) => l.status === "Booked");
+      bookedGrid.innerHTML = list.length > 0
+        ? list.map((l) => renderLeadCard(l, "Called Today")).join("")
+        : '<div class="empty-state">No leads marked "Booked" yet.</div>';
+    }
+
+    // 6. Outreach Analytics & Conversion Funnel
+    const analyticsEl = document.getElementById("leads-view-analytics");
+    if (analyticsEl) {
+      const all = dash.leads || [];
+      const total = all.length;
+      const pct = (num, den) => (den > 0 ? `${((num / den) * 100).toFixed(1)}%` : "0.0%");
+      const barW = (num, den) => (den > 0 ? Math.min(100, Math.round((num / den) * 100)) : 0);
+      const contactedLeads = all.filter((l) => l.status !== "To Call");
+      const repliedPlus = all.filter((l) => ["Replied", "Booked", "Won"].includes(l.status));
+      const bookedPlus = all.filter((l) => ["Booked", "Won"].includes(l.status));
+      const wonLeads = all.filter((l) => l.status === "Won");
+      const totalTouches = all.reduce((s, l) => s + Number(l.touch_count || 0), 0);
+      const avgTouches = total > 0 ? (totalTouches / total).toFixed(1) : "0.0";
+      const wonVal = wonLeads.reduce((s, l) => s + Number(l.deal_value || 0), 0);
+
+      const stages = [
+        { label: "TOTAL LEADS", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0 },
+        { label: "CONTACTED", val: contactedLeads.length, pctTxt: pct(contactedLeads.length, total), w: barW(contactedLeads.length, total) },
+        { label: "REPLIED+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contactedLeads.length), w: barW(repliedPlus.length, contactedLeads.length) },
+        { label: "BOOKED+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contactedLeads.length), w: barW(bookedPlus.length, contactedLeads.length) },
+        { label: "WON", val: wonLeads.length, pctTxt: pct(wonLeads.length, contactedLeads.length), w: barW(wonLeads.length, contactedLeads.length) },
+      ];
+
+      const buildBreakdown = (getKeys) => {
+        const map = new Map();
+        all.forEach((l) => {
+          const keys = getKeys(l);
+          keys.forEach((k) => {
+            if (!map.has(k)) map.set(k, { key: k, total: 0, contacted: 0, replied: 0, booked: 0, won: 0 });
+            const row = map.get(k);
+            row.total += 1;
+            if (l.status !== "To Call") row.contacted += 1;
+            if (["Replied", "Booked", "Won"].includes(l.status)) row.replied += 1;
+            if (["Booked", "Won"].includes(l.status)) row.booked += 1;
+            if (l.status === "Won") row.won += 1;
+          });
+        });
+        return [...map.values()].sort((a, b) => b.total - a.total || b.replied - a.replied);
+      };
+
+      const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]));
+      const nicheRows = buildBreakdown((l) => [String(l.niche || "").trim() || "Unspecified"]);
+
+      const renderTable = (rows, colName) => {
+        if (!rows.length) return '<div class="empty-state">No leads yet.</div>';
+        return `
+          <table class="analytics-table">
+            <thead>
+              <tr>
+                <th>${colName}</th>
+                <th>Leads</th>
+                <th>Contacted</th>
+                <th>Replied+</th>
+                <th>Booked+</th>
+                <th>Won</th>
+                <th>Reply %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => `
+                <tr>
+                  <td>${escapeHtml(r.key)}</td>
+                  <td>${r.total}</td>
+                  <td>${r.contacted}</td>
+                  <td>${r.replied}</td>
+                  <td>${r.booked}</td>
+                  <td>${r.won}</td>
+                  <td><span class="analytics-rate-pill">${pct(r.replied, r.contacted)}</span></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>`;
+      };
+
+      const probMap = new Map();
+      all.forEach((l) => {
+        String(l.problem_found || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((p) => {
+          if (!probMap.has(p)) probMap.set(p, { name: p, count: 0, replied: 0 });
+          const item = probMap.get(p);
+          item.count += 1;
+          if (["Replied", "Booked", "Won"].includes(l.status)) item.replied += 1;
+        });
+      });
+      const topProblems = [...probMap.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+
+      analyticsEl.innerHTML = `
+        <div class="analytics-section">
+          <div class="analytics-section-head">
+            <span class="eyebrow">CONVERSION FUNNEL</span>
+            <span class="analytics-sub">${totalTouches} total touches · ${avgTouches} avg/lead · $${Math.round(wonVal).toLocaleString()} won</span>
+          </div>
+          <div class="funnel-grid">
+            ${stages.map((s) => `
+              <div class="funnel-stage">
+                <div class="funnel-stage-top">
+                  <span class="funnel-stage-label">${s.label}</span>
+                  <span class="funnel-stage-pct">${s.pctTxt}</span>
+                </div>
+                <div class="funnel-stage-val">${s.val}</div>
+                <div class="funnel-bar-track"><div class="funnel-bar-fill" style="width:${s.w}%"></div></div>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="analytics-two-col">
+          <div class="analytics-section">
+            <div class="analytics-section-head">
+              <span class="eyebrow">BY CHANNEL</span>
+              <span class="analytics-sub">${chRows.length} channels</span>
+            </div>
+            ${renderTable(chRows, "CHANNEL")}
+          </div>
+          <div class="analytics-section">
+            <div class="analytics-section-head">
+              <span class="eyebrow">BY NICHE</span>
+              <span class="analytics-sub">${nicheRows.length} niches</span>
+            </div>
+            ${renderTable(nicheRows, "NICHE")}
+          </div>
+        </div>
+        ${topProblems.length ? `
+          <div class="analytics-section">
+            <div class="analytics-section-head">
+              <span class="eyebrow">TOP PROBLEMS FOUND</span>
+              <span class="analytics-sub">Most common audit angles</span>
+            </div>
+            <div class="analytics-problems-grid">
+              ${topProblems.map((p) => `
+                <div class="analytics-problem-pill">
+                  <span>${escapeHtml(p.name)}</span>
+                  <span class="analytics-problem-meta">${p.count} leads${p.replied ? ` · ${p.replied} replied` : ""}</span>
+                </div>`).join("")}
+            </div>
+          </div>` : ""}`;
+    }
+  }
+
+  function renderFocus(dash) {
+    if (!dash || !els.pageFocus) return;
+    els.focusHeaderToday.textContent = dash.today_display || "0m";
+    els.focusHeaderPct.textContent = `${Math.round(dash.today_pct || 0)}%`;
+    els.focusHeaderGoal.textContent = `Daily Goal: ${dash.daily_goal_minutes}m`;
+
+    if (dash.today_seconds > 0) {
+      els.navFocusBadge.textContent = dash.today_display;
+      els.navFocusBadge.classList.remove("hidden");
+    } else {
+      els.navFocusBadge.classList.add("hidden");
+    }
+
+    const todayMins = Math.floor((dash.today_seconds || 0) / 60);
+    els.focusGoalPill.textContent = `${todayMins}m / ${dash.daily_goal_minutes}m · ${Math.round(dash.today_pct || 0)}%`;
+    els.focusGoalBar.style.width = `${Math.min(100, Math.max(0, dash.today_pct || 0))}%`;
+    els.focusKpiToday.textContent = dash.today_display || "0m";
+    els.focusKpiWeek.textContent = dash.week_display || "0m";
+    els.focusKpiSessions.textContent = String(dash.sessions_today || 0);
+
+    if (!dash.categories || dash.categories.length === 0) {
+      els.focusCategoriesList.innerHTML = '<div class="empty-state">Log a focus session to see your 7-day category breakdown.</div>';
+    } else {
+      els.focusCategoriesList.innerHTML = dash.categories
+        .map((c) => `
+          <div class="focus-cat-row">
+            <div class="focus-cat-top">
+              <span class="focus-cat-name">${escapeHtml(c.category)}</span>
+              <span class="focus-cat-val">${escapeHtml(c.display)} · ${Math.round(c.pct)}%</span>
+            </div>
+            <div class="habit-mini-bar"><div class="habit-mini-fill" style="width:${Math.min(100, c.pct)}%"></div></div>
+          </div>`)
+        .join("");
+    }
+
+    if (!dash.recent_sessions || dash.recent_sessions.length === 0) {
+      els.focusSessionsList.innerHTML = '<div class="empty-state">No sessions logged yet. Start the timer on the left!</div>';
+    } else {
+      els.focusSessionsList.innerHTML = dash.recent_sessions
+        .map((s) => `
+          <div class="focus-session-row">
+            <div class="focus-session-left">
+              <div class="focus-session-title">${escapeHtml(s.task_name)}</div>
+              <div class="habit-tags">
+                <span class="habit-tag">${escapeHtml(s.category)}</span>
+                <span class="habit-tag">${escapeHtml(s.date)}</span>
+              </div>
+            </div>
+            <div class="focus-session-right">
+              <span class="habit-streak-pill active">${escapeHtml(s.duration_display)}</span>
+              <button class="delete-entry-btn" type="button" data-focus-delete="${escapeHtml(s.id)}">Remove</button>
+            </div>
+          </div>`)
+        .join("");
+    }
+  }
+
+  let activeHabitCategory = "All";
 
   function renderHabits(dash) {
     if (!dash) return;
     currentHabitsDash = dash;
+
+    const catFiltersEl = document.getElementById("habits-cat-filters");
+    if (catFiltersEl) {
+      const cats = ["All", ...new Set((dash.habits || []).map((h) => h.category).filter(Boolean))];
+      if (!cats.includes(activeHabitCategory)) activeHabitCategory = "All";
+      catFiltersEl.innerHTML = cats.length > 2
+        ? cats.map((c) => `<button class="btn-mini habit-cat-pill ${activeHabitCategory === c ? "active" : ""}" type="button" data-habit-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")
+        : "";
+    }
 
     els.habitsHeaderScore.textContent = `${dash.today_completed_count}/${dash.today_scheduled_count}`;
     els.habitsHeaderPct.textContent = `${Math.round(dash.today_pct)}%`;
@@ -636,6 +1325,7 @@
 
     const habitsSig = JSON.stringify({
       today: dash.today_str,
+      cat: activeHabitCategory,
       habits: dash.habits,
     });
     if (habitsSig !== lastHabitsSignature) {
@@ -651,13 +1341,25 @@
         const checkSvg =
           '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
-        els.habitsTodayList.innerHTML = dash.habits
-          .map((h) => {
-            const cadenceLabel = h.cadence === "weekdays" ? "Weekdays" : "Daily";
+        const visibleHabits = activeHabitCategory === "All"
+          ? dash.habits
+          : dash.habits.filter((h) => h.category === activeHabitCategory);
+
+        els.habitsTodayList.innerHTML = visibleHabits
+          .map((h, idx) => {
+            const cadenceLabel = h.cadence === "weekdays" ? "Weekdays" : (h.cadence === "weekends" ? "Weekends" : "Daily");
             const restTag = !h.scheduled_today ? '<span class="habit-tag rest">Rest day</span>' : "";
             const streakCls = h.current_streak > 0 ? "habit-streak-pill active" : "habit-streak-pill";
             const isCount = h.habit_type === "count";
             const unitTxt = h.unit ? ` ${escapeHtml(h.unit)}` : "";
+            const isFirst = idx === 0;
+            const isLast = idx === visibleHabits.length - 1;
+
+            const orderControls = `
+              <div class="habit-order-controls">
+                <button class="habit-order-btn" type="button" data-habit-move="${escapeHtml(h.id)}" data-dir="up" title="Move up" ${isFirst ? "disabled" : ""}>▲</button>
+                <button class="habit-order-btn" type="button" data-habit-move="${escapeHtml(h.id)}" data-dir="down" title="Move down" ${isLast ? "disabled" : ""}>▼</button>
+              </div>`;
 
             const leftControl = isCount
               ? `<div class="habit-count-badge ${h.completed_today ? "done" : ""}" title="${h.count_today} / ${h.target_count}${unitTxt}">${h.completed_today ? checkSvg : "#"}</div>`
@@ -678,14 +1380,16 @@
                      <span class="step-target-txt">/ ${h.target_count}${unitTxt}</span>
                      <button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="1" title="Add 1">+</button>
                      ${h.target_count >= 10 ? `<button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="5" title="Add 5">+5</button>` : ""}
+                     ${h.target_count >= 20 ? `<button class="step-btn" type="button" data-habit-inc="${escapeHtml(h.id)}" data-delta="10" title="Add 10">+10</button>` : ""}
                    </div>
                  </div>`
               : "";
 
             return `
-              <div class="habit-row ${h.completed_today ? "completed" : ""}">
+              <div class="habit-row ${h.completed_today ? "completed" : ""} ${h.excused_today ? "excused" : ""}">
                 <div class="habit-row-top">
                   <div class="habit-row-left">
+                    ${orderControls}
                     ${leftControl}
                     <div class="habit-info">
                       <div class="habit-name">${escapeHtml(h.name)}</div>
@@ -693,6 +1397,7 @@
                         <span class="habit-tag">${escapeHtml(h.category)}</span>
                         <span class="habit-tag">${cadenceLabel}</span>
                         ${isCount ? `<span class="habit-tag">Target: ${h.target_count}${unitTxt}</span>` : ""}
+                        ${h.excused_today ? `<span class="habit-tag" style="color:#93c5fd; border-color:rgba(96,165,250,0.4);">Frozen</span>` : ""}
                         ${restTag}
                       </div>
                     </div>
@@ -700,8 +1405,9 @@
                   <div class="habit-row-right">
                     <span class="${streakCls}">${h.current_streak}d streak</span>
                     <span class="habit-best-label">Best ${h.best_streak}d</span>
-                    <button class="btn-mini" type="button" data-habit-edit="${escapeHtml(h.id)}">Edit</button>
-                    <button class="delete-entry-btn" type="button" data-habit-delete="${escapeHtml(h.id)}">Remove</button>
+                    <button class="btn-mini habit-freeze-btn ${h.excused_today ? "active" : ""}" type="button" data-habit-freeze="${escapeHtml(h.id)}" data-habit-date="${escapeHtml(dash.today_str)}" title="${h.excused_today ? "Remove streak freeze" : "Freeze / Excuse today without breaking streak"}">❄</button>
+                    <button class="btn-mini habit-icon-btn" type="button" data-habit-edit="${escapeHtml(h.id)}" title="Edit habit" aria-label="Edit habit">✎</button>
+                    <button class="delete-entry-btn habit-icon-btn" type="button" data-habit-delete="${escapeHtml(h.id)}" title="Remove habit" aria-label="Remove habit">×</button>
                   </div>
                 </div>
                 ${countRow}
@@ -722,26 +1428,30 @@
             const cells = h.week_cells
               .map((c) => {
                 const hasPartial = isCount && !c.completed && c.count > 0;
+                const isExcused = Boolean(c.excused) && !c.completed;
                 const cls = [
                   "matrix-btn",
                   c.completed ? "done" : "",
+                  isExcused ? "excused" : "",
                   hasPartial ? "partial-count" : "",
                   c.is_today ? "today-box" : "",
-                  !c.scheduled && !c.completed && !hasPartial ? "unscheduled" : "",
+                  !c.scheduled && !c.completed && !hasPartial && !isExcused ? "unscheduled" : "",
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const symbol = isCount
-                  ? c.count > 0
-                    ? String(c.count)
-                    : c.scheduled
-                      ? ""
-                      : "–"
-                  : c.completed
-                    ? "✓"
-                    : c.scheduled
-                      ? ""
-                      : "–";
+                const symbol = isExcused
+                  ? "❄"
+                  : isCount
+                    ? c.count > 0
+                      ? String(c.count)
+                      : c.scheduled
+                        ? ""
+                        : "–"
+                    : c.completed
+                      ? "✓"
+                      : c.scheduled
+                        ? ""
+                        : "–";
                 const tooltip = isCount
                   ? `${h.name} · ${c.date} (${c.count}/${c.target_count})`
                   : `${h.name} · ${c.date}`;
@@ -812,14 +1522,14 @@
   }
 
   function setNewHabitCadence(cadence) {
-    newHabitCadence = cadence === "weekdays" ? "weekdays" : "daily";
+    newHabitCadence = cadence === "weekdays" || cadence === "weekends" ? cadence : "daily";
     els.habitCadenceToggle.querySelectorAll("[data-cadence]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-cadence") === newHabitCadence);
     });
   }
 
   function setEditHabitCadence(cadence) {
-    editHabitCadence = cadence === "weekdays" ? "weekdays" : "daily";
+    editHabitCadence = cadence === "weekdays" || cadence === "weekends" ? cadence : "daily";
     els.habitEditCadenceToggle.querySelectorAll("[data-edit-cadence]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-edit-cadence") === editHabitCadence);
     });
@@ -979,6 +1689,7 @@
     els.recapDaysSub.textContent = `${data.active_days}-day window`;
 
     els.recapTopLog.textContent = data.top_log_label;
+    if (els.recapCrmSummary) els.recapCrmSummary.textContent = data.crm_summary || "—";
     els.recapNextStone.textContent = data.next_stone_label;
     els.recapBestHabit.textContent = data.best_habit_label;
     els.recapWeakHabit.textContent = data.weakest_habit_label;
@@ -1020,10 +1731,10 @@
     const h = String(hours).padStart(2, "0");
     const m = String(minutes).padStart(2, "0");
     const s = String(seconds).padStart(2, "0");
-    if (d !== lastClock.d) { els.cdDays.textContent = d; lastClock.d = d; }
-    if (h !== lastClock.h) { els.cdHours.textContent = h; lastClock.h = h; }
-    if (m !== lastClock.m) { els.cdMinutes.textContent = m; lastClock.m = m; }
-    if (s !== lastClock.s) { els.cdSeconds.textContent = s; lastClock.s = s; }
+    if (d !== lastClock.d) { els.cdDays.textContent = d; if (els.sbDays) els.sbDays.textContent = d; lastClock.d = d; }
+    if (h !== lastClock.h) { els.cdHours.textContent = h; if (els.sbHours) els.sbHours.textContent = h; lastClock.h = h; }
+    if (m !== lastClock.m) { els.cdMinutes.textContent = m; if (els.sbMinutes) els.sbMinutes.textContent = m; lastClock.m = m; }
+    if (s !== lastClock.s) { els.cdSeconds.textContent = s; if (els.sbSeconds) els.sbSeconds.textContent = s; lastClock.s = s; }
   }
 
   function tickLocalClock() {
@@ -1070,11 +1781,21 @@
     els.pulseDot.className = payload.countdown.is_expired ? "pulse-dot stopped" : "pulse-dot";
 
     const delta = gam.pace_delta_pct;
+    const remDays = Number(payload.countdown.days || 0);
+    const totalDays = Math.max(remDays, Number((payload.metrics && payload.metrics.total_days) || remDays || 275));
+    const paceDays = Math.round(Math.abs(delta / 100) * totalDays);
     els.paceBattleChip.textContent =
       delta >= 0
-        ? `Pace vs. clock: +${delta.toFixed(1)}% ahead`
-        : `Pace vs. clock: ${delta.toFixed(1)}% behind`;
+        ? `${paceDays}d ahead (+${delta.toFixed(1)}%)`
+        : `${paceDays}d behind (${delta.toFixed(1)}%)`;
     els.paceBattleChip.className = delta >= 0 ? "race-chip" : "race-chip behind";
+
+    const weekChip = document.getElementById("week-sprint-chip");
+    if (weekChip) {
+      const dow = (new Date().getDay() + 6) % 7;
+      const leftInWeek = 7 - dow;
+      weekChip.textContent = `${leftInWeek}d left in week`;
+    }
 
     targetEpochMs = payload.countdown.target_epoch_ms;
     wasExpired = payload.countdown.is_expired;
@@ -1085,13 +1806,37 @@
       payload.countdown.seconds
     );
     els.cdSummary.textContent = payload.countdown.summary_text;
+    const workdaysEl = document.getElementById("cd-workdays");
+    if (workdaysEl) {
+      const wks = Math.floor(remDays / 7);
+      const workdays = Math.round(remDays * (5 / 7));
+      workdaysEl.textContent = `· ${wks} wks · ${workdays} workdays`;
+    }
 
     renderBadges(gam.badges);
     renderEntries(payload.entries);
     renderRoadmap(payload.roadmap);
     renderNetWorth(payload.net_worth, payload.metrics);
     renderRecap();
+    if (els.sidebarNwPill && payload.net_worth) {
+      const nw = Number(payload.net_worth.net_worth || 0);
+      const abs = Math.abs(nw);
+      const sign = nw < 0 ? "-" : "";
+      const fullNw = payload.net_worth.net_worth_display || `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+      const compactNw = abs >= 1000000
+        ? `${sign}$${(abs / 1000000).toFixed(1)}M`
+        : abs >= 1000
+          ? `${sign}$${Math.round(abs / 1000)}k`
+          : `${sign}$${Math.round(abs)}`;
+      els.sidebarNwPill.dataset.full = fullNw;
+      els.sidebarNwPill.dataset.compact = compactNw;
+      const isCollapsed = els.sidebarNav && els.sidebarNav.classList.contains("collapsed");
+      els.sidebarNwPill.textContent = isCollapsed ? compactNw : fullNw;
+    }
+
     renderHabits(payload.habits);
+    if (activePage === "focus") renderFocus(payload.focus);
+    else if (activePage === "leads") renderLeads(payload.leads);
 
     if (payload.reminder) {
       els.reminderTimeInput.value = payload.reminder.time_hhmm;
@@ -1145,6 +1890,10 @@
 
     if (result.scope === "nw_inline") {
       showNwFeedback(result.message, !result.ok);
+      return;
+    }
+
+    if (result.scope === "lead_inline") {
       return;
     }
 
@@ -1570,14 +2319,1523 @@
       event.preventDefault();
       switchPage("habits");
     }
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "l") {
+      event.preventDefault();
+      postAction({ action: "toggle_lead_widget" });
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openCmdPalette();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "f") {
+      if (activePage === "leads") {
+        event.preventDefault();
+        const searchInp = document.getElementById("leads-search-input");
+        if (searchInp) {
+          searchInp.focus();
+          searchInp.select();
+        }
+        return;
+      }
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
+      if (activePage === "leads") {
+        const active = document.activeElement;
+        const tag = active ? active.tagName : "";
+        const isTypingField = tag === "INPUT" || tag === "TEXTAREA";
+        if (isTypingField) {
+          if (active.value !== active.defaultValue) {
+            event.preventDefault();
+            active.value = active.defaultValue;
+            return;
+          }
+          if (active.closest(".modal-backdrop")) return;
+        } else if (active && active.isContentEditable) {
+          return;
+        }
+        event.preventDefault();
+        postAction({ action: "lead_undo" });
+      }
+    }
   });
 
+  if (els.sidebarCollapseBtn && els.sidebarNav) {
+    const applySidebarCollapsed = (collapsed) => {
+      els.sidebarNav.classList.toggle("collapsed", collapsed);
+      els.sidebarCollapseBtn.textContent = collapsed ? "»" : "«";
+      els.sidebarCollapseBtn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      if (els.sidebarNwPill && els.sidebarNwPill.dataset.full) {
+        els.sidebarNwPill.textContent = collapsed ? els.sidebarNwPill.dataset.compact : els.sidebarNwPill.dataset.full;
+      }
+    };
+    try {
+      if (localStorage.getItem("sidebarCollapsed") === "1") {
+        applySidebarCollapsed(true);
+      }
+    } catch (_e) {}
+    els.sidebarCollapseBtn.addEventListener("click", () => {
+      const collapsed = !els.sidebarNav.classList.contains("collapsed");
+      applySidebarCollapsed(collapsed);
+      try {
+        localStorage.setItem("sidebarCollapsed", collapsed ? "1" : "0");
+      } catch (_e) {}
+    });
+  }
+
   els.navCountdownBtn.addEventListener("click", () => switchPage("countdown"));
+
+  document.querySelectorAll("[data-cd-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-cd-tab");
+      document.querySelectorAll("[data-cd-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      const panes = {
+        roadmap: document.getElementById("cd-pane-roadmap"),
+        milestones: document.getElementById("cd-pane-milestones"),
+        history: document.getElementById("cd-pane-history"),
+      };
+      Object.entries(panes).forEach(([k, el]) => {
+        if (el) el.classList.toggle("hidden", k !== target);
+      });
+    });
+  });
   els.navNetworthBtn.addEventListener("click", () => switchPage("networth"));
   els.navHabitsBtn.addEventListener("click", () => switchPage("habits"));
+  if (els.navFocusBtn) els.navFocusBtn.addEventListener("click", () => switchPage("focus"));
+  if (els.navLeadsBtn) els.navLeadsBtn.addEventListener("click", () => switchPage("leads"));
+
+  // Leads CRM Event Wiring
+  const leadModal = document.getElementById("lead-modal");
+  const leadForm = document.getElementById("lead-form");
+  const closeLeadModal = () => leadModal && leadModal.classList.add("hidden");
+  function syncProblemChipStates() {
+    const inp = document.getElementById("lead-problem-input");
+    if (!inp) return;
+    const parts = inp.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    document.querySelectorAll(".lead-problem-chip").forEach((chip) => {
+      const val = (chip.getAttribute("data-problem") || "").toLowerCase();
+      chip.classList.toggle("active", parts.includes(val));
+    });
+  }
+
+  const leadProbInp = document.getElementById("lead-problem-input");
+  if (leadProbInp) leadProbInp.addEventListener("input", syncProblemChipStates);
+
+  let leadModalAutoDate = false;
+  let leadModalDupLead = null;
+  let leadModalChannels = ["Cold Call"];
+
+  function updateModalChannelBtn() {
+    const btn = document.getElementById("lead-modal-channel-btn");
+    if (!btn) return;
+    const span = btn.querySelector("span");
+    const txt = leadModalChannels.length === 1 ? leadModalChannels[0] : `${leadModalChannels.length} Channels (${leadModalChannels.join(", ")})`;
+    if (span) span.textContent = leadModalChannels.length === 1 ? leadModalChannels[0] : `${leadModalChannels.length} Channels`;
+    btn.title = txt;
+  }
+
+  function detectChannelsFromContactInfo(raw) {
+    const text = String(raw || "");
+    const found = [];
+    const noEmailNoUrl = text
+      .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
+      .replace(/(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/?)[^\s,;]+/gi, " ");
+    if (/\d[\d\s\-().]{5,}\d/.test(noEmailNoUrl) || noEmailNoUrl.replace(/\D+/g, "").length >= 7) {
+      found.push("Cold Call");
+    }
+    if (/(?:instagram\.com|instagr\.am)/i.test(text)) found.push("Instagram DM");
+    if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) found.push("Cold Email");
+    if (/linkedin\.com/i.test(text)) found.push("LinkedIn");
+    if (/wa\.me|whatsapp/i.test(text)) found.push("WhatsApp");
+    if (/tiktok\.com/i.test(text)) found.push("TikTok");
+    return found;
+  }
+
+  const leadInfoInp = document.getElementById("lead-info-input");
+  if (leadInfoInp) {
+    leadInfoInp.addEventListener("input", () => {
+      const detected = detectChannelsFromContactInfo(leadInfoInp.value);
+      if (detected.length) {
+        leadModalChannels = detected;
+        updateModalChannelBtn();
+      }
+    });
+  }
+
+  const leadMoreDetails = document.getElementById("lead-more-details");
+  if (leadMoreDetails) {
+    leadMoreDetails.addEventListener("toggle", () => {
+      if (!leadMoreDetails.open && leadForm) {
+        leadForm.scrollTop = 0;
+      }
+    });
+  }
+
+  function showLeadModalFeedback(msg, isError, dupLead) {
+    const fb = document.getElementById("lead-form-feedback");
+    if (!fb) return;
+    leadModalDupLead = dupLead || null;
+    if (!msg) {
+      fb.textContent = "";
+      fb.className = "feedback hidden";
+      return;
+    }
+    fb.className = isError ? "feedback feedback-error" : "feedback feedback-ok";
+    if (dupLead) {
+      fb.innerHTML = `${escapeHtml(msg)} <button type="button" class="btn-mini" id="lead-modal-dup-edit-btn" style="margin-left:8px;">Edit</button>`;
+    } else {
+      fb.textContent = msg;
+    }
+  }
+
+  function findDuplicateLeadModal(brand, url) {
+    if (!currentLeadsDash || !currentLeadsDash.leads) return null;
+    const b = String(brand || "").trim().toLowerCase();
+    const norm = (s) => String(s || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
+    const u = norm(url);
+    for (const lead of currentLeadsDash.leads) {
+      if (b && String(lead.brand_name || "").trim().toLowerCase() === b) return lead;
+      if (u) {
+        const lu = norm(lead.website_url);
+        if (lu && (lu === u || lu.split("/")[0] === u.split("/")[0])) return lead;
+      }
+    }
+    return null;
+  }
+
+  function checkModalDuplicate() {
+    const id = (document.getElementById("lead-id-input") || {}).value || "";
+    if (id.trim()) {
+      if (leadModalDupLead) showLeadModalFeedback("", false, null);
+      return;
+    }
+    const brand = (document.getElementById("lead-brand-input") || {}).value || "";
+    const url = (document.getElementById("lead-url-input") || {}).value || "";
+    const dup = (brand.trim() || url.trim()) ? findDuplicateLeadModal(brand, url) : null;
+    if (dup) {
+      showLeadModalFeedback("Already in CRM", true, dup);
+    } else if (leadModalDupLead) {
+      showLeadModalFeedback("", false, null);
+    }
+  }
+
+  const leadBrandInp = document.getElementById("lead-brand-input");
+  const leadUrlInp = document.getElementById("lead-url-input");
+  if (leadBrandInp) leadBrandInp.addEventListener("input", checkModalDuplicate);
+  if (leadUrlInp) leadUrlInp.addEventListener("input", checkModalDuplicate);
+
+  const leadUrlPasteBtn = document.getElementById("lead-url-paste-btn");
+  if (leadUrlPasteBtn) {
+    leadUrlPasteBtn.addEventListener("click", async () => {
+      if (!navigator.clipboard || !navigator.clipboard.readText) return;
+      try {
+        const raw = (await navigator.clipboard.readText() || "").trim();
+        if (!raw) return;
+        const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+        let host = raw;
+        try {
+          host = new URL(target).hostname.toLowerCase().replace(/^www\./, "") || raw;
+        } catch (_e) {}
+        if (leadUrlInp) leadUrlInp.value = host;
+        if (leadBrandInp && !leadBrandInp.value.trim() && host) {
+          const part = host.split(".")[0] || "";
+          if (part) {
+            leadBrandInp.value = part.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          }
+        }
+        checkModalDuplicate();
+      } catch (_e) {}
+    });
+  }
+
+  const leadStatusSel = document.getElementById("lead-status-input");
+  const leadContactedInp = document.getElementById("lead-contacted-input");
+  if (leadContactedInp) {
+    leadContactedInp.addEventListener("change", () => { leadModalAutoDate = false; });
+    leadContactedInp.addEventListener("input", () => { leadModalAutoDate = false; });
+  }
+  if (leadStatusSel && leadContactedInp) {
+    leadStatusSel.addEventListener("change", () => {
+      const st = leadStatusSel.value || "To Call";
+      if (st !== "To Call") {
+        if (!leadContactedInp.value.trim()) {
+          leadContactedInp.value = isoToDmy(localIsoDate(0));
+          leadModalAutoDate = true;
+        }
+      } else if (leadModalAutoDate) {
+        leadContactedInp.value = "";
+        leadModalAutoDate = false;
+      }
+    });
+  }
+
+  function formatActivityTime(iso) {
+    if (!iso) return "";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return String(iso).slice(0, 16).replace("T", " ");
+    return dt.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  function renderLeadActivitySection(lead) {
+    const sec = document.getElementById("lead-activity-section");
+    const badge = document.getElementById("lead-touch-badge");
+    const list = document.getElementById("lead-activity-list");
+    if (!sec || !badge || !list) return;
+    if (!lead) {
+      sec.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    sec.classList.remove("hidden");
+    const tc = Number(lead.touch_count || 0);
+    badge.textContent = `${tc} ${tc === 1 ? "touch" : "touches"}`;
+    const logs = Array.isArray(lead.activity_log) ? [...lead.activity_log].reverse() : [];
+    if (!logs.length) {
+      list.innerHTML = `<div class="lead-activity-item"><span class="lead-activity-summary" style="color:var(--text-muted);">No touches logged yet.</span></div>`;
+      return;
+    }
+    list.innerHTML = logs.map((item) => `
+      <div class="lead-activity-item">
+        <span class="lead-activity-summary">${escapeHtml(item.summary || item.status || "Updated")}</span>
+        <span class="lead-activity-time">${escapeHtml(formatActivityTime(item.at))}</span>
+      </div>`).join("");
+  }
+
+  function openLeadModal(lead) {
+    if (!leadModal) return;
+    leadModalAutoDate = false;
+    showLeadModalFeedback("", false, null);
+    document.getElementById("lead-modal-title").textContent = lead ? `Edit ${lead.brand_name}` : "Add Lead";
+    document.getElementById("lead-id-input").value = lead ? lead.id : "";
+    document.getElementById("lead-brand-input").value = lead ? lead.brand_name : "";
+    document.getElementById("lead-contact-input").value = lead ? lead.contact_name : "";
+    document.getElementById("lead-url-input").value = lead ? lead.website_url : "";
+    document.getElementById("lead-niche-input").value = lead ? lead.niche : "";
+    const chList = lead && Array.isArray(lead.channels) && lead.channels.length
+      ? lead.channels
+      : (lead && lead.channel ? String(lead.channel).split(",").map((s) => s.trim()).filter(Boolean) : ["Cold Call"]);
+    leadModalChannels = chList.length ? [...chList] : ["Cold Call"];
+    updateModalChannelBtn();
+    document.getElementById("lead-info-input").value = lead ? lead.contact_info : "";
+    document.getElementById("lead-country-input").value = lead ? lead.country : "";
+    document.getElementById("lead-status-input").value = lead ? (lead.status || "To Call") : "To Call";
+    document.getElementById("lead-contacted-input").value = lead ? isoToDmy(lead.date_contacted) : "";
+    document.getElementById("lead-followup-input").value = lead ? isoToDmy(lead.follow_up_date) : "";
+    document.getElementById("lead-value-input").value = lead && lead.deal_value ? lead.deal_value : "";
+    document.getElementById("lead-outcome-input").value = lead ? lead.last_outcome : "";
+    document.getElementById("lead-problem-input").value = lead ? lead.problem_found : "";
+    syncProblemChipStates();
+    document.getElementById("lead-notes-input").value = lead ? lead.notes : "";
+    renderLeadActivitySection(lead);
+    const saveAnotherBtn = document.getElementById("save-and-another-lead-btn");
+    if (saveAnotherBtn) saveAnotherBtn.classList.toggle("hidden", Boolean(lead));
+    leadModal.classList.remove("hidden");
+    document.getElementById("lead-brand-input").focus();
+  }
+
+  if (els.leadsAddBtn) els.leadsAddBtn.addEventListener("click", () => openLeadModal(null));
+  const closeLeadBtn = document.getElementById("close-lead-modal-btn");
+  const cancelLeadBtn = document.getElementById("cancel-lead-modal-btn");
+  if (closeLeadBtn) closeLeadBtn.addEventListener("click", closeLeadModal);
+  if (cancelLeadBtn) cancelLeadBtn.addEventListener("click", closeLeadModal);
+
+  function localIsoDate(offsetDays = 0) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + offsetDays);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  if (leadModal) {
+    leadModal.addEventListener("click", (e) => {
+      if (e.target.closest("#lead-log-touch-btn")) {
+        const lid = (document.getElementById("lead-id-input") || {}).value || "";
+        if (!lid) return;
+        const stVal = (document.getElementById("lead-status-input") || {}).value || "Called";
+        const outVal = ((document.getElementById("lead-outcome-input") || {}).value || "").trim();
+        postAction({
+          action: "lead_update",
+          id: lid,
+          status: stVal === "To Call" ? "Called" : stVal,
+          date_contacted: localIsoDate(0),
+          log_touch: true,
+          touch_summary: outVal ? `Logged touch · ${outVal}` : "Logged outreach touch",
+        });
+        setTimeout(() => {
+          const updatedLead = (currentLeadsDash && currentLeadsDash.leads || []).find((x) => x.id === lid);
+          if (updatedLead) {
+            document.getElementById("lead-status-input").value = updatedLead.status || "Called";
+            renderLeadActivitySection(updatedLead);
+          }
+        }, 80);
+        return;
+      }
+      if (e.target.closest("#lead-modal-dup-edit-btn") && leadModalDupLead) {
+        openLeadModal(leadModalDupLead);
+        return;
+      }
+      const fuChip = e.target.closest(".lead-fu-chip");
+      if (fuChip) {
+        const days = Number(fuChip.getAttribute("data-days") || 1);
+        document.getElementById("lead-followup-input").value = isoToDmy(localIsoDate(days));
+        return;
+      }
+      if (e.target.closest(".lead-contacted-today-btn")) {
+        document.getElementById("lead-contacted-input").value = isoToDmy(localIsoDate(0));
+        return;
+      }
+      if (e.target.closest(".lead-contacted-tomorrow-btn")) {
+        document.getElementById("lead-contacted-input").value = isoToDmy(localIsoDate(1));
+        return;
+      }
+      const chChip = e.target.closest(".lead-channel-chip");
+      if (chChip) {
+        chChip.classList.toggle("active");
+        return;
+      }
+      const probChip = e.target.closest(".lead-problem-chip");
+      if (probChip) {
+        const inp = document.getElementById("lead-problem-input");
+        const val = probChip.getAttribute("data-problem") || "";
+        const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
+        const idx = parts.findIndex((p) => p.toLowerCase() === val.toLowerCase());
+        if (idx >= 0) {
+          parts.splice(idx, 1);
+        } else {
+          parts.push(val);
+        }
+        inp.value = parts.join(", ");
+        syncProblemChipStates();
+      }
+    });
+  }
+
+  function submitLeadForm(keepOpen) {
+    const id = document.getElementById("lead-id-input").value.trim();
+    const brand = document.getElementById("lead-brand-input").value.trim();
+    if (!brand) {
+      showLeadModalFeedback("Brand name is required.", true);
+      document.getElementById("lead-brand-input").focus();
+      return;
+    }
+    const url = document.getElementById("lead-url-input").value.trim();
+    if (!url) {
+      showLeadModalFeedback("Website URL is required.", true);
+      document.getElementById("lead-url-input").focus();
+      return;
+    }
+    const contactInfo = document.getElementById("lead-info-input").value.trim();
+    if (!contactInfo) {
+      showLeadModalFeedback("Contact info is required.", true);
+      document.getElementById("lead-info-input").focus();
+      return;
+    }
+    const dateContacted = dmyToIso(document.getElementById("lead-contacted-input").value);
+    if (!dateContacted) {
+      showLeadModalFeedback("Date contacted is required.", true);
+      document.getElementById("lead-contacted-input").focus();
+      return;
+    }
+    const problemFound = document.getElementById("lead-problem-input").value.trim();
+    if (!problemFound) {
+      showLeadModalFeedback("Problem found is required.", true);
+      document.getElementById("lead-problem-input").focus();
+      return;
+    }
+    const finalCh = leadModalChannels.length ? leadModalChannels : ["Cold Call"];
+    postAction({
+      action: id ? "lead_update" : "lead_add",
+      id,
+      brand_name: brand,
+      contact_name: document.getElementById("lead-contact-input").value,
+      website_url: url,
+      niche: document.getElementById("lead-niche-input").value,
+      channel: finalCh.join(", "),
+      channels: finalCh,
+      contact_info: contactInfo,
+      country: document.getElementById("lead-country-input").value,
+      status: document.getElementById("lead-status-input").value,
+      date_contacted: dateContacted,
+      follow_up_date: dmyToIso(document.getElementById("lead-followup-input").value),
+      deal_value: document.getElementById("lead-value-input").value || 0,
+      last_outcome: document.getElementById("lead-outcome-input").value,
+      problem_found: problemFound,
+      notes: document.getElementById("lead-notes-input").value,
+    });
+    if (keepOpen) {
+      openLeadModal(null);
+    } else {
+      closeLeadModal();
+    }
+  }
+
+  const saveAndAnotherBtn = document.getElementById("save-and-another-lead-btn");
+  if (saveAndAnotherBtn) {
+    saveAndAnotherBtn.addEventListener("click", () => submitLeadForm(true));
+  }
+
+  if (leadForm) {
+    leadForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitLeadForm(false);
+    });
+  }
+
+  document.querySelectorAll("[data-leads-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      leadsActiveView = btn.getAttribute("data-leads-view") || "sheet";
+      document.querySelectorAll("[data-leads-view]").forEach((b) => b.classList.toggle("active", b === btn));
+      ["sheet", "tabs", "followups", "tocall", "booked", "analytics"].forEach((v) => {
+        const el = document.getElementById(`leads-view-${v}`);
+        if (el) el.classList.toggle("hidden", v !== leadsActiveView);
+      });
+    });
+  });
+
+  ["leads-search-input", "leads-channel-filter", "leads-status-filter"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener(id === "leads-search-input" ? "input" : "change", () => {
+        if (id === "leads-status-filter") leadsBucketFilter = "";
+        const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+        if (wrap) wrap.scrollTop = 0;
+        renderLeads(currentLeadsDash);
+      });
+    }
+  });
+
+  if (els.pageLeads) {
+    const submitSheetNewRow = () => {
+      const brandEl = document.getElementById("sheet-new-brand");
+      const brand = brandEl ? brandEl.value.trim() : "";
+      if (!brand) {
+        if (brandEl) brandEl.focus();
+        return;
+      }
+      postAction({
+        action: "lead_add",
+        brand_name: brand,
+        contact_name: (document.getElementById("sheet-new-contact") || {}).value || "",
+        channel: (document.getElementById("sheet-new-channel") || {}).value || "Cold Call",
+        contact_info: (document.getElementById("sheet-new-info") || {}).value || "",
+        niche: (document.getElementById("sheet-new-niche") || {}).value || "",
+        problem_found: (document.getElementById("sheet-new-problem") || {}).value || "",
+        date_contacted: dmyToIso((document.getElementById("sheet-new-contacted") || {}).value || ""),
+        follow_up_date: dmyToIso((document.getElementById("sheet-new-followup") || {}).value || ""),
+        status: (document.getElementById("sheet-new-status") || {}).value || "To Call",
+        deal_value: (document.getElementById("sheet-new-value") || {}).value || 0,
+        notes: (document.getElementById("sheet-new-notes") || {}).value || "",
+      });
+    };
+
+    const nicheFilterEl = document.getElementById("leads-niche-filter");
+    if (nicheFilterEl) {
+      nicheFilterEl.addEventListener("change", () => {
+        const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+        if (wrap) wrap.scrollTop = 0;
+        renderLeads(currentLeadsDash);
+      });
+    }
+
+    els.pageLeads.addEventListener("click", (e) => {
+      if (e.target.closest("#leads-clear-filter-btn")) {
+        leadsBucketFilter = "";
+        const stEl = document.getElementById("leads-status-filter");
+        const chEl = document.getElementById("leads-channel-filter");
+        const niEl = document.getElementById("leads-niche-filter");
+        const qEl = document.getElementById("leads-search-input");
+        if (stEl) stEl.value = "";
+        if (chEl) chEl.value = "";
+        if (niEl) niEl.value = "";
+        if (qEl) qEl.value = "";
+        renderLeads(currentLeadsDash);
+        return;
+      }
+      const kpiCard = e.target.closest(".leads-kpi-card[data-kpi-filter]");
+      if (kpiCard) {
+        const f = kpiCard.getAttribute("data-kpi-filter") || "all";
+        const stEl = document.getElementById("leads-status-filter");
+        if (f === "all") {
+          leadsBucketFilter = "";
+          if (stEl) stEl.value = "";
+        } else if (f.startsWith("status:")) {
+          const targetSt = f.slice(7);
+          leadsBucketFilter = "";
+          if (stEl) stEl.value = stEl.value === targetSt ? "" : targetSt;
+        } else if (f.startsWith("bucket:")) {
+          const targetBucket = f.slice(7);
+          if (stEl) stEl.value = "";
+          leadsBucketFilter = leadsBucketFilter === targetBucket ? "" : targetBucket;
+        }
+        renderLeads(currentLeadsDash);
+        const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+        if (wrap) wrap.scrollTop = 0;
+        const tabsEl = document.getElementById("leads-view-tabs");
+        if (tabsEl) tabsEl.scrollTop = 0;
+        return;
+      }
+      const sortTh = e.target.closest(".sortable-th");
+      if (sortTh) {
+        if (window._sheetJustResized) {
+          window._sheetJustResized = false;
+          return;
+        }
+        const field = sortTh.getAttribute("data-sort") || "";
+        if (leadsSort.field === field) {
+          leadsSort.dir = leadsSort.dir === "asc" ? "desc" : "";
+          if (!leadsSort.dir) leadsSort.field = "";
+        } else {
+          leadsSort = { field, dir: "asc" };
+        }
+        renderLeads(currentLeadsDash);
+        const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+        if (wrap) wrap.scrollTop = 0;
+        const tabsEl = document.getElementById("leads-view-tabs");
+        if (tabsEl) tabsEl.scrollTop = 0;
+        return;
+      }
+      const copyProbBtn = e.target.closest("[data-copy-problem]");
+      if (copyProbBtn) {
+        const td = copyProbBtn.closest("td");
+        const ta = td ? td.querySelector("textarea, [data-ro-edit]") : null;
+        const rawVal = ta ? (ta.value !== undefined ? ta.value : ta.textContent) : "";
+        const val = rawVal === "—" ? "" : rawVal;
+        if (val && navigator.clipboard) {
+          navigator.clipboard.writeText(val).then(() => {
+            const orig = copyProbBtn.innerHTML;
+            copyProbBtn.textContent = "✓";
+            setTimeout(() => { copyProbBtn.innerHTML = orig; }, 1000);
+          }).catch(() => {});
+        }
+        return;
+      }
+      const copyBtn = e.target.closest("[data-copy-text]");
+      if (copyBtn) {
+        const val = copyBtn.getAttribute("data-copy-text") || "";
+        if (val && navigator.clipboard) {
+          navigator.clipboard.writeText(val).then(() => {
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = "✓";
+            setTimeout(() => { copyBtn.textContent = orig; }, 1000);
+          }).catch(() => {});
+        }
+        return;
+      }
+      const urlBtn = e.target.closest("[data-open-url]");
+      if (urlBtn) {
+        postAction({ action: "open_url", url: urlBtn.getAttribute("data-open-url") });
+        return;
+      }
+      if (e.target.closest("#sheet-new-save-btn")) {
+        submitSheetNewRow();
+        return;
+      }
+      const stBtn = e.target.closest("[data-lead-statustab]");
+      if (stBtn) {
+        leadsStatusTab = stBtn.getAttribute("data-lead-statustab") || "All";
+        renderLeads(currentLeadsDash);
+        const wrap = document.querySelector("#leads-view-sheet .leads-table-wrap");
+        if (wrap) wrap.scrollTop = 0;
+        const tabsEl = document.getElementById("leads-view-tabs");
+        if (tabsEl) tabsEl.scrollTop = 0;
+        return;
+      }
+      const editBtn = e.target.closest("[data-lead-edit]");
+      if (editBtn && currentLeadsDash) {
+        const found = (currentLeadsDash.leads || []).find((x) => x.id === editBtn.getAttribute("data-lead-edit"));
+        if (found) openLeadModal(found);
+        return;
+      }
+      const delBtn = e.target.closest("[data-lead-delete]");
+      if (delBtn) {
+        postAction({ action: "lead_delete", id: delBtn.getAttribute("data-lead-delete") });
+        return;
+      }
+      const calledBtn = e.target.closest("[data-lead-called]");
+      if (calledBtn && currentLeadsDash) {
+        postAction({
+          action: "lead_update",
+          id: calledBtn.getAttribute("data-lead-called"),
+          status: "Called",
+          date_contacted: currentLeadsDash.today_str,
+          follow_up_date: "",
+          log_touch: true,
+          touch_summary: "Called Today",
+        });
+      }
+      const logTouchBtn = e.target.closest("[data-lead-log-touch]");
+      if (logTouchBtn) {
+        const lid = logTouchBtn.getAttribute("data-lead-log-touch");
+        if (lid) {
+          postAction({
+            action: "lead_update",
+            id: lid,
+            date_contacted: localIsoDate(0),
+            log_touch: true,
+            touch_summary: "Logged outreach touch",
+          });
+        }
+      }
+      const pinBtn = e.target.closest("[data-lead-pin]");
+      if (pinBtn && currentLeadsDash) {
+        const lid = pinBtn.getAttribute("data-lead-pin");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+        if (lead) {
+          postAction({ action: "lead_update", id: lead.id, pinned: !lead.pinned });
+        }
+      }
+      const expandBtn = e.target.closest("[data-expand-lead]");
+      if (expandBtn && currentLeadsDash) {
+        const lid = expandBtn.getAttribute("data-expand-lead");
+        const field = expandBtn.getAttribute("data-expand-field");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+        if (lead && field) openSheetExpandPopover(expandBtn, lead, field);
+      }
+      const copySummaryBtn = e.target.closest("[data-copy-lead-summary]");
+      if (copySummaryBtn && currentLeadsDash) {
+        const lid = copySummaryBtn.getAttribute("data-copy-lead-summary");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+        if (lead) {
+          const lines = [
+            `Brand: ${lead.brand_name || ""}`,
+            lead.website_url ? `URL: ${lead.website_url}` : "",
+            lead.contact_name ? `Contact: ${lead.contact_name}` : "",
+            lead.problem_found ? `Problem Found: ${lead.problem_found}` : "",
+            `Touches: ${lead.touch_count || 0}`,
+            lead.notes ? `Notes: ${lead.notes}` : "",
+          ].filter(Boolean);
+          copyTextToClipboard(lines.join("\n"));
+          const origHtml = copySummaryBtn.innerHTML;
+          copySummaryBtn.classList.add("copied");
+          copySummaryBtn.innerHTML = "✓";
+          setTimeout(() => {
+            copySummaryBtn.classList.remove("copied");
+            copySummaryBtn.innerHTML = origHtml;
+          }, 1200);
+        }
+      }
+      const roEl = e.target.closest("[data-ro-edit]");
+      if (roEl && currentLeadsDash && typeof window._openSheetCellEditor === "function") {
+        window._openSheetCellEditor(roEl);
+      }
+    });
+
+    window._openSheetCellEditor = function openSheetCellEditor(roEl) {
+      if (!roEl || !currentLeadsDash) return;
+      const lid = roEl.getAttribute("data-lead-id");
+      const field = roEl.getAttribute("data-ro-edit");
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+      if (!lead || !field) return;
+
+      let ed;
+      if (field === "status") {
+        ed = document.createElement("select");
+        ed.className = "sheet-cell-select";
+        ed.setAttribute("data-status", lead.status || "To Call");
+        const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+        ed.innerHTML = statuses.map((s) => `<option value="${s}" ${lead.status === s ? "selected" : ""}>${s}</option>`).join("");
+      } else if (field === "contact_name" || field === "contact_info" || field === "problem_found" || field === "notes") {
+        ed = document.createElement("textarea");
+        ed.className = "sheet-cell-input sheet-cell-textarea";
+        ed.rows = 2;
+        ed.value = lead[field] || "";
+      } else {
+        ed = document.createElement("input");
+        if (field === "touch_count" || field === "deal_value") {
+          ed.type = "number";
+          ed.min = "0";
+          ed.className = field === "touch_count"
+            ? `sheet-cell-input sheet-num sheet-touch-input ${(lead.touch_count || 0) > 0 ? "has-touches" : ""}`
+            : "sheet-cell-input sheet-num";
+          ed.value = field === "touch_count" ? String(lead.touch_count || 0) : (lead.deal_value > 0 ? String(Math.round(lead.deal_value)) : "");
+        } else {
+          ed.type = "text";
+          if (field === "date_contacted" || field === "follow_up_date") {
+            ed.className = "sheet-cell-input app-date-input";
+            ed.value = isoToDmy(lead[field] || "");
+          } else if (field === "brand_name") {
+            ed.className = "sheet-cell-input sheet-brand";
+            ed.value = lead.brand_name || "";
+          } else if (field === "website_url") {
+            ed.className = "sheet-cell-input sheet-url";
+            ed.value = lead.website_url || "";
+          } else {
+            ed.className = "sheet-cell-input";
+            ed.value = lead[field] || "";
+          }
+        }
+      }
+      ed.setAttribute("data-lead-id", lid);
+      ed.setAttribute("data-lead-field", field);
+      const tr = roEl.closest("tr");
+      const parent = roEl.parentNode;
+      parent.replaceChild(ed, roEl);
+      ed.focus();
+      if (ed.tagName === "INPUT" && typeof ed.select === "function") ed.select();
+
+      ed.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          if (ed.parentNode) ed.parentNode.replaceChild(roEl, ed);
+          return;
+        }
+        if (ev.key === "Tab") {
+          ev.preventDefault();
+          const editableList = tr ? Array.from(tr.querySelectorAll("[data-ro-edit], [data-lead-field]")) : [];
+          const curIdx = editableList.indexOf(ed);
+          const step = ev.shiftKey ? -1 : 1;
+          let nextTarget = editableList[curIdx + step];
+          if (!nextTarget && tr) {
+            const adjTr = ev.shiftKey ? tr.previousElementSibling : tr.nextElementSibling;
+            if (adjTr && !adjTr.classList.contains("sheet-spacer-row")) {
+              const adjList = Array.from(adjTr.querySelectorAll("[data-ro-edit], [data-lead-field]"));
+              nextTarget = ev.shiftKey ? adjList[adjList.length - 1] : adjList[0];
+            }
+          }
+          const nextId = nextTarget ? nextTarget.getAttribute("data-lead-id") : null;
+          const nextField = nextTarget ? (nextTarget.getAttribute("data-ro-edit") || nextTarget.getAttribute("data-lead-field")) : null;
+          if (nextId && nextField) {
+            window._pendingSheetFocus = { id: nextId, field: nextField };
+          }
+          const changed = (ed.tagName === "SELECT" ? ed.value !== (lead.status || "To Call") : ed.value !== (field === "date_contacted" || field === "follow_up_date" ? isoToDmy(lead[field] || "") : String(field === "touch_count" ? (lead.touch_count || 0) : (field === "deal_value" ? (lead.deal_value > 0 ? Math.round(lead.deal_value) : "") : (lead[field] || "")))));
+          if (changed) {
+            ed.dispatchEvent(new Event("change", { bubbles: true }));
+          } else {
+            if (ed.parentNode) ed.parentNode.replaceChild(roEl, ed);
+            if (nextTarget && nextTarget.hasAttribute("data-ro-edit")) {
+              window._pendingSheetFocus = null;
+              openSheetCellEditor(nextTarget);
+            }
+          }
+          return;
+        }
+        if (ev.key === "Enter" && ed.tagName !== "TEXTAREA") {
+          ed.blur();
+        }
+      });
+
+      ed.addEventListener("blur", () => {
+        setTimeout(() => {
+          const datePop = document.getElementById("app-date-popover");
+          if ((field === "date_contacted" || field === "follow_up_date") && datePop && !datePop.classList.contains("hidden")) {
+            return;
+          }
+          if (ed.parentNode && document.activeElement !== ed) {
+            ed.parentNode.replaceChild(roEl, ed);
+          }
+        }, 150);
+      });
+    };
+
+    // Paste rows directly from Google Sheets / Excel (tab-separated)
+    els.pageLeads.addEventListener("paste", (e) => {
+      if (activePage !== "leads" || leadsActiveView !== "sheet") return;
+      const active = document.activeElement;
+      const insideEditor = active && active.closest && active.closest("#leads-table-body") && active.id !== "sheet-new-brand";
+      const raw = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
+      if (!raw.includes("\t")) return;
+      if (insideEditor && !raw.includes("\n")) return;
+      const lines = raw.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
+      if (!lines.length) return;
+      e.preventDefault();
+      let addedCount = 0;
+      lines.forEach((line) => {
+        let cols = line.split("\t").map((c) => c.trim());
+        if (cols.length >= 6 && /^\d+$/.test(cols[0])) cols = cols.slice(1);
+        const brand = cols[0] || "";
+        if (!brand) return;
+        const payload = { action: "lead_add", brand_name: brand };
+        if (cols.length === 2) {
+          const c1 = cols[1] || "";
+          if (c1.includes("@") || /^\+?[\d\s\-()]{6,}$/.test(c1)) payload.contact_info = c1;
+          else payload.website_url = c1;
+        } else {
+          if (cols[1]) payload.website_url = cols[1];
+          if (cols[2]) payload.contact_name = cols[2];
+          if (cols[3]) payload.channel = cols[3];
+          if (cols[4]) payload.contact_info = cols[4];
+          if (cols[5]) payload.niche = cols[5];
+          if (cols[6]) payload.problem_found = cols[6];
+          if (cols[7]) payload.date_contacted = dmyToIso(cols[7]) || cols[7];
+          if (cols[8]) payload.follow_up_date = dmyToIso(cols[8]) || cols[8];
+          if (cols[9]) payload.status = cols[9];
+          if (cols[10]) payload.deal_value = Number(cols[10]) || 0;
+          if (cols[11]) payload.notes = cols[11];
+        }
+        postAction(payload);
+        addedCount += 1;
+      });
+      if (addedCount > 0 && els.leadsSub) {
+        const prevTxt = els.leadsSub.textContent;
+        els.leadsSub.textContent = `Pasted ${addedCount} ${addedCount === 1 ? "lead" : "leads"} from clipboard`;
+        setTimeout(() => { if (els.leadsSub) els.leadsSub.textContent = prevTxt; }, 2500);
+      }
+    });
+
+    els.pageLeads.addEventListener("change", (e) => {
+      const cell = e.target.closest("[data-lead-field]");
+      if (cell) {
+        const id = cell.getAttribute("data-lead-id");
+        const field = cell.getAttribute("data-lead-field");
+        if (id && field) {
+          if (field === "status") cell.setAttribute("data-status", cell.value);
+          const val = (field === "date_contacted" || field === "follow_up_date") ? dmyToIso(cell.value) : cell.value;
+          postAction({ action: "lead_update", id, [field]: val });
+        }
+        return;
+      }
+      const sel = e.target.closest("[data-lead-status]");
+      if (!sel) return;
+      postAction({ action: "lead_update", id: sel.getAttribute("data-lead-status"), status: sel.value });
+    });
+
+    els.pageLeads.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.closest(".leads-new-row")) {
+        e.preventDefault();
+        submitSheetNewRow();
+      }
+    });
+
+    const rowMenu = document.getElementById("sheet-row-menu");
+    let rowMenuLeadId = null;
+    els.pageLeads.addEventListener("contextmenu", (e) => {
+      const cell = e.target.closest(".sheet-rownum-cell[data-row-lead-id]");
+      if (!cell || !rowMenu) return;
+      e.preventDefault();
+      rowMenuLeadId = cell.getAttribute("data-row-lead-id");
+      rowMenu.classList.remove("hidden");
+      const mw = 185;
+      const mh = rowMenu.offsetHeight || 180;
+      const left = Math.min(window.innerWidth - mw - 8, Math.max(8, e.clientX));
+      const top = e.clientY + mh + 8 > window.innerHeight ? Math.max(8, e.clientY - mh) : e.clientY;
+      rowMenu.style.left = `${left}px`;
+      rowMenu.style.top = `${top}px`;
+    });
+
+    const qcModal = document.getElementById("quick-call-modal");
+    const qcForm = document.getElementById("quick-call-form");
+    const closeQcModal = () => qcModal && qcModal.classList.add("hidden");
+    const openQuickCallModal = (lead) => {
+      if (!qcModal || !lead) return;
+      document.getElementById("quick-call-title").textContent = `Log Call · ${lead.brand_name}`;
+      document.getElementById("quick-call-lead-id").value = lead.id;
+      document.getElementById("quick-call-status").value = lead.status === "To Call" ? "Follow-up" : lead.status;
+      document.getElementById("quick-call-fu").value = isoToDmy(lead.follow_up_date || localIsoDate(3));
+      document.getElementById("quick-call-note").value = "";
+      qcModal.classList.remove("hidden");
+      document.getElementById("quick-call-note").focus();
+    };
+    const closeQcBtn = document.getElementById("close-quick-call-btn");
+    const cancelQcBtn = document.getElementById("cancel-quick-call-btn");
+    if (closeQcBtn) closeQcBtn.addEventListener("click", closeQcModal);
+    if (cancelQcBtn) cancelQcBtn.addEventListener("click", closeQcModal);
+    if (qcModal) {
+      qcModal.addEventListener("click", (e) => {
+        const chip = e.target.closest(".qc-fu-chip");
+        if (!chip) return;
+        const d = chip.getAttribute("data-days");
+        document.getElementById("quick-call-fu").value = d === "clear" ? "" : isoToDmy(localIsoDate(Number(d)));
+      });
+    }
+    if (qcForm) {
+      qcForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("quick-call-lead-id").value;
+        const lead = (currentLeadsDash && currentLeadsDash.leads || []).find((x) => x.id === id);
+        if (!lead) return;
+        const noteText = document.getElementById("quick-call-note").value.trim();
+        const todayStr = localIsoDate(0);
+        const newNotes = noteText
+          ? (lead.notes ? `${lead.notes}\n[${todayStr}] ${noteText}` : `[${todayStr}] ${noteText}`)
+          : lead.notes;
+        const qcStatus = document.getElementById("quick-call-status").value;
+        postAction({
+          action: "lead_update",
+          id,
+          status: qcStatus,
+          date_contacted: todayStr,
+          follow_up_date: dmyToIso(document.getElementById("quick-call-fu").value),
+          notes: newNotes,
+          log_touch: true,
+          touch_summary: noteText ? `${qcStatus}: ${noteText}` : `Call logged · ${qcStatus}`,
+        });
+        closeQcModal();
+      });
+    }
+
+    if (rowMenu) {
+      rowMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-row-act]");
+        if (!btn || !rowMenuLeadId || !currentLeadsDash) return;
+        const act = btn.getAttribute("data-row-act");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === rowMenuLeadId);
+        rowMenu.classList.add("hidden");
+        if (!lead) return;
+        if (act === "log_call") {
+          openQuickCallModal(lead);
+        } else if (act === "edit") {
+          openLeadModal(lead);
+        } else if (act === "called") {
+          postAction({ action: "lead_update", id: lead.id, status: "Called", date_contacted: localIsoDate(0), log_touch: true, touch_summary: "Marked Called Today" });
+        } else if (act === "fu3") {
+          postAction({ action: "lead_update", id: lead.id, status: "Follow-up", follow_up_date: localIsoDate(3) });
+        } else if (act === "duplicate") {
+          postAction({ ...lead, action: "lead_add", brand_name: `${lead.brand_name} (Copy)` });
+        } else if (act === "insert_below") {
+          postAction({ action: "lead_add", brand_name: "New Lead", insert_after_id: lead.id });
+        } else if (act === "delete") {
+          postAction({ action: "lead_delete", id: lead.id });
+        }
+      });
+
+      document.addEventListener("mousedown", (e) => {
+        if (!rowMenu.classList.contains("hidden") && !e.target.closest("#sheet-row-menu")) {
+          rowMenu.classList.add("hidden");
+        }
+      });
+    }
+
+    // Keyboard-first CRM sheet navigation (ArrowUp / ArrowDown / Enter)
+    const sheetBody = document.getElementById("leads-table-body");
+    if (sheetBody) {
+      sheetBody.addEventListener("keydown", (e) => {
+        const inp = e.target;
+        if (!inp || !inp.classList || !inp.classList.contains("sheet-cell-input")) return;
+        const isTextarea = inp.tagName === "TEXTAREA";
+        if (e.key === "Enter" && isTextarea && e.shiftKey) return;
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && !(e.key === "Enter" && !isTextarea)) return;
+        const td = inp.closest("td");
+        const tr = td && td.parentElement;
+        if (!tr) return;
+        const colIdx = Array.from(tr.children).indexOf(td);
+        const targetTr = (e.key === "ArrowUp") ? tr.previousElementSibling : tr.nextElementSibling;
+        if (!targetTr || !targetTr.children[colIdx]) return;
+        const nextInp = targetTr.children[colIdx].querySelector("input, select, textarea, button");
+        if (nextInp) {
+          e.preventDefault();
+          nextInp.focus();
+          if (typeof nextInp.select === "function" && nextInp.tagName === "INPUT") nextInp.select();
+        }
+      });
+    }
+    // Density Toggle (Compact / Comfortable) + Resizable Columns
+    const DENSITY_KEY = "northstar_sheet_density";
+    const densityBtn = document.getElementById("leads-density-btn");
+    const sheetViewEl = document.getElementById("leads-view-sheet");
+    const applyDensity = (isCompact) => {
+      if (sheetViewEl) sheetViewEl.classList.toggle("sheet-compact", isCompact);
+      if (densityBtn) densityBtn.classList.toggle("active", isCompact);
+      const tb = document.getElementById("leads-table-body");
+      if (tb && tb._renderWindow) tb._renderWindow(true);
+    };
+    try {
+      applyDensity(localStorage.getItem(DENSITY_KEY) === "compact");
+    } catch (_e) {}
+    if (densityBtn && sheetViewEl) {
+      densityBtn.addEventListener("click", () => {
+        const nextCompact = !sheetViewEl.classList.contains("sheet-compact");
+        try { localStorage.setItem(DENSITY_KEY, nextCompact ? "compact" : "comfortable"); } catch (_e) {}
+        applyDensity(nextCompact);
+      });
+    }
+
+    const COL_W_KEY = "northstar_sheet_col_widths";
+    const sheetTable = document.querySelector("#leads-view-sheet .leads-table");
+    if (sheetTable) {
+      let savedWidths = {};
+      try { savedWidths = JSON.parse(localStorage.getItem(COL_W_KEY) || "{}") || {}; } catch (_e) { savedWidths = {}; }
+      const ths = Array.from(sheetTable.querySelectorAll("thead th"));
+      const applyColWidth = (idx, w) => {
+        const th = ths[idx];
+        if (!th || w < 50) return;
+        if (idx === 1) {
+          sheetTable.style.setProperty("--brand-col-w", `${w}px`);
+        } else {
+          th.style.width = `${w}px`;
+          th.style.minWidth = `${w}px`;
+        }
+      };
+      Object.entries(savedWidths).forEach(([k, v]) => applyColWidth(Number(k), Number(v)));
+
+      ths.forEach((th, idx) => {
+        if (idx === 0) return;
+        const handle = document.createElement("div");
+        handle.className = "col-resize-handle";
+        handle.title = "Drag to resize · Double-click to auto-fit / reset";
+        handle.addEventListener("dblclick", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (savedWidths[idx]) {
+            delete savedWidths[idx];
+            if (idx === 1) {
+              sheetTable.style.removeProperty("--brand-col-w");
+            } else {
+              th.style.width = "";
+              th.style.minWidth = "";
+            }
+          } else {
+            const canvas = handle._meas || (handle._meas = document.createElement("canvas"));
+            const ctx = canvas.getContext("2d");
+            ctx.font = "600 13px sans-serif";
+            let maxW = ctx.measureText((th.textContent || "").trim()).width + 28;
+            sheetTable.querySelectorAll(`tbody tr:not(.sheet-spacer-row) td:nth-child(${idx + 1})`).forEach((td) => {
+              const txt = (td.innerText || td.textContent || "").split("\n")[0].trim();
+              if (!txt || txt === "—") return;
+              const extra = idx === 1 ? 64 : 26;
+              const w = ctx.measureText(txt).width + extra;
+              if (w > maxW) maxW = w;
+            });
+            const fitW = Math.max(68, Math.min(420, Math.round(maxW)));
+            applyColWidth(idx, fitW);
+            savedWidths[idx] = fitW;
+          }
+          window._sheetJustResized = true;
+          setTimeout(() => { window._sheetJustResized = false; }, 120);
+          try { localStorage.setItem(COL_W_KEY, JSON.stringify(savedWidths)); } catch (_e) {}
+        });
+        handle.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const startX = ev.clientX;
+          const startW = th.getBoundingClientRect().width;
+          handle.classList.add("resizing");
+          const onMove = (mv) => {
+            const nextW = Math.max(54, Math.min(480, Math.round(startW + (mv.clientX - startX))));
+            applyColWidth(idx, nextW);
+            savedWidths[idx] = nextW;
+          };
+          const onUp = () => {
+            handle.classList.remove("resizing");
+            document.removeEventListener("mousemove", onMove);
+            document.removeEventListener("mouseup", onUp);
+            window._sheetJustResized = true;
+            setTimeout(() => { window._sheetJustResized = false; }, 120);
+            try { localStorage.setItem(COL_W_KEY, JSON.stringify(savedWidths)); } catch (_e) {}
+          };
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup", onUp);
+        });
+        th.appendChild(handle);
+      });
+    }
+  }
+
+  // Ctrl+K Command Palette
+  const cmdModal = document.getElementById("cmd-palette-modal");
+  const cmdInput = document.getElementById("cmd-palette-input");
+  const cmdListEl = document.getElementById("cmd-palette-list");
+  let cmdItems = [];
+  let cmdSelIdx = 0;
+
+  function buildCommandItems(query) {
+    const q = String(query || "").trim().toLowerCase();
+    const base = [
+      { kind: "Page", title: "Leads CRM", meta: "Dashboard", run: () => switchPage("leads") },
+      { kind: "Page", title: "Goal Countdown", meta: "Dashboard", run: () => switchPage("countdown") },
+      { kind: "Page", title: "Habit Tracker", meta: "Dashboard", run: () => switchPage("habits") },
+      { kind: "Page", title: "Net Worth", meta: "Dashboard", run: () => switchPage("networth") },
+      { kind: "Page", title: "Focus Timer", meta: "Dashboard", run: () => switchPage("focus") },
+      { kind: "Action", title: "Add New Lead", meta: "CRM", run: () => { switchPage("leads"); openLeadModal(null); } },
+      { kind: "Action", title: "Toggle Floating Add Lead Widget", meta: "Ctrl+Shift+L", run: () => postAction({ action: "toggle_lead_widget" }) },
+      { kind: "Action", title: "Open Weekly Founder Review", meta: "Recap", run: () => { if (els.openRecapBtn) els.openRecapBtn.click(); } },
+      { kind: "Action", title: "Export Leads CSV", meta: "CRM", run: () => postAction({ action: "lead_export_csv" }) },
+    ];
+    const leadItems = (currentLeadsDash && currentLeadsDash.leads ? currentLeadsDash.leads : []).map((l) => ({
+      kind: "Lead",
+      title: l.brand_name,
+      meta: `${l.status || "To Call"}${l.niche ? " · " + l.niche : ""}`,
+      searchBlob: `${l.brand_name} ${l.contact_name || ""} ${l.niche || ""} ${l.contact_info || ""} ${l.website_url || ""}`.toLowerCase(),
+      run: () => { switchPage("leads"); openLeadModal(l); },
+    }));
+    const all = [...base, ...leadItems];
+    if (!q) return all.slice(0, 14);
+    return all.filter((it) => (it.searchBlob || `${it.kind} ${it.title} ${it.meta}`.toLowerCase()).includes(q)).slice(0, 20);
+  }
+
+  function renderCmdPalette() {
+    if (!cmdListEl) return;
+    cmdItems = buildCommandItems(cmdInput ? cmdInput.value : "");
+    if (cmdSelIdx >= cmdItems.length) cmdSelIdx = Math.max(0, cmdItems.length - 1);
+    if (!cmdItems.length) {
+      cmdListEl.innerHTML = `<div style="padding:14px; text-align:center; color:var(--text-muted); font-size:0.8rem;">No matching commands or leads.</div>`;
+      return;
+    }
+    cmdListEl.innerHTML = cmdItems.map((it, idx) => `
+      <button type="button" class="cmd-palette-item ${idx === cmdSelIdx ? "selected" : ""}" data-cmd-idx="${idx}">
+        <span class="cmd-palette-item-left">
+          <span class="cmd-palette-kind">${escapeHtml(it.kind)}</span>
+          <span class="cmd-palette-title">${escapeHtml(it.title)}</span>
+        </span>
+        <span class="cmd-palette-meta">${escapeHtml(it.meta)}</span>
+      </button>`).join("");
+  }
+
+  function openCmdPalette() {
+    if (!cmdModal || !cmdInput) return;
+    cmdSelIdx = 0;
+    cmdInput.value = "";
+    cmdModal.classList.remove("hidden");
+    renderCmdPalette();
+    cmdInput.focus();
+  }
+
+  function closeCmdPalette() {
+    if (cmdModal) cmdModal.classList.add("hidden");
+  }
+
+  if (cmdInput) {
+    cmdInput.addEventListener("input", () => {
+      cmdSelIdx = 0;
+      renderCmdPalette();
+    });
+    cmdInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (cmdItems.length) cmdSelIdx = (cmdSelIdx + 1) % cmdItems.length;
+        renderCmdPalette();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (cmdItems.length) cmdSelIdx = (cmdSelIdx - 1 + cmdItems.length) % cmdItems.length;
+        renderCmdPalette();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const item = cmdItems[cmdSelIdx];
+        closeCmdPalette();
+        if (item) item.run();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeCmdPalette();
+      }
+    });
+  }
+
+  if (cmdListEl) {
+    cmdListEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cmd-idx]");
+      if (!btn) return;
+      const item = cmdItems[Number(btn.getAttribute("data-cmd-idx"))];
+      closeCmdPalette();
+      if (item) item.run();
+    });
+  }
+
+  if (cmdModal) {
+    cmdModal.addEventListener("mousedown", (e) => {
+      if (e.target === cmdModal) closeCmdPalette();
+    });
+  }
+
+  // Inline Expandable Notes / Problem Popover
+  const expandPop = document.getElementById("sheet-expand-popover");
+  const expandTitle = document.getElementById("sheet-expand-title");
+  const expandTa = document.getElementById("sheet-expand-textarea");
+  const expandSaveBtn = document.getElementById("sheet-expand-save-btn");
+  const expandCopyBtn = document.getElementById("sheet-expand-copy-btn");
+  const expandCloseBtn = document.getElementById("sheet-expand-close-btn");
+  let expandCtx = null;
+
+  function openSheetExpandPopover(anchorEl, lead, field) {
+    if (!expandPop || !expandTa || !expandTitle) return;
+    expandCtx = { id: lead.id, field, orig: String(lead[field] || "") };
+    const label = field === "problem_found" ? "Problem Found" : field === "contact_info" ? "Contact Info" : "Notes";
+    expandTitle.textContent = `${lead.brand_name} · ${label}`;
+    expandTa.value = expandCtx.orig;
+    expandPop.classList.remove("hidden");
+    const r = anchorEl.getBoundingClientRect();
+    const popW = 340;
+    const popH = 220;
+    const left = Math.min(window.innerWidth - popW - 12, Math.max(10, r.right - popW));
+    const top = r.bottom + popH + 12 > window.innerHeight ? Math.max(10, r.top - popH - 6) : r.bottom + 6;
+    expandPop.style.left = `${left}px`;
+    expandPop.style.top = `${top}px`;
+    expandTa.focus();
+  }
+
+  function closeSheetExpandPopover(save) {
+    if (!expandPop || expandPop.classList.contains("hidden")) return;
+    if (save && expandCtx && expandTa) {
+      const val = expandTa.value.trim();
+      if (val !== expandCtx.orig.trim()) {
+        postAction({ action: "lead_update", id: expandCtx.id, [expandCtx.field]: val });
+      }
+    }
+    expandPop.classList.add("hidden");
+    expandCtx = null;
+  }
+
+  if (expandSaveBtn) expandSaveBtn.addEventListener("click", () => closeSheetExpandPopover(true));
+  if (expandCloseBtn) expandCloseBtn.addEventListener("click", () => closeSheetExpandPopover(false));
+  if (expandCopyBtn && expandTa) {
+    expandCopyBtn.addEventListener("click", () => {
+      copyTextToClipboard(expandTa.value);
+      expandCopyBtn.textContent = "Copied";
+      setTimeout(() => { expandCopyBtn.textContent = "Copy"; }, 1200);
+    });
+  }
+  if (expandTa) {
+    expandTa.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        closeSheetExpandPopover(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeSheetExpandPopover(false);
+      }
+    });
+  }
+  document.addEventListener("mousedown", (e) => {
+    if (expandPop && !expandPop.classList.contains("hidden") && !e.target.closest("#sheet-expand-popover") && !e.target.closest("[data-expand-lead]")) {
+      closeSheetExpandPopover(true);
+    }
+  });
+
+  if (els.leadsFloatBtn) {
+    els.leadsFloatBtn.addEventListener("click", () => {
+      postAction({ action: "toggle_lead_widget" });
+    });
+  }
+
+  if (els.leadsExportBtn) {
+    els.leadsExportBtn.addEventListener("click", () => {
+      if (!currentLeadsDash || !currentLeadsDash.leads) return;
+      const exportList = getFilteredLeads();
+      const cols = ["brand_name", "contact_name", "website_url", "niche", "channel", "contact_info", "country", "date_contacted", "problem_found", "status", "touch_count", "follow_up_date", "deal_value", "last_outcome", "notes"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [cols.join(","), ...exportList.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = exportList.length < currentLeadsDash.leads.length ? "leads_crm_filtered.csv" : "leads_crm.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  // Focus Timer Controller
+  const focusTimer = {
+    mode: "stopwatch",
+    running: false,
+    elapsed: 0,
+    targetSecs: 25 * 60,
+    intervalId: null,
+  };
+
+  function formatHms(totalSeconds) {
+    const s = Math.max(0, Math.floor(totalSeconds));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    return [hrs, mins, secs].map((n) => String(n).padStart(2, "0")).join(":");
+  }
+
+  function updateFocusClockUI() {
+    if (!els.focusClockDisplay) return;
+    const shown = focusTimer.mode === "timer"
+      ? Math.max(0, focusTimer.targetSecs - focusTimer.elapsed)
+      : focusTimer.elapsed;
+    els.focusClockDisplay.textContent = formatHms(shown);
+    els.focusStartBtn.textContent = focusTimer.running ? "Pause" : (focusTimer.elapsed > 0 ? "Resume" : "Start");
+    els.focusFinishBtn.disabled = focusTimer.elapsed < 1;
+
+    if (els.focusStatusPill) {
+      const status = focusTimer.running ? "FOCUSING" : (focusTimer.elapsed > 0 ? "PAUSED" : "READY");
+      els.focusStatusPill.textContent = status;
+      els.focusStatusPill.classList.toggle("active", focusTimer.running);
+    }
+
+    if (els.pageFocus) {
+      els.pageFocus.classList.toggle("is-focusing", focusTimer.running);
+    }
+
+    if (els.focusRingProgress) {
+      const circ = 1231.50;
+      const frac = focusTimer.mode === "timer"
+        ? Math.min(1, focusTimer.elapsed / Math.max(1, focusTimer.targetSecs))
+        : (focusTimer.elapsed % 3600) / 3600;
+      els.focusRingProgress.style.strokeDashoffset = String(circ * (1 - frac));
+    }
+  }
+
+  function stopFocusInterval() {
+    if (focusTimer.intervalId !== null) {
+      clearInterval(focusTimer.intervalId);
+      focusTimer.intervalId = null;
+    }
+    focusTimer.running = false;
+  }
+
+  function logCurrentFocusSession() {
+    if (focusTimer.elapsed < 1) return;
+    const dur = focusTimer.elapsed;
+    stopFocusInterval();
+    focusTimer.elapsed = 0;
+    updateFocusClockUI();
+    postAction({
+      action: "focus_log_session",
+      task_name: (els.focusTaskInput && els.focusTaskInput.value.trim()) || "Focused Work",
+      category: (els.focusCategorySelect && els.focusCategorySelect.value) || "Work",
+      mode: focusTimer.mode,
+      duration_seconds: dur,
+    });
+  }
+
+  if (els.focusStartBtn) {
+    els.focusStartBtn.addEventListener("click", () => {
+      if (focusTimer.running) {
+        stopFocusInterval();
+        updateFocusClockUI();
+      } else {
+        focusTimer.running = true;
+        focusTimer.intervalId = setInterval(() => {
+          focusTimer.elapsed += 1;
+          if (focusTimer.mode === "timer" && focusTimer.elapsed >= focusTimer.targetSecs) {
+            logCurrentFocusSession();
+            return;
+          }
+          updateFocusClockUI();
+        }, 1000);
+        updateFocusClockUI();
+      }
+    });
+
+    els.focusFinishBtn.addEventListener("click", logCurrentFocusSession);
+
+    els.focusResetBtn.addEventListener("click", () => {
+      stopFocusInterval();
+      focusTimer.elapsed = 0;
+      updateFocusClockUI();
+    });
+
+    els.focusModeStopwatch.addEventListener("click", () => {
+      stopFocusInterval();
+      focusTimer.mode = "stopwatch";
+      focusTimer.elapsed = 0;
+      els.focusModeStopwatch.classList.add("active");
+      els.focusModeTimer.classList.remove("active");
+      updateFocusClockUI();
+    });
+
+    els.focusModeTimer.addEventListener("click", () => {
+      stopFocusInterval();
+      focusTimer.mode = "timer";
+      focusTimer.elapsed = 0;
+      els.focusModeTimer.classList.add("active");
+      els.focusModeStopwatch.classList.remove("active");
+      updateFocusClockUI();
+    });
+
+    if (els.focusQuickChips) {
+      els.focusQuickChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".focus-quick-chip");
+        if (!chip) return;
+        stopFocusInterval();
+        focusTimer.mode = "timer";
+        focusTimer.elapsed = 0;
+        focusTimer.targetSecs = Number(chip.getAttribute("data-mins") || 25) * 60;
+        if (els.focusTaskInput) els.focusTaskInput.value = chip.getAttribute("data-task") || "";
+        if (els.focusCategorySelect) els.focusCategorySelect.value = chip.getAttribute("data-cat") || "Work";
+        els.focusModeTimer.classList.add("active");
+        els.focusModeStopwatch.classList.remove("active");
+        focusTimer.running = true;
+        focusTimer.intervalId = setInterval(() => {
+          focusTimer.elapsed += 1;
+          if (focusTimer.elapsed >= focusTimer.targetSecs) {
+            logCurrentFocusSession();
+            return;
+          }
+          updateFocusClockUI();
+        }, 1000);
+        updateFocusClockUI();
+      });
+    }
+
+    els.focusPresetsRow.addEventListener("click", (e) => {
+      const btn = e.target.closest(".focus-preset-btn");
+      if (!btn) return;
+      stopFocusInterval();
+      focusTimer.mode = "timer";
+      focusTimer.elapsed = 0;
+      focusTimer.targetSecs = Number(btn.getAttribute("data-mins") || 25) * 60;
+      els.focusModeTimer.classList.add("active");
+      els.focusModeStopwatch.classList.remove("active");
+      els.focusPresetsRow.querySelectorAll(".focus-preset-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      updateFocusClockUI();
+    });
+
+    const customMinsInput = document.getElementById("focus-custom-mins");
+    const customSetBtn = document.getElementById("focus-custom-set-btn");
+    const applyCustomMins = () => {
+      const mins = parseInt((customMinsInput && customMinsInput.value) || "", 10);
+      if (Number.isNaN(mins) || mins < 1 || mins > 360) return;
+      stopFocusInterval();
+      focusTimer.mode = "timer";
+      focusTimer.elapsed = 0;
+      focusTimer.targetSecs = mins * 60;
+      els.focusModeTimer.classList.add("active");
+      els.focusModeStopwatch.classList.remove("active");
+      els.focusPresetsRow.querySelectorAll(".focus-preset-btn").forEach((b) => b.classList.remove("active"));
+      updateFocusClockUI();
+    };
+    if (customSetBtn) customSetBtn.addEventListener("click", applyCustomMins);
+    if (customMinsInput) {
+      customMinsInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCustomMins();
+        }
+      });
+    }
+
+    els.focusSessionsList.addEventListener("click", (e) => {
+      const del = e.target.closest("[data-focus-delete]");
+      if (!del) return;
+      postAction({ action: "focus_delete_session", id: del.getAttribute("data-focus-delete") });
+    });
+
+    if (els.focusSetGoalBtn) {
+      const modal = document.getElementById("focus-goal-modal");
+      const input = document.getElementById("focus-goal-input");
+      const closeBtn = document.getElementById("close-focus-goal-modal-btn");
+      const cancelBtn = document.getElementById("cancel-focus-goal-btn");
+      const saveBtn = document.getElementById("save-focus-goal-btn");
+      const closeModal = () => modal && modal.classList.add("hidden");
+
+      els.focusSetGoalBtn.addEventListener("click", () => {
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      });
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          const mins = parseInt((input && input.value) || "120", 10);
+          if (!Number.isNaN(mins) && mins >= 5) {
+            postAction({ action: "focus_set_goal", daily_goal_minutes: mins });
+            closeModal();
+          }
+        });
+      }
+    }
+  }
+  const habitAddModal = document.getElementById("habit-add-modal");
+  const closeHabitAddBtn = document.getElementById("close-habit-add-modal-btn");
+  const cancelHabitAddBtn = document.getElementById("cancel-habit-add-btn");
+  const closeHabitAddModal = () => habitAddModal && habitAddModal.classList.add("hidden");
+
   els.focusAddHabitBtn.addEventListener("click", () => {
+    if (habitAddModal) habitAddModal.classList.remove("hidden");
     els.habitNameInput.focus();
   });
+  if (closeHabitAddBtn) closeHabitAddBtn.addEventListener("click", closeHabitAddModal);
+  if (cancelHabitAddBtn) cancelHabitAddBtn.addEventListener("click", closeHabitAddModal);
 
   els.habitTypeToggle.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-habit-type]");
@@ -1603,6 +3861,16 @@
     setEditHabitCadence(btn.getAttribute("data-edit-cadence"));
   });
 
+  const habitCatFilters = document.getElementById("habits-cat-filters");
+  if (habitCatFilters) {
+    habitCatFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-habit-cat]");
+      if (!btn) return;
+      activeHabitCategory = btn.getAttribute("data-habit-cat") || "All";
+      if (currentHabitsDash) renderHabits(currentHabitsDash);
+    });
+  }
+
   els.habitAddForm.addEventListener("submit", (event) => {
     event.preventDefault();
     hideHabitFeedback();
@@ -1615,9 +3883,21 @@
       target_count: newHabitType === "count" ? els.habitTargetInput.value : "1",
       unit: newHabitType === "count" ? els.habitUnitInput.value : "",
     });
+    if (els.habitNameInput.value.trim()) {
+      closeHabitAddModal();
+    }
   });
 
   function handleHabitClick(event) {
+    const freezeBtn = event.target.closest("[data-habit-freeze]");
+    if (freezeBtn && currentHabitsDash) {
+      postAction({
+        action: "habit_toggle_excuse",
+        id: freezeBtn.getAttribute("data-habit-freeze"),
+        date: freezeBtn.getAttribute("data-habit-date") || currentHabitsDash.today_str,
+      });
+      return;
+    }
     const calBtn = event.target.closest("[data-habit-calendar]");
     if (calBtn) {
       openHabitCalendarModal(calBtn.getAttribute("data-habit-calendar"));
@@ -1649,6 +3929,16 @@
       openHabitEditModal(editBtn.getAttribute("data-habit-edit"));
       return;
     }
+    const moveBtn = event.target.closest("[data-habit-move]");
+    if (moveBtn) {
+      postAction({
+        action: "habit_move",
+        id: moveBtn.getAttribute("data-habit-move"),
+        direction: moveBtn.getAttribute("data-dir"),
+      });
+      return;
+    }
+
     const delBtn = event.target.closest("[data-habit-delete]");
     if (delBtn) {
       postAction({
@@ -1676,6 +3966,16 @@
     }
   });
   els.habitsMatrixWrap.addEventListener("click", handleHabitClick);
+  els.habitsMatrixWrap.addEventListener("contextmenu", (event) => {
+    const btn = event.target.closest("[data-habit-toggle]");
+    if (!btn) return;
+    event.preventDefault();
+    postAction({
+      action: "habit_toggle_excuse",
+      id: btn.getAttribute("data-habit-toggle"),
+      date: btn.getAttribute("data-habit-date"),
+    });
+  });
 
   els.heatmapGrid.addEventListener("mouseover", (event) => {
     const cell = event.target.closest("[data-hm-info]");
@@ -2090,6 +4390,8 @@
     els.nwNetWorth.classList.toggle("negative", nw.is_negative);
     els.nwGoalFill.style.width = `${Math.min(100, Math.max(0, nw.clamped_fraction * 100))}%`;
     els.nwGoalRemaining.textContent = `${nw.formatted_remaining} remaining to ${nw.formatted_target} Net Worth goal`;
+    const nwProjEl = document.getElementById("nw-goal-projected");
+    if (nwProjEl) nwProjEl.textContent = nw.projected_label || "";
     els.nwGoalPace.textContent = `${nw.formatted_per_month}/mo required pace`;
 
     els.nwPrevMonthLbl.textContent = `PREV (${nw.prev_month_label.toUpperCase()})`;
@@ -2294,6 +4596,35 @@
   els.nwAddLiabilityBtn.addEventListener("click", () => openNwModal("liability"));
   els.nwSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
   els.nwHeaderSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
+  const nwGoalEditBtn = document.getElementById("nw-goal-edit-btn");
+  const nwGoalEditRow = document.getElementById("nw-goal-edit-row");
+  const nwGoalInput = document.getElementById("nw-goal-input");
+  const nwGoalSaveBtn = document.getElementById("nw-goal-save-btn");
+  const nwGoalCancelBtn = document.getElementById("nw-goal-cancel-btn");
+  if (nwGoalEditBtn && nwGoalEditRow && nwGoalInput) {
+    nwGoalEditBtn.addEventListener("click", () => {
+      nwGoalEditRow.classList.toggle("hidden");
+      if (!nwGoalEditRow.classList.contains("hidden")) {
+        const cur = lastState && lastState.net_worth ? lastState.net_worth.custom_goal_target : 0;
+        nwGoalInput.value = cur > 0 ? String(Math.round(cur)) : "";
+        nwGoalInput.focus();
+      }
+    });
+  }
+  if (nwGoalCancelBtn && nwGoalEditRow) {
+    nwGoalCancelBtn.addEventListener("click", () => nwGoalEditRow.classList.add("hidden"));
+  }
+  if (nwGoalSaveBtn && nwGoalEditRow && nwGoalInput) {
+    const saveNwGoal = () => {
+      postAction({ action: "nw_set_goal", goal_target: nwGoalInput.value.trim() });
+      nwGoalEditRow.classList.add("hidden");
+    };
+    nwGoalSaveBtn.addEventListener("click", saveNwGoal);
+    nwGoalInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); saveNwGoal(); }
+      else if (e.key === "Escape") nwGoalEditRow.classList.add("hidden");
+    });
+  }
   els.nwReminderSnapBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
   els.nwAssetsList.addEventListener("click", handleNwListClick);
   els.nwLiabilitiesList.addEventListener("click", handleNwListClick);
@@ -2350,4 +4681,316 @@
     }
     postAction(base);
   });
+  // Modern Dark/Gold Custom Date Picker Popover for <input type="date">
+  const datePopover = document.getElementById("app-date-popover");
+  let activeDateInput = null;
+  let pickerYear = new Date().getFullYear();
+  let pickerMonth = new Date().getMonth();
+
+  function renderDatePopover() {
+    if (!datePopover || !activeDateInput) return;
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const todayIso = localIsoDate(0);
+    const selectedIso = dmyToIso(activeDateInput.value || "");
+    const firstDay = new Date(pickerYear, pickerMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(pickerYear, pickerMonth + 1, 0).getDate();
+
+    let cells = "";
+    for (let i = 0; i < startOffset; i += 1) {
+      cells += '<span class="dp-empty"></span>';
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const iso = `${pickerYear}-${String(pickerMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const cls = ["dp-day", iso === todayIso ? "today" : "", iso === selectedIso ? "selected" : ""].filter(Boolean).join(" ");
+      cells += `<button type="button" class="${cls}" data-dp-date="${iso}">${d}</button>`;
+    }
+
+    datePopover.innerHTML = `
+      <div class="dp-header">
+        <button type="button" class="dp-nav" data-dp-nav="-1">‹</button>
+        <span class="dp-title">${months[pickerMonth]} ${pickerYear}</span>
+        <button type="button" class="dp-nav" data-dp-nav="1">›</button>
+      </div>
+      <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+      <div class="dp-grid">${cells}</div>
+      <div class="dp-footer">
+        <button type="button" class="btn-mini" data-dp-action="today">Today</button>
+        <button type="button" class="btn-mini" data-dp-action="clear">Clear</button>
+      </div>`;
+  }
+
+  function openDatePopover(inputEl) {
+    if (!datePopover) return;
+    activeDateInput = inputEl;
+    const parts = dmyToIso(inputEl.value || "").split("-").map(Number);
+    if (parts.length === 3 && parts[0] > 1900) {
+      pickerYear = parts[0];
+      pickerMonth = parts[1] - 1;
+    } else {
+      const now = new Date();
+      pickerYear = now.getFullYear();
+      pickerMonth = now.getMonth();
+    }
+    renderDatePopover();
+    datePopover.classList.remove("hidden");
+    const rect = inputEl.getBoundingClientRect();
+    const popW = 248;
+    const popH = datePopover.offsetHeight || 270;
+    const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left));
+    const top = rect.bottom + popH + 8 > window.innerHeight ? Math.max(12, rect.top - popH - 6) : rect.bottom + 6;
+    datePopover.style.left = `${left}px`;
+    datePopover.style.top = `${top}px`;
+  }
+
+  document.addEventListener("click", (e) => {
+    const dateInp = e.target.closest('input[type="date"], .app-date-input');
+    if (dateInp) {
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("mousedown", (e) => {
+    const dateInp = e.target.closest('input[type="date"], .app-date-input');
+    if (dateInp) {
+      e.preventDefault();
+      if (datePopover && !datePopover.classList.contains("hidden") && activeDateInput === dateInp) {
+        datePopover.classList.add("hidden");
+        activeDateInput = null;
+      } else {
+        openDatePopover(dateInp);
+      }
+      return;
+    }
+    if (datePopover && !datePopover.classList.contains("hidden") && !e.target.closest("#app-date-popover")) {
+      datePopover.classList.add("hidden");
+      activeDateInput = null;
+    }
+  });
+
+  if (datePopover) {
+    datePopover.addEventListener("click", (e) => {
+      const nav = e.target.closest("[data-dp-nav]");
+      if (nav) {
+        pickerMonth += Number(nav.getAttribute("data-dp-nav"));
+        if (pickerMonth < 0) { pickerMonth = 11; pickerYear -= 1; }
+        if (pickerMonth > 11) { pickerMonth = 0; pickerYear += 1; }
+        renderDatePopover();
+        return;
+      }
+      const dayBtn = e.target.closest("[data-dp-date]");
+      if (dayBtn && activeDateInput) {
+        const pickedIso = dayBtn.getAttribute("data-dp-date");
+        activeDateInput.value = activeDateInput.classList.contains("app-date-input") ? isoToDmy(pickedIso) : pickedIso;
+        activeDateInput.dispatchEvent(new Event("change", { bubbles: true }));
+        datePopover.classList.add("hidden");
+        activeDateInput = null;
+        return;
+      }
+      const act = e.target.closest("[data-dp-action]");
+      if (act && activeDateInput) {
+        const type = act.getAttribute("data-dp-action");
+        const val = type === "today" ? localIsoDate(0) : "";
+        activeDateInput.value = (val && activeDateInput.classList.contains("app-date-input")) ? isoToDmy(val) : val;
+        activeDateInput.dispatchEvent(new Event("change", { bubbles: true }));
+        datePopover.classList.add("hidden");
+        activeDateInput = null;
+      }
+    });
+  }
+  // Modern Dark/Gold Custom Select Popover for <select>
+  const selectPopover = document.getElementById("app-select-popover");
+  let activeSelectEl = null;
+
+  function openSelectPopover(sel) {
+    if (!selectPopover) return;
+    activeSelectEl = sel;
+    const opts = Array.from(sel.options || []);
+    selectPopover.innerHTML = opts.map((opt) => {
+      const activeCls = opt.value === sel.value ? "active" : "";
+      const label = opt.textContent || "—";
+      return `<button type="button" class="sp-option ${activeCls}" data-sp-val="${escapeHtml(opt.value)}">${escapeHtml(label)}</button>`;
+    }).join("");
+    selectPopover.classList.remove("hidden");
+    const rect = sel.getBoundingClientRect();
+    const popW = Math.max(rect.width, 148);
+    selectPopover.style.minWidth = `${popW}px`;
+    const popH = selectPopover.offsetHeight || 200;
+    const left = Math.min(window.innerWidth - popW - 10, Math.max(10, rect.left));
+    const top = rect.bottom + popH + 8 > window.innerHeight ? Math.max(10, rect.top - popH - 4) : rect.bottom + 4;
+    selectPopover.style.left = `${left}px`;
+    selectPopover.style.top = `${top}px`;
+  }
+
+  document.addEventListener("mousedown", (e) => {
+    const sel = e.target.closest("select");
+    if (sel) {
+      e.preventDefault();
+      if (selectPopover && !selectPopover.classList.contains("hidden") && activeSelectEl === sel) {
+        selectPopover.classList.add("hidden");
+        activeSelectEl = null;
+      } else {
+        openSelectPopover(sel);
+      }
+      return;
+    }
+    if (selectPopover && !selectPopover.classList.contains("hidden") && !e.target.closest("#app-select-popover")) {
+      selectPopover.classList.add("hidden");
+      activeSelectEl = null;
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const sel = e.target.closest("select");
+    if (sel) e.preventDefault();
+  });
+
+  if (selectPopover) {
+    selectPopover.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sp-val]");
+      if (!btn || !activeSelectEl) return;
+      activeSelectEl.value = btn.getAttribute("data-sp-val") || "";
+      activeSelectEl.dispatchEvent(new Event("change", { bubbles: true }));
+      selectPopover.classList.add("hidden");
+      activeSelectEl = null;
+    });
+  }
+  // Multi-select Channels Popover for Sheet View
+  const chPopover = document.getElementById("app-channels-popover");
+  let activeChLeadId = null;
+  const allSheetChannels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
+
+  function renderChannelsPopover() {
+    if (!chPopover || !activeChLeadId) return;
+    let cur = ["Cold Call"];
+    if (activeChLeadId === "__modal__") {
+      cur = leadModalChannels;
+    } else if (currentLeadsDash) {
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === activeChLeadId);
+      if (!lead) return;
+      cur = Array.isArray(lead.channels) && lead.channels.length ? lead.channels : [lead.channel];
+    }
+    chPopover.innerHTML = allSheetChannels.map((c) => {
+      const on = cur.includes(c);
+      return `<button type="button" class="sp-option ${on ? "active" : ""}" data-ch-opt="${escapeHtml(c)}">${on ? "✓ " : "  "}${escapeHtml(c)}</button>`;
+    }).join("");
+  }
+
+  document.addEventListener("mousedown", (e) => {
+    const modalChBtn = e.target.closest("#lead-modal-channel-btn");
+    if (modalChBtn && chPopover) {
+      e.preventDefault();
+      if (!chPopover.classList.contains("hidden") && activeChLeadId === "__modal__") {
+        chPopover.classList.add("hidden");
+        activeChLeadId = null;
+        return;
+      }
+      activeChLeadId = "__modal__";
+      renderChannelsPopover();
+      chPopover.classList.remove("hidden");
+      const r = modalChBtn.getBoundingClientRect();
+      chPopover.style.top = `${Math.min(window.innerHeight - 240, r.bottom + 4)}px`;
+      chPopover.style.left = `${Math.min(window.innerWidth - 190, Math.max(8, r.left))}px`;
+      chPopover.style.minWidth = `${Math.max(170, r.width)}px`;
+      return;
+    }
+    const chBtn = e.target.closest("[data-lead-ch-id]");
+    if (chBtn && chPopover) {
+      e.preventDefault();
+      const lid = chBtn.getAttribute("data-lead-ch-id");
+      if (!chPopover.classList.contains("hidden") && activeChLeadId === lid) {
+        chPopover.classList.add("hidden");
+        activeChLeadId = null;
+        return;
+      }
+      activeChLeadId = lid;
+      renderChannelsPopover();
+      chPopover.classList.remove("hidden");
+      const rect = chBtn.getBoundingClientRect();
+      chPopover.style.minWidth = `${Math.max(rect.width, 155)}px`;
+      const popH = chPopover.offsetHeight || 220;
+      const left = Math.min(window.innerWidth - 170, Math.max(10, rect.left));
+      const top = rect.bottom + popH + 8 > window.innerHeight ? Math.max(10, rect.top - popH - 4) : rect.bottom + 4;
+      chPopover.style.left = `${left}px`;
+      chPopover.style.top = `${top}px`;
+      return;
+    }
+    if (chPopover && !chPopover.classList.contains("hidden") && !e.target.closest("#app-channels-popover")) {
+      chPopover.classList.add("hidden");
+      activeChLeadId = null;
+    }
+    const nichePopover = document.getElementById("app-niche-popover");
+    const nicheDropBtn = e.target.closest("#lead-niche-dropdown-btn");
+    if (nicheDropBtn && nichePopover) {
+      e.preventDefault();
+      if (!nichePopover.classList.contains("hidden")) {
+        nichePopover.classList.add("hidden");
+        return;
+      }
+      const niches = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+      const curVal = ((document.getElementById("lead-niche-input") || {}).value || "").trim().toLowerCase();
+      nichePopover.innerHTML = niches.map((n) => {
+        const on = curVal === n.toLowerCase();
+        return `<button type="button" class="sp-option ${on ? "active" : ""}" data-niche-opt="${escapeHtml(n)}">${on ? "✓ " : "  "}${escapeHtml(n)}</button>`;
+      }).join("");
+      nichePopover.classList.remove("hidden");
+      const inputEl = document.getElementById("lead-niche-input");
+      const anchor = (inputEl ? inputEl.getBoundingClientRect() : nicheDropBtn.getBoundingClientRect());
+      const btnRect = nicheDropBtn.getBoundingClientRect();
+      nichePopover.style.minWidth = `${Math.max(190, btnRect.right - anchor.left)}px`;
+      const popH = nichePopover.offsetHeight || 260;
+      const top = btnRect.bottom + popH + 8 > window.innerHeight ? Math.max(10, btnRect.top - popH - 4) : btnRect.bottom + 4;
+      const left = Math.min(window.innerWidth - 210, Math.max(8, anchor.left));
+      nichePopover.style.top = `${top}px`;
+      nichePopover.style.left = `${left}px`;
+      return;
+    }
+    if (nichePopover && !nichePopover.classList.contains("hidden") && !e.target.closest("#app-niche-popover")) {
+      nichePopover.classList.add("hidden");
+    }
+  });
+
+  const nichePopoverEl = document.getElementById("app-niche-popover");
+  if (nichePopoverEl) {
+    nichePopoverEl.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-niche-opt]");
+      if (!opt) return;
+      const inp = document.getElementById("lead-niche-input");
+      if (inp) inp.value = opt.getAttribute("data-niche-opt") || "";
+      nichePopoverEl.classList.add("hidden");
+    });
+  }
+
+  if (chPopover) {
+    chPopover.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-ch-opt]");
+      if (!opt || !activeChLeadId) return;
+      const val = opt.getAttribute("data-ch-opt");
+      if (activeChLeadId === "__modal__") {
+        const idx = leadModalChannels.indexOf(val);
+        if (idx >= 0) {
+          if (leadModalChannels.length > 1) leadModalChannels.splice(idx, 1);
+        } else {
+          leadModalChannels.push(val);
+        }
+        updateModalChannelBtn();
+        renderChannelsPopover();
+        return;
+      }
+      if (!currentLeadsDash) return;
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === activeChLeadId);
+      if (!lead) return;
+      const cur = Array.isArray(lead.channels) && lead.channels.length ? [...lead.channels] : [lead.channel];
+      const idx = cur.indexOf(val);
+      if (idx >= 0) {
+        if (cur.length > 1) cur.splice(idx, 1);
+      } else {
+        cur.push(val);
+      }
+      lead.channels = cur;
+      lead.channel = cur.join(", ");
+      renderChannelsPopover();
+      postAction({ action: "lead_update", id: lead.id, channels: cur, channel: cur.join(", ") });
+    });
+  }
 })();

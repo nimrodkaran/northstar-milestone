@@ -39,14 +39,15 @@ class AutostartManager:
 
         self.desktop_path.parent.mkdir(parents=True, exist_ok=True)
         app_dir = self.main_script.parent
+        icon_path = app_dir / "goal_tracker" / "web" / "icon.png"
         content = (
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=Goal Countdown\n"
+            "Name=Northstar Milestone\n"
             "Comment=Track countdown, $1M target progress, and daily habits\n"
             f"Exec=/usr/bin/python3 {self.main_script} --tray --widget\n"
             f"Path={app_dir}\n"
-            "Icon=accessories-clock\n"
+            f"Icon={icon_path}\n"
             "Terminal=false\n"
             "Categories=Utility;\n"
             "X-GNOME-Autostart-enabled=true\n"

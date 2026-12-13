@@ -7,7 +7,7 @@ import uuid
 
 from goal_tracker.models import GoalState, format_currency, parse_target_date
 
-VALID_CADENCES = ("daily", "weekdays")
+VALID_CADENCES = ("daily", "weekdays", "weekends")
 VALID_HABIT_TYPES = ("check", "count")
 DEFAULT_HABIT_CATEGORY = "General"
 
@@ -25,6 +25,7 @@ class Habit:
     unit: str = ""
     revenue_linked: bool = False
     completed_dates: list[str] = field(default_factory=list)
+    excused_dates: list[str] = field(default_factory=list)
     daily_counts: dict[str, int] = field(default_factory=dict)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
@@ -34,7 +35,7 @@ class Habit:
             raise ValueError("Habit name cannot be empty.")
         self.category = self.category.strip() or DEFAULT_HABIT_CATEGORY
         if self.cadence not in VALID_CADENCES:
-            raise ValueError("Cadence must be 'daily' or 'weekdays'.")
+            raise ValueError("Cadence must be 'daily', 'weekdays', or 'weekends'.")
         if self.habit_type not in VALID_HABIT_TYPES:
             raise ValueError("Habit type must be 'check' or 'count'.")
         self.target_count = int(self.target_count)
@@ -45,6 +46,7 @@ class Habit:
         self.unit = self.unit.strip()
         self.revenue_linked = bool(self.revenue_linked)
         self.completed_dates = sorted({parse_target_date(d).isoformat() for d in self.completed_dates})
+        self.excused_dates = sorted({parse_target_date(d).isoformat() for d in self.excused_dates})
 
         cleaned_counts: dict[str, int] = {}
         for day_key, raw_val in self.daily_counts.items():
@@ -57,6 +59,8 @@ class Habit:
     def is_scheduled_on(self, day: date) -> bool:
         if self.cadence == "weekdays":
             return day.weekday() < 5
+        if self.cadence == "weekends":
+            return day.weekday() >= 5
         return True
 
     def count_on(self, day: date) -> int:
@@ -69,6 +73,18 @@ class Habit:
         if self.habit_type == "count":
             return self.count_on(day) >= self.target_count
         return day.isoformat() in self.completed_dates
+
+    def is_excused_on(self, day: date) -> bool:
+        return day.isoformat() in self.excused_dates
+
+    def toggle_excused(self, day: date) -> bool:
+        day_iso = day.isoformat()
+        if day_iso in self.excused_dates:
+            self.excused_dates.remove(day_iso)
+            return False
+        self.excused_dates.append(day_iso)
+        self.excused_dates.sort()
+        return True
 
     def progress_ratio_on(self, day: date) -> float:
         if self.habit_type == "count":
@@ -124,6 +140,7 @@ class Habit:
             "unit": self.unit,
             "revenue_linked": self.revenue_linked,
             "completed_dates": list(self.completed_dates),
+            "excused_dates": list(self.excused_dates),
             "daily_counts": dict(self.daily_counts),
             "created_at": self.created_at,
         }
@@ -140,6 +157,7 @@ class Habit:
             unit=str(data.get("unit") or ""),
             revenue_linked=bool(data.get("revenue_linked", False)),
             completed_dates=[str(d) for d in data.get("completed_dates", [])],
+            excused_dates=[str(d) for d in data.get("excused_dates", [])],
             daily_counts={str(k): int(v) for k, v in data.get("daily_counts", {}).items()},
             created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
         )
@@ -196,7 +214,7 @@ class HabitState:
         if not clean_name:
             raise ValueError("Habit name cannot be empty.")
         if cadence not in VALID_CADENCES:
-            raise ValueError("Cadence must be 'daily' or 'weekdays'.")
+            raise ValueError("Cadence must be 'daily', 'weekdays', or 'weekends'.")
 
         next_type = habit_type if habit_type is not None else habit.habit_type
         if next_type not in VALID_HABIT_TYPES:
@@ -226,6 +244,17 @@ class HabitState:
                 return True
         return False
 
+    def move_habit(self, habit_id: str, direction: str) -> bool:
+        """Move a habit one position 'up' or 'down' in the list."""
+        for idx, habit in enumerate(self.habits):
+            if habit.id == habit_id:
+                target_idx = idx - 1 if direction == "up" else idx + 1 if direction == "down" else -1
+                if 0 <= target_idx < len(self.habits):
+                    self.habits[idx], self.habits[target_idx] = self.habits[target_idx], self.habits[idx]
+                    return True
+                return False
+        return False
+
     def _validated_past_or_today(self, day_str: str, today: Optional[date]) -> date:
         parsed = parse_target_date(day_str)
         ref_today = today or date.today()
@@ -242,6 +271,16 @@ class HabitState:
         habit = self.get_habit(habit_id)
         parsed = self._validated_past_or_today(day_str, today)
         return habit.toggle_date(parsed)
+
+    def toggle_excused(
+        self,
+        habit_id: str,
+        day_str: str,
+        today: Optional[date] = None,
+    ) -> bool:
+        habit = self.get_habit(habit_id)
+        parsed = self._validated_past_or_today(day_str, today)
+        return habit.toggle_excused(parsed)
 
     def increment_count(
         self,
@@ -285,6 +324,7 @@ def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[i
         for d in raw_dates
         if parse_target_date(d) <= ref_today and habit.is_completed_on(parse_target_date(d))
     }
+    excused = {parse_target_date(d) for d in habit.excused_dates if parse_target_date(d) <= ref_today}
     if not completed:
         return (0, 0)
 
@@ -298,18 +338,18 @@ def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[i
                 running += 1
                 if running > best_streak:
                     best_streak = running
-            else:
+            elif cursor not in excused:
                 running = 0
         cursor += timedelta(days=1)
 
     current_streak = 0
     probe = ref_today
-    if probe in completed:
+    if probe in completed or probe in excused:
         while probe >= earliest:
             if habit.is_scheduled_on(probe):
                 if probe in completed:
                     current_streak += 1
-                else:
+                elif probe not in excused:
                     break
             probe -= timedelta(days=1)
     else:
@@ -320,7 +360,7 @@ def compute_habit_streaks(habit: Habit, today: Optional[date] = None) -> tuple[i
             if habit.is_scheduled_on(probe):
                 if probe in completed:
                     current_streak += 1
-                else:
+                elif probe not in excused:
                     break
             probe -= timedelta(days=1)
 
@@ -351,6 +391,7 @@ def compute_habits_dashboard(
 
     scheduled_today_count = 0
     completed_today_count = 0
+    today_progress_sum = 0.0
     best_active_streak = 0
     habit_rows: list[dict[str, Any]] = []
 
@@ -361,13 +402,19 @@ def compute_habits_dashboard(
 
         sched_today = habit.is_scheduled_on(ref_today)
         comp_today = habit.is_completed_on(ref_today)
+        exc_today = habit.is_excused_on(ref_today)
         count_today = habit.count_on(ref_today)
         progress_pct_today = round(habit.progress_ratio_on(ref_today) * 100.0, 1)
 
-        if sched_today:
+        if sched_today and not exc_today:
             scheduled_today_count += 1
+            today_progress_sum += habit.progress_ratio_on(ref_today)
             if comp_today:
                 completed_today_count += 1
+        elif sched_today and exc_today and comp_today:
+            scheduled_today_count += 1
+            today_progress_sum += 1.0
+            completed_today_count += 1
 
         habit_rows.append(
             {
@@ -383,15 +430,18 @@ def compute_habits_dashboard(
                 "progress_pct_today": progress_pct_today,
                 "scheduled_today": sched_today,
                 "completed_today": comp_today,
+                "excused_today": exc_today,
                 "current_streak": cur_streak,
                 "best_streak": best_streak,
                 "completed_dates": list(habit.completed_dates),
+                "excused_dates": list(habit.excused_dates),
                 "daily_counts": dict(habit.daily_counts),
                 "week_cells": [
                     {
                         "date": d.isoformat(),
                         "scheduled": habit.is_scheduled_on(d),
                         "completed": habit.is_completed_on(d),
+                        "excused": habit.is_excused_on(d),
                         "count": habit.count_on(d),
                         "target_count": habit.target_count,
                         "is_today": d == ref_today,
@@ -401,7 +451,7 @@ def compute_habits_dashboard(
             }
         )
 
-    today_pct = round((completed_today_count / scheduled_today_count) * 100.0, 1) if scheduled_today_count > 0 else 0.0
+    today_pct = round((today_progress_sum / scheduled_today_count) * 100.0, 1) if scheduled_today_count > 0 else 0.0
 
     sched_7 = 0
     comp_7 = 0

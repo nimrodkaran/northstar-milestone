@@ -3,6 +3,42 @@ window, .main-window {
     color: #f5f4f0;
 }
 
+headerbar.main-headerbar {
+    background-color: #0e0f13;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+    min-height: 30px;
+    padding: 0 10px;
+}
+
+headerbar.main-headerbar .title {
+    color: #d1d5db;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+headerbar.main-headerbar button.titlebutton {
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+}
+
+headerbar.main-headerbar button.titlebutton:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f3f4f6;
+}
+
+headerbar.main-headerbar button.titlebutton.close:hover {
+    background-color: rgba(248, 113, 113, 0.22);
+    color: #fca5a5;
+}
+
 .app-title {
     font-size: 22px;
     font-weight: 700;
@@ -288,6 +324,16 @@ window.hud-window.hud-composited .hud-frame {
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
+.hud-habits {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #e2b468;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background-color: rgba(226, 180, 104, 0.14);
+}
+
 .hud-negative {
     color: #fca5a5;
 }
@@ -304,4 +350,162 @@ progressbar.hud-progress progress {
     border-radius: 999px;
     background-image: none;
     background-color: #34d399;
+}
+
+/* Compact Floating Quick-Add Lead Widget */
+window.lead-hud entry,
+window.lead-hud button,
+window.lead-hud combobox button {
+    min-height: 22px;
+    padding: 2px 6px;
+    font-size: 11px;
+}
+
+window.lead-hud textview {
+    font-size: 11px;
+}
+
+window.lead-hud scrolledwindow.lead-inline-scroll,
+window.lead-hud scrolledwindow.lead-prob-scroll {
+    background-color: #1a1c23;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 0;
+    margin: 0;
+}
+
+window.lead-hud scrolledwindow.lead-inline-scroll {
+    min-height: 24px;
+}
+
+window.lead-hud textview.lead-inline-tv,
+window.lead-hud textview.lead-inline-tv text {
+    background-color: transparent;
+    border: none;
+    min-height: 0;
+    padding: 0;
+}
+
+window.lead-hud label.lead-inline-ph {
+    font-size: 11px;
+    color: rgba(243, 244, 246, 0.45);
+}
+
+window.lead-hud flowboxchild {
+    padding: 0;
+}
+
+window.lead-hud .hud-frame,
+window.lead-hud.hud-composited .hud-frame {
+    background-color: #121318;
+    border: 1px solid rgba(226, 180, 104, 0.35);
+    border-radius: 12px;
+    padding: 8px 10px;
+}
+
+window.lead-hud entry {
+    background-color: #1a1c23;
+    color: #f3f4f6;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+}
+
+window.lead-hud textview,
+window.lead-hud textview text {
+    background-color: transparent;
+    color: #f3f4f6;
+    border: none;
+}
+
+window.lead-hud entry:focus,
+window.lead-hud scrolledwindow.lead-inline-scroll:focus,
+window.lead-hud scrolledwindow.lead-prob-scroll:focus,
+window.lead-hud textview:focus {
+    border-color: rgba(255, 255, 255, 0.1);
+    outline-color: transparent;
+    box-shadow: none;
+}
+
+window.lead-hud button,
+window.lead-hud togglebutton,
+window.lead-hud combobox button {
+    background-color: #1a1c23;
+    background-image: none;
+    color: #d1d5db;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+}
+
+window.lead-hud button:hover,
+window.lead-hud togglebutton:hover {
+    border-color: rgba(226, 180, 104, 0.45);
+    color: #e2b468;
+}
+
+window.lead-hud togglebutton:checked,
+window.lead-hud togglebutton.lead-prob-chip:checked,
+window.lead-hud togglebutton.chip-active,
+window.lead-hud togglebutton.chip-active label {
+    background-color: rgba(226, 180, 104, 0.24);
+    border-color: #e2b468;
+    color: #e2b468;
+}
+
+window.lead-hud .lead-sec-lbl {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #e2b468;
+    margin-top: 2px;
+}
+
+window.lead-hud list.lead-search-list {
+    background-color: #14151a;
+    border: 1px solid rgba(226, 180, 104, 0.25);
+    border-radius: 6px;
+}
+
+window.lead-hud list.lead-search-list row {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+window.lead-hud list.lead-search-list row:hover,
+window.lead-hud list.lead-search-list row:selected {
+    background-color: rgba(226, 180, 104, 0.16);
+}
+
+window.lead-hud .lead-search-brand {
+    color: #f4f4f6;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+window.lead-hud .lead-search-meta {
+    color: #8b8f9c;
+    font-size: 10px;
+}
+
+window.lead-hud .lead-search-status {
+    color: #e2b468;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+window.lead-hud button.lead-save-btn {
+    background-color: #e2b468;
+    color: #121318;
+    border-color: #e2b468;
+    font-weight: 700;
+    padding: 4px 12px;
+}
+
+window.lead-hud button.lead-save-btn:hover {
+    background-color: #eec47c;
+    color: #121318;
+}
+
+window.lead-hud togglebutton.lead-prob-chip {
+    min-height: 18px;
+    padding: 1px 5px;
+    font-size: 10px;
 }

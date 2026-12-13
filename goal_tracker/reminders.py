@@ -133,7 +133,7 @@ def send_desktop_notification(title: str, body: str, gio_app: Optional[Any] = No
     if notify_bin:
         try:
             proc = subprocess.run(
-                [notify_bin, "-a", "Goal Countdown", "-i", "accessories-clock", title, body],
+                [notify_bin, "-a", "Northstar Milestone", "-i", "accessories-clock", title, body],
                 check=False,
                 capture_output=True,
                 timeout=3,

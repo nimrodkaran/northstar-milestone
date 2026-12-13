@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 import gi
@@ -22,7 +23,7 @@ def format_tray_status(payload: dict[str, Any]) -> tuple[str, str]:
     scheduled = int(habits.get("today_scheduled_count", 0))
     panel_label = f"{days:,}d · {completed}/{scheduled}" if scheduled > 0 else f"{days:,}d"
 
-    title = str(payload.get("title") or "Goal Countdown")
+    title = str(payload.get("title") or "Northstar Milestone")
     nw = payload.get("net_worth")
     if isinstance(nw, dict) and "formatted_net_worth" in nw:
         made = str(nw.get("formatted_net_worth") or "$0")
@@ -44,30 +45,35 @@ class TrayController:
         on_toggle_autostart: Callable[[bool], None],
         on_quit: Callable[[], None],
         on_toggle_widget: Optional[Callable[[bool], None]] = None,
+        on_toggle_lead_widget: Optional[Callable[[bool], None]] = None,
     ) -> None:
         self._on_open_page = on_open_page
         self._on_toggle_autostart = on_toggle_autostart
         self._on_toggle_widget = on_toggle_widget
+        self._on_toggle_lead_widget = on_toggle_lead_widget
         self._on_quit = on_quit
         self._syncing_check = False
         self.available = False
         self.indicator: Optional[Any] = None
         self.widget_item: Optional[Gtk.CheckMenuItem] = None
+        self.lead_widget_item: Optional[Gtk.CheckMenuItem] = None
 
         if AyatanaAppIndicator3 is None:
             return
 
         try:
+            icon_path = Path(__file__).resolve().parent / "web" / "icon.png"
+            icon_name = str(icon_path) if icon_path.exists() else "accessories-clock"
             self.indicator = AyatanaAppIndicator3.Indicator.new(
                 "goal-countdown-app",
-                "accessories-clock",
+                icon_name,
                 AyatanaAppIndicator3.IndicatorCategory.APPLICATION_STATUS,
             )
             self.indicator.set_status(AyatanaAppIndicator3.IndicatorStatus.ACTIVE)
 
             menu = Gtk.Menu()
 
-            self.summary_item = Gtk.MenuItem(label="Goal Countdown")
+            self.summary_item = Gtk.MenuItem(label="Northstar Milestone")
             self.summary_item.set_sensitive(False)
             menu.append(self.summary_item)
 
@@ -81,11 +87,20 @@ class TrayController:
             open_nw.connect("activate", lambda *_: self._on_open_page("networth"))
             menu.append(open_nw)
 
+            open_leads = Gtk.MenuItem(label="Open Leads CRM")
+            open_leads.connect("activate", lambda *_: self._on_open_page("leads"))
+            menu.append(open_leads)
+
             open_hab = Gtk.MenuItem(label="Open Habit Tracker")
             open_hab.connect("activate", lambda *_: self._on_open_page("habits"))
             menu.append(open_hab)
 
             menu.append(Gtk.SeparatorMenuItem())
+
+            if self._on_toggle_lead_widget is not None:
+                self.lead_widget_item = Gtk.CheckMenuItem(label="Add Lead Widget")
+                self.lead_widget_item.connect("toggled", self._handle_lead_widget_toggled)
+                menu.append(self.lead_widget_item)
 
             self.widget_item = Gtk.CheckMenuItem(label="Floating Widget")
             self.widget_item.connect("toggled", self._handle_widget_toggled)
@@ -112,6 +127,21 @@ class TrayController:
         if self._syncing_check or self._on_toggle_widget is None:
             return
         self._on_toggle_widget(item.get_active())
+
+    def _handle_lead_widget_toggled(self, item: Gtk.CheckMenuItem) -> None:
+        if self._syncing_check or self._on_toggle_lead_widget is None:
+            return
+        self._on_toggle_lead_widget(item.get_active())
+
+    def sync_lead_widget_state(self, visible: bool) -> None:
+        if self.lead_widget_item is None:
+            return
+        self._syncing_check = True
+        try:
+            if self.lead_widget_item.get_active() != bool(visible):
+                self.lead_widget_item.set_active(bool(visible))
+        finally:
+            self._syncing_check = False
 
     def _handle_autostart_toggled(self, item: Gtk.CheckMenuItem) -> None:
         if self._syncing_check:

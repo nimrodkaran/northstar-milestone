@@ -155,6 +155,23 @@ class TestNetWorthSystem(unittest.TestCase):
         self.assertEqual(len(state.assets), 0)
         self.assertAlmostEqual(state.net_worth, 0.0)
 
+    def test_custom_net_worth_goal_and_projection(self):
+        from datetime import datetime
+        from goal_tracker.models import GoalState
+        from goal_tracker.net_worth import compute_net_worth_dashboard
+
+        goal_state = GoalState(target_amount=1_000_000.0, target_date="2028-01-01")
+        nw = NetWorthState(goal_target=100_000.0)
+        c1 = nw.add_asset("Cash", "Cash", 20_000.0, updated_at="2026-10-31")
+        nw.create_snapshot(snapshot_date=date(2026, 10, 31))
+        nw.update_asset(c1.id, "Cash", "Cash", 40_000.0, updated_at="2026-11-30")
+        nw.create_snapshot(snapshot_date=date(2026, 11, 30))
+
+        dash = compute_net_worth_dashboard(nw, goal_state, now=datetime(2026, 11, 30, 12, 0))
+        self.assertEqual(dash["goal_target"], 100_000.0)
+        self.assertAlmostEqual(dash["percentage"], 40.0)
+        self.assertIn("Projected:", dash["projected_label"])
+
 
 if __name__ == "__main__":
     unittest.main()

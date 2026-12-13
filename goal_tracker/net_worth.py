@@ -192,6 +192,7 @@ class NetWorthState:
     assets: list[AssetItem] = field(default_factory=list)
     liabilities: list[LiabilityItem] = field(default_factory=list)
     snapshots: list[MonthlySnapshot] = field(default_factory=list)
+    goal_target: float = 0.0
 
     @property
     def total_assets(self) -> float:
@@ -416,6 +417,7 @@ class NetWorthState:
             "assets": [item.to_dict() for item in self.assets],
             "liabilities": [item.to_dict() for item in self.liabilities],
             "snapshots": [snap.to_dict() for snap in self.snapshots],
+            "goal_target": self.goal_target,
         }
 
     @classmethod
@@ -424,7 +426,11 @@ class NetWorthState:
         liabilities = [LiabilityItem.from_dict(item) for item in data.get("liabilities", [])]
         snapshots = [MonthlySnapshot.from_dict(item) for item in data.get("snapshots", [])]
         snapshots.sort(key=lambda s: s.month_key)
-        return cls(assets=assets, liabilities=liabilities, snapshots=snapshots)
+        try:
+            goal_target = max(0.0, float(data.get("goal_target") or 0.0))
+        except (TypeError, ValueError):
+            goal_target = 0.0
+        return cls(assets=assets, liabilities=liabilities, snapshots=snapshots, goal_target=goal_target)
 
 
 class NetWorthStorage(JsonFileStore[NetWorthState]):
@@ -480,7 +486,7 @@ def compute_net_worth_dashboard(
     total_assets = nw_state.total_assets
     total_liabilities = nw_state.total_liabilities
     net_worth = nw_state.net_worth
-    target_amount = goal_state.target_amount
+    target_amount = nw_state.goal_target if nw_state.goal_target > 0 else goal_state.target_amount
 
     remaining = max(0.0, round(target_amount - net_worth, 2))
     percentage = round((net_worth / target_amount) * 100.0, 1) if target_amount > 0 else 0.0
@@ -531,6 +537,26 @@ def compute_net_worth_dashboard(
         mom_pct_label = "—"
         mom_direction = "none"
 
+    if is_goal_reached:
+        projected_label = "Goal reached!"
+    elif len(sorted_snaps) >= 2:
+        first_dt = parse_target_date(sorted_snaps[0].snapshot_date)
+        last_dt = parse_target_date(sorted_snaps[-1].snapshot_date)
+        months_elapsed = max(1.0, (last_dt - first_dt).days / AVG_DAYS_PER_MONTH)
+        avg_gain = (sorted_snaps[-1].net_worth - sorted_snaps[0].net_worth) / months_elapsed
+        if avg_gain > 0:
+            months_left = remaining / avg_gain
+            if months_left > 1200:
+                projected_label = "Projected: >100 yrs"
+            else:
+                from datetime import timedelta
+                proj_dt = today + timedelta(days=int(round(months_left * AVG_DAYS_PER_MONTH)))
+                projected_label = f"Projected: {proj_dt.strftime('%b %Y')}"
+        else:
+            projected_label = "Projected: Flat/negative trend"
+    else:
+        projected_label = "Projected: Need 2+ snapshots"
+
     snapshot_items: list[dict[str, Any]] = []
     for idx, snap in enumerate(sorted_snaps):
         snap_dt = parse_target_date(snap.snapshot_date)
@@ -579,6 +605,8 @@ def compute_net_worth_dashboard(
         "formatted_total_liabilities": format_currency(total_liabilities),
         "formatted_net_worth": format_currency(net_worth),
         "goal_target": target_amount,
+        "custom_goal_target": nw_state.goal_target,
+        "projected_label": projected_label,
         "formatted_target": format_currency(target_amount),
         "remaining_amount": remaining,
         "formatted_remaining": format_currency(remaining),

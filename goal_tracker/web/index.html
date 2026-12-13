@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goal Countdown &amp; Habit Tracker</title>
+  <title>Northstar Milestone</title>
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
@@ -25,6 +25,25 @@
   </div>
 
   <div class="app-shell">
+    <!-- Integrated Antigravity-Style Titlebar -->
+    <div id="win-titlebar" class="win-titlebar">
+      <div class="win-titlebar-left">
+        <img class="win-app-icon" src="icon.png" alt="" />
+        <span class="win-app-name">Northstar Milestone</span>
+      </div>
+      <div class="win-controls">
+        <button id="win-min-btn" class="win-ctrl-btn" type="button" title="Minimize" aria-label="Minimize">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>
+        </button>
+        <button id="win-max-btn" class="win-ctrl-btn" type="button" title="Maximize / Restore" aria-label="Maximize">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>
+        </button>
+        <button id="win-close-btn" class="win-ctrl-btn win-ctrl-close" type="button" title="Close to Tray" aria-label="Close">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Top Editorial Header with Segmented Page Switcher -->
     <header class="top-bar">
       <!-- Contextual Left Meta: Countdown -->
@@ -61,13 +80,45 @@
 
         <div class="player-meta">
           <div class="title-row">
-            <h1>Daily Habits</h1>
+            <h1>Habit Tracker</h1>
             <span id="habits-header-pct" class="rank-pill">0%</span>
           </div>
           <div class="xp-bar-row">
             <span id="habits-header-date" class="subtitle">Today</span>
             <span class="dot-sep">·</span>
             <span class="rank-next-label">Daily execution compounds into the goal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Left Meta: Leads CRM -->
+      <div class="player-cluster hidden" id="header-leads-meta">
+        <div class="tier-badge" title="Follow-ups due today & overdue">
+          <span class="tier-label">DUE</span>
+          <span id="leads-header-due" class="tier-num">0</span>
+        </div>
+        <div class="player-meta">
+          <div class="title-row">
+            <h1>Leads CRM</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Left Meta: Focus Timer -->
+      <div class="player-cluster hidden" id="header-focus-meta">
+        <div class="tier-badge" title="Today's Focus Progress">
+          <span class="tier-label">FOCUS</span>
+          <span id="focus-header-today" class="tier-num">0m</span>
+        </div>
+        <div class="player-meta">
+          <div class="title-row">
+            <h1>Focus Timer</h1>
+            <span id="focus-header-pct" class="rank-pill">0%</span>
+          </div>
+          <div class="xp-bar-row">
+            <span id="focus-header-goal" class="subtitle">Daily Goal: 120m</span>
+            <span class="dot-sep">·</span>
+            <span class="rank-next-label">Deep work compounds into results</span>
           </div>
         </div>
       </div>
@@ -125,16 +176,40 @@
         <button id="nw-header-snapshot-btn" class="btn btn-secondary hidden" type="button">
           Record Snapshot
         </button>
+
+        <button id="focus-set-goal-btn" class="btn btn-secondary hidden" type="button">
+          Set Daily Goal
+        </button>
+
+        <button id="leads-export-btn" class="btn btn-secondary hidden" type="button">
+          Export CSV
+        </button>
+
+        <button id="leads-add-btn" class="btn btn-secondary hidden" type="button">
+          + Add Lead
+        </button>
       </div>
     </header>
 
     <div class="workspace-body">
       <!-- Left Editorial Sidebar -->
-      <aside class="sidebar-nav" aria-label="Workspace pages">
+      <aside class="sidebar-nav" id="sidebar-nav" aria-label="Workspace pages">
         <div class="sidebar-top">
-          <div class="sidebar-eyebrow">WORKSPACE</div>
+          <div class="sidebar-header-row">
+            <div class="sidebar-eyebrow">WORKSPACE</div>
+            <button id="sidebar-collapse-btn" class="sidebar-collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">«</button>
+          </div>
           <nav class="sidebar-links">
-            <button id="nav-countdown-btn" class="nav-tab active" type="button" data-page="countdown">
+            <button id="nav-leads-btn" class="nav-tab active" type="button" data-page="leads" title="Leads CRM">
+              <span class="nav-tab-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span>Leads</span>
+              </span>
+              <span id="nav-leads-badge" class="nav-badge nav-badge-warn hidden">0</span>
+            </button>
+            <button id="nav-countdown-btn" class="nav-tab" type="button" data-page="countdown" title="Countdown">
               <span class="nav-tab-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
@@ -142,7 +217,7 @@
                 <span>Countdown</span>
               </span>
             </button>
-            <button id="nav-networth-btn" class="nav-tab" type="button" data-page="networth">
+            <button id="nav-networth-btn" class="nav-tab" type="button" data-page="networth" title="Net Worth">
               <span class="nav-tab-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
@@ -151,7 +226,7 @@
               </span>
               <span id="nav-nw-badge" class="nav-badge nav-badge-warn hidden">Due</span>
             </button>
-            <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits">
+            <button id="nav-habits-btn" class="nav-tab" type="button" data-page="habits" title="Habits">
               <span class="nav-tab-left">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
@@ -160,23 +235,40 @@
               </span>
               <span id="nav-habits-badge" class="nav-badge hidden">0/0</span>
             </button>
+            <button id="nav-focus-btn" class="nav-tab" type="button" data-page="focus" title="Focus Timer">
+              <span class="nav-tab-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><path d="M12 2v3"/>
+                </svg>
+                <span>Focus</span>
+              </span>
+              <span id="nav-focus-badge" class="nav-badge hidden">0m</span>
+            </button>
           </nav>
         </div>
 
-        <div class="sidebar-footer">
-          <span>Switch tabs</span>
-          <span class="sidebar-keys">Alt + 1 · 2 · 3</span>
+        <div class="sidebar-bottom">
+          <div class="sidebar-nw-pill" id="sidebar-nw-pill">$0 · 0.0%</div>
+          <div class="sidebar-footer sidebar-countdown" id="sidebar-countdown">
+          <div class="sidebar-cd-unit"><span id="sb-days">00</span><small>DD</small></div>
+          <div class="sidebar-cd-unit"><span id="sb-hours">00</span><small>HH</small></div>
+          <div class="sidebar-cd-unit"><span id="sb-minutes">00</span><small>MM</small></div>
+          <div class="sidebar-cd-unit"><span id="sb-seconds">00</span><small>SS</small></div>
+          </div>
         </div>
       </aside>
 
       <div class="workspace-pages">
         <!-- PAGE 1: COUNTDOWN DASHBOARD -->
-        <main id="page-countdown" class="dashboard-grid">
+        <main id="page-countdown" class="dashboard-grid hidden">
       <section class="left-column">
         <article class="card hero-panel">
           <div class="panel-header">
             <span class="eyebrow">TIME REMAINING</span>
-            <span class="race-chip" id="pace-battle-chip">Pace vs. clock: +0.0%</span>
+            <div class="hero-header-chips">
+              <span class="meta-chip" id="week-sprint-chip">4d left in week</span>
+              <span class="race-chip" id="pace-battle-chip">On pace</span>
+            </div>
           </div>
 
           <div class="countdown-grid">
@@ -203,6 +295,7 @@
               <span class="pulse-dot" id="pulse-dot"></span>
               <span class="horizon-tag">HORIZON</span>
               <span id="cd-summary" class="summary-text">Calculating remaining horizon…</span>
+              <span id="cd-workdays" class="workdays-chip">· 0 wks · 0 workdays</span>
             </div>
             <span id="target-date-badge" class="meta-chip">Sep 01, 2027</span>
           </div>
@@ -329,39 +422,6 @@
             </div>
           </div>
         </article>
-
-        <!-- Stepping-Stone Milestones -->
-        <article class="card roadmap-panel">
-          <div class="panel-header">
-            <span class="eyebrow">STEPPING-STONE ROADMAP</span>
-            <div class="roadmap-header-actions">
-              <span id="roadmap-summary-chip" class="meta-chip">0 / 0 reached</span>
-              <button id="open-stones-btn" type="button" class="btn-subtle">+ Manage Stones</button>
-            </div>
-          </div>
-
-          <div id="next-stone-banner" class="next-stone-banner">
-            <div class="next-stone-top">
-              <div class="next-stone-title-wrap">
-                <span class="kpi-label">NEXT MILESTONE</span>
-                <div id="next-stone-title" class="next-stone-title">No milestones set</div>
-              </div>
-              <div class="next-stone-right">
-                <span id="next-stone-amount" class="next-stone-amount">$0</span>
-                <span id="next-stone-date" class="next-stone-date">—</span>
-              </div>
-            </div>
-            <div class="trajectory-bar-track">
-              <div id="next-stone-fill" class="trajectory-bar-fill"></div>
-            </div>
-            <div class="next-stone-meta">
-              <span id="next-stone-remaining">Add stepping stones to pace the climb</span>
-              <span id="next-stone-pace" class="next-stone-pace">—</span>
-            </div>
-          </div>
-
-          <div id="stones-grid" class="stones-grid"></div>
-        </article>
       </section>
 
       <aside class="right-column">
@@ -407,29 +467,65 @@
           </form>
         </article>
 
-        <article class="card badges-panel">
-          <div class="panel-header">
-            <span class="eyebrow">MILESTONES</span>
-            <span id="badges-count" class="meta-chip">0 / 8 unlocked</span>
-          </div>
-          <div id="badges-grid" class="badges-grid"></div>
-        </article>
-
-        <article class="card log-panel">
-          <div class="panel-header log-header">
-            <div class="log-title-group">
-              <span class="eyebrow">HISTORY</span>
-              <span id="log-count" class="meta-chip">0 entries</span>
-            </div>
-            <div class="log-actions">
-              <button id="undo-last-btn" class="btn-mini" type="button" title="Remove the most recent entry">Undo Last</button>
-              <button id="clear-all-btn" class="btn-mini btn-mini-danger" type="button" title="Remove all logged entries">Clear All</button>
-            </div>
+        <article class="card cd-tabs-panel">
+          <div class="cd-tab-bar" role="tablist">
+            <button class="cd-tab-btn active" type="button" data-cd-tab="roadmap">
+              <span>Roadmap</span>
+              <span id="roadmap-summary-chip" class="meta-chip">0 / 0</span>
+            </button>
+            <button class="cd-tab-btn" type="button" data-cd-tab="milestones">
+              <span>Milestones</span>
+              <span id="badges-count" class="meta-chip">0 / 8</span>
+            </button>
+            <button class="cd-tab-btn" type="button" data-cd-tab="history">
+              <span>History</span>
+              <span id="log-count" class="meta-chip">0</span>
+            </button>
           </div>
 
-          <div id="log-list" class="log-list">
-            <div class="empty-state">
-              No entries yet. Enter an amount above to start tracking toward your goal.
+          <div id="cd-pane-roadmap" class="cd-tab-pane">
+            <div class="panel-header" style="margin-bottom: 10px;">
+              <span class="eyebrow">STEPPING-STONE ROADMAP</span>
+              <button id="open-stones-btn" type="button" class="btn-subtle">+ Manage Stones</button>
+            </div>
+            <div id="next-stone-banner" class="next-stone-banner">
+              <div class="next-stone-top">
+                <div class="next-stone-title-wrap">
+                  <span class="kpi-label">NEXT MILESTONE</span>
+                  <div id="next-stone-title" class="next-stone-title">No milestones set</div>
+                </div>
+                <div class="next-stone-right">
+                  <span id="next-stone-amount" class="next-stone-amount">$0</span>
+                  <span id="next-stone-date" class="next-stone-date">—</span>
+                </div>
+              </div>
+              <div class="trajectory-bar-track">
+                <div id="next-stone-fill" class="trajectory-bar-fill"></div>
+              </div>
+              <div class="next-stone-meta">
+                <span id="next-stone-remaining">Add stepping stones to pace the climb</span>
+                <span id="next-stone-pace" class="next-stone-pace">—</span>
+              </div>
+            </div>
+            <div id="stones-grid" class="stones-grid"></div>
+          </div>
+
+          <div id="cd-pane-milestones" class="cd-tab-pane hidden">
+            <div id="badges-grid" class="badges-grid"></div>
+          </div>
+
+          <div id="cd-pane-history" class="cd-tab-pane hidden">
+            <div class="panel-header log-header" style="margin-bottom: 10px;">
+              <span class="eyebrow">INCOME LOG</span>
+              <div class="log-actions">
+                <button id="undo-last-btn" class="btn-mini" type="button" title="Remove the most recent entry">Undo Last</button>
+                <button id="clear-all-btn" class="btn-mini btn-mini-danger" type="button" title="Remove all logged entries">Clear All</button>
+              </div>
+            </div>
+            <div id="log-list" class="log-list">
+              <div class="empty-state">
+                No entries yet. Enter an amount above to start tracking toward your goal.
+              </div>
             </div>
           </div>
         </article>
@@ -438,12 +534,15 @@
 
     <!-- PAGE 2: HABIT TRACKER -->
     <main id="page-habits" class="dashboard-grid hidden">
-      <!-- Left Column: Today's Check-In + 7-Day Rolling Matrix -->
+      <!-- Left Column: Today's Check-In -->
       <section class="left-column">
         <article class="card habits-today-panel">
           <div class="panel-header">
             <span class="eyebrow">TODAY'S CHECK-IN</span>
-            <span id="habits-today-pill" class="percent-chip">0 / 0 · 0%</span>
+            <div class="habits-head-right">
+              <div id="habits-cat-filters" class="habits-cat-filters"></div>
+              <span id="habits-today-pill" class="percent-chip">0 / 0 · 0%</span>
+            </div>
           </div>
 
           <div class="habits-progress-track">
@@ -452,24 +551,13 @@
 
           <div id="habits-today-list" class="habits-today-list">
             <div class="empty-state">
-              No habits added yet. Create your first daily habit on the right to start building streaks.
+              No habits added yet. Click "+ New Habit" above to start building streaks.
             </div>
-          </div>
-        </article>
-
-        <article class="card habits-matrix-panel">
-          <div class="panel-header">
-            <span class="eyebrow">7-DAY CHECKLIST</span>
-            <span class="meta-hint">Click day to toggle · Habit name for calendar</span>
-          </div>
-
-          <div id="habits-matrix-wrap" class="habits-matrix-wrap">
-            <div class="empty-state">Add habits to view your rolling 7-day grid.</div>
           </div>
         </article>
       </section>
 
-      <!-- Right Column: Consistency KPIs + 16-Week Heatmap + Add Habit -->
+      <!-- Right Column: Consistency KPIs + 7-Day Checklist + 16-Week Heatmap -->
       <aside class="right-column">
         <article class="card habits-kpi-panel">
           <div class="panel-header">
@@ -506,11 +594,9 @@
               <button id="reminder-test-btn" class="btn-mini" type="button" title="Send a test desktop notification now">Test</button>
             </div>
           </div>
-        </article>
 
-        <article class="card heatmap-panel">
-          <div class="panel-header">
-            <span class="eyebrow">CONSISTENCY HEATMAP (16 WEEKS)</span>
+          <div class="panel-header" style="margin-top: 14px;">
+            <span class="eyebrow">16-WEEK HEATMAP</span>
             <div class="heatmap-legend" aria-hidden="true">
               <span>Less</span>
               <span class="hm-cell lv-0"></span>
@@ -532,56 +618,257 @@
           <div id="heatmap-hover-info" class="heatmap-hover-info">Hover any square to inspect daily completion</div>
         </article>
 
-        <article class="card habit-add-panel">
+        <article class="card habits-matrix-panel">
           <div class="panel-header">
-            <span class="eyebrow">ADD HABIT</span>
-            <span class="meta-hint">Separate ledger</span>
+            <span class="eyebrow">7-DAY CHECKLIST</span>
+            <span class="meta-hint">Click day to toggle · Habit name for calendar</span>
           </div>
 
-          <form id="habit-add-form" class="update-form" novalidate>
-            <div class="field-group">
-              <label>Habit Type</label>
-              <div class="type-toggle" id="habit-type-toggle">
-                <button type="button" class="type-btn active" data-habit-type="check">Done / Not Done</button>
-                <button type="button" class="type-btn" data-habit-type="count">Count Target</button>
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label for="habit-name-input">Habit Name</label>
-              <input id="habit-name-input" type="text" placeholder="e.g. Deep work, Outreach DMs, Workout" autocomplete="off" />
-            </div>
-
-            <div id="habit-count-fields" class="habit-meta-inputs hidden">
-              <div class="field-group">
-                <label for="habit-target-input">Daily Target</label>
-                <input id="habit-target-input" type="number" min="1" step="1" value="20" placeholder="20" />
-              </div>
-              <div class="field-group">
-                <label for="habit-unit-input">Unit (optional)</label>
-                <input id="habit-unit-input" type="text" placeholder="e.g. DMs, mins, pages" autocomplete="off" />
-              </div>
-            </div>
-
-            <div class="habit-meta-inputs">
-              <div class="field-group">
-                <label for="habit-category-input">Category</label>
-                <input id="habit-category-input" type="text" placeholder="Revenue, Health, Focus" autocomplete="off" />
-              </div>
-              <div class="field-group">
-                <label>Schedule</label>
-                <div class="type-toggle" id="habit-cadence-toggle">
-                  <button type="button" class="type-btn active" data-cadence="daily">Every Day</button>
-                  <button type="button" class="type-btn" data-cadence="weekdays">Weekdays</button>
-                </div>
-              </div>
-            </div>
-
-            <button id="habit-add-btn" type="submit" class="btn btn-primary">+ Add Habit</button>
-            <div id="habit-feedback" class="feedback hidden" role="status"></div>
-          </form>
+          <div id="habits-matrix-wrap" class="habits-matrix-wrap">
+            <div class="empty-state">Add habits to view your rolling 7-day grid.</div>
+          </div>
         </article>
       </aside>
+    </main>
+
+    <!-- PAGE 4: FOCUS TIMER -->
+    <main id="page-focus" class="focus-cockpit hidden">
+      <!-- Left Satellite Rail -->
+      <div class="focus-rail focus-rail-left">
+        <section class="card focus-sat-card">
+          <div class="panel-header focus-goal-head">
+            <span class="eyebrow">TODAY'S GOAL</span>
+            <span id="focus-goal-pill" class="habit-streak-pill focus-goal-pill">0m / 120m · 0%</span>
+          </div>
+          <div class="focus-goal-track">
+            <div id="focus-goal-bar" class="focus-goal-fill" style="width: 0%"></div>
+          </div>
+          <div class="kpi-grid-3">
+            <div class="focus-kpi-tile">
+              <span class="kpi-label">TODAY</span>
+              <span id="focus-kpi-today" class="kpi-value">0m</span>
+            </div>
+            <div class="focus-kpi-tile">
+              <span class="kpi-label">WEEK</span>
+              <span id="focus-kpi-week" class="kpi-value">0m</span>
+            </div>
+            <div class="focus-kpi-tile">
+              <span class="kpi-label">SESSIONS</span>
+              <span id="focus-kpi-sessions" class="kpi-value">0</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card focus-sat-card">
+          <div class="panel-header">
+            <span class="eyebrow">TIMER PRESETS</span>
+          </div>
+          <div id="focus-presets-row" class="focus-presets-row">
+            <button class="btn-mini focus-preset-btn active" type="button" data-mins="25">25m</button>
+            <button class="btn-mini focus-preset-btn" type="button" data-mins="45">45m</button>
+            <button class="btn-mini focus-preset-btn" type="button" data-mins="60">60m</button>
+            <button class="btn-mini focus-preset-btn" type="button" data-mins="90">90m</button>
+          </div>
+          <div class="focus-custom-row">
+            <input id="focus-custom-mins" class="text-input focus-custom-input" type="number" min="1" max="360" placeholder="Custom mins" />
+            <button id="focus-custom-set-btn" class="btn-mini" type="button">Set</button>
+          </div>
+
+          <div class="panel-header" style="margin-top: 14px;">
+            <span class="eyebrow">QUICK START</span>
+          </div>
+          <div class="focus-quick-chips" id="focus-quick-chips">
+            <button class="btn-mini focus-quick-chip" type="button" data-task="Outreach" data-cat="Outreach" data-mins="30">Outreach · 30m</button>
+            <button class="btn-mini focus-quick-chip" type="button" data-task="Deep Work" data-cat="Work" data-mins="45">Deep Work · 45m</button>
+            <button class="btn-mini focus-quick-chip" type="button" data-task="Design" data-cat="Design" data-mins="60">Design · 60m</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Centerpiece Hero Clock -->
+      <section class="focus-stage">
+        <div class="focus-ambient" aria-hidden="true"></div>
+        <div class="focus-ring-wrap">
+          <svg class="focus-ring-svg" viewBox="0 0 420 420" aria-hidden="true">
+            <circle class="focus-ring-bg" cx="210" cy="210" r="196" />
+            <circle id="focus-ring-progress" class="focus-ring-fg" cx="210" cy="210" r="196" />
+          </svg>
+          <div class="focus-ring-center">
+            <span id="focus-status-pill" class="focus-status-pill">READY</span>
+            <div class="focus-clock-display" id="focus-clock-display">00:00:00</div>
+
+            <div class="focus-stage-inputs">
+              <input id="focus-task-input" class="text-input focus-stage-task" type="text" placeholder="What are you working on?" />
+              <select id="focus-category-select" class="select-input focus-stage-cat">
+                <option value="Work">Work</option>
+                <option value="Outreach">Outreach</option>
+                <option value="Design">Design</option>
+                <option value="Learning">Learning</option>
+                <option value="Health">Health</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="focus-mode-pills">
+              <button id="focus-mode-stopwatch" class="btn-mini active" type="button">Stopwatch</button>
+              <button id="focus-mode-timer" class="btn-mini" type="button">Timer</button>
+            </div>
+
+            <div class="focus-controls-row">
+              <button id="focus-start-btn" class="btn btn-primary" type="button">Start</button>
+              <button id="focus-finish-btn" class="btn btn-secondary" type="button" disabled>Finish &amp; Log</button>
+              <button id="focus-reset-btn" class="btn btn-secondary" type="button">Reset</button>
+            </div>
+            <div id="focus-feedback" class="inline-feedback"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Satellite Rail -->
+      <div class="focus-rail focus-rail-right">
+        <section class="card focus-sat-card">
+          <div class="panel-header">
+            <span class="eyebrow">TIME BY CATEGORY (7D)</span>
+          </div>
+          <div id="focus-categories-list" class="focus-categories-list"></div>
+        </section>
+
+        <section class="card focus-sat-card focus-sessions-card">
+          <div class="panel-header">
+            <span class="eyebrow">RECENT SESSIONS</span>
+          </div>
+          <div id="focus-sessions-list" class="focus-sessions-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PAGE 5: LEADS CRM -->
+    <main id="page-leads" class="leads-workspace">
+      <section class="leads-kpi-strip">
+        <div class="card leads-kpi-card accent-violet" data-kpi-filter="all" title="Show all leads">
+          <span class="kpi-label">TOTAL LEADS</span>
+          <span id="leads-kpi-total" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-blue" data-kpi-filter="status:To Call" title="Filter To Call leads">
+          <span class="kpi-label">TO CALL</span>
+          <span id="leads-kpi-tocall" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-amber" data-kpi-filter="status:Follow-up" title="Filter Follow-up leads (Today / Total)">
+          <span class="kpi-label">FOLLOW UPS</span>
+          <span id="leads-kpi-due" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-danger" data-kpi-filter="bucket:overdue" title="Filter Overdue follow-ups">
+          <span class="kpi-label">OVERDUE</span>
+          <span id="leads-kpi-overdue" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-muted" data-kpi-filter="status:Didn't Connect" title="Filter Didn't Connect leads">
+          <span class="kpi-label">DIDN'T CONNECT</span>
+          <span id="leads-kpi-didnt-connect" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-replied" data-kpi-filter="status:Replied" title="Filter Replied leads">
+          <span class="kpi-label">REPLIED</span>
+          <span id="leads-kpi-replied" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-gold" data-kpi-filter="status:Booked" title="Filter Booked leads">
+          <span class="kpi-label">BOOKED</span>
+          <span id="leads-kpi-booked" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-danger" data-kpi-filter="status:Lost" title="Filter Lost leads">
+          <span class="kpi-label">LOST</span>
+          <span id="leads-kpi-lost" class="kpi-value">0</span>
+        </div>
+        <div class="card leads-kpi-card accent-sage" data-kpi-filter="status:Won" title="Filter Won leads">
+          <span class="kpi-label">WON</span>
+          <span id="leads-kpi-won" class="kpi-value">0</span>
+        </div>
+      </section>
+
+      <section class="card leads-toolbar">
+        <div class="leads-view-tabs" role="tablist">
+          <button class="cd-tab-btn active" type="button" data-leads-view="sheet">Sheet View</button>
+          <button class="cd-tab-btn" type="button" data-leads-view="tabs">Card View</button>
+          <button class="cd-tab-btn" type="button" data-leads-view="analytics">Analytics</button>
+          <button id="leads-density-btn" class="cd-tab-btn" type="button" title="Toggle row density (Comfortable / Compact)">Compact</button>
+        </div>
+
+        <div class="leads-filters">
+          <input id="leads-search-input" class="text-input leads-search" type="text" placeholder="Search brand, contact, niche, problem..." />
+          <select id="leads-channel-filter" class="select-input leads-filter-select">
+            <option value="">All Channels</option>
+            <option value="Cold Call">Cold Call</option>
+            <option value="Instagram DM">Instagram DM</option>
+            <option value="Cold Email">Cold Email</option>
+            <option value="LinkedIn">LinkedIn</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="leads-niche-filter" class="select-input leads-filter-select">
+            <option value="">All Niches</option>
+          </select>
+          <select id="leads-status-filter" class="select-input leads-filter-select">
+            <option value="">All Statuses</option>
+            <option value="To Call">To Call</option>
+            <option value="Called">Called</option>
+            <option value="Didn't Connect">Didn't Connect</option>
+            <option value="Follow-up">Follow-up</option>
+            <option value="Replied">Replied</option>
+            <option value="Booked">Booked</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- View 1: Sheet View -->
+      <section id="leads-view-sheet" class="card leads-content-card">
+        <div class="leads-table-wrap">
+          <table class="leads-table">
+            <thead>
+              <tr>
+                <th class="sheet-rownum-col">#</th>
+                <th class="sortable-th" data-sort="brand_name">Brand</th>
+                <th>Contact Name</th>
+                <th class="sortable-th" data-sort="channel">Channel</th>
+                <th>Contact Info</th>
+                <th class="sortable-th" data-sort="niche">Niche</th>
+                <th>Problem Found</th>
+                <th class="sortable-th" data-sort="date_contacted">Contacted</th>
+                <th class="sortable-th" data-sort="follow_up_date">Follow-Up</th>
+                <th class="sortable-th" data-sort="status">Status</th>
+                <th class="sortable-th" data-sort="touch_count" style="width:86px; min-width:86px; text-align:center;">Touches</th>
+                <th class="sortable-th" data-sort="deal_value">Deal $</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="leads-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- View 2: Status Tabs View -->
+      <section id="leads-view-tabs" class="card leads-content-card hidden">
+        <div id="leads-status-pills" class="leads-status-pills"></div>
+        <div id="leads-cards-grid" class="leads-cards-grid"></div>
+      </section>
+
+      <!-- View 3: Follow-ups Queue -->
+      <section id="leads-view-followups" class="card leads-content-card hidden">
+        <div id="leads-followups-wrap" class="leads-followups-wrap"></div>
+      </section>
+
+      <!-- View 4: To Call -->
+      <section id="leads-view-tocall" class="card leads-content-card hidden">
+        <div id="leads-tocall-grid" class="leads-cards-grid"></div>
+      </section>
+
+      <!-- View 5: Booked -->
+      <section id="leads-view-booked" class="card leads-content-card hidden">
+        <div id="leads-booked-grid" class="leads-cards-grid"></div>
+      </section>
+
+      <!-- View 6: Outreach Analytics & Conversion Funnel -->
+      <section id="leads-view-analytics" class="card leads-content-card leads-analytics-card hidden"></section>
     </main>
 
     <!-- PAGE 3: NET WORTH TRACKER -->
@@ -598,7 +885,15 @@
         <article class="card nw-summary-panel">
           <div class="panel-header">
             <span class="eyebrow">NET WORTH POSITION</span>
-            <span id="nw-goal-chip" class="percent-chip">0.0% of $1M</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="nw-goal-chip" class="percent-chip">0.0% of $1M</span>
+              <button id="nw-goal-edit-btn" type="button" class="btn-mini" title="Set custom Net Worth target">Set Goal</button>
+            </div>
+          </div>
+          <div id="nw-goal-edit-row" class="nw-goal-edit-row hidden">
+            <input id="nw-goal-input" class="text-input" type="text" placeholder="e.g. 250000 (blank = primary goal)" />
+            <button id="nw-goal-save-btn" type="button" class="btn-mini" style="border-color:var(--gold-border); color:var(--gold);">Save</button>
+            <button id="nw-goal-cancel-btn" type="button" class="btn-mini">Cancel</button>
           </div>
 
           <div class="nw-equation-row">
@@ -623,6 +918,7 @@
           </div>
           <div class="nw-goal-foot">
             <span id="nw-goal-remaining">$1,000,000 remaining to Net Worth target</span>
+            <span id="nw-goal-projected" style="color:var(--gold);">—</span>
             <span id="nw-goal-pace">$0/mo required pace</span>
           </div>
 
@@ -658,23 +954,6 @@
           <div id="nw-chart-wrap" class="nw-chart-wrap"></div>
           <div id="nw-snapshot-list" class="nw-snapshot-list"></div>
         </article>
-
-        <article class="card nw-breakdown-panel">
-          <div class="panel-header">
-            <span class="eyebrow">CATEGORY BREAKDOWN</span>
-            <span class="meta-hint">Auto-calculated from items</span>
-          </div>
-          <div class="nw-breakdown-grid">
-            <div>
-              <div class="nw-sub-eyebrow">ASSETS BY CATEGORY</div>
-              <div id="nw-asset-cats" class="nw-cat-list"></div>
-            </div>
-            <div>
-              <div class="nw-sub-eyebrow">LIABILITIES BY CATEGORY</div>
-              <div id="nw-liability-cats" class="nw-cat-list"></div>
-            </div>
-          </div>
-        </article>
       </section>
 
       <aside class="right-column">
@@ -700,6 +979,23 @@
             <button id="nw-add-liability-btn" type="button" class="btn-subtle">+ Add Liability</button>
           </div>
           <div id="nw-liabilities-list" class="nw-items-list"></div>
+        </article>
+
+        <article class="card nw-breakdown-panel">
+          <div class="panel-header">
+            <span class="eyebrow">CATEGORY BREAKDOWN</span>
+            <span class="meta-hint">Auto-calculated from items</span>
+          </div>
+          <div class="nw-breakdown-grid">
+            <div>
+              <div class="nw-sub-eyebrow">ASSETS BY CATEGORY</div>
+              <div id="nw-asset-cats" class="nw-cat-list"></div>
+            </div>
+            <div>
+              <div class="nw-sub-eyebrow">LIABILITIES BY CATEGORY</div>
+              <div id="nw-liability-cats" class="nw-cat-list"></div>
+            </div>
+          </div>
         </article>
       </aside>
     </main>
@@ -790,9 +1086,10 @@
 
         <div class="field-group">
           <label>Schedule</label>
-          <div class="type-toggle" id="habit-edit-cadence-toggle">
+          <div class="type-toggle three-col" id="habit-edit-cadence-toggle">
             <button type="button" class="type-btn active" data-edit-cadence="daily">Every Day</button>
             <button type="button" class="type-btn" data-edit-cadence="weekdays">Weekdays</button>
+            <button type="button" class="type-btn" data-edit-cadence="weekends">Weekends</button>
           </div>
         </div>
 
@@ -918,6 +1215,10 @@
         <div class="recap-highlight-row">
           <span class="recap-hl-key">30d Projected Finish</span>
           <span id="recap-projected" class="recap-hl-val">—</span>
+        </div>
+        <div class="recap-highlight-row">
+          <span class="recap-hl-key">CRM Outreach</span>
+          <span id="recap-crm-summary" class="recap-hl-val">—</span>
         </div>
       </div>
 
@@ -1049,6 +1350,305 @@
           <button id="nw-modal-submit-btn" type="submit" class="btn btn-primary">Save Record</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="habit-add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="habit-add-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="habit-add-modal-title">New Habit</h2>
+        <button id="close-habit-add-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="habit-add-form" class="update-form" novalidate>
+          <div class="field-group">
+            <label>Habit Type</label>
+            <div class="type-toggle" id="habit-type-toggle">
+              <button type="button" class="type-btn active" data-habit-type="check">Done / Not Done</button>
+              <button type="button" class="type-btn" data-habit-type="count">Count Target</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="habit-name-input">Habit Name</label>
+            <input id="habit-name-input" type="text" placeholder="e.g. Deep work, Outreach DMs, Workout" autocomplete="off" />
+          </div>
+
+          <div id="habit-count-fields" class="habit-meta-inputs hidden">
+            <div class="field-group">
+              <label for="habit-target-input">Daily Target</label>
+              <input id="habit-target-input" type="number" min="1" step="1" value="20" placeholder="20" />
+            </div>
+            <div class="field-group">
+              <label for="habit-unit-input">Unit (optional)</label>
+              <input id="habit-unit-input" type="text" placeholder="e.g. DMs, mins, pages" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="habit-category-input">Category</label>
+            <input id="habit-category-input" type="text" placeholder="Revenue, Health, Focus" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label>Schedule</label>
+            <div class="type-toggle three-col" id="habit-cadence-toggle">
+              <button type="button" class="type-btn active" data-cadence="daily">Every Day</button>
+              <button type="button" class="type-btn" data-cadence="weekdays">Weekdays</button>
+              <button type="button" class="type-btn" data-cadence="weekends">Weekends</button>
+            </div>
+          </div>
+
+          <div class="modal-footer" style="padding: 8px 0 0; border-top: 0;">
+            <button id="cancel-habit-add-btn" class="btn btn-secondary" type="button">Cancel</button>
+            <button id="habit-add-btn" type="submit" class="btn btn-primary">+ Add Habit</button>
+          </div>
+          <div id="habit-feedback" class="feedback hidden" role="status"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Lead Modal -->
+  <div id="lead-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
+    <div class="modal-card lead-modal-card">
+      <div class="modal-header">
+        <h2 id="lead-modal-title">Add Lead</h2>
+        <button id="close-lead-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="lead-form" class="modal-body lead-form-body" novalidate>
+        <input id="lead-id-input" type="hidden" />
+
+        <div class="lead-form-section-label">ESSENTIALS</div>
+        <div class="lead-form-grid">
+          <div class="field-group">
+            <label for="lead-brand-input">Brand Name *</label>
+            <input id="lead-brand-input" class="text-input" type="text" required />
+          </div>
+          <div class="field-group">
+            <div class="lead-label-row">
+              <label for="lead-url-input">Website URL *</label>
+              <button id="lead-url-paste-btn" type="button" class="btn-mini" title="Paste clean domain &amp; auto-fill Brand">Paste</button>
+            </div>
+            <input id="lead-url-input" class="text-input" type="text" required />
+          </div>
+          <div class="field-group">
+            <label for="lead-contact-input">Contact Name (one per line)</label>
+            <textarea id="lead-contact-input" class="text-input lead-notes-area" rows="2"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="lead-niche-input">Niche</label>
+            <div class="lead-niche-row">
+              <input id="lead-niche-input" class="text-input" type="text" />
+              <button id="lead-niche-dropdown-btn" type="button" title="Pick a common niche">▾</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lead-form-section-label" style="margin-top: 14px;">OUTREACH &amp; FOLLOW-UP</div>
+        <div class="lead-form-grid">
+          <div class="field-group">
+            <label>Channels Contacted On</label>
+            <button id="lead-modal-channel-btn" type="button" class="text-input" style="text-align:left; display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+              <span>Cold Call</span>
+              <span style="opacity:0.6;">▾</span>
+            </button>
+          </div>
+          <div class="field-group">
+            <label for="lead-info-input">Contact Info * (one per line)</label>
+            <textarea id="lead-info-input" class="text-input lead-notes-area" rows="2" required></textarea>
+          </div>
+          <div class="field-group">
+            <label for="lead-status-input">Status</label>
+            <select id="lead-status-input" class="select-input">
+              <option value="To Call">To Call</option>
+              <option value="Called">Called</option>
+              <option value="Didn't Connect">Didn't Connect</option>
+              <option value="Follow-up">Follow-up</option>
+              <option value="Replied">Replied</option>
+              <option value="Booked">Booked</option>
+              <option value="Won">Won</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="lead-label-row">
+              <label for="lead-contacted-input">Date Contacted *</label>
+              <div class="lead-date-chips">
+                <button type="button" class="btn-mini lead-contacted-today-btn">Today</button>
+                <button type="button" class="btn-mini lead-contacted-tomorrow-btn">Tomorrow</button>
+              </div>
+            </div>
+            <input id="lead-contacted-input" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" required />
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top: 12px;">
+          <label for="lead-problem-input">Problem Found *</label>
+          <input id="lead-problem-input" class="text-input" type="text" required />
+          <div class="lead-niche-chips">
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="No signup popup">No signup popup</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="No incentive">No incentive</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="No welcome flow">No welcome flow</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="No SMS">No SMS</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="Weak abandoned cart">Weak abandoned cart</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="No footer form">No footer form</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="Double opt-in">Double opt-in</button>
+            <button type="button" class="btn-mini lead-problem-chip" data-problem="Landed in spam">Landed in spam</button>
+          </div>
+        </div>
+
+        <details id="lead-more-details" class="lead-more-details">
+          <summary>More details (Country, Follow-up Date, Deal $, Outcome, Notes)</summary>
+          <div class="lead-form-grid" style="margin-top: 10px;">
+            <div class="field-group">
+              <label for="lead-country-input">Country / Region</label>
+              <input id="lead-country-input" class="text-input" type="text" />
+            </div>
+            <div class="field-group">
+              <div class="lead-label-row">
+                <label for="lead-followup-input">Follow-up Date</label>
+                <div class="lead-date-chips">
+                  <button type="button" class="btn-mini lead-fu-chip" data-days="1">+1d</button>
+                  <button type="button" class="btn-mini lead-fu-chip" data-days="3">+3d</button>
+                  <button type="button" class="btn-mini lead-fu-chip" data-days="7">+7d</button>
+                </div>
+              </div>
+              <input id="lead-followup-input" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" />
+            </div>
+            <div class="field-group">
+              <label for="lead-value-input">Estimated Deal Value ($)</label>
+              <input id="lead-value-input" class="text-input" type="number" min="0" step="50" />
+            </div>
+            <div class="field-group">
+              <label for="lead-outcome-input">Last Call / Touch Outcome</label>
+              <input id="lead-outcome-input" class="text-input" type="text" />
+            </div>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="lead-notes-input">Notes</label>
+            <textarea id="lead-notes-input" class="text-input lead-notes-area" rows="2"></textarea>
+          </div>
+        </details>
+
+        <div id="lead-activity-section" class="lead-activity-section hidden">
+          <div class="lead-activity-header">
+            <div class="lead-activity-title-row">
+              <span class="lead-form-section-label">ACTIVITY &amp; TOUCHES</span>
+              <span id="lead-touch-badge" class="lead-touch-badge">0 touches</span>
+            </div>
+            <button id="lead-log-touch-btn" type="button" class="btn-mini">+ Log Touch</button>
+          </div>
+          <div id="lead-activity-list" class="lead-activity-list"></div>
+        </div>
+
+        <div id="lead-form-feedback" class="feedback hidden" role="status"></div>
+        <div class="modal-footer" style="padding: 12px 0 0; border-top: 0;">
+          <button id="cancel-lead-modal-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="save-and-another-lead-btn" class="btn btn-secondary" type="button">Save &amp; Add Another</button>
+          <button id="save-lead-btn" class="btn btn-primary" type="submit">Save Lead</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="focus-goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="focus-goal-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="focus-goal-modal-title">Daily Focus Goal</h2>
+        <button id="close-focus-goal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="focus-goal-input">Daily goal (minutes)</label>
+        <input id="focus-goal-input" class="text-input" type="number" min="5" max="1440" value="120" />
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-focus-goal-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="save-focus-goal-btn" class="btn btn-primary" type="button">Save Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
+  <div id="app-select-popover" class="app-select-popover hidden" role="listbox"></div>
+  <div id="app-channels-popover" class="app-select-popover hidden" role="listbox"></div>
+  <div id="app-niche-popover" class="app-select-popover hidden" role="listbox"></div>
+
+  <div id="sheet-expand-popover" class="sheet-expand-popover hidden" role="dialog" aria-label="Cell editor">
+    <div class="sheet-expand-head">
+      <span id="sheet-expand-title" class="sheet-expand-title">Notes</span>
+      <div class="sheet-expand-actions">
+        <button id="sheet-expand-copy-btn" class="btn-mini" type="button">Copy</button>
+        <button id="sheet-expand-close-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+    </div>
+    <textarea id="sheet-expand-textarea" class="text-input sheet-expand-textarea" rows="6"></textarea>
+    <div class="sheet-expand-foot">
+      <span class="sheet-expand-hint">Ctrl+Enter or click outside to save</span>
+      <button id="sheet-expand-save-btn" class="btn-mini" type="button" style="border-color:var(--gold-border); color:var(--gold);">Save</button>
+    </div>
+  </div>
+
+  <div id="sheet-row-menu" class="sheet-row-menu hidden" role="menu">
+    <button type="button" class="sheet-menu-item" data-row-act="log_call">Log Call &amp; Reschedule</button>
+    <button type="button" class="sheet-menu-item" data-row-act="edit">Edit Full Details</button>
+    <button type="button" class="sheet-menu-item" data-row-act="called">Mark Called Today</button>
+    <button type="button" class="sheet-menu-item" data-row-act="fu3">Follow-up in 3 Days</button>
+    <button type="button" class="sheet-menu-item" data-row-act="duplicate">Duplicate Row</button>
+    <button type="button" class="sheet-menu-item" data-row-act="insert_below">Insert Row Below</button>
+    <div class="sheet-menu-sep"></div>
+    <button type="button" class="sheet-menu-item danger" data-row-act="delete">Delete Row</button>
+  </div>
+
+  <div id="quick-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quick-call-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="quick-call-title">Log Call &amp; Reschedule</h2>
+        <button id="close-quick-call-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="quick-call-form" class="modal-body" novalidate>
+        <input id="quick-call-lead-id" type="hidden" />
+        <div class="field-group">
+          <label for="quick-call-status">Status</label>
+          <select id="quick-call-status" class="select-input">
+            <option value="Follow-up">Follow-up</option>
+            <option value="Called">Called</option>
+            <option value="Didn't Connect">Didn't Connect</option>
+            <option value="Replied">Replied</option>
+            <option value="Booked">Booked</option>
+          </select>
+        </div>
+        <div class="field-group" style="margin-top: 10px;">
+          <div class="lead-label-row">
+            <label for="quick-call-fu">Next Follow-up Date</label>
+            <div class="lead-date-chips">
+              <button type="button" class="btn-mini qc-fu-chip" data-days="1">+1d</button>
+              <button type="button" class="btn-mini qc-fu-chip" data-days="3">+3d</button>
+              <button type="button" class="btn-mini qc-fu-chip" data-days="7">+7d</button>
+              <button type="button" class="btn-mini qc-fu-chip" data-days="clear">Clear</button>
+            </div>
+          </div>
+          <input id="quick-call-fu" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" />
+        </div>
+        <div class="field-group" style="margin-top: 10px;">
+          <label for="quick-call-note">Call Note (appended to notes)</label>
+          <input id="quick-call-note" class="text-input" type="text" placeholder="e.g. Spoke to receptionist, call back at 4pm" />
+        </div>
+        <div class="modal-footer" style="padding: 12px 0 0; border-top: 0;">
+          <button id="cancel-quick-call-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="cmd-palette-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="modal-card cmd-palette-card">
+      <div class="cmd-palette-input-row">
+        <span class="cmd-palette-icon">⌘</span>
+        <input id="cmd-palette-input" class="cmd-palette-input" type="text" placeholder="Jump to lead, dashboard, or action... (Ctrl+K)" autocomplete="off" />
+        <span class="cmd-palette-esc">ESC</span>
+      </div>
+      <div id="cmd-palette-list" class="cmd-palette-list"></div>
     </div>
   </div>
 

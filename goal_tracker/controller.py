@@ -5,7 +5,9 @@ from datetime import date, datetime, time
 from typing import Any, Callable, Optional
 
 from goal_tracker.autostart import AutostartManager
+from goal_tracker.focus import FocusState, FocusStorage, compute_focus_dashboard
 from goal_tracker.habit_storage import HabitStorage
+from goal_tracker.leads import LeadsState, LeadsStorage, compute_leads_dashboard, export_leads_csv
 from goal_tracker.habits import HabitState, compute_habit_revenue_correlation, compute_habits_dashboard
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
 from goal_tracker.net_worth import NetWorthState, NetWorthStorage, compute_net_worth_dashboard
@@ -62,6 +64,8 @@ class GoalController:
         self,
         storage: Optional[GoalStorage] = None,
         habit_storage: Optional[HabitStorage] = None,
+        focus_storage: Optional[FocusStorage] = None,
+        leads_storage: Optional[LeadsStorage] = None,
         autostart: Optional[AutostartManager] = None,
         reminder_storage: Optional[ReminderStorage] = None,
         review_storage: Optional[ReviewStorage] = None,
@@ -76,6 +80,20 @@ class GoalController:
             self.habit_storage = HabitStorage(storage.path.with_name("habits.json"))
         else:
             self.habit_storage = HabitStorage()
+
+        if focus_storage is not None:
+            self.focus_storage = focus_storage
+        elif storage is not None:
+            self.focus_storage = FocusStorage(storage.path.with_name("focus.json"))
+        else:
+            self.focus_storage = FocusStorage()
+
+        if leads_storage is not None:
+            self.leads_storage = leads_storage
+        elif storage is not None:
+            self.leads_storage = LeadsStorage(storage.path.with_name("leads.json"))
+        else:
+            self.leads_storage = LeadsStorage()
 
         if autostart is not None:
             self.autostart = autostart
@@ -118,6 +136,8 @@ class GoalController:
             self.state.auto_generate_stepping_stones()
             self.storage.save(self.state)
         self.habit_state: HabitState = self.habit_storage.load()
+        self.focus_state: FocusState = self.focus_storage.load()
+        self.leads_state: LeadsState = self.leads_storage.load()
         self.reminder_config: ReminderConfig = self.reminder_storage.load()
         self.review_state: ReviewState = self.review_storage.load()
         self.widget_config: WidgetConfig = self.widget_storage.load()
@@ -238,14 +258,16 @@ class GoalController:
                 for entry in vm.entries_newest_first
             ],
             "habits": habits_dash,
+            "focus": compute_focus_dashboard(self.focus_state),
+            "leads": compute_leads_dashboard(self.leads_state),
             "habit_correlation": habit_correlation,
             "roadmap": compute_roadmap(self.state, now=now),
             "weekly_recap": {
                 "this_week": compute_weekly_recap(
-                    self.state, self.habit_state, self.review_state, week_offset=0, now=now
+                    self.state, self.habit_state, self.review_state, week_offset=0, now=now, leads_state=self.leads_state
                 ),
                 "last_week": compute_weekly_recap(
-                    self.state, self.habit_state, self.review_state, week_offset=-1, now=now
+                    self.state, self.habit_state, self.review_state, week_offset=-1, now=now, leads_state=self.leads_state
                 ),
             },
             "autostart_enabled": self.autostart.is_enabled(),
@@ -482,6 +504,105 @@ class GoalController:
                 "render": removed,
             }
 
+        if action == "habit_move":
+            moved = self.habit_state.move_habit(
+                str(payload.get("id", "")),
+                str(payload.get("direction", "")),
+            )
+            if moved:
+                self.habit_storage.save(self.habit_state)
+            return {
+                "ok": moved,
+                "scope": "habit_inline",
+                "message": "",
+                "render": moved,
+            }
+
+        if action == "focus_log_session":
+            try:
+                dur = int(payload.get("duration_seconds", 0))
+            except (TypeError, ValueError):
+                dur = 0
+            if dur < 1:
+                return {"ok": False, "scope": "focus_inline", "message": "Duration must be at least 1 second.", "render": False}
+            self.focus_state.add_session(
+                task_name=str(payload.get("task_name", "")),
+                category=str(payload.get("category", "Work")),
+                mode=str(payload.get("mode", "stopwatch")),
+                duration_seconds=dur,
+            )
+            self.focus_storage.save(self.focus_state)
+            return {"ok": True, "scope": "focus_inline", "message": "Focus session logged.", "render": True}
+
+        if action == "focus_delete_session":
+            removed = self.focus_state.delete_session(str(payload.get("id", "")))
+            if removed:
+                self.focus_storage.save(self.focus_state)
+            return {"ok": removed, "scope": "focus_inline", "message": "Session removed." if removed else "Session not found.", "render": removed}
+
+        if action == "focus_set_goal":
+            try:
+                mins = int(payload.get("daily_goal_minutes", 120))
+            except (TypeError, ValueError):
+                return {"ok": False, "scope": "focus_inline", "message": "Invalid goal minutes.", "render": False}
+            self.focus_state.daily_goal_minutes = max(5, min(1440, mins))
+            self.focus_storage.save(self.focus_state)
+            return {"ok": True, "scope": "focus_inline", "message": "Daily focus goal updated.", "render": True}
+
+        if action == "lead_add":
+            brand = str(payload.get("brand_name", "")).strip()
+            if not brand:
+                return {"ok": False, "scope": "lead_inline", "message": "Brand name is required.", "render": False}
+            self.leads_state.add_lead(payload)
+            self.leads_storage.save(self.leads_state)
+            return {"ok": True, "scope": "lead_inline", "message": f"Added {brand}.", "render": True}
+
+        if action == "lead_update":
+            lead_id = str(payload.get("id", ""))
+            updated = self.leads_state.update_lead(lead_id, payload)
+            if updated is None:
+                return {"ok": False, "scope": "lead_inline", "message": "Lead not found.", "render": False}
+            self.leads_storage.save(self.leads_state)
+            return {"ok": True, "scope": "lead_inline", "message": f"Updated {updated.brand_name}.", "render": True}
+
+        if action == "lead_delete":
+            removed = self.leads_state.delete_lead(str(payload.get("id", "")))
+            if removed:
+                self.leads_storage.save(self.leads_state)
+            return {"ok": removed, "scope": "lead_inline", "message": "Lead removed." if removed else "Lead not found.", "render": removed}
+
+        if action in ("lead_undo_delete", "lead_undo"):
+            undone = self.leads_state.undo_last_action()
+            if undone is None:
+                return {"ok": False, "scope": "lead_inline", "message": "Nothing to undo.", "render": False}
+            kind, lead = undone
+            self.leads_storage.save(self.leads_state)
+            verb = "Restored" if kind == "delete" else ("Removed" if kind == "add" else "Reverted")
+            return {"ok": True, "scope": "lead_inline", "message": f"{verb} {lead.brand_name}.", "render": True}
+
+        if action == "lead_export_csv":
+            raw_ids = payload.get("lead_ids")
+            lead_ids = [str(x) for x in raw_ids] if isinstance(raw_ids, list) else None
+            csv_text = export_leads_csv(self.leads_state, lead_ids=lead_ids)
+            return {"ok": True, "scope": "lead_export", "csv": csv_text, "message": "CSV ready.", "render": False}
+
+        if action == "open_url":
+            raw_url = str(payload.get("url", "")).strip()
+            if not raw_url:
+                return {"ok": False, "scope": "lead_inline", "message": "No URL.", "render": False}
+            if not raw_url.startswith(("http://", "https://")):
+                raw_url = f"https://{raw_url}"
+            import subprocess
+            import webbrowser
+            try:
+                subprocess.Popen(["firefox", raw_url], start_new_session=True)
+            except Exception:
+                webbrowser.open(raw_url)
+            return {"ok": True, "scope": "lead_inline", "message": "", "render": False}
+
+        if action == "toggle_lead_widget":
+            return {"ok": True, "scope": "lead_widget", "toggle_lead_widget": True, "render": False}
+
         if action == "habit_toggle":
             day_str = str(payload.get("date", ""))
             try:
@@ -506,6 +627,24 @@ class GoalController:
                 "day_complete": day_complete,
                 "render": True,
                 "quiet": False,
+            }
+
+        if action == "habit_toggle_excuse":
+            day_str = str(payload.get("date", ""))
+            try:
+                excused = self.habit_state.toggle_excused(
+                    str(payload.get("id", "")),
+                    day_str,
+                )
+            except ValueError as exc:
+                return {"ok": False, "scope": "habit_inline", "message": str(exc), "render": False}
+            self.habit_storage.save(self.habit_state)
+            return {
+                "ok": True,
+                "scope": "habit_toggle",
+                "excused": excused,
+                "render": True,
+                "quiet": True,
             }
 
         if action == "habit_increment":
@@ -830,6 +969,21 @@ class GoalController:
                 "render": True,
             }
 
+        if action == "nw_set_goal":
+            raw_goal = str(payload.get("goal_target") or "").strip()
+            try:
+                val = parse_currency(raw_goal) if raw_goal else 0.0
+            except ValueError:
+                val = 0.0
+            self.net_worth_state.goal_target = max(0.0, float(val))
+            self.net_worth_storage.save(self.net_worth_state)
+            return {
+                "ok": True,
+                "scope": "nw_inline",
+                "message": f"Net worth target updated." if val > 0 else "Reset to primary goal target.",
+                "render": True,
+            }
+
         if action == "nw_delete_snapshot":
             removed = self.net_worth_state.delete_snapshot(str(payload.get("month_key") or ""))
             if removed is None:
@@ -851,6 +1005,25 @@ class GoalController:
         self.widget_config.x = int(x)
         self.widget_config.y = int(y)
         self.widget_storage.save(self.widget_config)
+
+    def save_lead_widget_position(self, x: int, y: int) -> None:
+        """Persist Quick Add Lead widget screen coordinates without triggering a full UI render."""
+        if self.widget_config.lead_x == x and self.widget_config.lead_y == y:
+            return
+        self.widget_config.lead_x = int(x)
+        self.widget_config.lead_y = int(y)
+        self.widget_storage.save(self.widget_config)
+
+    def save_widget_prefs(self, compact: bool, opacity: float) -> None:
+        """Persist floating HUD compact mode and opacity."""
+        self.widget_config.compact = bool(compact)
+        self.widget_config.opacity = min(1.0, max(0.35, float(opacity)))
+        self.widget_storage.save(self.widget_config)
+
+    def habits_today_summary(self) -> tuple[int, int]:
+        """Return (completed_today, scheduled_today) for the floating HUD."""
+        dash = compute_habits_dashboard(self.habit_state)
+        return int(dash.get("today_completed_count", 0)), int(dash.get("today_scheduled_count", 0))
 
     def check_and_send_nudge(self, now: Optional[datetime] = None) -> bool:
         """Check reminder schedule and send a once-daily desktop notification if needed."""

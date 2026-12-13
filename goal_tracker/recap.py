@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from goal_tracker.habits import HabitState
+from goal_tracker.leads import LeadsState
 from goal_tracker.models import (
     GoalState,
     compute_countdown,
@@ -237,12 +238,84 @@ def _build_verdict(
     )
 
 
+def _summarize_crm_window(
+    leads_state: Optional[LeadsState],
+    monday: date,
+    window_end: date,
+) -> dict[str, Any]:
+    if leads_state is None or not leads_state.leads:
+        return {
+            "leads_added": 0,
+            "touches_logged": 0,
+            "replies": 0,
+            "booked": 0,
+            "won": 0,
+            "won_value": 0.0,
+            "summary_label": "No CRM activity",
+        }
+    start_str = monday.isoformat()
+    end_str = window_end.isoformat()
+    added = 0
+    touches = 0
+    replied_ids: set[str] = set()
+    booked_ids: set[str] = set()
+    won_ids: set[str] = set()
+    won_val = 0.0
+
+    for lead in leads_state.leads:
+        created_day = str(lead.created_at or "")[:10]
+        if start_str <= created_day <= end_str:
+            added += 1
+        updated_day = str(lead.updated_at or "")[:10]
+        in_window_update = start_str <= updated_day <= end_str
+        for entry in lead.activity_log:
+            eday = str(entry.get("at") or "")[:10]
+            if not (start_str <= eday <= end_str):
+                continue
+            if entry.get("type") != "created":
+                touches += 1
+            st = str(entry.get("status") or "")
+            if st in ("Replied", "Booked", "Won"):
+                replied_ids.add(lead.id)
+            if st in ("Booked", "Won"):
+                booked_ids.add(lead.id)
+            if st == "Won":
+                won_ids.add(lead.id)
+        if in_window_update:
+            if lead.status in ("Replied", "Booked", "Won"):
+                replied_ids.add(lead.id)
+            if lead.status in ("Booked", "Won"):
+                booked_ids.add(lead.id)
+            if lead.status == "Won":
+                won_ids.add(lead.id)
+        if lead.id in won_ids and lead.status == "Won":
+            won_val += float(lead.deal_value or 0.0)
+
+    if added == 0 and touches == 0 and not replied_ids and not booked_ids and not won_ids:
+        label = "No CRM activity this week"
+    else:
+        label = (
+            f"{added} added · {touches} touches · "
+            f"{len(replied_ids)} replied · {len(booked_ids)} booked · {len(won_ids)} won"
+        )
+    return {
+        "leads_added": added,
+        "touches_logged": touches,
+        "replies": len(replied_ids),
+        "booked": len(booked_ids),
+        "won": len(won_ids),
+        "won_value": won_val,
+        "summary_label": label,
+    }
+
+
 def compute_weekly_recap(
     goal_state: GoalState,
     habit_state: HabitState,
     review_state: ReviewState,
     week_offset: int = 0,
     now: Optional[datetime] = None,
+    leads_state: Optional[LeadsState] = None,
 ) -> dict[str, Any]:
     """Compute a Monday-to-Sunday Founder Review Recap for week_offset (0=current, -1=last)."""
     ref_now = (now or datetime.now()).replace(tzinfo=None)
@@ -259,6 +332,7 @@ def compute_weekly_recap(
     entries_by_day = _index_entries_by_day(goal_state)
     stats = _summarize_week_window(entries_by_day, habit_state, target_monday, target_end)
     prev_stats = _summarize_week_window(entries_by_day, habit_state, prev_monday, prev_end)
+    crm_stats = _summarize_crm_window(leads_state, target_monday, target_end)
 
     countdown = compute_countdown(goal_state.target_date, now=ref_now)
     metrics = compute_progress(goal_state, countdown, now=ref_now)
@@ -325,6 +399,7 @@ def compute_weekly_recap(
         f"- **Strongest / Needs Focus:** {stats['best_habit_label']} / {stats['weakest_habit_label']}",
         f"- **Projected Finish (30d Pace):** {metrics.projected_date_label}",
         f"- **Next Stepping Stone:** {next_stone_label}",
+        f"- **CRM Outreach:** {crm_stats['summary_label']}",
     ]
     if saved_note.win_note:
         md_lines.append(f"- **Biggest Win:** {saved_note.win_note}")
@@ -353,6 +428,8 @@ def compute_weekly_recap(
         "projected_date_label": metrics.projected_date_label,
         "projection_status": metrics.projection_status,
         "next_stone_label": next_stone_label,
+        "crm_summary": crm_stats["summary_label"],
+        "crm_stats": crm_stats,
         "win_note": saved_note.win_note,
         "focus_note": saved_note.focus_note,
         "markdown_text": "\n".join(md_lines),

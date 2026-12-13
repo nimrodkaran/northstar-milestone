@@ -27,12 +27,22 @@ class WidgetConfig:
     enabled: bool = True
     x: Optional[int] = None
     y: Optional[int] = None
+    compact: bool = False
+    opacity: float = 1.0
+    lead_enabled: bool = True
+    lead_x: Optional[int] = None
+    lead_y: Optional[int] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "enabled": self.enabled,
             "x": self.x,
             "y": self.y,
+            "compact": self.compact,
+            "opacity": self.opacity,
+            "lead_enabled": self.lead_enabled,
+            "lead_x": self.lead_x,
+            "lead_y": self.lead_y,
         }
 
     @classmethod
@@ -41,10 +51,24 @@ class WidgetConfig:
         raw_y = data.get("y")
         x_val = int(raw_x) if isinstance(raw_x, (int, float)) else None
         y_val = int(raw_y) if isinstance(raw_y, (int, float)) else None
+        raw_lx = data.get("lead_x")
+        raw_ly = data.get("lead_y")
+        lx_val = int(raw_lx) if isinstance(raw_lx, (int, float)) else None
+        ly_val = int(raw_ly) if isinstance(raw_ly, (int, float)) else None
+        raw_opacity = data.get("opacity", 1.0)
+        try:
+            opacity_val = min(1.0, max(0.35, float(raw_opacity)))
+        except (TypeError, ValueError):
+            opacity_val = 1.0
         return cls(
             enabled=bool(data.get("enabled", True)),
             x=x_val,
             y=y_val,
+            compact=bool(data.get("compact", False)),
+            opacity=opacity_val,
+            lead_enabled=bool(data.get("lead_enabled", True)),
+            lead_x=lx_val,
+            lead_y=ly_val,
         )
 
 
@@ -98,10 +122,18 @@ class FloatingHudWindow(Gtk.Window):
         on_hide: Callable[[], None],
         on_open_dashboard: Callable[[], None],
         get_primary_amount: Optional[Callable[[], float]] = None,
+        on_open_page: Optional[Callable[[str], None]] = None,
+        get_habits_summary: Optional[Callable[[], tuple[int, int]]] = None,
+        get_prefs: Optional[Callable[[], tuple[bool, float]]] = None,
+        on_save_prefs: Optional[Callable[[bool, float], None]] = None,
     ) -> None:
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self._get_state = get_state
         self._get_primary_amount = get_primary_amount
+        self._on_open_page = on_open_page
+        self._get_habits_summary = get_habits_summary
+        self._get_prefs = get_prefs
+        self._on_save_prefs = on_save_prefs
         self._get_coords = get_coords
         self._on_move = on_move
         self._on_hide = on_hide
@@ -110,10 +142,14 @@ class FloatingHudWindow(Gtk.Window):
         self._save_move_id: Optional[int] = None
         self._positioned = False
         self._user_hidden = False
+        self._compact = False
+        self._opacity = 1.0
+        if self._get_prefs is not None:
+            self._compact, self._opacity = self._get_prefs()
         self._window_group = Gtk.WindowGroup()
         self._window_group.add_window(self)
 
-        self.set_title("Goal Countdown HUD")
+        self.set_title("Northstar Milestone HUD")
         self.set_decorated(False)
         self.set_resizable(False)
         self.set_keep_above(True)
@@ -155,6 +191,7 @@ class FloatingHudWindow(Gtk.Window):
             time_row.pack_start(col, False, False, 0)
             self._unit_labels[key] = num_lbl
 
+        self._time_row = time_row
         self._pct_label = Gtk.Label(label="0.0%")
         self._pct_label.set_valign(Gtk.Align.CENTER)
         self._pct_label.get_style_context().add_class("hud-pct")
@@ -171,7 +208,7 @@ class FloatingHudWindow(Gtk.Window):
 
         drag_box = Gtk.EventBox()
         drag_box.add(frame)
-        drag_box.set_tooltip_text("Drag to move · Double-click to open Goal Countdown")
+        drag_box.set_tooltip_text("Drag to move · Double-click to open Northstar Milestone")
         drag_box.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         drag_box.connect("button-press-event", self._on_button_press)
 
@@ -184,11 +221,13 @@ class FloatingHudWindow(Gtk.Window):
         self.connect("destroy", self._on_destroy)
 
         self.refresh()
+        self._apply_prefs()
 
     def show_hud(self) -> None:
         self._user_hidden = False
         self.refresh()
         self.show_all()
+        self._apply_prefs()
         self.deiconify()
         self.set_keep_above(True)
         self.stick()
@@ -289,7 +328,94 @@ class FloatingHudWindow(Gtk.Window):
         self._ensure_position()
         return False
 
+    def _apply_prefs(self) -> None:
+        self.set_opacity(self._opacity)
+        if self._compact:
+            self._money_label.hide()
+            self._pct_label.hide()
+            self._progress.hide()
+            self._time_row.show()
+        else:
+            self._money_label.show()
+            self._pct_label.show()
+            self._progress.show()
+            self._time_row.show()
+
+    def _set_compact(self, compact: bool) -> None:
+        self._compact = bool(compact)
+        self._apply_prefs()
+        if self._on_save_prefs is not None:
+            self._on_save_prefs(self._compact, self._opacity)
+
+    def _set_opacity_level(self, opacity: float) -> None:
+        self._opacity = min(1.0, max(0.35, float(opacity)))
+        self._apply_prefs()
+        if self._on_save_prefs is not None:
+            self._on_save_prefs(self._compact, self._opacity)
+
+    def _snap_to_corner(self, corner: str) -> None:
+        display = Gdk.Display.get_default()
+        if display is None:
+            return
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if monitor is None:
+            return
+        workarea = monitor.get_workarea()
+        alloc_w = max(self.get_allocated_width(), 220)
+        alloc_h = max(self.get_allocated_height(), 60)
+        margin = 20
+        pos_x = workarea.x + margin if "left" in corner else max(workarea.x, workarea.x + workarea.width - alloc_w - margin)
+        pos_y = workarea.y + margin if "top" in corner else max(workarea.y, workarea.y + workarea.height - alloc_h - margin)
+        self.move(pos_x, pos_y)
+        self._positioned = True
+        self._on_move(pos_x, pos_y)
+
+    def _show_context_menu(self, event: Gdk.EventButton) -> None:
+        menu = Gtk.Menu()
+        open_fn = self._on_open_page or (lambda _p: self._on_open_dashboard())
+        for label, page in (("Open Countdown", "countdown"), ("Open Net Worth", "networth"), ("Open Habit Tracker", "habits")):
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", lambda _w, p=page: open_fn(p))
+            menu.append(item)
+
+        menu.append(Gtk.SeparatorMenuItem())
+
+        compact_item = Gtk.CheckMenuItem(label="Compact Mode")
+        compact_item.set_active(self._compact)
+        compact_item.connect("toggled", lambda w: self._set_compact(w.get_active()))
+        menu.append(compact_item)
+
+        snap_item = Gtk.MenuItem(label="Snap to Corner")
+        snap_sub = Gtk.Menu()
+        for label, key in (("Top Left", "top-left"), ("Top Right", "top-right"), ("Bottom Left", "bottom-left"), ("Bottom Right", "bottom-right")):
+            c_item = Gtk.MenuItem(label=label)
+            c_item.connect("activate", lambda _w, k=key: self._snap_to_corner(k))
+            snap_sub.append(c_item)
+        snap_item.set_submenu(snap_sub)
+        menu.append(snap_item)
+
+        op_item = Gtk.MenuItem(label="Opacity")
+        op_sub = Gtk.Menu()
+        for pct, val in (("100%", 1.0), ("85%", 0.85), ("70%", 0.70), ("55%", 0.55)):
+            o_item = Gtk.MenuItem(label=pct)
+            o_item.connect("activate", lambda _w, v=val: self._set_opacity_level(v))
+            op_sub.append(o_item)
+        op_item.set_submenu(op_sub)
+        menu.append(op_item)
+
+        menu.append(Gtk.SeparatorMenuItem())
+
+        hide_item = Gtk.MenuItem(label="Hide Widget")
+        hide_item.connect("activate", lambda *_: (self.hide_hud(), self._on_hide()))
+        menu.append(hide_item)
+
+        menu.show_all()
+        menu.popup_at_pointer(event)
+
     def _on_button_press(self, _widget: Gtk.Widget, event: Gdk.EventButton) -> bool:
+        if event.button == 3 and event.type == Gdk.EventType.BUTTON_PRESS:
+            self._show_context_menu(event)
+            return True
         if event.button != 1:
             return False
         if event.type == Gdk.EventType._2BUTTON_PRESS:

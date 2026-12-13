@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from goal_tracker.habits import HabitState
+from goal_tracker.leads import LeadsState
 from goal_tracker.models import GoalState
 from goal_tracker.recap import ReviewState, ReviewStorage, compute_weekly_recap
 
@@ -68,6 +69,25 @@ class TestWeeklyRecap(unittest.TestCase):
             note = reloaded.get_note("2026-11-23")
             self.assertEqual(note.win_note, "Shipped v2")
             self.assertEqual(note.focus_note, "Call 20 prospects/day")
+
+    def test_weekly_recap_includes_crm_outreach(self):
+        now = datetime(2026, 11, 28, 18, 0, 0)  # Monday is 2026-11-23
+        goal_state = GoalState(title="Road to $1M", target_amount=1_000_000.0, target_date="2027-09-01")
+        habit_state = HabitState()
+        review_state = ReviewState()
+        leads_state = LeadsState()
+        lead = leads_state.add_lead({"brand_name": "SunGlow", "status": "To Call"})
+        lead.created_at = "2026-11-24T10:00:00"
+        lead.updated_at = "2026-11-25T11:00:00"
+        lead.status = "Booked"
+        lead.activity_log.append({"at": "2026-11-25T11:00:00", "type": "call", "status": "Booked", "summary": "Booked call"})
+
+        recap = compute_weekly_recap(goal_state, habit_state, review_state, week_offset=0, now=now, leads_state=leads_state)
+        self.assertEqual(recap["crm_stats"]["leads_added"], 1)
+        self.assertEqual(recap["crm_stats"]["touches_logged"], 1)
+        self.assertEqual(recap["crm_stats"]["booked"], 1)
+        self.assertIn("1 added", recap["crm_summary"])
+        self.assertIn("CRM Outreach:", recap["markdown_text"])
 
 
 if __name__ == "__main__":
