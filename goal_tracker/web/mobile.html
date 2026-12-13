@@ -292,6 +292,130 @@
       background: var(--gold-soft);
       color: var(--gold);
     }
+    .dropdown-wrap {
+      position: relative;
+      min-width: 0;
+    }
+    .dropdown-btn {
+      width: 100%;
+      height: 40px;
+      background: var(--inset);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .dropdown-btn span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dropdown-btn:focus,
+    .dropdown-btn[aria-expanded="true"] {
+      border-color: var(--gold);
+      outline: none;
+    }
+    .dropdown-btn .chev {
+      color: var(--muted);
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 195px;
+      max-width: min(260px, 85vw);
+      background: #1d1d1a;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dropdown-menu.dropdown-menu-up {
+      top: auto;
+      bottom: calc(100% + 6px);
+      left: auto;
+      right: 0;
+    }
+    .dropdown-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .dropdown-opt:hover,
+    .dropdown-opt:active {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dropdown-opt.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .dropdown-check {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+    .dropdown-opt.active .dropdown-check {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #141310;
+      font-weight: 800;
+    }
+    .prob-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .prob-chip {
+      border: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .prob-chip.active {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
     .date-row {
       display: grid;
       grid-template-columns: auto auto minmax(0, 1fr);
@@ -935,21 +1059,24 @@
               </div>
             </div>
 
+            <div class="field">
+              <label for="f-info">Contact Info *</label>
+              <div class="inline-group">
+                <input id="f-info" type="text" required autocomplete="off" style="height:40px;" />
+                <button id="btn-paste-info" type="button" class="inline-btn" style="height:40px;">Paste</button>
+              </div>
+            </div>
+
             <div class="row2">
               <div class="field">
-                <label for="f-niche">Niche</label>
-                <input id="f-niche" type="text" list="niche-list" autocomplete="off" style="height:40px;" />
-                <datalist id="niche-list">
-                  <option value="Skincare"></option>
-                  <option value="Apparel"></option>
-                  <option value="Beauty"></option>
-                  <option value="Supplements"></option>
-                  <option value="Beverages"></option>
-                  <option value="Food"></option>
-                  <option value="Clothing Accessories"></option>
-                  <option value="Candy & Sweets"></option>
-                  <option value="Perfumes & Fragrances"></option>
-                </datalist>
+                <label for="btn-channel">Channel</label>
+                <div class="dropdown-wrap">
+                  <button id="btn-channel" type="button" class="dropdown-btn" aria-expanded="false">
+                    <span id="btn-channel-label">Cold Call</span>
+                    <span class="chev">▾</span>
+                  </button>
+                  <div id="channel-menu" class="dropdown-menu hidden"></div>
+                </div>
               </div>
               <div class="field">
                 <label for="f-status">Status</label>
@@ -967,35 +1094,42 @@
             </div>
 
             <div class="field">
-              <label for="f-info">Contact Info *</label>
-              <div class="inline-group">
-                <input id="f-info" type="text" required autocomplete="off" style="height:40px;" />
-                <button id="btn-paste-info" type="button" class="inline-btn" style="height:40px;">Paste</button>
+              <label for="f-niche">Niche</label>
+              <input id="f-niche" type="text" list="niche-list" autocomplete="off" style="height:40px;" />
+              <datalist id="niche-list">
+                <option value="Skincare"></option>
+                <option value="Apparel"></option>
+                <option value="Beauty"></option>
+                <option value="Supplements"></option>
+                <option value="Beverages"></option>
+                <option value="Food"></option>
+                <option value="Clothing Accessories"></option>
+                <option value="Candy & Sweets"></option>
+                <option value="Perfumes & Fragrances"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="f-date">Date Contacted *</label>
+              <div class="date-row">
+                <button id="btn-date-today" type="button" class="chip active">Today</button>
+                <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
+                <input id="f-date" type="date" required />
               </div>
-              <div id="f-channels" class="chips-scroll"></div>
             </div>
 
             <div class="field">
               <label for="f-problem">Problem Found *</label>
-              <div id="f-prob-chips" class="chips-scroll"></div>
-              <input id="f-problem" type="text" required autocomplete="off" style="height:40px;" />
+              <textarea id="f-problem" rows="3" required autocomplete="off" style="min-height:84px; padding:10px 12px; font-size:15px;"></textarea>
+              <div id="f-prob-chips" class="prob-chips-row"></div>
             </div>
 
             <details id="more-fields" class="details-box">
               <summary class="details-summary">
-                <span id="more-summary-text">Schedule &amp; Notes (Date: Today)</span>
+                <span id="more-summary-text">Follow-up &amp; Notes</span>
                 <span>▾</span>
               </summary>
               <div class="details-body">
-                <div class="field">
-                  <label for="f-date">Date Contacted *</label>
-                  <div class="date-row">
-                    <button id="btn-date-today" type="button" class="chip active">Today</button>
-                    <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
-                    <input id="f-date" type="date" required />
-                  </div>
-                </div>
-
                 <div class="field">
                   <div class="label-row">
                     <label for="f-followup">Follow-up Date</label>
@@ -1109,13 +1243,15 @@
     }
 
     const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
-    const PROBLEMS = [
-      "No signup popup",
-      "No incentive",
-      "No welcome flow",
-      "No SMS",
+    const PRIMARY_PROBLEMS = [
+      { short: "No popup", full: "No signup popup" },
+      { short: "No incentive", full: "No incentive" },
+      { short: "No welcome", full: "No welcome flow" },
+      { short: "No footer", full: "No footer form" },
+    ];
+    const EXTRA_PROBLEMS = [
       "Weak abandoned cart",
-      "No footer form",
+      "No SMS",
       "Double opt-in",
       "Landed in spam",
     ];
@@ -1189,14 +1325,12 @@
     function updateMoreSummary() {
       const el = document.getElementById("more-summary-text");
       if (!el) return;
-      const d = document.getElementById("f-date").value;
-      const dLbl = d === todayIso() ? "Today" : d === addDaysIso(1) ? "Tomorrow" : (d || "Today");
       const fu = document.getElementById("f-followup").value;
       const notes = (document.getElementById("f-notes").value || "").trim();
-      const parts = [`Date: ${dLbl}`];
+      const parts = [];
       if (fu) parts.push(`FU: ${fu}`);
       if (notes) parts.push("Has notes");
-      el.textContent = `Schedule & Notes (${parts.join(" · ")})`;
+      el.textContent = parts.length ? `Follow-up & Notes (${parts.join(" · ")})` : "Follow-up & Notes";
     }
 
     document.getElementById("btn-paste-info").addEventListener("click", async () => {
@@ -1215,24 +1349,51 @@
       showToast("Tap & paste into Contact Info — channel auto-detects.", true);
     });
 
+    const channelBtnEl = document.getElementById("btn-channel");
+    const channelMenuEl = document.getElementById("channel-menu");
+
+    function closeFormDropdowns() {
+      if (channelMenuEl) {
+        channelMenuEl.classList.add("hidden");
+        channelBtnEl.setAttribute("aria-expanded", "false");
+      }
+      const extraMenu = document.getElementById("extra-prob-menu");
+      const extraBtn = document.getElementById("btn-extra-prob");
+      if (extraMenu) extraMenu.classList.add("hidden");
+      if (extraBtn) extraBtn.setAttribute("aria-expanded", "false");
+    }
+
     function renderChannels() {
-      const box = document.getElementById("f-channels");
-      box.innerHTML = CHANNELS.map((c) => {
-        const on = selectedChannels.includes(c);
-        return `<button type="button" class="chip ${on ? "active" : ""}" data-ch="${c}">${c}</button>`;
+      const lbl = document.getElementById("btn-channel-label");
+      const activeList = CHANNELS.filter((c) => selectedChannels.includes(c));
+      if (!activeList.length) lbl.textContent = "Channel";
+      else if (activeList.length === 1) lbl.textContent = activeList[0];
+      else lbl.textContent = `${activeList.length} Channels`;
+      channelMenuEl.innerHTML = CHANNELS.map((c) => {
+        const on = activeList.includes(c);
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-ch="${c}"><span>${c}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
       }).join("");
     }
     renderChannels();
-    document.getElementById("f-channels").addEventListener("click", (e) => {
+
+    channelBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = channelMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        channelMenuEl.classList.remove("hidden");
+        channelBtnEl.setAttribute("aria-expanded", "true");
+      }
+    });
+
+    channelMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
       const b = e.target.closest("[data-ch]");
       if (!b) return;
       const c = b.getAttribute("data-ch");
       const i = selectedChannels.indexOf(c);
-      if (i >= 0) {
-        if (selectedChannels.length > 1) selectedChannels.splice(i, 1);
-      } else {
-        selectedChannels.push(c);
-      }
+      if (i >= 0) selectedChannels.splice(i, 1);
+      else selectedChannels.push(c);
       renderChannels();
     });
 
@@ -1254,19 +1415,53 @@
       }
     });
 
-    const probChipsBox = document.getElementById("f-prob-chips");
-    probChipsBox.innerHTML = PROBLEMS.map((p) => `<button type="button" class="chip" data-prob="${p}">${p}</button>`).join("");
-    probChipsBox.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-prob]");
-      if (!b) return;
-      const val = b.getAttribute("data-prob");
+    function toggleProblemValue(val) {
       const inp = document.getElementById("f-problem");
       const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
       const idx = parts.findIndex((x) => x.toLowerCase() === val.toLowerCase());
       if (idx >= 0) parts.splice(idx, 1);
       else parts.push(val);
       inp.value = parts.join(", ");
-      b.classList.toggle("active", idx < 0);
+      syncProblemChips();
+    }
+
+    const probChipsBox = document.getElementById("f-prob-chips");
+    probChipsBox.innerHTML =
+      PRIMARY_PROBLEMS.map((p) => `<button type="button" class="prob-chip" data-prob="${p.full}" title="${p.full}">${p.short}</button>`).join("") +
+      `<div class="dropdown-wrap">` +
+        `<button id="btn-extra-prob" type="button" class="prob-chip" aria-expanded="false">+${EXTRA_PROBLEMS.length} ▾</button>` +
+        `<div id="extra-prob-menu" class="dropdown-menu dropdown-menu-up hidden">` +
+          EXTRA_PROBLEMS.map((p) => `<button type="button" class="dropdown-opt" data-extra-prob="${p}"><span>${p}</span><span class="dropdown-check"></span></button>`).join("") +
+        `</div>` +
+      `</div>`;
+
+    probChipsBox.addEventListener("click", (e) => {
+      const extraBtn = e.target.closest("#btn-extra-prob");
+      if (extraBtn) {
+        e.stopPropagation();
+        const extraMenu = document.getElementById("extra-prob-menu");
+        const willOpen = extraMenu.classList.contains("hidden");
+        closeFormDropdowns();
+        if (willOpen) {
+          extraMenu.classList.remove("hidden");
+          extraBtn.setAttribute("aria-expanded", "true");
+        }
+        return;
+      }
+      const extraOpt = e.target.closest("[data-extra-prob]");
+      if (extraOpt) {
+        e.stopPropagation();
+        toggleProblemValue(extraOpt.getAttribute("data-extra-prob"));
+        return;
+      }
+      const b = e.target.closest("[data-prob]");
+      if (!b) return;
+      toggleProblemValue(b.getAttribute("data-prob"));
+    });
+
+    document.getElementById("f-problem").addEventListener("input", syncProblemChips);
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
     });
 
     function showToast(msg, ok) {
@@ -1498,10 +1693,24 @@
         .split(",")
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
-      document.querySelectorAll("#f-prob-chips .chip").forEach((c) => {
+      document.querySelectorAll("#f-prob-chips [data-prob]").forEach((c) => {
         const val = (c.getAttribute("data-prob") || "").toLowerCase();
         c.classList.toggle("active", parts.includes(val));
       });
+      let extraCount = 0;
+      document.querySelectorAll("#extra-prob-menu [data-extra-prob]").forEach((opt) => {
+        const val = (opt.getAttribute("data-extra-prob") || "").toLowerCase();
+        const active = parts.includes(val);
+        if (active) extraCount += 1;
+        opt.classList.toggle("active", active);
+        const chk = opt.querySelector(".dropdown-check");
+        if (chk) chk.textContent = active ? "✓" : "";
+      });
+      const extraBtn = document.getElementById("btn-extra-prob");
+      if (extraBtn) {
+        extraBtn.textContent = extraCount ? `${extraCount}/${EXTRA_PROBLEMS.length} ▾` : `+${EXTRA_PROBLEMS.length} ▾`;
+        extraBtn.classList.toggle("active", extraCount > 0);
+      }
     }
 
     function cancelEdit() {
@@ -1512,6 +1721,7 @@
       document.getElementById("f-followup").value = "";
       selectedChannels = ["Cold Call"];
       renderChannels();
+      closeFormDropdowns();
       syncDateChips();
       syncProblemChips();
       updateMoreSummary();
@@ -1793,6 +2003,8 @@
         return;
       }
       const isEdit = Boolean(editingLeadId);
+      const submitChannels = CHANNELS.filter((c) => selectedChannels.includes(c));
+      const finalChannels = submitChannels.length ? submitChannels : ["Cold Call"];
       const payload = {
         ...(isEdit ? { id: editingLeadId } : {}),
         brand_name: brand,
@@ -1800,8 +2012,8 @@
         contact_name: document.getElementById("f-contact").value.trim(),
         niche: document.getElementById("f-niche").value.trim(),
         contact_info: info,
-        channels: selectedChannels,
-        channel: selectedChannels.join(", "),
+        channels: finalChannels,
+        channel: finalChannels.join(", "),
         status: document.getElementById("f-status").value,
         date_contacted: dateC,
         follow_up_date: document.getElementById("f-followup").value.trim(),
