@@ -431,6 +431,7 @@
       background: var(--surface);
     }
     .sheet-table tr:last-child td { border-bottom: none; }
+    .sheet-table tbody tr { contain: layout style; }
     .sheet-table th.col-num, .sheet-table td.col-num {
       width: 34px;
       min-width: 34px;
@@ -441,25 +442,47 @@
     .sheet-table th.col-brand, .sheet-table td.col-brand {
       min-width: 145px;
     }
+    .sheet-val {
+      min-width: 120px;
+      max-width: 240px;
+      min-height: 24px;
+      padding: 3px 4px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+    }
+    .sheet-val.wide { min-width: 185px; }
+    .sheet-val.brand-val { font-weight: 700; min-width: 130px; }
+    .sheet-val.date-val { min-width: 96px; white-space: nowrap; }
+    .sheet-val.num-val { min-width: 66px; white-space: nowrap; }
+    .sheet-val.empty { color: var(--muted); opacity: 0.55; }
+    .sheet-more-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-top: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--gold);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
     .sheet-cell-ta {
       width: 100%;
       min-width: 130px;
       min-height: 30px;
       height: auto;
       padding: 4px 6px;
-      font-size: 0.78rem;
+      font-size: 16px;
       line-height: 1.35;
-      border: 1px solid transparent;
+      border: 1px solid var(--gold);
       border-radius: 6px;
-      background: transparent;
+      background: var(--inset);
       color: var(--text);
       resize: none;
-      overflow: hidden;
-      field-sizing: content;
-    }
-    .sheet-cell-ta:focus {
-      background: var(--inset);
-      border-color: var(--gold);
     }
     .sheet-cell-ta.wide { min-width: 195px; }
     .sheet-cell-ta.brand-ta { font-weight: 700; min-width: 135px; }
@@ -1145,7 +1168,9 @@
       updateHeaderStats();
       renderKpis();
       renderList();
-      renderAnalytics();
+      if (!document.getElementById("view-analytics").classList.contains("hidden")) {
+        renderAnalytics();
+      }
     }
 
     function loadCachedDash() {
@@ -1819,6 +1844,7 @@
 
     const VIEW_MODE_KEY = "northstar_mobile_view_mode_v1";
     let listViewMode = localStorage.getItem(VIEW_MODE_KEY) === "sheet" ? "sheet" : "card";
+    let sheetLimit = 30;
 
     function updateViewToggleUI() {
       document.getElementById("btn-mode-card").classList.toggle("active", listViewMode === "card");
@@ -1834,6 +1860,7 @@
     });
     document.getElementById("btn-mode-sheet").addEventListener("click", () => {
       listViewMode = "sheet";
+      sheetLimit = 30;
       localStorage.setItem(VIEW_MODE_KEY, "sheet");
       updateViewToggleUI();
       renderList();
@@ -1852,7 +1879,7 @@
         if (!q) return true;
         return [l.brand_name, l.contact_name, l.niche, l.contact_info, l.problem_found].some((v) => String(v || "").toLowerCase().includes(q));
       });
-      const leads = allFiltered.slice(0, listViewMode === "sheet" ? 150 : 60);
+      const leads = allFiltered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
 
@@ -1866,6 +1893,12 @@
       }
 
       if (listViewMode === "sheet") {
+        const cellDiv = (id, field, val, extraCls = "", style = "") => {
+          const text = String(val || "").trim();
+          const cls = `sheet-val ${extraCls} ${text ? "" : "empty"}`;
+          return `<div class="${cls}" style="${style}" data-cell-id="${esc(id)}" data-cell-field="${field}">${text ? esc(text) : "—"}</div>`;
+        };
+        const remaining = allFiltered.length - leads.length;
         sheetEl.innerHTML = `
           <table class="sheet-table">
             <thead>
@@ -1890,26 +1923,26 @@
                 const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
                   ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
                   : "");
-                const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
-                const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "—");
+                const fuColor = fuBucket === "overdue" ? "color:var(--red);" : fuBucket === "today" ? "color:var(--gold);" : "";
+                const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "");
                 const dealVal = Number(l.deal_value || 0);
                 return `
                   <tr>
                     <td class="col-num">${idx + 1}</td>
                     <td class="col-brand">
-                      <textarea class="sheet-cell-ta brand-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="brand_name">${esc(l.brand_name || "")}</textarea>
+                      ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
                       <div class="sheet-brand-meta">
                         <span class="sheet-domain">${esc(l.website_url || "")}</span>
                         <button type="button" class="sheet-edit-link" data-edit-id="${esc(l.id)}">Edit</button>
                       </div>
                     </td>
-                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="contact_name">${esc(l.contact_name || "")}</textarea></td>
-                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="channel">${esc(chText === "—" ? "" : chText)}</textarea></td>
-                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="contact_info">${esc(l.contact_info || "")}</textarea></td>
-                    <td><textarea class="sheet-cell-ta" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="niche">${esc(l.niche || "")}</textarea></td>
-                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="problem_found">${esc(l.problem_found || "")}</textarea></td>
-                    <td><input type="date" class="sheet-date-input" data-sheet-id="${esc(l.id)}" data-sheet-field="date_contacted" value="${esc(l.date_contacted || "")}" /></td>
-                    <td><input type="date" class="sheet-date-input" style="color:${fuColor};" data-sheet-id="${esc(l.id)}" data-sheet-field="follow_up_date" value="${esc(l.follow_up_date || "")}" /></td>
+                    <td>${cellDiv(l.id, "contact_name", l.contact_name)}</td>
+                    <td>${cellDiv(l.id, "channel", chText)}</td>
+                    <td>${cellDiv(l.id, "contact_info", l.contact_info, "wide")}</td>
+                    <td>${cellDiv(l.id, "niche", l.niche)}</td>
+                    <td>${cellDiv(l.id, "problem_found", l.problem_found, "wide")}</td>
+                    <td>${cellDiv(l.id, "date_contacted", l.date_contacted, "date-val")}</td>
+                    <td>${cellDiv(l.id, "follow_up_date", l.follow_up_date, "date-val", fuColor)}</td>
                     <td>
                       <select class="sheet-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
                         ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
@@ -1921,16 +1954,13 @@
                         <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
                       </div>
                     </td>
-                    <td><input type="number" class="sheet-num-input" data-sheet-id="${esc(l.id)}" data-sheet-field="deal_value" value="${dealVal > 0 ? Math.round(dealVal) : ""}" /></td>
-                    <td><textarea class="sheet-cell-ta wide" rows="1" data-sheet-id="${esc(l.id)}" data-sheet-field="notes">${esc(l.notes || "")}</textarea></td>
+                    <td>${cellDiv(l.id, "deal_value", dealVal > 0 ? String(Math.round(dealVal)) : "", "num-val")}</td>
+                    <td>${cellDiv(l.id, "notes", l.notes, "wide")}</td>
                   </tr>`;
               }).join("")}
             </tbody>
-          </table>`;
-        sheetEl.querySelectorAll(".sheet-cell-ta").forEach((ta) => {
-          ta.style.height = "auto";
-          ta.style.height = `${Math.max(30, ta.scrollHeight)}px`;
-        });
+          </table>
+          ${remaining > 0 ? `<button id="btn-sheet-more" type="button" class="sheet-more-btn">Load 30 more (${remaining} remaining)</button>` : ""}`;
         return;
       }
 
@@ -2013,34 +2043,7 @@
       }
     }
 
-    document.getElementById("lead-list").addEventListener("click", handleListActionClick);
-    document.getElementById("lead-sheet").addEventListener("click", handleListActionClick);
-    document.getElementById("lead-sheet").addEventListener("input", (e) => {
-      const ta = e.target.closest(".sheet-cell-ta");
-      if (!ta) return;
-      ta.style.height = "auto";
-      ta.style.height = `${Math.max(30, ta.scrollHeight)}px`;
-    });
-    document.getElementById("lead-sheet").addEventListener("change", async (e) => {
-      let body = null;
-      const sel = e.target.closest("[data-sheet-status-id]");
-      if (sel) {
-        body = { id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() };
-      } else {
-        const inp = e.target.closest("[data-sheet-id][data-sheet-field]");
-        if (!inp) return;
-        const id = inp.getAttribute("data-sheet-id");
-        const field = inp.getAttribute("data-sheet-field");
-        const raw = inp.value;
-        if (field === "channel") {
-          const chs = String(raw || "").split(",").map((s) => s.trim()).filter(Boolean);
-          body = { id, channel: chs.join(", "), channels: chs };
-        } else if (field === "deal_value") {
-          body = { id, deal_value: Number(raw || 0) };
-        } else {
-          body = { id, [field]: raw.trim() };
-        }
-      }
+    async function commitSheetBody(body) {
       if (isHostedRemote) {
         applyLocalMutation("/api/leads/update", body);
         const okPush = await pushCloudLeads().catch(() => false);
@@ -2054,6 +2057,85 @@
       }).catch(() => null);
       if (!res) enqueueMutation("/api/leads/update", body);
       else fetchLeads();
+    }
+
+    document.getElementById("lead-list").addEventListener("click", handleListActionClick);
+    document.getElementById("lead-sheet").addEventListener("click", (e) => {
+      if (e.target && e.target.id === "btn-sheet-more") {
+        sheetLimit += 30;
+        renderList();
+        return;
+      }
+      const cell = e.target.closest("[data-cell-id][data-cell-field]");
+      if (cell) {
+        const id = cell.getAttribute("data-cell-id");
+        const field = cell.getAttribute("data-cell-field");
+        const lead = (dashData.leads || []).find((l) => l.id === id);
+        if (!lead) return;
+        let curVal = "";
+        if (field === "channel") curVal = Array.isArray(lead.channels) && lead.channels.length ? lead.channels.join(", ") : (lead.channel || "");
+        else if (field === "deal_value") curVal = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
+        else curVal = String(lead[field] || "");
+
+        let editor;
+        if (field === "date_contacted" || field === "follow_up_date") {
+          editor = document.createElement("input");
+          editor.type = "date";
+          editor.className = "sheet-date-input";
+          editor.style.borderColor = "var(--gold)";
+          editor.style.background = "var(--inset)";
+          editor.value = curVal;
+        } else if (field === "deal_value") {
+          editor = document.createElement("input");
+          editor.type = "number";
+          editor.className = "sheet-num-input";
+          editor.style.borderColor = "var(--gold)";
+          editor.style.background = "var(--inset)";
+          editor.value = curVal;
+        } else {
+          editor = document.createElement("textarea");
+          editor.className = "sheet-cell-ta";
+          editor.value = curVal;
+        }
+        cell.replaceWith(editor);
+        if (editor.tagName === "TEXTAREA") {
+          editor.style.height = `${Math.max(34, editor.scrollHeight)}px`;
+          editor.addEventListener("input", () => {
+            editor.style.height = "auto";
+            editor.style.height = `${Math.max(34, editor.scrollHeight)}px`;
+          });
+        }
+        editor.focus();
+        let saved = false;
+        const finish = async () => {
+          if (saved) return;
+          saved = true;
+          const next = editor.value;
+          if (next === curVal) {
+            renderList();
+            return;
+          }
+          if (field === "channel") {
+            const chs = String(next || "").split(",").map((s) => s.trim()).filter(Boolean);
+            await commitSheetBody({ id, channel: chs.join(", "), channels: chs });
+          } else if (field === "deal_value") {
+            await commitSheetBody({ id, deal_value: Number(next || 0) });
+          } else {
+            await commitSheetBody({ id, [field]: next.trim() });
+          }
+        };
+        editor.addEventListener("blur", finish);
+        if (editor.tagName === "INPUT") {
+          editor.addEventListener("change", finish);
+        }
+        return;
+      }
+      handleListActionClick(e);
+    });
+    document.getElementById("lead-sheet").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-sheet-status-id]");
+      if (!sel) return;
+      await commitSheetBody({ id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() });
     });
 
     function switchMobileTab(tab) {
