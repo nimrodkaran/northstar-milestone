@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import base64
+import json
+import threading
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from goal_tracker.leads import LeadsState
+
+DEFAULT_CLOUD_CONFIG_PATH = Path.home() / ".config" / "northstar-milestone" / "cloud_sync.json"
+
+
+def load_cloud_config(config_path: Optional[Path] = None) -> Optional[dict[str, str]]:
+    path = config_path or DEFAULT_CLOUD_CONFIG_PATH
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    repo = str(data.get("repo") or "").strip()
+    token = str(data.get("token") or "").strip()
+    file_path = str(data.get("path") or "leads.json").strip().lstrip("/")
+    if not repo or not token or not file_path:
+        return None
+    return {"repo": repo, "token": token, "path": file_path}
+
+
+def _lead_freshness(lead: dict[str, Any]) -> tuple[str, int]:
+    ts = str(lead.get("updated_at") or lead.get("created_at") or "")
+    touches = int(lead.get("touch_count") or 0)
+    return (ts, touches)
+
+
+def merge_leads_lists(
+    local_leads: list[dict[str, Any]],
+    remote_leads: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], bool, bool]:
+    """Merge local and remote lead dicts by id, keeping the fresher version of each."""
+    by_id: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+
+    for item in local_leads:
+        lid = str(item.get("id") or "")
+        if not lid:
+            continue
+        by_id[lid] = item
+        order.append(lid)
+
+    changed_local = False
+    for item in remote_leads:
+        lid = str(item.get("id") or "")
+        if not lid:
+            continue
+        if lid not in by_id:
+            by_id[lid] = item
+            order.insert(0, lid)
+            changed_local = True
+        else:
+            if _lead_freshness(item) > _lead_freshness(by_id[lid]):
+                by_id[lid] = item
+                changed_local = True
+
+    merged = [by_id[lid] for lid in order if lid in by_id]
+    changed_remote = json.dumps(merged, sort_keys=True) != json.dumps(remote_leads, sort_keys=True)
+    return merged, changed_local, changed_remote
+
+
+class CloudCrmSync:
+    """Syncs CRM leads to a private GitHub repository via Contents API."""
+
+    def __init__(
+        self,
+        controller: Any,
+        config_path: Optional[Path] = None,
+        on_local_updated: Optional[Callable[[], None]] = None,
+    ) -> None:
+        self.controller = controller
+        self.config_path = config_path or DEFAULT_CLOUD_CONFIG_PATH
+        self.on_local_updated = on_local_updated
+        self._lock = threading.Lock()
+
+    def is_configured(self) -> bool:
+        return load_cloud_config(self.config_path) is not None
+
+    def _github_request(
+        self,
+        method: str,
+        url: str,
+        token: str,
+        payload: Optional[dict[str, Any]] = None,
+    ) -> tuple[int, dict[str, Any]]:
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(
+            url,
+            data=data,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "NorthstarMilestone/1.0",
+                **({"Content-Type": "application/json"} if data is not None else {}),
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read().decode("utf-8")
+                return resp.status, (json.loads(raw) if raw else {})
+        except urllib.error.HTTPError as err:
+            raw = err.read().decode("utf-8", errors="ignore")
+            try:
+                body = json.loads(raw) if raw else {}
+            except Exception:
+                body = {"message": raw}
+            return err.code, body
+
+    def sync_now(self) -> bool:
+        cfg = load_cloud_config(self.config_path)
+        if not cfg:
+            return False
+
+        with self._lock:
+            api_url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
+            status, body = self._github_request("GET", api_url, cfg["token"])
+            sha: Optional[str] = None
+            remote_leads: list[dict[str, Any]] = []
+
+            if status == 200:
+                sha = body.get("sha")
+                b64 = str(body.get("content") or "").replace("\n", "")
+                if b64:
+                    try:
+                        decoded = json.loads(base64.b64decode(b64).decode("utf-8"))
+                        if isinstance(decoded, dict) and isinstance(decoded.get("leads"), list):
+                            remote_leads = decoded["leads"]
+                    except Exception:
+                        remote_leads = []
+            elif status != 404:
+                return False
+
+            local_leads = [lead.to_dict() for lead in self.controller.leads_state.leads]
+            merged, changed_local, changed_remote = merge_leads_lists(local_leads, remote_leads)
+
+            if changed_local:
+                self.controller.leads_state = LeadsState.from_dict({"leads": merged})
+                self.controller.save_leads()
+                if self.on_local_updated is not None:
+                    try:
+                        self.on_local_updated()
+                    except Exception:
+                        pass
+
+            if changed_remote or sha is None:
+                content_obj = {
+                    "leads": merged,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+                encoded = base64.b64encode(
+                    json.dumps(content_obj, indent=2).encode("utf-8")
+                ).decode("ascii")
+                put_payload: dict[str, Any] = {
+                    "message": "Sync CRM leads",
+                    "content": encoded,
+                }
+                if sha:
+                    put_payload["sha"] = sha
+                put_status, _ = self._github_request("PUT", api_url, cfg["token"], put_payload)
+                return put_status in (200, 201)
+
+            return True
+
+    def sync_async(self) -> None:
+        if not self.is_configured():
+            return
+        t = threading.Thread(target=self.sync_now, daemon=True, name="cloud-crm-sync")
+        t.start()

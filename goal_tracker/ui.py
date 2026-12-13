@@ -11,6 +11,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
+from goal_tracker.cloud_sync import CloudCrmSync  # noqa: E402
 from goal_tracker.controller import GoalController  # noqa: E402
 from goal_tracker.lead_widget import FloatingLeadWindow  # noqa: E402
 from goal_tracker.mobile_server import MobileCrmServer  # noqa: E402
@@ -124,6 +125,12 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         )
         self.mobile_server.start()
 
+        self.cloud_sync = CloudCrmSync(
+            controller=self.controller,
+            on_local_updated=lambda: GLib.idle_add(self._on_mobile_leads_changed),
+        )
+        self.cloud_sync.sync_async()
+
         self.connect("realize", lambda *_: _apply_screen_fill_size(self))
         self.connect("window-state-event", self._on_window_state_event)
         self.connect("delete-event", self._on_delete_event)
@@ -213,6 +220,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
     def _on_tray_tick(self) -> bool:
         self.tray.update(self.controller.to_web_payload())
         self.controller.check_and_send_nudge()
+        if getattr(self, "cloud_sync", None) is not None:
+            self.cloud_sync.sync_async()
         return True
 
     def _on_tray_toggle_autostart(self, enabled: bool) -> None:
@@ -295,6 +304,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         result = self.controller.handle_bridge_action({"action": action, **payload})
         if result.get("render") and self._page_ready:
             self._push_state()
+        if result.get("ok") and getattr(self, "cloud_sync", None) is not None:
+            self.cloud_sync.sync_async()
 
     def _on_mobile_leads_changed(self) -> bool:
         if getattr(self, "lead_hud", None) is not None:
@@ -338,6 +349,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         if result.get("render"):
             self._page_ready = True
             self._push_state()
+        if str(action or "").startswith("lead_") and result.get("ok") and getattr(self, "cloud_sync", None) is not None:
+            self.cloud_sync.sync_async()
 
         if not result.get("quiet"):
             res_json = json.dumps(result)
