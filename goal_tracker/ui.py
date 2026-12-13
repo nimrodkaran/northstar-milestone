@@ -13,6 +13,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
 
 from goal_tracker.controller import GoalController  # noqa: E402
 from goal_tracker.lead_widget import FloatingLeadWindow  # noqa: E402
+from goal_tracker.mobile_server import MobileCrmServer  # noqa: E402
 from goal_tracker.reminders import send_desktop_notification  # noqa: E402
 from goal_tracker.tray import TrayController  # noqa: E402
 from goal_tracker.widget import FloatingHudWindow  # noqa: E402
@@ -115,6 +116,14 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self._tray_timer_id = GLib.timeout_add_seconds(60, self._on_tray_tick)
         self.sync_widget_visibility()
 
+        self.mobile_server = MobileCrmServer(
+            controller=self.controller,
+            web_dir=web_entry_path().parent,
+            port=8765,
+            on_change=lambda: GLib.idle_add(self._on_mobile_leads_changed),
+        )
+        self.mobile_server.start()
+
         self.connect("realize", lambda *_: _apply_screen_fill_size(self))
         self.connect("window-state-event", self._on_window_state_event)
         self.connect("delete-event", self._on_delete_event)
@@ -159,6 +168,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         return False
 
     def _on_destroy(self, *_args) -> None:
+        if getattr(self, "mobile_server", None) is not None:
+            self.mobile_server.stop()
         if self._tray_timer_id is not None:
             GLib.source_remove(self._tray_timer_id)
             self._tray_timer_id = None
@@ -210,6 +221,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             self._push_state()
 
     def _on_tray_quit(self) -> None:
+        if getattr(self, "mobile_server", None) is not None:
+            self.mobile_server.stop()
         self.app_ref.quit()
 
     def open_page(self, page: str) -> None:
@@ -282,6 +295,13 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         result = self.controller.handle_bridge_action({"action": action, **payload})
         if result.get("render") and self._page_ready:
             self._push_state()
+
+    def _on_mobile_leads_changed(self) -> bool:
+        if getattr(self, "lead_hud", None) is not None:
+            self.lead_hud.refresh_today_count()
+        if self._page_ready:
+            self._push_state()
+        return False
 
     def _on_js_message(self, _manager: WebKit2.UserContentManager, js_result: WebKit2.JavascriptResult) -> None:
         raw = js_result.get_js_value().to_string()
