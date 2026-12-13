@@ -120,8 +120,36 @@
     .stack {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       padding-bottom: 84px;
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: end;
+    }
+    .details-box {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .details-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gold);
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .details-summary::-webkit-details-marker { display: none; }
+    .details-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
     }
     .card {
       background: var(--surface);
@@ -887,95 +915,106 @@
             <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
           </div>
 
-          <!-- Card 1: Brand & Contact -->
-          <div class="card">
-            <div class="sec-head"><span>01 · Brand &amp; Contact</span></div>
-
+          <div class="card" style="gap:10px; padding:12px;">
             <div class="field">
               <label for="f-url">Website URL *</label>
               <div class="inline-group">
-                <input id="f-url" type="url" required autocomplete="off" />
-                <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
+                <input id="f-url" type="url" required autocomplete="off" style="height:40px;" />
+                <button id="btn-paste-url" type="button" class="inline-btn" style="height:40px;">Paste</button>
+              </div>
+            </div>
+
+            <div class="row2">
+              <div class="field">
+                <label for="f-brand">Brand Name *</label>
+                <input id="f-brand" type="text" required autocomplete="off" style="height:40px;" />
+              </div>
+              <div class="field">
+                <label for="f-contact">Contact Name</label>
+                <input id="f-contact" type="text" autocomplete="off" style="height:40px;" />
+              </div>
+            </div>
+
+            <div class="row2">
+              <div class="field">
+                <label for="f-niche">Niche</label>
+                <input id="f-niche" type="text" list="niche-list" autocomplete="off" style="height:40px;" />
+                <datalist id="niche-list">
+                  <option value="Skincare"></option>
+                  <option value="Apparel"></option>
+                  <option value="Beauty"></option>
+                  <option value="Supplements"></option>
+                  <option value="Beverages"></option>
+                  <option value="Food"></option>
+                  <option value="Clothing Accessories"></option>
+                  <option value="Candy & Sweets"></option>
+                  <option value="Perfumes & Fragrances"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="f-status">Status</label>
+                <select id="f-status" style="height:40px; padding:6px 10px; font-size:15px;">
+                  <option value="To Call">To Call</option>
+                  <option value="Called">Called</option>
+                  <option value="Didn't Connect">Didn't Connect</option>
+                  <option value="Follow-up">Follow-up</option>
+                  <option value="Replied">Replied</option>
+                  <option value="Booked">Booked</option>
+                  <option value="Won">Won</option>
+                  <option value="Lost">Lost</option>
+                </select>
               </div>
             </div>
 
             <div class="field">
-              <label for="f-brand">Brand Name *</label>
-              <input id="f-brand" type="text" required autocomplete="off" />
-            </div>
-
-            <div class="field">
-              <label for="f-niche">Niche</label>
-              <div id="f-niche-chips" class="chips-scroll"></div>
-              <input id="f-niche" type="text" autocomplete="off" />
-            </div>
-
-            <div class="field">
-              <label for="f-contact">Contact Name</label>
-              <input id="f-contact" type="text" autocomplete="off" />
-            </div>
-
-            <div class="field">
-              <div class="label-row">
-                <label for="f-info">Contact Info * (phone, email, or social)</label>
-                <button id="btn-paste-info" type="button" class="mini-btn">Paste</button>
+              <label for="f-info">Contact Info *</label>
+              <div class="inline-group">
+                <input id="f-info" type="text" required autocomplete="off" style="height:40px;" />
+                <button id="btn-paste-info" type="button" class="inline-btn" style="height:40px;">Paste</button>
               </div>
-              <textarea id="f-info" rows="2" required></textarea>
+              <div id="f-channels" class="chips-scroll"></div>
             </div>
-
-            <div class="field">
-              <label>Channels Contacted On</label>
-              <div id="f-channels" class="chips"></div>
-            </div>
-          </div>
-
-          <!-- Card 2: Audit & Notes -->
-          <div class="card">
-            <div class="sec-head"><span>02 · Problem &amp; Notes</span></div>
 
             <div class="field">
               <label for="f-problem">Problem Found *</label>
-              <div id="f-prob-chips" class="chips"></div>
-              <textarea id="f-problem" rows="2" required></textarea>
+              <div id="f-prob-chips" class="chips-scroll"></div>
+              <input id="f-problem" type="text" required autocomplete="off" style="height:40px;" />
             </div>
 
-            <div class="field">
-              <label for="f-notes">Notes</label>
-              <textarea id="f-notes" rows="1"></textarea>
-            </div>
-          </div>
+            <details id="more-fields" class="details-box">
+              <summary class="details-summary">
+                <span id="more-summary-text">Schedule &amp; Notes (Date: Today)</span>
+                <span>▾</span>
+              </summary>
+              <div class="details-body">
+                <div class="field">
+                  <label for="f-date">Date Contacted *</label>
+                  <div class="date-row">
+                    <button id="btn-date-today" type="button" class="chip active">Today</button>
+                    <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
+                    <input id="f-date" type="date" required />
+                  </div>
+                </div>
 
-          <!-- Card 3: Status & Dates -->
-          <div class="card">
-            <div class="sec-head"><span>03 · Status &amp; Schedule</span></div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="f-followup">Follow-up Date</label>
+                    <div class="label-actions">
+                      <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
+                      <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
+                      <button id="btn-fu-7d" type="button" class="mini-btn">+7d</button>
+                      <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+                    </div>
+                  </div>
+                  <input id="f-followup" type="date" style="height:40px;" />
+                </div>
 
-            <div class="field">
-              <label>Status</label>
-              <input id="f-status" type="hidden" value="To Call" />
-              <div id="f-status-chips" class="chips"></div>
-            </div>
-
-            <div class="field">
-              <label for="f-date">Date Contacted *</label>
-              <div class="date-row">
-                <button id="btn-date-today" type="button" class="chip active">Today</button>
-                <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
-                <input id="f-date" type="date" required />
-              </div>
-            </div>
-
-            <div class="field">
-              <div class="label-row">
-                <label for="f-followup">Follow-up Date</label>
-                <div class="label-actions">
-                  <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
-                  <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
-                  <button id="btn-fu-7d" type="button" class="mini-btn">+7d</button>
-                  <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
+                <div class="field">
+                  <label for="f-notes">Notes</label>
+                  <textarea id="f-notes" rows="2" style="min-height:48px;"></textarea>
                 </div>
               </div>
-              <input id="f-followup" type="date" />
-            </div>
+            </details>
           </div>
 
           <div class="sticky-bar">
@@ -1145,39 +1184,20 @@
       if (urlEl.value.trim()) applyCleanUrl(urlEl.value);
     });
 
-    const NICHES = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
     const STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
 
-    function renderNicheChips() {
-      const cur = document.getElementById("f-niche").value.trim().toLowerCase();
-      document.getElementById("f-niche-chips").innerHTML = NICHES.map((n) =>
-        `<button type="button" class="chip ${n.toLowerCase() === cur ? "active" : ""}" data-niche="${esc(n)}">${esc(n)}</button>`
-      ).join("");
+    function updateMoreSummary() {
+      const el = document.getElementById("more-summary-text");
+      if (!el) return;
+      const d = document.getElementById("f-date").value;
+      const dLbl = d === todayIso() ? "Today" : d === addDaysIso(1) ? "Tomorrow" : (d || "Today");
+      const fu = document.getElementById("f-followup").value;
+      const notes = (document.getElementById("f-notes").value || "").trim();
+      const parts = [`Date: ${dLbl}`];
+      if (fu) parts.push(`FU: ${fu}`);
+      if (notes) parts.push("Has notes");
+      el.textContent = `Schedule & Notes (${parts.join(" · ")})`;
     }
-    renderNicheChips();
-    document.getElementById("f-niche-chips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-niche]");
-      if (!b) return;
-      const val = b.getAttribute("data-niche");
-      const inp = document.getElementById("f-niche");
-      inp.value = inp.value.trim().toLowerCase() === val.toLowerCase() ? "" : val;
-      renderNicheChips();
-    });
-    document.getElementById("f-niche").addEventListener("input", renderNicheChips);
-
-    function renderStatusChips() {
-      const cur = document.getElementById("f-status").value || "To Call";
-      document.getElementById("f-status-chips").innerHTML = STATUSES.map((s) =>
-        `<button type="button" class="chip ${s === cur ? "active" : ""}" data-st-pick="${esc(s)}">${esc(s)}</button>`
-      ).join("");
-    }
-    renderStatusChips();
-    document.getElementById("f-status-chips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-st-pick]");
-      if (!b) return;
-      document.getElementById("f-status").value = b.getAttribute("data-st-pick");
-      renderStatusChips();
-    });
 
     document.getElementById("btn-paste-info").addEventListener("click", async () => {
       const infoEl = document.getElementById("f-info");
@@ -1492,10 +1512,10 @@
       document.getElementById("f-followup").value = "";
       selectedChannels = ["Cold Call"];
       renderChannels();
-      renderNicheChips();
-      renderStatusChips();
       syncDateChips();
       syncProblemChips();
+      updateMoreSummary();
+      document.getElementById("more-fields").open = false;
       document.getElementById("edit-banner").classList.add("hidden");
       document.getElementById("dup-banner").classList.add("hidden");
       document.getElementById("btn-submit").textContent = "Save Lead";
@@ -1717,10 +1737,10 @@
         : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
       selectedChannels = chs.length ? chs : ["Cold Call"];
       renderChannels();
-      renderNicheChips();
-      renderStatusChips();
       syncDateChips();
       syncProblemChips();
+      updateMoreSummary();
+      document.getElementById("more-fields").open = Boolean(lead.follow_up_date || lead.notes);
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
       document.getElementById("edit-banner").classList.remove("hidden");
       document.getElementById("dup-banner").classList.add("hidden");
@@ -2503,7 +2523,10 @@
       document.getElementById("btn-fu-2d").classList.toggle("active", fu === addDaysIso(2));
       document.getElementById("btn-fu-3d").classList.toggle("active", fu === addDaysIso(3));
       document.getElementById("btn-fu-7d").classList.toggle("active", fu === addDaysIso(7));
+      updateMoreSummary();
     }
+
+    document.getElementById("f-notes").addEventListener("input", updateMoreSummary);
 
     document.getElementById("f-date").addEventListener("change", syncDateChips);
     document.getElementById("f-followup").addEventListener("change", syncDateChips);
