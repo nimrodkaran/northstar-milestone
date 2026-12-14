@@ -1876,26 +1876,20 @@
                 <span>▾</span>
               </summary>
               <div class="details-body">
-                <div class="field">
-                  <div class="label-row">
+                <div class="row2">
+                  <div class="field">
                     <label for="btn-f-followup">Follow-up Date</label>
-                    <div class="label-actions">
-                      <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
-                      <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
-                      <button id="btn-fu-7d" type="button" class="mini-btn">+7d</button>
-                      <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
-                    </div>
+                    <input id="f-followup" type="hidden" />
+                    <button id="btn-f-followup" type="button" class="date-picker-wrap" aria-expanded="false">
+                      <span id="f-followup-display" class="date-picker-text empty">dd-mm-yyyy</span>
+                      <span class="date-picker-icon" aria-hidden="true">📅</span>
+                    </button>
                   </div>
-                  <input id="f-followup" type="hidden" />
-                  <button id="btn-f-followup" type="button" class="date-picker-wrap" aria-expanded="false">
-                    <span id="f-followup-display" class="date-picker-text empty">dd-mm-yyyy</span>
-                    <span class="date-picker-icon" aria-hidden="true">📅</span>
-                  </button>
-                </div>
 
-                <div class="field">
-                  <label for="f-deal-value">Deal Value ($)</label>
-                  <input id="f-deal-value" type="number" min="0" step="1" inputmode="numeric" />
+                  <div class="field">
+                    <label for="f-deal-value">Deal Value ($)</label>
+                    <input id="f-deal-value" type="number" min="0" step="1" inputmode="numeric" />
+                  </div>
                 </div>
 
                 <div class="field">
@@ -4767,9 +4761,6 @@
         dateDisp.classList.toggle("empty", !d);
       }
       const fu = document.getElementById("f-followup").value;
-      document.getElementById("btn-fu-2d").classList.toggle("active", fu === addDaysIso(2));
-      document.getElementById("btn-fu-3d").classList.toggle("active", fu === addDaysIso(3));
-      document.getElementById("btn-fu-7d").classList.toggle("active", fu === addDaysIso(7));
       const fuDisp = document.getElementById("f-followup-display");
       if (fuDisp) {
         fuDisp.textContent = fu ? isoToDmy(fu) : "dd-mm-yyyy";
@@ -5184,22 +5175,6 @@
     });
     document.getElementById("btn-date-tomorrow").addEventListener("click", () => {
       document.getElementById("f-date").value = addDaysIso(1);
-      syncDateChips();
-    });
-    document.getElementById("btn-fu-2d").addEventListener("click", () => {
-      document.getElementById("f-followup").value = addDaysIso(2);
-      syncDateChips();
-    });
-    document.getElementById("btn-fu-3d").addEventListener("click", () => {
-      document.getElementById("f-followup").value = addDaysIso(3);
-      syncDateChips();
-    });
-    document.getElementById("btn-fu-7d").addEventListener("click", () => {
-      document.getElementById("f-followup").value = addDaysIso(7);
-      syncDateChips();
-    });
-    document.getElementById("btn-fu-clear").addEventListener("click", () => {
-      document.getElementById("f-followup").value = "";
       syncDateChips();
     });
     syncDateChips();
