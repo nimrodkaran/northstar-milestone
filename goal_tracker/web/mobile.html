@@ -870,13 +870,15 @@
     .card-status-btn[data-status="Replied"], #btn-status[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
     .card-status-btn[data-status="Follow-up"], #btn-status[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
     .card-status-btn[data-status="Called"], #btn-status[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
+    .card-status-btn[data-status="Didn't Connect"], #btn-status[data-status="Didn't Connect"] { color: var(--muted); border-color: rgba(154, 151, 143, 0.35); background: rgba(154, 151, 143, 0.08); }
     .card-status-btn[data-status="Lost"], #btn-status[data-status="Lost"] { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
-    .dropdown-opt[data-st="Won"] { color: var(--sage); }
-    .dropdown-opt[data-st="Booked"] { color: var(--gold); }
-    .dropdown-opt[data-st="Replied"] { color: #60a5fa; }
-    .dropdown-opt[data-st="Follow-up"] { color: #fbbf24; }
-    .dropdown-opt[data-st="Called"] { color: #a78bfa; }
-    .dropdown-opt[data-st="Lost"] { color: var(--red); }
+    .dropdown-opt[data-st="Won"], .dropdown-opt[data-card-st="Won"] { color: var(--sage); }
+    .dropdown-opt[data-st="Booked"], .dropdown-opt[data-card-st="Booked"] { color: var(--gold); }
+    .dropdown-opt[data-st="Replied"], .dropdown-opt[data-card-st="Replied"] { color: #60a5fa; }
+    .dropdown-opt[data-st="Follow-up"], .dropdown-opt[data-card-st="Follow-up"] { color: #fbbf24; }
+    .dropdown-opt[data-st="Called"], .dropdown-opt[data-card-st="Called"] { color: #a78bfa; }
+    .dropdown-opt[data-st="Didn't Connect"], .dropdown-opt[data-card-st="Didn't Connect"] { color: var(--muted); }
+    .dropdown-opt[data-st="Lost"], .dropdown-opt[data-card-st="Lost"] { color: var(--red); }
     .card-menu-btn {
       width: 30px;
       height: 30px;
@@ -1255,6 +1257,7 @@
     .sheet-status-btn[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
     .sheet-status-btn[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
     .sheet-status-btn[data-status="Called"] { color: #a78bfa; }
+    .sheet-status-btn[data-status="Didn't Connect"] { color: var(--muted); }
     .sheet-status-btn[data-status="Lost"] { color: var(--red); }
     .sheet-table tbody tr:nth-child(odd) td {
       background: #141412;
