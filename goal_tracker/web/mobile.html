@@ -1107,7 +1107,7 @@
     .lead-footer {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
       padding-top: 6px;
       border-top: 1px solid var(--border);
@@ -2109,6 +2109,7 @@
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
   <div id="card-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
+  <div id="card-touch-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95; min-width:136px;"></div>
   <div id="global-toast" class="global-toast hidden">
     <span id="global-toast-msg" class="global-toast-msg"></span>
     <button id="btn-global-undo" type="button" class="mini-btn hidden" style="border-color:var(--gold-border); color:var(--gold);">Undo</button>
@@ -2592,6 +2593,9 @@
       }
       if (!e.target.closest("#card-status-menu") && !e.target.closest("[data-card-status-id]")) {
         closeCardStatusMenu();
+      }
+      if (!e.target.closest("#card-touch-menu") && !e.target.closest("[data-card-touch-id]")) {
+        closeCardTouchMenu();
       }
     });
 
@@ -4235,18 +4239,13 @@
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-                <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
+                <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${Number(l.touch_count || 0)}</button>
                 ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
                 ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
               </div>
               ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
               ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
               <div class="lead-footer">
-                <div class="card-touch-ctrl">
-                  <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
-                  <span class="card-touch-lbl">${Number(l.touch_count || 0)}t</span>
-                  <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
-                </div>
                 <div class="lead-footer-btns">
                   ${Number(l.touch_count || 0) >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
                   <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
@@ -4396,18 +4395,13 @@
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-            <span class="lead-badge">Touches: ${touches}</span>
+            <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${touches}</button>
             ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
             ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
           </div>
           ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
           ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
           <div class="lead-footer">
-            <div class="card-touch-ctrl">
-              <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
-              <span class="card-touch-lbl">${touches}t</span>
-              <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
-            </div>
             <div class="lead-footer-btns">
               ${touches >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
               ${l.status === "To Call" ? `<button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>` : ""}
@@ -4624,6 +4618,13 @@
           const nextPinned = !Boolean(lead.pinned);
           await commitWithUndo(lead, { id: lid, pinned: nextPinned }, `${nextPinned ? "Pinned" : "Unpinned"} ${lead.brand_name || "lead"}`);
         }
+        return;
+      }
+      const cardTouchBtn = e.target.closest("[data-card-touch-id]");
+      if (cardTouchBtn) {
+        e.stopPropagation();
+        const lead = (dashData.leads || []).find((l) => l.id === cardTouchBtn.getAttribute("data-card-touch-id"));
+        if (lead) openCardTouchMenu(lead, cardTouchBtn);
         return;
       }
       const cardStBtn = e.target.closest("[data-card-status-id]");
@@ -5285,6 +5286,48 @@
       sheetChannelState.channels = ordered;
       renderSheetChannelMenu();
       await commitSheetBody({ id: sheetChannelState.leadId, channel: ordered.join(", "), channels: ordered });
+    });
+
+    const cardTouchMenuEl = document.getElementById("card-touch-menu");
+    let cardTouchState = null;
+
+    function closeCardTouchMenu() {
+      if (cardTouchMenuEl) cardTouchMenuEl.classList.add("hidden");
+      if (cardTouchState && cardTouchState.btnEl) {
+        cardTouchState.btnEl.setAttribute("aria-expanded", "false");
+      }
+      cardTouchState = null;
+    }
+
+    function openCardTouchMenu(lead, btnEl) {
+      if (!cardTouchMenuEl || !lead || !btnEl) return;
+      if (cardTouchState && cardTouchState.leadId === lead.id && !cardTouchMenuEl.classList.contains("hidden")) {
+        closeCardTouchMenu();
+        return;
+      }
+      closeFormDropdowns();
+      closeCardTouchMenu();
+      cardTouchState = { leadId: lead.id, btnEl };
+      const cur = Math.min(4, Math.max(0, Number(lead.touch_count || 0)));
+      cardTouchMenuEl.innerHTML = [0, 1, 2, 3, 4].map((n) => {
+        const on = n === cur;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-card-touch-val="${n}"><span>${n} ${n === 1 ? "touch" : "touches"}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+      cardTouchMenuEl.classList.remove("hidden");
+      btnEl.setAttribute("aria-expanded", "true");
+      positionFixedPopup(cardTouchMenuEl, btnEl);
+    }
+
+    cardTouchMenuEl.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!cardTouchState) return;
+      const b = e.target.closest("[data-card-touch-val]");
+      if (!b) return;
+      const leadId = cardTouchState.leadId;
+      const nextTouches = Math.min(4, Math.max(0, Number(b.getAttribute("data-card-touch-val") || 0)));
+      const lead = (dashData.leads || []).find((l) => l.id === leadId);
+      closeCardTouchMenu();
+      await commitWithUndo(lead, { id: leadId, touch_count: nextTouches }, `Touches → ${nextTouches}`);
     });
 
     const cardStatusMenuEl = document.getElementById("card-status-menu");

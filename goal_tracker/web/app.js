@@ -1586,18 +1586,13 @@
           <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "Set FU"}</span></button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-          <span class="lead-card-badge">Touches: ${touches}</span>
+          <button type="button" class="lead-card-badge lead-card-badge-btn" data-card-touch-id="${escapeHtml(l.id)}">Touches: ${touches}</button>
           ${staleDays > 0 ? `<span class="lead-card-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
           ${countryStr ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(countryStr))}</span>` : ""}
         </div>
         ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-card-problem", "Click to add problem...")}
         ${renderEditableCardBox(l, "notes", "Notes", "lead-card-notes", "Click to add notes...")}
         <div class="lead-card-footer">
-          <div class="lead-card-touch-ctrl">
-            <button type="button" class="btn-mini" data-lead-dec-touch="${escapeHtml(l.id)}" title="Decrease touches">−</button>
-            <span class="lead-card-touch-lbl">${touches}t</span>
-            <button type="button" class="btn-mini" data-lead-log-touch="${escapeHtml(l.id)}" ${touches >= 4 ? 'disabled title="Max 4 touches"' : 'title="Log +1 touch"'}>+</button>
-          </div>
           <div class="lead-card-footer-btns">
             ${touches >= 4 && (l.status === "Called" || l.status === "Didn't Connect" || l.status === "Follow-up") ? `<button class="btn-mini btn-mini-danger" type="button" data-lead-mark-lost="${escapeHtml(l.id)}" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
             ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
@@ -5490,6 +5485,33 @@
   const selectPopover = document.getElementById("app-select-popover");
   let activeSelectEl = null;
   let activeLeadStatusPick = null;
+  let activeLeadTouchPick = null;
+
+  function openLeadTouchPopover(anchorEl, lead) {
+    if (!selectPopover || !anchorEl || !lead) return;
+    if (!selectPopover.classList.contains("hidden") && activeLeadTouchPick && activeLeadTouchPick.anchorEl === anchorEl) {
+      selectPopover.classList.add("hidden");
+      activeLeadTouchPick = null;
+      return;
+    }
+    activeSelectEl = null;
+    activeLeadStatusPick = null;
+    activeLeadTouchPick = { leadId: lead.id, anchorEl };
+    const cur = Math.min(4, Math.max(0, Number(lead.touch_count || 0)));
+    selectPopover.innerHTML = [0, 1, 2, 3, 4].map((n) => {
+      const activeCls = n === cur ? "active" : "";
+      return `<button type="button" class="sp-option ${activeCls}" data-sp-val="${n}">${n === cur ? "✓ " : "  "}${n} ${n === 1 ? "touch" : "touches"}</button>`;
+    }).join("");
+    selectPopover.classList.remove("hidden");
+    const rect = anchorEl.getBoundingClientRect();
+    const popW = Math.max(rect.width, 132);
+    selectPopover.style.minWidth = `${popW}px`;
+    const popH = selectPopover.offsetHeight || 180;
+    const left = Math.min(window.innerWidth - popW - 10, Math.max(10, rect.left));
+    const top = rect.bottom + popH + 8 > window.innerHeight ? Math.max(10, rect.top - popH - 4) : rect.bottom + 4;
+    selectPopover.style.left = `${left}px`;
+    selectPopover.style.top = `${top}px`;
+  }
 
   function openLeadStatusPopover(anchorEl, lead) {
     if (!selectPopover || !anchorEl || !lead) return;
@@ -5499,6 +5521,7 @@
       return;
     }
     activeSelectEl = null;
+    activeLeadTouchPick = null;
     activeLeadStatusPick = { leadId: lead.id, anchorEl };
     const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
     const cur = lead.status || "To Call";
@@ -5539,6 +5562,13 @@
   }
 
   document.addEventListener("mousedown", (e) => {
+    const cardTouchBtn = e.target.closest("[data-card-touch-id]");
+    if (cardTouchBtn && currentLeadsDash) {
+      e.preventDefault();
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === cardTouchBtn.getAttribute("data-card-touch-id"));
+      if (lead) openLeadTouchPopover(cardTouchBtn, lead);
+      return;
+    }
     const cardStBtn = e.target.closest("[data-card-status-id]");
     if (cardStBtn && currentLeadsDash) {
       e.preventDefault();
@@ -5566,6 +5596,7 @@
       selectPopover.classList.add("hidden");
       activeSelectEl = null;
       activeLeadStatusPick = null;
+      activeLeadTouchPick = null;
     }
   });
 
@@ -5579,6 +5610,13 @@
       const btn = e.target.closest("[data-sp-val]");
       if (!btn) return;
       const val = btn.getAttribute("data-sp-val") || "";
+      if (activeLeadTouchPick) {
+        const lid = activeLeadTouchPick.leadId;
+        selectPopover.classList.add("hidden");
+        activeLeadTouchPick = null;
+        postAction({ action: "lead_update", id: lid, touch_count: Math.min(4, Math.max(0, Number(val || 0))) });
+        return;
+      }
       if (activeLeadStatusPick) {
         const lid = activeLeadStatusPick.leadId;
         selectPopover.classList.add("hidden");

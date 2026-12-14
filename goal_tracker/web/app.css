@@ -4399,7 +4399,7 @@ input[type="time"]:focus {
 .lead-card-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: auto;
   padding-top: 7px;
