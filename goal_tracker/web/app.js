@@ -1338,11 +1338,16 @@
       ta.addEventListener("blur", () => finish(true));
     };
 
-    const formatContactNames = (raw) => String(raw || "")
-      .split(/[\r\n;]+/)
-      .map((s) => s.replace(/,+$/, "").trim())
-      .filter(Boolean)
-      .join(", ");
+    const formatContactNames = (raw) => {
+      const pre = String(raw || "")
+        .replace(/([a-z])((?:Dr|Mr|Mrs|Ms|Prof)\.)/g, "$1\n$2")
+        .replace(/([a-z]{2,})([A-Z][a-z]{2,})/g, (m, a, b) => (/^(?:mc|mac|de|la|le|van|von)$/i.test(a) ? m : `${a}\n${b}`));
+      return pre
+        .split(/[\r\n;]+/)
+        .map((s) => s.replace(/,+$/, "").trim())
+        .filter(Boolean)
+        .join(", ");
+    };
 
     const renderLeadCard = (l, primaryLabel, cardNum = 0) => {
       const addedToday = isLeadAddedToday(l, todayStr);
