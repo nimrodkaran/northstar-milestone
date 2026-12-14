@@ -1504,8 +1504,8 @@
         ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${escapeHtml(formatContactNames(l.contact_name))}</div>` : ""}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
-          <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}">${dcIso ? `📅 ${escapeHtml(isoToDmy(dcIso))}` : "📅 Set Date"}</button>
-          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}">${fuIso ? `⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "⏰ Set FU"}</button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "Set FU"}</span></button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           <span class="lead-card-badge">Touches: ${touches}</span>
           ${countryStr ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(countryStr))}</span>` : ""}
