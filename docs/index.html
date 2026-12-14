@@ -910,7 +910,9 @@
       white-space: pre-wrap;
     }
     .lead-box-lbl {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-family: ui-monospace, monospace;
       font-size: 0.62rem;
       font-weight: 700;
@@ -927,6 +929,56 @@
       border-radius: 9px;
       padding: 8px 10px;
       white-space: pre-wrap;
+    }
+    .lead-card-editable {
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .lead-card-editable:active,
+    .lead-card-editable.is-editing {
+      border-color: var(--gold-border);
+    }
+    .lead-card-editable.is-editing {
+      cursor: default;
+    }
+    .lead-edit-hint {
+      font-size: 0.68rem;
+      opacity: 0.5;
+      color: var(--gold);
+    }
+    .lead-box-val {
+      display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .lead-card-editable.is-empty .lead-box-val {
+      color: var(--muted);
+      font-style: italic;
+      opacity: 0.72;
+    }
+    .card-inline-textarea {
+      width: 100%;
+      min-height: 54px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.35;
+      resize: vertical;
+      margin-top: 2px;
+    }
+    .card-inline-textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .card-inline-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 6px;
     }
     .lead-footer {
       display: flex;
@@ -3199,6 +3251,85 @@
       { key: "touches", label: "Most Touches" },
     ];
 
+    function renderEditableCardBox(lead, field, label, boxClass, placeholder) {
+      const val = String((lead && lead[field]) || "");
+      const hasVal = val.trim().length > 0;
+      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${esc(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint">✎</span></span><span class="lead-box-val">${hasVal ? esc(val) : esc(placeholder)}</span></div>`;
+    }
+
+    function openInlineCardBoxEditor(boxEl) {
+      if (!boxEl || boxEl.dataset.editing === "1") return;
+      const lid = boxEl.getAttribute("data-card-edit-id");
+      const field = boxEl.getAttribute("data-card-edit-field");
+      const lead = (dashData.leads || []).find((l) => l.id === lid);
+      if (!lead || !field) return;
+      const valEl = boxEl.querySelector(".lead-box-val");
+      if (!valEl) return;
+
+      const origRaw = String(lead[field] || "");
+      const placeholder = field === "problem_found" ? "Tap to add problem..." : "Tap to add notes...";
+      boxEl.dataset.editing = "1";
+      boxEl.classList.add("is-editing");
+
+      const wrap = document.createElement("div");
+      const ta = document.createElement("textarea");
+      ta.className = "card-inline-textarea";
+      ta.rows = 2;
+      ta.value = origRaw;
+      const actions = document.createElement("div");
+      actions.className = "card-inline-actions";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "mini-btn";
+      cancelBtn.textContent = "Cancel";
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "mini-btn active";
+      saveBtn.textContent = "Save";
+      actions.append(cancelBtn, saveBtn);
+      wrap.append(ta, actions);
+
+      valEl.replaceWith(wrap);
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+
+      let settled = false;
+      const finish = async (save) => {
+        if (settled) return;
+        settled = true;
+        const nextVal = ta.value.trim();
+        const nextDisplay = save ? nextVal : origRaw;
+        const nextSpan = document.createElement("span");
+        nextSpan.className = "lead-box-val";
+        nextSpan.textContent = nextDisplay || placeholder;
+        boxEl.classList.toggle("is-empty", !nextDisplay);
+        boxEl.classList.remove("is-editing");
+        delete boxEl.dataset.editing;
+        wrap.replaceWith(nextSpan);
+
+        if (save && nextVal !== origRaw.trim()) {
+          const lbl = field === "problem_found" ? "problem" : "notes";
+          await commitWithUndo(lead, { id: lid, [field]: nextVal }, `Updated ${lbl} (${lead.brand_name || "lead"})`);
+        }
+      };
+
+      const preventBlur = (ev) => ev.preventDefault();
+      cancelBtn.addEventListener("mousedown", preventBlur);
+      saveBtn.addEventListener("mousedown", preventBlur);
+      cancelBtn.addEventListener("click", (ev) => { ev.stopPropagation(); finish(false); });
+      saveBtn.addEventListener("click", (ev) => { ev.stopPropagation(); finish(true); });
+      ta.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          finish(false);
+        } else if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+          ev.preventDefault();
+          finish(true);
+        }
+      });
+      ta.addEventListener("blur", () => finish(true));
+    }
+
     function renderFilterDropdowns() {
       const today = dashData.today_str || todayIso();
       const allLeads = dashData.leads || [];
@@ -3489,8 +3620,8 @@
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
               </div>
-              ${l.problem_found ? `<div class="lead-problem"><span class="lead-box-lbl">Problem Found</span>${esc(l.problem_found)}</div>` : ""}
-              ${l.notes ? `<div class="lead-notes"><span class="lead-box-lbl">Notes</span>${esc(l.notes)}</div>` : ""}
+              ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
+              ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
               <div class="lead-footer">
                 <div class="card-touch-ctrl">
                   <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
@@ -3642,8 +3773,8 @@
             ${fuIso ? `<span class="lead-badge ${fuCls}">⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           </div>
-          ${l.problem_found ? `<div class="lead-problem"><span class="lead-box-lbl">Problem Found</span>${esc(l.problem_found)}</div>` : ""}
-          ${l.notes ? `<div class="lead-notes"><span class="lead-box-lbl">Notes</span>${esc(l.notes)}</div>` : ""}
+          ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
+          ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
           <div class="lead-footer">
             <div class="card-touch-ctrl">
               <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
@@ -3688,6 +3819,11 @@
     }
 
     async function handleListActionClick(e) {
+      const cardEditBox = e.target.closest("[data-card-edit-id]");
+      if (cardEditBox) {
+        openInlineCardBoxEditor(cardEditBox);
+        return;
+      }
       const pinBtn = e.target.closest("[data-pin-id]");
       if (pinBtn) {
         const lid = pinBtn.getAttribute("data-pin-id");

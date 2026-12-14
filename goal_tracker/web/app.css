@@ -43,7 +43,7 @@ input, button {
   font-family: inherit;
 }
 
-input {
+input, textarea {
   user-select: text;
 }
 
@@ -4266,7 +4266,9 @@ input[type="time"]:focus {
 }
 
 .lead-box-lbl {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 0.58rem;
   font-weight: 700;
@@ -4296,6 +4298,70 @@ input[type="time"]:focus {
   padding: 7px 9px;
   line-height: 1.35;
   white-space: pre-wrap;
+}
+
+.lead-card-editable {
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.lead-card-editable:hover,
+.lead-card-editable.is-editing {
+  border-color: var(--gold-border);
+}
+
+.lead-card-editable.is-editing {
+  cursor: default;
+}
+
+.lead-edit-hint {
+  font-size: 0.65rem;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.lead-card-editable:hover .lead-edit-hint {
+  opacity: 0.95;
+  color: var(--gold);
+}
+
+.lead-box-val {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lead-card-editable.is-empty .lead-box-val {
+  color: var(--text-muted);
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.card-inline-textarea {
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  resize: vertical;
+  margin-top: 2px;
+}
+
+.card-inline-textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.card-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .lead-card-footer {
