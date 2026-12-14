@@ -1338,6 +1338,12 @@
       ta.addEventListener("blur", () => finish(true));
     };
 
+    const formatContactNames = (raw) => String(raw || "")
+      .split(/[\r\n;]+/)
+      .map((s) => s.replace(/,+$/, "").trim())
+      .filter(Boolean)
+      .join(", ");
+
     const renderLeadCard = (l, primaryLabel) => {
       const addedToday = isLeadAddedToday(l, todayStr);
       const dcIso = dmyToIso(l.date_contacted || "");
@@ -1371,7 +1377,7 @@
             <button type="button" class="lead-card-menu-btn" data-card-menu-id="${escapeHtml(l.id)}" title="More options">⋮</button>
           </div>
         </div>
-        ${l.contact_name ? `<div class="lead-sub">👤 ${escapeHtml(l.contact_name)}</div>` : ""}
+        ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${escapeHtml(formatContactNames(l.contact_name))}</div>` : ""}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
           ${dcIso ? `<span class="lead-card-badge">📅 ${escapeHtml(isoToDmy(dcIso))}</span>` : ""}
