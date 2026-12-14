@@ -873,10 +873,22 @@
 
   let pendingDesktopLeadsRender = null;
 
+  function isDesktopEditingInline() {
+    if (!els.pageLeads) return false;
+    if (els.pageLeads.querySelector('[data-editing="1"], .card-inline-textarea')) return true;
+    const act = document.activeElement;
+    return Boolean(
+      act &&
+      act.closest &&
+      act.closest("#leads-view-sheet") &&
+      (act.tagName === "INPUT" || act.tagName === "TEXTAREA")
+    );
+  }
+
   function renderLeads(dash) {
     if (!dash || !els.pageLeads) return;
     currentLeadsDash = dash;
-    if (els.pageLeads.querySelector('[data-editing="1"], .card-inline-textarea, .sheet-cell-input')) {
+    if (isDesktopEditingInline()) {
       pendingDesktopLeadsRender = dash;
       return;
     }
