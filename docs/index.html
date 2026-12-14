@@ -884,6 +884,18 @@
       font-size: 0.72rem;
       color: var(--muted);
     }
+    .lead-badge-btn {
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .lead-badge-btn:hover,
+    .lead-badge-btn[aria-expanded="true"] {
+      border-color: var(--gold-border);
+    }
+    .lead-badge-btn.is-empty-fu {
+      opacity: 0.72;
+    }
     .lead-badge.is-overdue {
       color: var(--red);
       border-color: rgba(248, 113, 113, 0.38);
@@ -2279,7 +2291,7 @@
     document.getElementById("f-problem").addEventListener("input", syncProblemChips);
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
-      if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]')) {
+      if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]")) {
         closeDatePopover();
       }
       if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]')) {
@@ -3636,7 +3648,7 @@
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
                 ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
-                ${fuIso ? `<span class="lead-badge ${fuCls}">⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
+                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
               </div>
@@ -3790,7 +3802,7 @@
           ${contactHtml}
           <div class="lead-badges">
             ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
-            ${fuIso ? `<span class="lead-badge ${fuCls}">⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
+            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           </div>
           ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
@@ -3839,6 +3851,26 @@
     }
 
     async function handleListActionClick(e) {
+      const cardFuBtn = e.target.closest("[data-card-fu-id]");
+      if (cardFuBtn) {
+        e.stopPropagation();
+        const lid = cardFuBtn.getAttribute("data-card-fu-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (lead) {
+          openDatePopover({
+            anchorEl: cardFuBtn,
+            valueIso: dmyToIso(lead.follow_up_date || ""),
+            allowClear: true,
+            onSelect: async (pickedIso) => {
+              const nextIso = pickedIso || "";
+              if (nextIso === dmyToIso(lead.follow_up_date || "")) return;
+              const msg = nextIso ? `FU → ${isoToDmy(nextIso)} (${lead.brand_name || "lead"})` : `Cleared FU (${lead.brand_name || "lead"})`;
+              await commitWithUndo(lead, { id: lid, follow_up_date: nextIso }, msg);
+            },
+          });
+        }
+        return;
+      }
       const cardEditBox = e.target.closest("[data-card-edit-id]");
       if (cardEditBox) {
         openInlineCardBoxEditor(cardEditBox);

@@ -4246,6 +4246,20 @@ input[type="time"]:focus {
   color: var(--text-muted);
 }
 
+.lead-card-badge-btn {
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.lead-card-badge-btn:hover {
+  border-color: var(--gold-border);
+}
+
+.lead-card-badge-btn.is-empty-fu {
+  opacity: 0.72;
+}
+
 .lead-card-badge.is-overdue {
   color: var(--red);
   border-color: rgba(248, 113, 113, 0.38);
