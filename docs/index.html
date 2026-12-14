@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="add-tab-active">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#111110" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -33,6 +33,13 @@
       flex-direction: column;
       padding-bottom: 0;
       line-height: 1.35;
+    }
+    html.add-tab-active,
+    body.add-tab-active {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior-y: none;
     }
     header {
       position: sticky;
@@ -110,10 +117,11 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 7px;
-      padding-top: 8px;
+      padding-top: 6px;
+      flex-shrink: 0;
     }
     .tab-btn {
-      height: 36px;
+      height: 34px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -128,7 +136,7 @@
       color: var(--gold);
     }
     main {
-      padding-top: 8px;
+      padding-top: 6px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -144,13 +152,27 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       padding-bottom: 0;
     }
     .add-top {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
+    }
+    body.add-tab-active .shell,
+    body.add-tab-active main,
+    body.add-tab-active #view-add,
+    body.add-tab-active #add-form {
+      min-height: 0;
+      overflow: hidden;
+    }
+    body.add-tab-active .add-top {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .row2 {
       display: grid;
@@ -190,32 +212,32 @@
       gap: 12px;
     }
     .add-card {
-      gap: 6px;
-      padding: 9px 10px;
+      gap: 5px;
+      padding: 8px 10px;
     }
     .add-card .field {
       gap: 2px;
     }
     .add-card label {
       font-size: 0.7rem;
-      line-height: 1.15;
+      line-height: 1.12;
     }
     .add-card input,
     .add-card .dropdown-btn,
     .add-card .inline-btn,
     .add-card .date-picker-wrap {
-      height: 35px;
+      height: 33px;
       font-size: 14px;
     }
     .add-card input {
-      padding: 5px 10px;
+      padding: 4px 10px;
     }
     .add-card .dropdown-btn,
     .add-card .date-picker-wrap {
       padding: 0 10px;
     }
     .add-card .dropdown-btn-icon {
-      width: 35px;
+      width: 33px;
       padding: 0;
     }
     .add-card .inline-btn {
@@ -223,23 +245,34 @@
       font-size: 0.8rem;
     }
     .add-card .details-box {
-      padding-top: 5px;
+      padding-top: 4px;
     }
     .add-card .details-summary {
-      padding: 2px 0;
+      padding: 1px 0;
       font-size: 0.74rem;
     }
     .add-card .details-body {
-      gap: 6px;
-      padding-top: 5px;
+      gap: 5px;
+      padding-top: 4px;
+    }
+    .add-card #f-problem {
+      height: 44px;
+      min-height: 44px;
+      padding: 4px 10px;
+      font-size: 14px;
+      line-height: 1.25;
+      resize: none;
     }
     .add-card #f-notes {
-      min-height: 40px !important;
-      padding: 6px 10px;
+      height: 38px;
+      min-height: 38px !important;
+      padding: 5px 10px;
       font-size: 14px;
+      line-height: 1.25;
+      resize: none;
     }
     #view-add #add-edit-search {
-      height: 36px;
+      height: 34px;
       font-size: 14px;
     }
     .sec-head {
@@ -496,7 +529,7 @@
     .prob-chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 3px;
       align-items: center;
       margin-top: 2px;
     }
@@ -505,8 +538,8 @@
       background: var(--inset);
       color: var(--muted);
       border-radius: 999px;
-      padding: 4px 7px;
-      font-size: 0.67rem;
+      padding: 3px 6px;
+      font-size: 0.65rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -656,12 +689,13 @@
       position: sticky;
       bottom: 0;
       z-index: 25;
+      flex-shrink: 0;
       margin: 0 -14px;
       background: rgba(17, 17, 16, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px));
     }
     .sticky-inner {
       max-width: 532px;
@@ -676,7 +710,7 @@
       gap: 10px;
     }
     .clear-btn {
-      height: 40px;
+      height: 38px;
       padding: 0 18px;
       border: 1px solid var(--border-strong);
       border-radius: 11px;
@@ -687,7 +721,7 @@
       cursor: pointer;
     }
     .submit-btn {
-      height: 40px;
+      height: 38px;
       border: none;
       border-radius: 11px;
       background: var(--gold);
@@ -1512,7 +1546,7 @@
     }
   </style>
 </head>
-<body>
+<body class="add-tab-active">
   <header>
     <div class="header-inner">
       <div>
@@ -1655,7 +1689,7 @@
 
             <div class="field">
               <label for="f-problem">Problem Found *</label>
-              <textarea id="f-problem" rows="2" required autocomplete="off" style="min-height:48px; padding:6px 10px; font-size:14px;"></textarea>
+              <textarea id="f-problem" rows="1" required autocomplete="off"></textarea>
               <div id="f-prob-chips" class="prob-chips-row"></div>
             </div>
 
@@ -1684,7 +1718,7 @@
 
                 <div class="field">
                   <label for="f-notes">Notes</label>
-                  <textarea id="f-notes" rows="2" style="min-height:48px;"></textarea>
+                  <textarea id="f-notes" rows="1"></textarea>
                 </div>
               </div>
             </details>
@@ -2012,6 +2046,9 @@
       if (menu.classList.contains("dropdown-menu-up") && r.top < 64) {
         menu.style.bottom = "auto";
         menu.style.top = "calc(100% + 6px)";
+      } else if (!menu.classList.contains("dropdown-menu-up") && r.bottom > window.innerHeight - 62) {
+        menu.style.top = "auto";
+        menu.style.bottom = "calc(100% + 6px)";
       }
     }
 
@@ -3963,6 +4000,8 @@
 
     function switchMobileTab(tab) {
       closeFormDropdowns();
+      document.documentElement.classList.toggle("add-tab-active", tab === "add");
+      document.body.classList.toggle("add-tab-active", tab === "add");
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
