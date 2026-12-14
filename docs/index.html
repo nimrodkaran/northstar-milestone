@@ -3112,7 +3112,7 @@
               <thead><tr><th>${colLabel}</th><th>Leads</th><th>Sent</th><th>Rep+</th><th>Bk+</th><th>Won</th><th>Rep %</th></tr></thead>
               <tbody>
                 ${rows.map((r) => `
-                  <tr data-lead-id="${esc(l.id)}">
+                  <tr>
                     <td>${esc(r.key)}</td>
                     <td>${r.total}</td>
                     <td>${r.contacted}</td>
@@ -3156,7 +3156,7 @@
                 <thead><tr><th>Problem</th><th>Count</th><th>Replied+</th><th>Rep %</th></tr></thead>
                 <tbody>
                   ${topProblems.map((p) => `
-                    <tr data-lead-id="${esc(l.id)}">
+                    <tr>
                       <td>${esc(p.name)}</td>
                       <td>${p.count}</td>
                       <td>${p.replied}</td>
