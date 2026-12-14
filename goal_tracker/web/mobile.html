@@ -374,6 +374,36 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .bulk-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 536px;
+      background: rgba(24, 24, 22, 0.96);
+      border: 1px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 88;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+    }
+    .bulk-chk {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .lead-item.is-selected {
+      border-color: var(--gold-border);
+      background: rgba(226, 180, 104, 0.08);
+    }
     .mini-btn.danger {
       border-color: var(--red-border);
       color: var(--red);
@@ -1943,6 +1973,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
               <span id="lead-count-hint" class="lead-sub" style="font-size:0.68rem;"></span>
+              <button id="btn-toggle-select" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-pressed="false">Select</button>
               <button id="btn-toggle-filters" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-expanded="false">Filters ▾</button>
               <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem; display:inline-flex; align-items:center; gap:3px;" title="Export filtered leads to CSV">
                 <span>CSV</span>
@@ -2039,6 +2070,27 @@
         <button id="btn-deal-skip" type="button" class="row-sheet-btn" style="flex:1; text-align:center; color:var(--muted);">Skip</button>
         <button id="btn-deal-save" type="button" class="row-sheet-btn" style="flex:1; text-align:center; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Save</button>
       </div>
+    </div>
+  </div>
+
+  <div id="bulk-status-backdrop" class="row-sheet-backdrop hidden">
+    <div class="row-sheet-menu" role="menu" aria-label="Bulk status">
+      <div id="bulk-status-title" class="row-sheet-title">Set Status for Selected</div>
+      <div id="bulk-status-opts" class="stack" style="gap:6px;"></div>
+      <button id="btn-bulk-status-cancel" type="button" class="row-sheet-btn" style="color:var(--muted); text-align:center;">Cancel</button>
+    </div>
+  </div>
+
+  <div id="bulk-action-bar" class="bulk-bar hidden">
+    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+      <span id="bulk-count-lbl" style="font-size:0.78rem; font-weight:700; color:var(--gold); white-space:nowrap;">0 selected</span>
+      <button id="btn-bulk-all" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;">All</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+      <button id="btn-bulk-status" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">Status</button>
+      <button id="btn-bulk-fu" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">FU</button>
+      <button id="btn-bulk-lost" type="button" class="mini-btn danger" style="padding:5px 8px; font-size:0.7rem;">Lost</button>
+      <button id="btn-bulk-done" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">Done</button>
     </div>
   </div>
 
@@ -3488,6 +3540,22 @@
       return "";
     }
 
+    function getStaleDays(lead, today) {
+      if (!lead || !["Replied", "Follow-up"].includes(lead.status)) return 0;
+      let refIso = dmyToIso(lead.date_contacted || "");
+      const log = Array.isArray(lead.activity_log) ? lead.activity_log : [];
+      if (log.length) {
+        const lastAt = String(log[log.length - 1].at || "").slice(0, 10);
+        if (lastAt && lastAt > refIso) refIso = lastAt;
+      }
+      const updIso = String(lead.updated_at || "").slice(0, 10);
+      if (updIso && updIso > refIso) refIso = updIso;
+      if (!refIso || !today || refIso >= today) return 0;
+      const diffMs = Date.parse(`${today}T00:00:00`) - Date.parse(`${refIso}T00:00:00`);
+      const days = Math.floor(diffMs / 86400000);
+      return days >= 7 ? days : 0;
+    }
+
     function formatCountryBadge(country) {
       const c = String(country || "").trim();
       if (!c) return "";
@@ -4093,6 +4161,7 @@
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
+                ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
                 ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
               </div>
               ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
@@ -4161,7 +4230,7 @@
                 const dealVal = Number(l.deal_value || 0);
                 return `
                   <tr data-lead-id="${esc(l.id)}">
-                    <td class="col-num" data-row-lead-id="${esc(l.id)}">${idx + 1}</td>
+                    <td class="col-num" ${selectMode ? "" : `data-row-lead-id="${esc(l.id)}"`}>${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(l.id)}" ${selectedLeadIds.has(l.id) ? "checked" : ""} aria-label="Select lead" />` : idx + 1}</td>
                     <td class="col-brand">
                       <div class="sheet-brand-row">
                         <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
@@ -4223,11 +4292,14 @@
         if (chHtml) subParts.push(chHtml);
         const contactHtml = buildContactLinks(l, false);
         const touches = Number(l.touch_count || 0);
+        const staleDays = getStaleDays(l, today);
+        const isSel = selectedLeadIds.has(l.id);
         return `
-        <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" data-lead-id="${esc(l.id)}">
+        <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-lead-id="${esc(l.id)}">
           <div class="lead-top">
             <div class="lead-head">
               <div class="lead-brand-row">
+                ${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${esc(l.brand_name)}" />` : ""}
                 <span class="lead-num">#${idx + 1}</span>
                 <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
                 <span class="lead-brand">${esc(l.brand_name)}</span>
@@ -4250,6 +4322,7 @@
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <span class="lead-badge">Touches: ${touches}</span>
+            ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
             ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
           </div>
           ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
@@ -4298,7 +4371,132 @@
       }
     }
 
+    let selectMode = false;
+    const selectedLeadIds = new Set();
+
+    function updateBulkBar() {
+      const bar = document.getElementById("bulk-action-bar");
+      const selBtn = document.getElementById("btn-toggle-select");
+      const cntLbl = document.getElementById("bulk-count-lbl");
+      if (selBtn) {
+        selBtn.classList.toggle("active", selectMode);
+        selBtn.setAttribute("aria-pressed", selectMode ? "true" : "false");
+        selBtn.textContent = selectMode ? "Cancel" : "Select";
+      }
+      if (!bar || !cntLbl) return;
+      if (!selectMode) {
+        bar.classList.add("hidden");
+        return;
+      }
+      cntLbl.textContent = `${selectedLeadIds.size} selected`;
+      bar.classList.remove("hidden");
+    }
+
+    function toggleLeadSelection(id) {
+      if (!id) return;
+      if (selectedLeadIds.has(id)) selectedLeadIds.delete(id);
+      else selectedLeadIds.add(id);
+      updateBulkBar();
+      renderList();
+    }
+
+    async function applyBulkUpdate(patchFn, labelMsg) {
+      const ids = [...selectedLeadIds];
+      if (!ids.length) {
+        showGlobalToast("Select at least 1 lead first", false);
+        return;
+      }
+      for (const id of ids) {
+        const lead = (dashData.leads || []).find((l) => l.id === id);
+        if (lead) await commitSheetBody({ id, ...patchFn(lead) });
+      }
+      selectedLeadIds.clear();
+      selectMode = false;
+      updateBulkBar();
+      renderKpis();
+      renderList();
+      showGlobalToast(`${labelMsg} (${ids.length} leads)`, false);
+    }
+
+    document.getElementById("btn-toggle-select").addEventListener("click", () => {
+      selectMode = !selectMode;
+      if (!selectMode) selectedLeadIds.clear();
+      updateBulkBar();
+      renderList();
+    });
+    document.getElementById("btn-bulk-done").addEventListener("click", () => {
+      selectMode = false;
+      selectedLeadIds.clear();
+      updateBulkBar();
+      renderList();
+    });
+    document.getElementById("btn-bulk-all").addEventListener("click", () => {
+      const { ordered } = getOrderedFilteredLeads();
+      const allSelected = ordered.length > 0 && ordered.every((l) => selectedLeadIds.has(l.id));
+      if (allSelected) selectedLeadIds.clear();
+      else ordered.forEach((l) => selectedLeadIds.add(l.id));
+      updateBulkBar();
+      renderList();
+    });
+    document.getElementById("btn-bulk-lost").addEventListener("click", () => {
+      applyBulkUpdate(() => ({ status: "Lost", follow_up_date: "" }), "Marked Lost");
+    });
+    document.getElementById("btn-bulk-fu").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!selectedLeadIds.size) {
+        showGlobalToast("Select at least 1 lead first", false);
+        return;
+      }
+      openDatePopover({
+        anchorEl: e.currentTarget,
+        title: `Set FU (${selectedLeadIds.size})`,
+        valueIso: addDaysIso(3),
+        allowClear: true,
+        onSelect: async (pickedIso) => {
+          await applyBulkUpdate(() => ({ follow_up_date: pickedIso }), pickedIso ? `FU → ${isoToDmy(pickedIso)}` : "Cleared FU");
+        },
+      });
+    });
+
+    const bulkStatusBackdrop = document.getElementById("bulk-status-backdrop");
+    document.getElementById("btn-bulk-status").addEventListener("click", () => {
+      if (!selectedLeadIds.size) {
+        showGlobalToast("Select at least 1 lead first", false);
+        return;
+      }
+      document.getElementById("bulk-status-title").textContent = `Set Status (${selectedLeadIds.size} leads)`;
+      document.getElementById("bulk-status-opts").innerHTML = STATUSES.map((s) =>
+        `<button type="button" class="row-sheet-btn" data-bulk-st="${esc(s)}">${esc(s)}</button>`
+      ).join("");
+      bulkStatusBackdrop.classList.remove("hidden");
+    });
+    document.getElementById("btn-bulk-status-cancel").addEventListener("click", () => bulkStatusBackdrop.classList.add("hidden"));
+    bulkStatusBackdrop.addEventListener("click", async (e) => {
+      if (e.target === bulkStatusBackdrop) {
+        bulkStatusBackdrop.classList.add("hidden");
+        return;
+      }
+      const b = e.target.closest("[data-bulk-st]");
+      if (!b) return;
+      const st = b.getAttribute("data-bulk-st");
+      bulkStatusBackdrop.classList.add("hidden");
+      await applyBulkUpdate(() => ({ status: st }), `Status → ${st}`);
+    });
+
     async function handleListActionClick(e) {
+      const selChk = e.target.closest("[data-select-id]");
+      if (selChk) {
+        e.stopPropagation();
+        toggleLeadSelection(selChk.getAttribute("data-select-id"));
+        return;
+      }
+      if (selectMode && !e.target.closest("button, a, input, textarea, select, [data-card-edit-field]")) {
+        const card = e.target.closest(".lead-item[data-lead-id]");
+        if (card) {
+          toggleLeadSelection(card.getAttribute("data-lead-id"));
+          return;
+        }
+      }
       const cardDcBtn = e.target.closest("[data-card-dc-id]");
       if (cardDcBtn) {
         e.stopPropagation();
@@ -4779,9 +4977,15 @@
     });
 
     const MOBILE_TAB_KEY = "northstar_mobile_active_tab_v1";
+    const tabScrollY = { add: 0, list: 0, analytics: 0 };
+    let currentMobileTab = "add";
 
     function switchMobileTab(tab) {
       closeFormDropdowns();
+      if (currentMobileTab && currentMobileTab !== tab) {
+        tabScrollY[currentMobileTab] = window.scrollY || 0;
+      }
+      currentMobileTab = tab;
       if (!(tab === "add" && editingLeadId)) {
         try { localStorage.setItem(MOBILE_TAB_KEY, tab); } catch (_e) {}
       }
@@ -4793,6 +4997,12 @@
       document.getElementById("view-add").classList.toggle("hidden", tab !== "add");
       document.getElementById("view-list").classList.toggle("hidden", tab !== "list");
       document.getElementById("view-analytics").classList.toggle("hidden", tab !== "analytics");
+      if (tab !== "list" && selectMode) {
+        selectMode = false;
+        selectedLeadIds.clear();
+        updateBulkBar();
+      }
+      requestAnimationFrame(() => window.scrollTo(0, tabScrollY[tab] || 0));
     }
 
     document.getElementById("tab-add").addEventListener("click", () => switchMobileTab("add"));

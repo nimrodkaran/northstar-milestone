@@ -1466,6 +1466,22 @@
       }
     };
 
+    const getStaleDays = (lead, today) => {
+      if (!lead || !["Replied", "Follow-up"].includes(lead.status)) return 0;
+      let refIso = dmyToIso(lead.date_contacted || "");
+      const log = Array.isArray(lead.activity_log) ? lead.activity_log : [];
+      if (log.length) {
+        const lastAt = String(log[log.length - 1].at || "").slice(0, 10);
+        if (lastAt && lastAt > refIso) refIso = lastAt;
+      }
+      const updIso = String(lead.updated_at || "").slice(0, 10);
+      if (updIso && updIso > refIso) refIso = updIso;
+      if (!refIso || !today || refIso >= today) return 0;
+      const diffMs = Date.parse(`${today}T00:00:00`) - Date.parse(`${refIso}T00:00:00`);
+      const days = Math.floor(diffMs / 86400000);
+      return days >= 7 ? days : 0;
+    };
+
     const renderLeadCard = (l, primaryLabel, cardNum = 0) => {
       const addedToday = isLeadAddedToday(l, todayStr);
       const dcIso = dmyToIso(l.date_contacted || "");
@@ -1480,6 +1496,7 @@
       if (l.niche) subParts.push(`<span>${escapeHtml(l.niche)}</span>`);
       if (chHtml) subParts.push(chHtml);
       const touches = Number(l.touch_count || 0);
+      const staleDays = getStaleDays(l, todayStr);
       const countryStr = l.country || inferCountryFromLead(l.contact_info, l.website_url);
       return `
       <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
@@ -1508,6 +1525,7 @@
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "Set FU"}</span></button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           <span class="lead-card-badge">Touches: ${touches}</span>
+          ${staleDays > 0 ? `<span class="lead-card-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
           ${countryStr ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(countryStr))}</span>` : ""}
         </div>
         ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-card-problem", "Click to add problem...")}
