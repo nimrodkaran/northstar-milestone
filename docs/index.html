@@ -1737,7 +1737,41 @@
       color: var(--text);
       white-space: nowrap;
     }
-    .ana-stack { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+    .ana-stack { display: flex; flex-direction: column; gap: 11px; padding-bottom: 24px; }
+    .ana-hero-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ana-hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ana-hero-card.gold { border-color: var(--gold-border); background: rgba(226, 180, 104, 0.08); }
+    .ana-hero-card.sage { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06); }
+    .ana-hero-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .ana-hero-val {
+      font-family: ui-monospace, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .ana-hero-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
     .funnel-list { display: flex; flex-direction: column; gap: 9px; }
     .funnel-row { display: flex; flex-direction: column; gap: 4px; }
     .funnel-top { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; }
@@ -1753,33 +1787,114 @@
       border-radius: 999px;
       background: linear-gradient(90deg, var(--gold), var(--sage));
     }
-    .ana-table-wrap { overflow-x: auto; }
-    .ana-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    .ana-table th {
-      text-align: left;
-      font-family: ui-monospace, monospace;
-      font-size: 0.66rem;
-      color: var(--muted);
-      padding: 6px 6px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
+    .touch-depth-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
     }
-    .ana-table td {
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
+    .touch-depth-cell {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .touch-depth-cnt {
+      font-family: ui-monospace, monospace;
+      font-size: 0.96rem;
+      font-weight: 700;
       color: var(--text);
-      white-space: nowrap;
     }
-    .ana-table tr:last-child td { border-bottom: none; }
-    .rate-pill {
+    .touch-depth-lbl {
       font-family: ui-monospace, monospace;
+      font-size: 0.63rem;
+      color: var(--muted);
+    }
+    .ana-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+    }
+    .ana-tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 6px 4px;
       font-size: 0.72rem;
       font-weight: 600;
+      cursor: pointer;
+    }
+    .ana-tab-btn.active {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+    .ana-rows { display: flex; flex-direction: column; gap: 8px; }
+    .ana-row-card {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+    }
+    .ana-row-card.no-click { cursor: default; }
+    .ana-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ana-row-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ana-row-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .ana-row-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+    .ana-row-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--sage));
+    }
+    .rate-pill {
+      font-family: ui-monospace, monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
       color: var(--gold);
       background: var(--gold-soft);
       border: 1px solid var(--gold-border);
       border-radius: 999px;
       padding: 2px 7px;
+      flex-shrink: 0;
     }
   </style>
 </head>
@@ -3378,6 +3493,8 @@
       renderList();
     });
 
+    let anaBreakdownTab = "channels";
+
     function renderAnalytics() {
       const box = document.getElementById("analytics-body");
       if (!box) return;
@@ -3392,14 +3509,23 @@
       const totalTouches = all.reduce((s, l) => s + Number(l.touch_count || 0), 0);
       const avgTouches = total > 0 ? (totalTouches / total).toFixed(1) : "0.0";
       const wonVal = wonLeads.reduce((s, l) => s + Number(l.deal_value || 0), 0);
+      const pipeVal = all
+        .filter((l) => ["Replied", "Booked", "Follow-up"].includes(l.status))
+        .reduce((s, l) => s + Number(l.deal_value || 0), 0);
 
       const stages = [
-        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0 },
-        { label: "Contacted", val: contacted.length, pctTxt: pct(contacted.length, total), w: barW(contacted.length, total) },
-        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contacted.length), w: barW(repliedPlus.length, contacted.length) },
-        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contacted.length), w: barW(bookedPlus.length, contacted.length) },
-        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contacted.length), w: barW(wonLeads.length, contacted.length) },
+        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#a78bfa" },
+        { label: "Contacted", val: contacted.length, pctTxt: pct(contacted.length, total), w: barW(contacted.length, total), color: "var(--gold)" },
+        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contacted.length), w: barW(repliedPlus.length, contacted.length), color: "#60a5fa" },
+        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contacted.length), w: barW(bookedPlus.length, contacted.length), color: "#f59e0b" },
+        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contacted.length), w: barW(wonLeads.length, contacted.length), color: "var(--sage)" },
       ];
+
+      const touchBuckets = [0, 1, 2, 3, 4].map((n) => {
+        const subset = all.filter((l) => Math.min(4, Math.max(0, Number(l.touch_count || 0))) === n);
+        const rep = subset.filter((l) => ["Replied", "Booked", "Won"].includes(l.status)).length;
+        return { n, count: subset.length, rep };
+      });
 
       const buildBreakdown = (getKeys) => {
         const map = new Map();
@@ -3419,81 +3545,152 @@
 
       const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]));
       const nicheRows = buildBreakdown((l) => [String(l.niche || "").trim() || "Unspecified"]);
+      const marketRows = buildBreakdown((l) => [l.country || inferCountryFromLead(l.contact_info, l.website_url) || "Unknown"]);
 
       const probMap = new Map();
       all.forEach((l) => {
         String(l.problem_found || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((p) => {
-          if (!probMap.has(p)) probMap.set(p, { name: p, count: 0, replied: 0 });
+          if (!probMap.has(p)) probMap.set(p, { key: p, total: 0, contacted: 0, replied: 0, booked: 0, won: 0 });
           const item = probMap.get(p);
-          item.count += 1;
+          item.total += 1;
+          if (l.status !== "To Call") item.contacted += 1;
           if (["Replied", "Booked", "Won"].includes(l.status)) item.replied += 1;
+          if (["Booked", "Won"].includes(l.status)) item.booked += 1;
+          if (l.status === "Won") item.won += 1;
         });
       });
-      const topProblems = [...probMap.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+      const probRows = [...probMap.values()].sort((a, b) => b.total - a.total).slice(0, 10);
 
-      const renderTable = (rows, colLabel) => {
-        if (!rows.length) return `<div class="lead-sub">No leads yet.</div>`;
-        return `
-          <div class="ana-table-wrap">
-            <table class="ana-table">
-              <thead><tr><th>${colLabel}</th><th>Leads</th><th>Sent</th><th>Rep+</th><th>Bk+</th><th>Won</th><th>Rep %</th></tr></thead>
-              <tbody>
-                ${rows.map((r) => `
-                  <tr>
-                    <td>${esc(r.key)}</td>
-                    <td>${r.total}</td>
-                    <td>${r.contacted}</td>
-                    <td>${r.replied}</td>
-                    <td>${r.booked}</td>
-                    <td>${r.won}</td>
-                    <td><span class="rate-pill">${pct(r.replied, r.contacted)}</span></td>
-                  </tr>`).join("")}
-              </tbody>
-            </table>
-          </div>`;
+      const renderBreakdownList = (rows, kind) => {
+        if (!rows.length) return `<div class="lead-sub" style="padding:8px 2px;">No data logged yet.</div>`;
+        const maxTot = Math.max(1, ...rows.map((r) => r.total));
+        return `<div class="ana-rows">${rows.map((r) => {
+          let labelHtml = esc(r.key);
+          if (kind === "channels") labelHtml = channelLabelHtml(r.key);
+          else if (kind === "markets") {
+            const meta = COUNTRY_META_MAP[String(r.key || "").toLowerCase()];
+            const flag = (meta && meta.flag) || "🌍";
+            labelHtml = `${flag} ${esc(r.key)}`;
+          }
+          const attr = kind === "channels"
+            ? `data-ana-ch="${esc(r.key)}"`
+            : (kind === "niches" && r.key !== "Unspecified")
+              ? `data-ana-niche="${esc(r.key)}"`
+              : "";
+          const tag = attr ? "button" : "div";
+          const barPct = Math.max(4, Math.round((r.total / maxTot) * 100));
+          return `
+            <${tag} ${attr ? 'type="button"' : ""} class="ana-row-card ${attr ? "" : "no-click"}" ${attr}>
+              <div class="ana-row-top">
+                <span class="ana-row-name">${labelHtml}</span>
+                <span class="rate-pill">${pct(r.replied, r.contacted)} rep</span>
+              </div>
+              <div class="ana-row-meta">${r.total} leads · ${r.contacted} sent · ${r.replied} rep+ · ${r.booked} bk+ · ${r.won} won</div>
+              <div class="ana-row-bar"><div class="ana-row-bar-fill" style="width:${barPct}%;"></div></div>
+            </${tag}>`;
+        }).join("")}</div>`;
       };
 
+      const activeRows = anaBreakdownTab === "niches"
+        ? renderBreakdownList(nicheRows, "niches")
+        : anaBreakdownTab === "problems"
+          ? renderBreakdownList(probRows, "problems")
+          : anaBreakdownTab === "markets"
+            ? renderBreakdownList(marketRows, "markets")
+            : renderBreakdownList(chRows, "channels");
+
       box.innerHTML = `
+        <div class="ana-hero-grid">
+          <div class="ana-hero-card">
+            <div class="ana-hero-lbl">Contacted</div>
+            <div class="ana-hero-val" style="color:#a78bfa;">${pct(contacted.length, total)}</div>
+            <div class="ana-hero-sub">${contacted.length} of ${total} leads</div>
+          </div>
+          <div class="ana-hero-card gold">
+            <div class="ana-hero-lbl">Reply Rate</div>
+            <div class="ana-hero-val" style="color:var(--gold);">${pct(repliedPlus.length, contacted.length)}</div>
+            <div class="ana-hero-sub">${repliedPlus.length} replied · ${bookedPlus.length} booked+</div>
+          </div>
+          <div class="ana-hero-card">
+            <div class="ana-hero-lbl">Open Pipeline</div>
+            <div class="ana-hero-val" style="color:#60a5fa;">$${Math.round(pipeVal).toLocaleString()}</div>
+            <div class="ana-hero-sub">${bookedPlus.length - wonLeads.length} booked · ${totalTouches} touches</div>
+          </div>
+          <div class="ana-hero-card sage">
+            <div class="ana-hero-lbl">Closed Won</div>
+            <div class="ana-hero-val" style="color:var(--sage);">$${Math.round(wonVal).toLocaleString()}</div>
+            <div class="ana-hero-sub">${wonLeads.length} won · ${avgTouches}t avg/lead</div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="sec-head">
             <span>Conversion Funnel</span>
-            <span style="color:var(--muted);">${totalTouches} touches · ${avgTouches}/lead · $${Math.round(wonVal).toLocaleString()}</span>
+            <span style="color:var(--muted);">${total} leads</span>
           </div>
           <div class="funnel-list">
             ${stages.map((st) => `
               <div class="funnel-row">
                 <div class="funnel-top"><span>${st.label}</span><span>${st.val} <span style="color:var(--muted);">(${st.pctTxt})</span></span></div>
-                <div class="funnel-track"><div class="funnel-fill" style="width:${st.w}%;"></div></div>
+                <div class="funnel-track"><div class="funnel-fill" style="width:${st.w}%; background:${st.color};"></div></div>
               </div>`).join("")}
           </div>
         </div>
+
         <div class="card">
-          <div class="sec-head"><span>By Channel</span><span style="color:var(--muted);">${chRows.length}</span></div>
-          ${renderTable(chRows, "Channel")}
+          <div class="sec-head">
+            <span>Touch Depth (0–4)</span>
+            <span style="color:var(--muted);">${totalTouches} total</span>
+          </div>
+          <div class="touch-depth-grid">
+            ${touchBuckets.map((b) => `
+              <div class="touch-depth-cell">
+                <div class="touch-depth-cnt">${b.count}</div>
+                <div class="touch-depth-lbl">${b.n}t${b.rep ? ` · ${b.rep}r` : ""}</div>
+              </div>`).join("")}
+          </div>
         </div>
-        <div class="card">
-          <div class="sec-head"><span>By Niche</span><span style="color:var(--muted);">${nicheRows.length}</span></div>
-          ${renderTable(nicheRows, "Niche")}
-        </div>
-        <div class="card">
-          <div class="sec-head"><span>Top Problems Found</span><span style="color:var(--muted);">${topProblems.length}</span></div>
-          ${topProblems.length ? `
-            <div class="ana-table-wrap">
-              <table class="ana-table">
-                <thead><tr><th>Problem</th><th>Count</th><th>Replied+</th><th>Rep %</th></tr></thead>
-                <tbody>
-                  ${topProblems.map((p) => `
-                    <tr>
-                      <td>${esc(p.name)}</td>
-                      <td>${p.count}</td>
-                      <td>${p.replied}</td>
-                      <td><span class="rate-pill">${pct(p.replied, p.count)}</span></td>
-                    </tr>`).join("")}
-                </tbody>
-              </table>
-            </div>` : `<div class="lead-sub">No problems logged yet.</div>`}
+
+        <div class="card" style="gap:10px;">
+          <div class="sec-head">
+            <span>Breakdown</span>
+            <span style="color:var(--muted);">Tap channel/niche to filter</span>
+          </div>
+          <div class="ana-tabs" role="tablist">
+            <button type="button" class="ana-tab-btn ${anaBreakdownTab === "channels" ? "active" : ""}" data-ana-tab="channels">Channels</button>
+            <button type="button" class="ana-tab-btn ${anaBreakdownTab === "niches" ? "active" : ""}" data-ana-tab="niches">Niches</button>
+            <button type="button" class="ana-tab-btn ${anaBreakdownTab === "problems" ? "active" : ""}" data-ana-tab="problems">Problems</button>
+            <button type="button" class="ana-tab-btn ${anaBreakdownTab === "markets" ? "active" : ""}" data-ana-tab="markets">Markets</button>
+          </div>
+          ${activeRows}
         </div>`;
     }
+
+    document.getElementById("analytics-body").addEventListener("click", (e) => {
+      const tabBtn = e.target.closest("[data-ana-tab]");
+      if (tabBtn) {
+        anaBreakdownTab = tabBtn.getAttribute("data-ana-tab") || "channels";
+        renderAnalytics();
+        return;
+      }
+      const chBtn = e.target.closest("[data-ana-ch]");
+      if (chBtn) {
+        listChannelFilter = chBtn.getAttribute("data-ana-ch") || "";
+        switchMobileTab("list");
+        renderKpis();
+        renderFilterDropdowns();
+        renderList();
+        return;
+      }
+      const niBtn = e.target.closest("[data-ana-niche]");
+      if (niBtn) {
+        listNicheFilter = niBtn.getAttribute("data-ana-niche") || "";
+        switchMobileTab("list");
+        renderKpis();
+        renderFilterDropdowns();
+        renderList();
+      }
+    });
 
     const COUNTRY_META_MAP = {
       india: { tz: "Asia/Kolkata", flag: "🇮🇳" },
