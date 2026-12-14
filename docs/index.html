@@ -1896,6 +1896,25 @@
       padding: 2px 7px;
       flex-shrink: 0;
     }
+    .scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--gold-border);
+      background: rgba(24, 24, 22, 0.94);
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      z-index: 82;
+    }
   </style>
 </head>
 <body class="add-tab-active">
@@ -2225,6 +2244,11 @@
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
   <div id="card-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
   <div id="card-touch-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95; min-width:136px;"></div>
+  <button id="btn-scroll-top" type="button" class="scroll-top-btn hidden" aria-label="Scroll to top" title="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
   <div id="global-toast" class="global-toast hidden">
     <span id="global-toast-msg" class="global-toast-msg"></span>
     <button id="btn-global-undo" type="button" class="mini-btn hidden" style="border-color:var(--gold-border); color:var(--gold);">Undo</button>
@@ -4256,6 +4280,7 @@
       document.getElementById("lead-list").classList.toggle("hidden", listViewMode !== "card");
       document.getElementById("lead-sheet").classList.toggle("hidden", listViewMode !== "sheet");
       document.getElementById("lead-focus").classList.toggle("hidden", listViewMode !== "focus");
+      if (typeof updateScrollTopBtn === "function") updateScrollTopBtn();
     }
     document.getElementById("btn-mode-card").addEventListener("click", () => {
       listViewMode = "card";
@@ -4656,6 +4681,7 @@
       }
       cntLbl.textContent = `${selectedLeadIds.size} selected`;
       bar.classList.remove("hidden");
+      if (typeof updateScrollTopBtn === "function") updateScrollTopBtn();
     }
 
     function toggleLeadSelection(id) {
@@ -5276,7 +5302,22 @@
         updateBulkBar();
       }
       requestAnimationFrame(() => window.scrollTo(0, tabScrollY[tab] || 0));
+      updateScrollTopBtn();
     }
+
+    const scrollTopBtnEl = document.getElementById("btn-scroll-top");
+    function updateScrollTopBtn() {
+      if (!scrollTopBtnEl) return;
+      const onList = currentMobileTab === "list";
+      const show = onList && listViewMode === "card" && !selectMode && (window.scrollY || 0) > 240;
+      scrollTopBtnEl.classList.toggle("hidden", !show);
+    }
+    if (scrollTopBtnEl) {
+      scrollTopBtnEl.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    window.addEventListener("scroll", updateScrollTopBtn, { passive: true });
 
     document.getElementById("tab-add").addEventListener("click", () => switchMobileTab("add"));
     document.getElementById("tab-list").addEventListener("click", () => {
