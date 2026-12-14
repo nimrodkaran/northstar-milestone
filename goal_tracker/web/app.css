@@ -6180,3 +6180,72 @@ tr:hover .sheet-pin-btn,
   background: rgba(96, 165, 250, 0.16);
   color: #93c5fd;
 }
+
+/* Desktop Leads Cloud Sync Header Pill */
+.leads-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.leads-sync-pill:hover {
+  border-color: var(--gold-border);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.leads-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.leads-sync-pill.is-synced {
+  border-color: var(--sage-border);
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
+.leads-sync-pill.is-synced .leads-sync-dot {
+  background: var(--sage);
+}
+
+.leads-sync-pill.is-syncing {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.leads-sync-pill.is-syncing .leads-sync-dot {
+  background: var(--gold);
+  animation: leadsSyncPulse 1s ease-in-out infinite;
+}
+
+.leads-sync-pill.is-error {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--red);
+}
+
+.leads-sync-pill.is-error .leads-sync-dot {
+  background: var(--red);
+}
+
+@keyframes leadsSyncPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}

@@ -49,6 +49,34 @@ class TestSupabaseLeadsSync(unittest.TestCase):
             self.assertTrue(sb.delete_lead(res["lead"]["id"]))
             self.assertEqual([c[0] for c in calls], ["GET", "POST", "DELETE"])
 
+    def test_sync_status_and_error_tracking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = GoalController(storage=GoalStorage(root / "state.json"))
+            cfg_path = root / "supabase.json"
+            cfg_path.write_text(json.dumps({"url": "https://example.supabase.co", "key": "sb_test"}), encoding="utf-8")
+
+            seen_states: list[str] = []
+            sb = SupabaseLeadsSync(
+                ctrl,
+                config_path=cfg_path,
+                on_status_changed=lambda: seen_states.append(sb.get_status()["state"]),
+            )
+            self.assertEqual(sb.get_status()["state"], "idle")
+
+            sb._request = lambda method, path, payload=None, extra_headers=None: (200, [])  # type: ignore[method-assign]
+            self.assertTrue(sb.pull_all())
+            st = sb.get_status()
+            self.assertEqual(st["state"], "synced")
+            self.assertGreater(st["last_synced_ms"], 0)
+            self.assertEqual(seen_states, ["syncing", "synced"])
+
+            sb._request = lambda method, path, payload=None, extra_headers=None: (503, "down")  # type: ignore[method-assign]
+            self.assertFalse(sb.pull_all())
+            err_st = sb.get_status()
+            self.assertEqual(err_st["state"], "error")
+            self.assertIn("503", err_st["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

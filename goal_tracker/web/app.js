@@ -97,6 +97,9 @@
     navLeadsBadge: document.getElementById("nav-leads-badge"),
     pageLeads: document.getElementById("page-leads"),
     headerLeadsMeta: document.getElementById("header-leads-meta"),
+    leadsSyncBtn: document.getElementById("leads-sync-btn"),
+    leadsSyncLabel: document.getElementById("leads-sync-label"),
+    leadsLastSynced: document.getElementById("leads-last-synced"),
     leadsExportBtn: document.getElementById("leads-export-btn"),
     leadsFloatBtn: document.getElementById("leads-float-btn"),
     leadsAddBtn: document.getElementById("leads-add-btn"),
@@ -679,6 +682,83 @@
     if (els.leadsAddBtn) els.leadsAddBtn.classList.toggle("hidden", !isLeads);
   }
   window.switchAppPage = switchPage;
+
+  let latestLeadsSync = null;
+
+  function formatLastSyncedText(syncInfo) {
+    const ms = Number((syncInfo && syncInfo.last_synced_ms) || 0);
+    if (!ms) {
+      if (!syncInfo || !syncInfo.configured || syncInfo.state === "unconfigured") {
+        return "Cloud sync not configured";
+      }
+      if (syncInfo.state === "error") {
+        return syncInfo.error ? `Sync failed (${syncInfo.error})` : "Cloud sync failed";
+      }
+      return "Checking cloud...";
+    }
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    let rel = "just now";
+    if (diffSec >= 10 && diffSec < 60) rel = `${diffSec}s ago`;
+    else if (diffSec >= 60 && diffSec < 3600) rel = `${Math.floor(diffSec / 60)}m ago`;
+    else if (diffSec >= 3600 && diffSec < 86400) rel = `${Math.floor(diffSec / 3600)}h ago`;
+    else if (diffSec >= 86400) rel = `${Math.floor(diffSec / 86400)}d ago`;
+    const dt = new Date(ms);
+    const pad = (n) => String(n).padStart(2, "0");
+    const clock = `${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+    const base = `Last synced: ${rel} (${clock})`;
+    if (syncInfo && syncInfo.state === "error") {
+      return `${syncInfo.error ? `Sync error: ${syncInfo.error}` : "Sync failed"} · ${base}`;
+    }
+    return base;
+  }
+
+  function renderLeadsSyncStatus() {
+    if (!els.leadsSyncBtn || !els.leadsSyncLabel || !els.leadsLastSynced) return;
+    const info = latestLeadsSync || { configured: false, state: "unconfigured", last_synced_ms: 0, error: "" };
+    const st = String(info.state || "unconfigured");
+    els.leadsSyncBtn.classList.remove("is-synced", "is-syncing", "is-error", "is-local");
+    if (!info.configured || st === "unconfigured") {
+      els.leadsSyncBtn.classList.add("is-local");
+      els.leadsSyncLabel.textContent = "Local Only";
+    } else if (st === "syncing") {
+      els.leadsSyncBtn.classList.add("is-syncing");
+      els.leadsSyncLabel.textContent = "Syncing…";
+    } else if (st === "error") {
+      els.leadsSyncBtn.classList.add("is-error");
+      els.leadsSyncLabel.textContent = "Sync Error";
+    } else {
+      els.leadsSyncBtn.classList.add("is-synced");
+      els.leadsSyncLabel.textContent = info.last_synced_ms ? "Synced" : "Cloud Ready";
+    }
+    els.leadsLastSynced.textContent = formatLastSyncedText(info);
+    els.leadsSyncBtn.title = info.error
+      ? `Cloud sync error: ${info.error} (click to retry)`
+      : "Click to sync leads with cloud now";
+  }
+
+  window.updateLeadsSyncStatus = function (syncInfo) {
+    if (syncInfo && typeof syncInfo === "object") {
+      latestLeadsSync = syncInfo;
+    }
+    renderLeadsSyncStatus();
+  };
+
+  if (els.leadsSyncBtn) {
+    els.leadsSyncBtn.addEventListener("click", () => {
+      if (latestLeadsSync && latestLeadsSync.configured) {
+        latestLeadsSync = { ...latestLeadsSync, state: "syncing" };
+        renderLeadsSyncStatus();
+      }
+      postAction({ action: "leads_sync_now" });
+    });
+  }
+
+  setInterval(() => {
+    if (latestLeadsSync && latestLeadsSync.last_synced_ms) {
+      renderLeadsSyncStatus();
+    }
+  }, 10000);
+
   switchPage(activePage);
 
   const winTitlebar = document.getElementById("win-titlebar");
@@ -1917,6 +1997,9 @@
     }
 
     renderHabits(payload.habits);
+    if (payload.leads_sync && window.updateLeadsSyncStatus) {
+      window.updateLeadsSyncStatus(payload.leads_sync);
+    }
     if (activePage === "focus") renderFocus(payload.focus);
     else if (activePage === "leads") renderLeads(payload.leads);
 

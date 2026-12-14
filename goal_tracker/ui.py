@@ -129,6 +129,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.supabase_sync = SupabaseLeadsSync(
             controller=self.controller,
             on_local_updated=lambda: GLib.idle_add(self._on_mobile_leads_changed),
+            on_status_changed=lambda: GLib.idle_add(self._on_sync_status_changed),
         )
         self.cloud_sync = CloudCrmSync(
             controller=self.controller,
@@ -295,8 +296,36 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
                 -1, None, None, None, None, None,
             )
 
+    def _get_sync_status(self) -> dict:
+        sb = getattr(self, "supabase_sync", None)
+        if sb is not None and sb.is_configured():
+            return sb.get_status()
+        return {
+            "configured": False,
+            "provider": "local",
+            "state": "unconfigured",
+            "last_synced_ms": 0,
+            "last_synced_at": "",
+            "error": "",
+        }
+
+    def _on_sync_status_changed(self) -> bool:
+        if self._page_ready:
+            sync_json = json.dumps(self._get_sync_status())
+            self.webview.evaluate_javascript(
+                f"window.updateLeadsSyncStatus && window.updateLeadsSyncStatus({sync_json});",
+                -1,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+        return False
+
     def _push_state(self) -> None:
         payload = self.controller.to_web_payload()
+        payload["leads_sync"] = self._get_sync_status()
         self.tray.update(payload)
         if self.hud is not None and self.hud.get_visible():
             self.hud.refresh()
@@ -374,6 +403,15 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
                 if seat is not None and seat.get_pointer() is not None:
                     _scr, rx, ry = seat.get_pointer().get_position()
                     self.begin_move_drag(1, int(rx), int(ry), Gdk.CURRENT_TIME)
+            return
+        if action == "leads_sync_now":
+            sb = getattr(self, "supabase_sync", None)
+            if sb is not None and sb.is_configured():
+                sb.pull_async()
+            elif getattr(self, "cloud_sync", None) is not None:
+                self.cloud_sync.sync_async()
+            else:
+                self._on_sync_status_changed()
             return
 
         result = self.controller.handle_bridge_action(payload)

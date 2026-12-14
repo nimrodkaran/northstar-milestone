@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -68,11 +70,57 @@ class SupabaseLeadsSync:
         controller: Any,
         config_path: Optional[Path] = None,
         on_local_updated: Optional[Callable[[], None]] = None,
+        on_status_changed: Optional[Callable[[], None]] = None,
     ) -> None:
         self.controller = controller
         self.config_path = config_path or DEFAULT_SUPABASE_CONFIG_PATH
         self.on_local_updated = on_local_updated
+        self.on_status_changed = on_status_changed
         self._lock = threading.Lock()
+        self._status_lock = threading.Lock()
+        self._active_ops = 0
+        self._last_status = "idle" if self.is_configured() else "unconfigured"
+        self._last_synced_ms = 0
+        self._last_synced_iso = ""
+        self._last_error = ""
+
+    def _notify_status(self) -> None:
+        if self.on_status_changed is not None:
+            try:
+                self.on_status_changed()
+            except Exception:
+                pass
+
+    def _begin_sync(self) -> None:
+        with self._status_lock:
+            self._active_ops += 1
+            self._last_status = "syncing"
+        self._notify_status()
+
+    def _finish_sync(self, ok: bool, error: str = "") -> None:
+        with self._status_lock:
+            self._active_ops = max(0, self._active_ops - 1)
+            if ok:
+                self._last_synced_ms = int(time.time() * 1000)
+                self._last_synced_iso = datetime.now(timezone.utc).isoformat()
+                self._last_error = ""
+                self._last_status = "syncing" if self._active_ops > 0 else "synced"
+            else:
+                self._last_error = error or "Sync failed"
+                self._last_status = "syncing" if self._active_ops > 0 else "error"
+        self._notify_status()
+
+    def get_status(self) -> dict[str, Any]:
+        configured = self.is_configured()
+        with self._status_lock:
+            return {
+                "configured": configured,
+                "provider": "supabase" if configured else "local",
+                "state": self._last_status if configured else "unconfigured",
+                "last_synced_ms": self._last_synced_ms,
+                "last_synced_at": self._last_synced_iso,
+                "error": self._last_error if configured else "",
+            }
 
     def is_configured(self) -> bool:
         return load_supabase_config(self.config_path) is not None
@@ -110,59 +158,106 @@ class SupabaseLeadsSync:
     def pull_all(self) -> bool:
         if not self.is_configured():
             return False
-        with self._lock:
-            status, rows = self._request(
-                "GET",
-                "/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc",
-            )
-            if status != 200 or not isinstance(rows, list):
-                return False
-            local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
-            new_state = LeadsState.from_dict({"leads": rows})
-            new_dicts = [l.to_dict() for l in new_state.leads]
-            if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
-                self.controller.leads_state = new_state
-                self.controller.leads_storage.save(self.controller.leads_state)
-                if self.on_local_updated is not None:
-                    try:
-                        self.on_local_updated()
-                    except Exception:
-                        pass
-            return True
+        self._begin_sync()
+        ok = False
+        err = ""
+        try:
+            with self._lock:
+                status, rows = self._request(
+                    "GET",
+                    "/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc",
+                )
+                if status != 200 or not isinstance(rows, list):
+                    err = f"HTTP {status}" if status else "Network error"
+                    return False
+                local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
+                new_state = LeadsState.from_dict({"leads": rows})
+                new_dicts = [l.to_dict() for l in new_state.leads]
+                if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
+                    self.controller.leads_state = new_state
+                    self.controller.leads_storage.save(self.controller.leads_state)
+                    if self.on_local_updated is not None:
+                        try:
+                            self.on_local_updated()
+                        except Exception:
+                            pass
+                ok = True
+                return True
+        except Exception as exc:
+            err = str(exc) or "Sync error"
+            return False
+        finally:
+            self._finish_sync(ok, err)
 
     def upsert_many(self, leads: list[dict[str, Any]]) -> bool:
         if not self.is_configured() or not leads:
             return False
         rows = [lead_to_db_row(item, idx + 1) for idx, item in enumerate(leads)]
-        with self._lock:
-            status, _ = self._request(
-                "POST",
-                "/rest/v1/leads?on_conflict=id",
-                payload=rows,
-                extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-            )
-            return status in (200, 201, 204)
+        self._begin_sync()
+        ok = False
+        err = ""
+        try:
+            with self._lock:
+                status, _ = self._request(
+                    "POST",
+                    "/rest/v1/leads?on_conflict=id",
+                    payload=rows,
+                    extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                )
+                ok = status in (200, 201, 204)
+                if not ok:
+                    err = f"HTTP {status}" if status else "Network error"
+                return ok
+        except Exception as exc:
+            err = str(exc) or "Sync error"
+            return False
+        finally:
+            self._finish_sync(ok, err)
 
     def upsert_lead(self, lead_dict: dict[str, Any]) -> bool:
         if not self.is_configured():
             return False
         row = lead_to_db_row(lead_dict, lead_dict.get("sort_order") or 0.0)
-        with self._lock:
-            status, _ = self._request(
-                "POST",
-                "/rest/v1/leads?on_conflict=id",
-                payload=row,
-                extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-            )
-            return status in (200, 201, 204)
+        self._begin_sync()
+        ok = False
+        err = ""
+        try:
+            with self._lock:
+                status, _ = self._request(
+                    "POST",
+                    "/rest/v1/leads?on_conflict=id",
+                    payload=row,
+                    extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                )
+                ok = status in (200, 201, 204)
+                if not ok:
+                    err = f"HTTP {status}" if status else "Network error"
+                return ok
+        except Exception as exc:
+            err = str(exc) or "Sync error"
+            return False
+        finally:
+            self._finish_sync(ok, err)
 
     def delete_lead(self, lead_id: str) -> bool:
         if not self.is_configured() or not lead_id:
             return False
         q = urllib.parse.quote(str(lead_id), safe="")
-        with self._lock:
-            status, _ = self._request("DELETE", f"/rest/v1/leads?id=eq.{q}")
-            return status in (200, 204)
+        self._begin_sync()
+        ok = False
+        err = ""
+        try:
+            with self._lock:
+                status, _ = self._request("DELETE", f"/rest/v1/leads?id=eq.{q}")
+                ok = status in (200, 204)
+                if not ok:
+                    err = f"HTTP {status}" if status else "Network error"
+                return ok
+        except Exception as exc:
+            err = str(exc) or "Sync error"
+            return False
+        finally:
+            self._finish_sync(ok, err)
 
     def pull_async(self) -> None:
         if not self.is_configured():
