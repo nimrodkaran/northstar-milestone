@@ -359,8 +359,8 @@
     .dropdown-menu.dropdown-menu-up {
       top: auto;
       bottom: calc(100% + 6px);
-      left: auto;
-      right: 0;
+      left: 0;
+      right: auto;
     }
     .dropdown-opt {
       width: 100%;
@@ -1432,6 +1432,30 @@
       });
     }
 
+    function fitDropdownMenu(menu, anchor) {
+      if (!menu || !anchor) return;
+      menu.style.left = "";
+      menu.style.right = "";
+      menu.style.top = "";
+      menu.style.bottom = "";
+      const pad = 10;
+      let r = menu.getBoundingClientRect();
+      if (r.right > window.innerWidth - pad) {
+        menu.style.left = "auto";
+        menu.style.right = "0px";
+        r = menu.getBoundingClientRect();
+      }
+      if (r.left < pad) {
+        menu.style.right = "auto";
+        menu.style.left = `${pad - anchor.getBoundingClientRect().left}px`;
+        r = menu.getBoundingClientRect();
+      }
+      if (menu.classList.contains("dropdown-menu-up") && r.top < 64) {
+        menu.style.bottom = "auto";
+        menu.style.top = "calc(100% + 6px)";
+      }
+    }
+
     function renderStatusDropdown(val) {
       const st = STATUSES.includes(val) ? val : "To Call";
       document.getElementById("f-status").value = st;
@@ -1450,6 +1474,7 @@
       if (willOpen) {
         statusMenuEl.classList.remove("hidden");
         statusBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(statusMenuEl, statusBtnEl);
       }
     });
 
@@ -1478,6 +1503,7 @@
         renderNicheMenu();
         nicheMenuEl.classList.remove("hidden");
         nicheBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(nicheMenuEl, nicheBtnEl);
       }
     });
 
@@ -1512,6 +1538,7 @@
       if (willOpen) {
         channelMenuEl.classList.remove("hidden");
         channelBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(channelMenuEl, channelBtnEl);
       }
     });
 
@@ -1574,6 +1601,7 @@
         if (willOpen) {
           extraMenu.classList.remove("hidden");
           extraBtn.setAttribute("aria-expanded", "true");
+          fitDropdownMenu(extraMenu, extraBtn);
         }
         return;
       }
