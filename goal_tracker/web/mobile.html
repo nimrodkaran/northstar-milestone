@@ -440,10 +440,47 @@
       justify-content: center;
       padding: 0 12px;
     }
-    .date-row input[type="date"] {
+    .date-picker-wrap {
+      position: relative;
       height: 40px;
+      min-width: 0;
+      background: var(--inset);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .date-picker-wrap:focus-within {
+      border-color: var(--gold);
+    }
+    .date-picker-text {
       font-size: 14px;
-      padding: 6px 10px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .date-picker-text.empty {
+      color: var(--muted);
+    }
+    .date-picker-icon {
+      font-size: 0.88rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .date-picker-wrap input[type="date"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      margin: 0;
     }
     .sticky-bar {
       position: fixed;
@@ -1120,7 +1157,11 @@
               <div class="date-row">
                 <button id="btn-date-today" type="button" class="chip active">Today</button>
                 <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
-                <input id="f-date" type="date" required />
+                <div class="date-picker-wrap">
+                  <span id="f-date-display" class="date-picker-text"></span>
+                  <span class="date-picker-icon" aria-hidden="true">📅</span>
+                  <input id="f-date" type="date" required />
+                </div>
               </div>
             </div>
 
@@ -1146,7 +1187,11 @@
                       <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
                     </div>
                   </div>
-                  <input id="f-followup" type="date" style="height:40px;" />
+                  <div class="date-picker-wrap">
+                    <span id="f-followup-display" class="date-picker-text empty">dd-mm-yyyy</span>
+                    <span class="date-picker-icon" aria-hidden="true">📅</span>
+                    <input id="f-followup" type="date" />
+                  </div>
                 </div>
 
                 <div class="field">
@@ -1275,6 +1320,18 @@
       d.setDate(d.getDate() + days);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
+    function isoToDmy(iso) {
+      if (!iso) return "";
+      const s = String(iso).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+    }
+    function dmyToIso(dmy) {
+      if (!dmy) return "";
+      const s = String(dmy).trim();
+      const m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+    }
     document.getElementById("f-date").value = todayIso();
 
     function cleanDomain(raw) {
@@ -1335,7 +1392,7 @@
       const fu = document.getElementById("f-followup").value;
       const notes = (document.getElementById("f-notes").value || "").trim();
       const parts = [];
-      if (fu) parts.push(`FU: ${fu}`);
+      if (fu) parts.push(`FU: ${isoToDmy(fu)}`);
       if (notes) parts.push("Has notes");
       el.textContent = parts.length ? `Follow-up & Notes (${parts.join(" · ")})` : "Follow-up & Notes";
     }
@@ -2012,8 +2069,8 @@
       renderNicheMenu();
       document.getElementById("f-info").value = lead.contact_info || "";
       renderStatusDropdown(lead.status || "To Call");
-      document.getElementById("f-date").value = lead.date_contacted || todayIso();
-      document.getElementById("f-followup").value = lead.follow_up_date || "";
+      document.getElementById("f-date").value = dmyToIso(lead.date_contacted) || todayIso();
+      document.getElementById("f-followup").value = dmyToIso(lead.follow_up_date) || "";
       document.getElementById("f-problem").value = lead.problem_found || "";
       document.getElementById("f-notes").value = lead.notes || "";
       const chs = Array.isArray(lead.channels) && lead.channels.length
@@ -2156,13 +2213,15 @@
       let wonVal = 0;
       all.forEach((l) => {
         const st = l.status || "To Call";
+        const dcIso = dmyToIso(l.date_contacted || "");
+        const fuIso = dmyToIso(l.follow_up_date || "");
         counts[st] = (counts[st] || 0) + 1;
-        if (st === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))) {
+        if (st === "To Call" && (dcIso === today || (!dcIso && String(l.created_at || "").startsWith(today)))) {
           toCallToday += 1;
         }
-        if (l.follow_up_date && st !== "Won" && st !== "Lost") {
-          if (l.follow_up_date < today) overdue += 1;
-          else if (l.follow_up_date === today) dueToday += 1;
+        if (fuIso && st !== "Won" && st !== "Lost") {
+          if (fuIso < today) overdue += 1;
+          else if (fuIso === today) dueToday += 1;
         }
         if (st === "Won") wonVal += Number(l.deal_value || 0);
       });
@@ -2395,7 +2454,8 @@
       const today = dashData.today_str || todayIso();
       const allFiltered = (dashData.leads || []).filter((l) => {
         if (listStatusFilter === "__overdue__") {
-          if (!l.follow_up_date || l.status === "Won" || l.status === "Lost" || l.follow_up_date >= today) return false;
+          const fuIso = dmyToIso(l.follow_up_date || "");
+          if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
         } else if (listStatusFilter && l.status !== listStatusFilter) {
           return false;
         }
@@ -2443,8 +2503,10 @@
             </thead>
             <tbody>
               ${leads.map((l, idx) => {
-                const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
-                  ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
+                const dcIso = dmyToIso(l.date_contacted || "");
+                const fuIso = dmyToIso(l.follow_up_date || "");
+                const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
+                  ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
                   : "");
                 const fuColor = fuBucket === "overdue" ? "color:var(--red);" : fuBucket === "today" ? "color:var(--gold);" : "";
                 const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "");
@@ -2465,8 +2527,8 @@
                     <td>${cellDiv(l.id, "contact_info", l.contact_info, "wide")}</td>
                     <td>${cellDiv(l.id, "niche", l.niche)}</td>
                     <td>${cellDiv(l.id, "problem_found", l.problem_found, "wide")}</td>
-                    <td>${cellDiv(l.id, "date_contacted", l.date_contacted, "date-val")}</td>
-                    <td>${cellDiv(l.id, "follow_up_date", l.follow_up_date, "date-val", fuColor)}</td>
+                    <td>${cellDiv(l.id, "date_contacted", isoToDmy(dcIso), "date-val")}</td>
+                    <td>${cellDiv(l.id, "follow_up_date", isoToDmy(fuIso), "date-val", fuColor)}</td>
                     <td>
                       <select class="sheet-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
                         ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
@@ -2491,8 +2553,10 @@
 
       listEl.innerHTML = leads.map((l) => {
         const today = dashData.today_str || todayIso();
-        const fuBucket = l.follow_up_bucket || (l.follow_up_date && l.status !== "Won" && l.status !== "Lost"
-          ? (l.follow_up_date < today ? "overdue" : l.follow_up_date === today ? "today" : "upcoming")
+        const dcIso = dmyToIso(l.date_contacted || "");
+        const fuIso = dmyToIso(l.follow_up_date || "");
+        const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
+          ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
           : "");
         const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
         const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
@@ -2508,8 +2572,8 @@
           ${l.contact_name ? `<div class="lead-sub">Contact: ${esc(l.contact_name)}</div>` : ""}
           ${buildContactLinks(l)}
           <div class="lead-meta">
-            ${l.date_contacted ? `<span>Contacted: ${esc(l.date_contacted)}</span>` : ""}
-            ${l.follow_up_date ? `<span style="color:${fuColor};">Follow-up: ${esc(l.follow_up_date)}${fuLabel}</span>` : ""}
+            ${dcIso ? `<span>Contacted: ${esc(isoToDmy(dcIso))}</span>` : ""}
+            ${fuIso ? `<span style="color:${fuColor};">Follow-up: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
           </div>
           ${l.problem_found ? `<div class="lead-problem">${esc(l.problem_found)}</div>` : ""}
           <div class="lead-actions">
@@ -2714,6 +2778,7 @@
         if (field === "channel") curVal = Array.isArray(lead.channels) && lead.channels.length ? lead.channels.join(", ") : (lead.channel || "");
         else if (field === "deal_value") curVal = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
         else if (field === "touch_count") curVal = String(Number(lead.touch_count || 0));
+        else if (field === "date_contacted" || field === "follow_up_date") curVal = dmyToIso(lead[field] || "");
         else curVal = String(lead[field] || "");
 
         let editor;
@@ -2804,10 +2869,20 @@
       const d = document.getElementById("f-date").value;
       document.getElementById("btn-date-today").classList.toggle("active", d === todayIso());
       document.getElementById("btn-date-tomorrow").classList.toggle("active", d === addDaysIso(1));
+      const dateDisp = document.getElementById("f-date-display");
+      if (dateDisp) {
+        dateDisp.textContent = d ? isoToDmy(d) : "dd-mm-yyyy";
+        dateDisp.classList.toggle("empty", !d);
+      }
       const fu = document.getElementById("f-followup").value;
       document.getElementById("btn-fu-2d").classList.toggle("active", fu === addDaysIso(2));
       document.getElementById("btn-fu-3d").classList.toggle("active", fu === addDaysIso(3));
       document.getElementById("btn-fu-7d").classList.toggle("active", fu === addDaysIso(7));
+      const fuDisp = document.getElementById("f-followup-display");
+      if (fuDisp) {
+        fuDisp.textContent = fu ? isoToDmy(fu) : "dd-mm-yyyy";
+        fuDisp.classList.toggle("empty", !fu);
+      }
       updateMoreSummary();
     }
 
