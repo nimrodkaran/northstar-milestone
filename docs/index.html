@@ -5083,7 +5083,10 @@
     syncDateChips();
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+        const syncBtn = document.getElementById("btn-sync-status");
+        if (syncBtn) syncBtn.addEventListener("click", () => reg.update().catch(() => {}));
+      }).catch(() => {});
     }
     loadCachedDash();
     try {

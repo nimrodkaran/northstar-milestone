@@ -1,4 +1,4 @@
-const CACHE_NAME = "northstar-crm-v66";
+const CACHE_NAME = "northstar-crm-v67";
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -24,8 +24,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  const isHtmlNav = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html");
   event.respondWith(
-    fetch(req)
+    fetch(req, isHtmlNav ? { cache: "no-store" } : undefined)
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
