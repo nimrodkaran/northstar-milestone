@@ -1975,6 +1975,9 @@
       <section id="view-list" class="hidden">
         <div id="kpi-strip" class="kpi-strip"></div>
         <div class="card" style="gap:7px; padding:9px 10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:0 2px;">
+            <span id="lead-count-hint" class="lead-sub" style="font-size:0.7rem; white-space:nowrap;"></span>
+          </div>
           <div class="view-switch-row">
             <div class="view-toggle" role="tablist" aria-label="Leads layout">
               <button id="btn-mode-card" class="active" type="button">Card</button>
@@ -1982,7 +1985,6 @@
               <button id="btn-mode-focus" type="button">Focus</button>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
-              <span id="lead-count-hint" class="lead-sub" style="font-size:0.68rem;"></span>
               <button id="btn-toggle-select" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-pressed="false">Select</button>
               <button id="btn-toggle-filters" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-expanded="false">Filters ▾</button>
               <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem; display:inline-flex; align-items:center; gap:3px;" title="Export filtered leads to CSV">
