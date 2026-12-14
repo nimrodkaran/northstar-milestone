@@ -236,6 +236,16 @@
       gap: 5px;
       padding-top: 4px;
     }
+    .add-card #f-info {
+      height: 35px;
+      min-height: 35px;
+      max-height: 86px;
+      padding: 7px 10px;
+      font-size: 14px;
+      line-height: 1.3;
+      resize: none;
+      overflow-y: auto;
+    }
     .add-card #f-problem {
       height: 48px;
       min-height: 48px;
@@ -1984,8 +1994,8 @@
 
             <div class="field">
               <label for="f-info">Contact Info *</label>
-              <div class="inline-group">
-                <input id="f-info" type="text" required autocomplete="off" />
+              <div class="inline-group" style="align-items:flex-start;">
+                <textarea id="f-info" rows="1" required autocomplete="off"></textarea>
                 <button id="btn-paste-info" type="button" class="inline-btn">Paste</button>
               </div>
             </div>
@@ -2468,13 +2478,27 @@
 
     const stripLinkProtocols = (s) => String(s || "").replace(/https?:\/\//gi, "");
 
+    function autoResizeInfo() {
+      const infoEl = document.getElementById("f-info");
+      if (!infoEl) return;
+      infoEl.style.height = "35px";
+      const sh = infoEl.scrollHeight;
+      if (sh > 35) infoEl.style.height = `${Math.min(86, sh)}px`;
+    }
+
     document.getElementById("btn-paste-info").addEventListener("click", async () => {
       const infoEl = document.getElementById("f-info");
       try {
         if (navigator.clipboard && navigator.clipboard.readText) {
           const clip = await navigator.clipboard.readText();
           if (clip && clip.trim()) {
-            infoEl.value = stripLinkProtocols(clip.trim());
+            const cleaned = stripLinkProtocols(clip.trim());
+            const cur = infoEl.value.trim();
+            if (cur && !cur.includes(cleaned)) {
+              infoEl.value = `${cur}\n${cleaned}`;
+            } else {
+              infoEl.value = cleaned;
+            }
             infoEl.dispatchEvent(new Event("input"));
             return;
           }
@@ -2636,6 +2660,7 @@
     });
 
     document.getElementById("f-info").addEventListener("input", (e) => {
+      autoResizeInfo();
       let text = e.target.value || "";
       if (/https?:\/\//i.test(text)) {
         const cleaned = stripLinkProtocols(text);
@@ -3017,6 +3042,7 @@
       renderNicheMenu();
       document.getElementById("f-date").value = todayIso();
       document.getElementById("f-followup").value = "";
+      autoResizeInfo();
       selectedChannels = ["Cold Call"];
       renderChannels();
       closeFormDropdowns();
@@ -3254,6 +3280,7 @@
       document.getElementById("f-niche").value = lead.niche || "";
       renderNicheMenu();
       document.getElementById("f-info").value = lead.contact_info || "";
+      autoResizeInfo();
       renderStatusDropdown(lead.status || "To Call");
       document.getElementById("f-date").value = dmyToIso(lead.date_contacted) || todayIso();
       document.getElementById("f-followup").value = dmyToIso(lead.follow_up_date) || "";
