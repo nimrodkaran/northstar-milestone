@@ -1838,7 +1838,7 @@
 
             <details id="more-fields" class="details-box">
               <summary class="details-summary">
-                <span id="more-summary-text">Follow-up &amp; Notes</span>
+                <span id="more-summary-text">Follow-up, Deal &amp; Notes</span>
                 <span>▾</span>
               </summary>
               <div class="details-body">
@@ -1861,7 +1861,7 @@
 
                 <div class="field">
                   <label for="f-deal-value">Deal Value ($)</label>
-                  <input id="f-deal-value" type="number" min="0" step="1" placeholder="e.g. 2500" inputmode="numeric" />
+                  <input id="f-deal-value" type="number" min="0" step="1" inputmode="numeric" />
                 </div>
 
                 <div class="field">
@@ -2199,7 +2199,7 @@
       if (fu) parts.push(`FU: ${isoToDmy(fu)}`);
       if (dv > 0) parts.push(`$${Math.round(dv).toLocaleString()}`);
       if (notes) parts.push("Has notes");
-      el.textContent = parts.length ? `Follow-up & Notes (${parts.join(" · ")})` : "Follow-up & Notes";
+      el.textContent = parts.length ? `Follow-up, Deal & Notes (${parts.join(" · ")})` : "Follow-up, Deal & Notes";
     }
 
     const stripLinkProtocols = (s) => String(s || "").replace(/https?:\/\//gi, "");
@@ -4918,10 +4918,11 @@
     (function setupFocusSwipe() {
       const focusEl = document.getElementById("lead-focus");
       if (!focusEl) return;
+      focusEl.style.touchAction = "pan-y";
       let sx = 0, sy = 0, tracking = false;
       focusEl.addEventListener("touchstart", (e) => {
         if (listViewMode !== "focus" || e.touches.length !== 1) return;
-        if (e.target.closest("button, a, input, textarea, select, [data-card-edit-field]")) {
+        if (e.target.closest("input, textarea, select")) {
           tracking = false;
           return;
         }
@@ -4929,12 +4930,15 @@
         sy = e.touches[0].clientY;
         tracking = true;
       }, { passive: true });
+      focusEl.addEventListener("touchcancel", () => {
+        tracking = false;
+      }, { passive: true });
       focusEl.addEventListener("touchend", (e) => {
         if (!tracking || listViewMode !== "focus" || !e.changedTouches.length) return;
         tracking = false;
         const dx = e.changedTouches[0].clientX - sx;
         const dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
         const { ordered, today } = getOrderedFilteredLeads();
         const queue = getFocusQueue(ordered, today);
         if (queue.length <= 1) return;
