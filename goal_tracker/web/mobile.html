@@ -442,6 +442,7 @@
     }
     .date-picker-wrap {
       position: relative;
+      width: 100%;
       height: 40px;
       min-width: 0;
       background: var(--inset);
@@ -452,9 +453,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
     }
-    .date-picker-wrap:focus-within {
+    .date-picker-wrap:focus,
+    .date-picker-wrap[aria-expanded="true"] {
       border-color: var(--gold);
+      outline: none;
     }
     .date-picker-text {
       font-size: 14px;
@@ -471,16 +477,91 @@
       color: var(--muted);
       flex-shrink: 0;
     }
-    .date-picker-wrap input[type="date"] {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
+    .app-date-popover {
+      position: fixed;
+      z-index: 120;
+      width: 268px;
+      max-width: calc(100vw - 20px);
+      padding: 12px;
+      border-radius: 14px;
+      background: #1d1d1a;
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.68);
+    }
+    .dp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .dp-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .dp-nav {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--text);
       cursor: pointer;
-      border: none;
-      padding: 0;
-      margin: 0;
+      font-size: 1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dp-nav:active {
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+    .dp-weekdays,
+    .dp-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .dp-weekdays {
+      font-family: ui-monospace, monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .dp-day {
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .dp-day:active,
+    .dp-day:hover {
+      background: var(--inset);
+      border-color: var(--border-strong);
+    }
+    .dp-day.today {
+      border-color: rgba(52, 211, 153, 0.48);
+      color: var(--sage);
+    }
+    .dp-day.selected {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .dp-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
     .sticky-bar {
       position: fixed;
@@ -1153,15 +1234,15 @@
             </div>
 
             <div class="field">
-              <label for="f-date">Date Contacted *</label>
+              <label for="btn-f-date">Date Contacted *</label>
               <div class="date-row">
                 <button id="btn-date-today" type="button" class="chip active">Today</button>
                 <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
-                <div class="date-picker-wrap">
+                <input id="f-date" type="hidden" />
+                <button id="btn-f-date" type="button" class="date-picker-wrap" aria-expanded="false">
                   <span id="f-date-display" class="date-picker-text"></span>
                   <span class="date-picker-icon" aria-hidden="true">📅</span>
-                  <input id="f-date" type="date" required />
-                </div>
+                </button>
               </div>
             </div>
 
@@ -1179,7 +1260,7 @@
               <div class="details-body">
                 <div class="field">
                   <div class="label-row">
-                    <label for="f-followup">Follow-up Date</label>
+                    <label for="btn-f-followup">Follow-up Date</label>
                     <div class="label-actions">
                       <button id="btn-fu-2d" type="button" class="mini-btn">+2d</button>
                       <button id="btn-fu-3d" type="button" class="mini-btn">+3d</button>
@@ -1187,11 +1268,11 @@
                       <button id="btn-fu-clear" type="button" class="mini-btn">Clear</button>
                     </div>
                   </div>
-                  <div class="date-picker-wrap">
+                  <input id="f-followup" type="hidden" />
+                  <button id="btn-f-followup" type="button" class="date-picker-wrap" aria-expanded="false">
                     <span id="f-followup-display" class="date-picker-text empty">dd-mm-yyyy</span>
                     <span class="date-picker-icon" aria-hidden="true">📅</span>
-                    <input id="f-followup" type="date" />
-                  </div>
+                  </button>
                 </div>
 
                 <div class="field">
@@ -1255,6 +1336,9 @@
       <button type="button" class="row-sheet-btn" data-row-act="close" style="color:var(--muted); text-align:center;">Cancel</button>
     </div>
   </div>
+
+  <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
+  <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
 
   <script>
     const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
@@ -1430,6 +1514,8 @@
         if (menu) menu.classList.add("hidden");
         if (btn) btn.setAttribute("aria-expanded", "false");
       });
+      closeDatePopover();
+      closeSheetChannelMenu();
     }
 
     function fitDropdownMenu(menu, anchor) {
@@ -1619,6 +1705,12 @@
     document.getElementById("f-problem").addEventListener("input", syncProblemChips);
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
+      if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]')) {
+        closeDatePopover();
+      }
+      if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]')) {
+        closeSheetChannelMenu();
+      }
     });
 
     function showToast(msg, ok) {
@@ -1634,7 +1726,10 @@
       const leads = dashData.leads || [];
       const today = dashData.today_str || todayIso();
       const toCallTotal = leads.filter((l) => l.status === "To Call").length;
-      const toCallToday = leads.filter((l) => l.status === "To Call" && (l.date_contacted === today || (!l.date_contacted && String(l.created_at || "").startsWith(today)))).length;
+      const toCallToday = leads.filter((l) => {
+        const dcIso = dmyToIso(l.date_contacted || "");
+        return l.status === "To Call" && (dcIso === today || (!dcIso && String(l.created_at || "").startsWith(today)));
+      }).length;
       document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${toCallTotal}`;
     }
 
@@ -2659,7 +2754,7 @@
       }
       const tBtn = e.target.closest("[data-touch-id]");
       if (tBtn) {
-        const body = { id: tBtn.getAttribute("data-touch-id"), log_touch: true, date_contacted: todayIso(), touch_summary: "Logged from mobile" };
+        const body = { id: tBtn.getAttribute("data-touch-id"), log_touch: true, touch_summary: "Logged from mobile" };
         if (isHostedRemote) {
           const appliedLead = applyLocalMutation("/api/leads/update", body);
           const okPush = await pushCloudAction("/api/leads/update", body, appliedLead);
@@ -2802,22 +2897,30 @@
         const field = cell.getAttribute("data-cell-field");
         const lead = (dashData.leads || []).find((l) => l.id === id);
         if (!lead) return;
+        if (field === "channel") {
+          e.stopPropagation();
+          openSheetChannelMenu(lead, cell);
+          return;
+        }
+        if (field === "date_contacted" || field === "follow_up_date") {
+          e.stopPropagation();
+          openDatePopover({
+            anchorEl: cell,
+            valueIso: dmyToIso(lead[field] || ""),
+            allowClear: field === "follow_up_date",
+            onSelect: async (pickedIso) => {
+              await commitSheetBody({ id, [field]: pickedIso });
+            },
+          });
+          return;
+        }
         let curVal = "";
-        if (field === "channel") curVal = Array.isArray(lead.channels) && lead.channels.length ? lead.channels.join(", ") : (lead.channel || "");
-        else if (field === "deal_value") curVal = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
+        if (field === "deal_value") curVal = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
         else if (field === "touch_count") curVal = String(Number(lead.touch_count || 0));
-        else if (field === "date_contacted" || field === "follow_up_date") curVal = dmyToIso(lead[field] || "");
         else curVal = String(lead[field] || "");
 
         let editor;
-        if (field === "date_contacted" || field === "follow_up_date") {
-          editor = document.createElement("input");
-          editor.type = "date";
-          editor.className = "sheet-date-input";
-          editor.style.borderColor = "var(--gold)";
-          editor.style.background = "var(--inset)";
-          editor.value = curVal;
-        } else if (field === "deal_value" || field === "touch_count") {
+        if (field === "deal_value" || field === "touch_count") {
           editor = document.createElement("input");
           editor.type = "number";
           editor.min = "0";
@@ -2848,10 +2951,7 @@
             renderList();
             return;
           }
-          if (field === "channel") {
-            const chs = String(next || "").split(",").map((s) => s.trim()).filter(Boolean);
-            await commitSheetBody({ id, channel: chs.join(", "), channels: chs });
-          } else if (field === "deal_value") {
+          if (field === "deal_value") {
             await commitSheetBody({ id, deal_value: Math.max(0, Number(next || 0)) });
           } else if (field === "touch_count") {
             await commitSheetBody({ id, touch_count: Math.max(0, Math.round(Number(next || 0))) });
@@ -2874,6 +2974,7 @@
     });
 
     function switchMobileTab(tab) {
+      closeFormDropdowns();
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
@@ -2914,10 +3015,203 @@
       updateMoreSummary();
     }
 
+    const datePopoverEl = document.getElementById("app-date-popover");
+    let datePopoverState = null;
+    let pickerYear = new Date().getFullYear();
+    let pickerMonth = new Date().getMonth();
+
+    function closeDatePopover() {
+      if (datePopoverEl) datePopoverEl.classList.add("hidden");
+      if (datePopoverState && datePopoverState.anchorEl && datePopoverState.anchorEl.hasAttribute("aria-expanded")) {
+        datePopoverState.anchorEl.setAttribute("aria-expanded", "false");
+      }
+      datePopoverState = null;
+    }
+
+    function positionFixedPopup(menuEl, anchorEl) {
+      const r = anchorEl.getBoundingClientRect();
+      const pad = 10;
+      const w = menuEl.offsetWidth || 240;
+      const h = menuEl.offsetHeight || 260;
+      const left = Math.min(window.innerWidth - w - pad, Math.max(pad, r.left));
+      const spaceBelow = window.innerHeight - r.bottom;
+      const top = (spaceBelow >= h + 8 || r.top < h + 64)
+        ? Math.min(window.innerHeight - h - pad, r.bottom + 6)
+        : Math.max(58, r.top - h - 6);
+      menuEl.style.left = `${left}px`;
+      menuEl.style.top = `${top}px`;
+    }
+
+    function renderDatePopover() {
+      if (!datePopoverEl || !datePopoverState) return;
+      const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const tIso = todayIso();
+      const selectedIso = dmyToIso(datePopoverState.valueIso || "");
+      const firstDay = new Date(pickerYear, pickerMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(pickerYear, pickerMonth + 1, 0).getDate();
+      let cells = "";
+      for (let i = 0; i < startOffset; i += 1) cells += "<span></span>";
+      for (let d = 1; d <= daysInMonth; d += 1) {
+        const iso = `${pickerYear}-${String(pickerMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const cls = ["dp-day", iso === tIso ? "today" : "", iso === selectedIso ? "selected" : ""].filter(Boolean).join(" ");
+        cells += `<button type="button" class="${cls}" data-dp-date="${iso}">${d}</button>`;
+      }
+      datePopoverEl.innerHTML = `
+        <div class="dp-header">
+          <button type="button" class="dp-nav" data-dp-nav="-1">‹</button>
+          <span class="dp-title">${months[pickerMonth]} ${pickerYear}</span>
+          <button type="button" class="dp-nav" data-dp-nav="1">›</button>
+        </div>
+        <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+        <div class="dp-grid">${cells}</div>
+        <div class="dp-footer">
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="mini-btn" data-dp-action="today">Today</button>
+            <button type="button" class="mini-btn" data-dp-action="tomorrow">Tomorrow</button>
+          </div>
+          ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="clear">Clear</button>` : `<button type="button" class="mini-btn" data-dp-action="close">Close</button>`}
+        </div>`;
+    }
+
+    function openDatePopover(opts) {
+      if (!datePopoverEl || !opts || !opts.anchorEl) return;
+      if (datePopoverState && datePopoverState.anchorEl === opts.anchorEl && !datePopoverEl.classList.contains("hidden")) {
+        closeDatePopover();
+        return;
+      }
+      closeFormDropdowns();
+      closeSheetChannelMenu();
+      closeDatePopover();
+      datePopoverState = opts;
+      const parts = dmyToIso(opts.valueIso || "").split("-").map(Number);
+      if (parts.length === 3 && parts[0] > 1900) {
+        pickerYear = parts[0];
+        pickerMonth = parts[1] - 1;
+      } else {
+        const now = new Date();
+        pickerYear = now.getFullYear();
+        pickerMonth = now.getMonth();
+      }
+      renderDatePopover();
+      datePopoverEl.classList.remove("hidden");
+      if (opts.anchorEl.hasAttribute("aria-expanded")) opts.anchorEl.setAttribute("aria-expanded", "true");
+      positionFixedPopup(datePopoverEl, opts.anchorEl);
+    }
+
+    datePopoverEl.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const nav = e.target.closest("[data-dp-nav]");
+      if (nav) {
+        pickerMonth += Number(nav.getAttribute("data-dp-nav"));
+        if (pickerMonth < 0) { pickerMonth = 11; pickerYear -= 1; }
+        if (pickerMonth > 11) { pickerMonth = 0; pickerYear += 1; }
+        renderDatePopover();
+        return;
+      }
+      const dayBtn = e.target.closest("[data-dp-date]");
+      if (dayBtn && datePopoverState) {
+        const cb = datePopoverState.onSelect;
+        const val = dayBtn.getAttribute("data-dp-date");
+        closeDatePopover();
+        if (cb) await cb(val);
+        return;
+      }
+      const act = e.target.closest("[data-dp-action]");
+      if (act && datePopoverState) {
+        const kind = act.getAttribute("data-dp-action");
+        if (kind === "close") {
+          closeDatePopover();
+          return;
+        }
+        const cb = datePopoverState.onSelect;
+        const val = kind === "today" ? todayIso() : kind === "tomorrow" ? addDaysIso(1) : "";
+        closeDatePopover();
+        if (cb) await cb(val);
+      }
+    });
+
+    const sheetChannelMenuEl = document.getElementById("sheet-channel-menu");
+    let sheetChannelState = null;
+
+    function closeSheetChannelMenu() {
+      if (sheetChannelMenuEl) sheetChannelMenuEl.classList.add("hidden");
+      sheetChannelState = null;
+    }
+
+    function renderSheetChannelMenu() {
+      if (!sheetChannelMenuEl || !sheetChannelState) return;
+      const activeList = CHANNELS.filter((c) => sheetChannelState.channels.includes(c));
+      sheetChannelMenuEl.innerHTML = CHANNELS.map((c) => {
+        const on = activeList.includes(c);
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-sheet-ch="${esc(c)}"><span>${esc(c)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+    }
+
+    function openSheetChannelMenu(lead, cellEl) {
+      if (!sheetChannelMenuEl || !lead || !cellEl) return;
+      if (sheetChannelState && sheetChannelState.leadId === lead.id && !sheetChannelMenuEl.classList.contains("hidden")) {
+        closeSheetChannelMenu();
+        return;
+      }
+      closeFormDropdowns();
+      closeDatePopover();
+      const chs = Array.isArray(lead.channels) && lead.channels.length
+        ? lead.channels.slice()
+        : String(lead.channel || "").split(",").map((s) => s.trim()).filter(Boolean);
+      sheetChannelState = { leadId: lead.id, channels: chs.length ? chs : ["Cold Call"] };
+      renderSheetChannelMenu();
+      sheetChannelMenuEl.classList.remove("hidden");
+      positionFixedPopup(sheetChannelMenuEl, cellEl);
+    }
+
+    sheetChannelMenuEl.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!sheetChannelState) return;
+      const b = e.target.closest("[data-sheet-ch]");
+      if (!b) return;
+      const ch = b.getAttribute("data-sheet-ch");
+      const list = sheetChannelState.channels;
+      const idx = list.indexOf(ch);
+      if (idx >= 0) {
+        if (list.length > 1) list.splice(idx, 1);
+      } else {
+        list.push(ch);
+      }
+      const ordered = CHANNELS.filter((c) => list.includes(c));
+      sheetChannelState.channels = ordered;
+      renderSheetChannelMenu();
+      await commitSheetBody({ id: sheetChannelState.leadId, channel: ordered.join(", "), channels: ordered });
+    });
+
+    document.getElementById("btn-f-date").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openDatePopover({
+        anchorEl: e.currentTarget,
+        valueIso: document.getElementById("f-date").value,
+        allowClear: false,
+        onSelect: (pickedIso) => {
+          document.getElementById("f-date").value = pickedIso;
+          syncDateChips();
+        },
+      });
+    });
+
+    document.getElementById("btn-f-followup").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openDatePopover({
+        anchorEl: e.currentTarget,
+        valueIso: document.getElementById("f-followup").value,
+        allowClear: true,
+        onSelect: (pickedIso) => {
+          document.getElementById("f-followup").value = pickedIso;
+          syncDateChips();
+        },
+      });
+    });
+
     document.getElementById("f-notes").addEventListener("input", updateMoreSummary);
 
-    document.getElementById("f-date").addEventListener("change", syncDateChips);
-    document.getElementById("f-followup").addEventListener("change", syncDateChips);
     document.getElementById("btn-date-today").addEventListener("click", () => {
       document.getElementById("f-date").value = todayIso();
       syncDateChips();
