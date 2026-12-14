@@ -3601,7 +3601,10 @@
         return allFiltered;
       }
       return allFiltered.filter((l) => {
-        if (l.status === "To Call") return true;
+        if (l.status === "To Call") {
+          const dcIso = dmyToIso(l.date_contacted || "");
+          return !dcIso || dcIso <= today;
+        }
         const fuIso = dmyToIso(l.follow_up_date || "");
         return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso <= today);
       });
