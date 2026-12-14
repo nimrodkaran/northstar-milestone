@@ -790,6 +790,17 @@
       color: var(--text);
       word-break: break-word;
     }
+    .lead-num {
+      font-family: ui-monospace, monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
     .lead-today-tag {
       font-family: ui-monospace, monospace;
       font-size: 0.62rem;
@@ -3802,7 +3813,7 @@
         return;
       }
 
-      listEl.innerHTML = leads.map((l) => {
+      listEl.innerHTML = leads.map((l, idx) => {
         const today = dashData.today_str || todayIso();
         const dcIso = dmyToIso(l.date_contacted || "");
         const fuIso = dmyToIso(l.follow_up_date || "");
@@ -3827,6 +3838,7 @@
           <div class="lead-top">
             <div class="lead-head">
               <div class="lead-brand-row">
+                <span class="lead-num">#${idx + 1}</span>
                 <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
                 <span class="lead-brand">${esc(l.brand_name)}</span>
                 ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}

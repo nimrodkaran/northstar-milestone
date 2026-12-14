@@ -1344,7 +1344,7 @@
       .filter(Boolean)
       .join(", ");
 
-    const renderLeadCard = (l, primaryLabel) => {
+    const renderLeadCard = (l, primaryLabel, cardNum = 0) => {
       const addedToday = isLeadAddedToday(l, todayStr);
       const dcIso = dmyToIso(l.date_contacted || "");
       const fuIso = dmyToIso(l.follow_up_date || "");
@@ -1363,6 +1363,7 @@
         <div class="lead-card-top">
           <div class="lead-card-head">
             <div class="lead-card-title-row">
+              ${cardNum > 0 ? `<span class="lead-card-num">#${cardNum}</span>` : ""}
               <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
               <div class="lead-card-title">${escapeHtml(l.brand_name)}</div>
               ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
@@ -1417,7 +1418,7 @@
       if (tabLeads.length === 0) {
         cardsEl.innerHTML = `<div class="empty-state">No leads in "${escapeHtml(leadsStatusTab)}".</div>`;
       } else {
-        cardsEl.innerHTML = tabLeads.map((l) => renderLeadCard(l, "Called Today")).join("");
+        cardsEl.innerHTML = tabLeads.map((l, idx) => renderLeadCard(l, "Called Today", idx + 1)).join("");
       }
     }
 
@@ -1433,7 +1434,7 @@
           <div class="fu-group">
             <div class="eyebrow ${cls}" style="margin-bottom: 10px;">${title} (${items.length})</div>
             <div class="leads-cards-grid">
-              ${items.map((l) => renderLeadCard(l, "Done Today")).join("")}
+              ${items.map((l, idx) => renderLeadCard(l, "Done Today", idx + 1)).join("")}
             </div>
           </div>`;
       };
@@ -1448,7 +1449,7 @@
     if (toCallGrid) {
       const list = filtered.filter((l) => l.status === "To Call");
       toCallGrid.innerHTML = list.length > 0
-        ? list.map((l) => renderLeadCard(l, "Called Today")).join("")
+        ? list.map((l, idx) => renderLeadCard(l, "Called Today", idx + 1)).join("")
         : '<div class="empty-state">No leads marked "To Call".</div>';
     }
 
@@ -1456,7 +1457,7 @@
     if (bookedGrid) {
       const list = filtered.filter((l) => l.status === "Booked");
       bookedGrid.innerHTML = list.length > 0
-        ? list.map((l) => renderLeadCard(l, "Called Today")).join("")
+        ? list.map((l, idx) => renderLeadCard(l, "Called Today", idx + 1)).join("")
         : '<div class="empty-state">No leads marked "Booked" yet.</div>';
     }
 
