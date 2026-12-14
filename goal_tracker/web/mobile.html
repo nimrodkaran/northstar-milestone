@@ -2363,6 +2363,11 @@
     let listChannelFilter = "";
     let listNicheFilter = "";
     let listSortMode = "sheet";
+    let selectMode = false;
+    const selectedLeadIds = new Set();
+    const tabScrollY = { add: 0, list: 0, analytics: 0 };
+    let currentMobileTab = "add";
+    const scrollTopBtnEl = document.getElementById("btn-scroll-top");
     let editingLeadId = null;
     let editReturnTab = null;
     let editReturnScrollY = 0;
@@ -4662,9 +4667,6 @@
       }
     }
 
-    let selectMode = false;
-    const selectedLeadIds = new Set();
-
     function updateBulkBar() {
       const bar = document.getElementById("bulk-action-bar");
       const selBtn = document.getElementById("btn-toggle-select");
@@ -5276,8 +5278,6 @@
     });
 
     const MOBILE_TAB_KEY = "northstar_mobile_active_tab_v1";
-    const tabScrollY = { add: 0, list: 0, analytics: 0 };
-    let currentMobileTab = "add";
 
     function switchMobileTab(tab) {
       closeFormDropdowns();
@@ -5305,7 +5305,6 @@
       updateScrollTopBtn();
     }
 
-    const scrollTopBtnEl = document.getElementById("btn-scroll-top");
     function updateScrollTopBtn() {
       if (!scrollTopBtnEl) return;
       const onList = currentMobileTab === "list";
