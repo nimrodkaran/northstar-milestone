@@ -1778,7 +1778,7 @@
               <div id="f-prob-chips" class="prob-chips-row"></div>
             </div>
 
-            <details id="more-fields" class="details-box" open>
+            <details id="more-fields" class="details-box">
               <summary class="details-summary">
                 <span id="more-summary-text">Follow-up &amp; Notes</span>
                 <span>▾</span>
@@ -2601,7 +2601,7 @@
       syncDateChips();
       syncProblemChips();
       updateMoreSummary();
-      document.getElementById("more-fields").open = true;
+      document.getElementById("more-fields").open = false;
       document.getElementById("edit-banner").classList.add("hidden");
       document.getElementById("dup-banner").classList.add("hidden");
       document.getElementById("btn-submit").textContent = "Save Lead";
