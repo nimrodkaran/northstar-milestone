@@ -44,7 +44,7 @@
     .header-inner {
       max-width: 560px;
       margin: 0 auto;
-      padding: 12px 16px;
+      padding: 9px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -103,17 +103,17 @@
     .tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      padding-top: 12px;
+      gap: 7px;
+      padding-top: 8px;
     }
     .tab-btn {
-      height: 42px;
-      border-radius: 11px;
+      height: 36px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .tab-btn.active {
@@ -121,13 +121,13 @@
       background: var(--gold-soft);
       color: var(--gold);
     }
-    main { padding-top: 12px; }
+    main { padding-top: 8px; }
     .hidden { display: none !important; }
     .stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-bottom: 84px;
+      gap: 7px;
+      padding-bottom: 66px;
     }
     .row2 {
       display: grid;
@@ -165,6 +165,50 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+    .add-card {
+      gap: 7px;
+      padding: 10px;
+    }
+    .add-card .field {
+      gap: 3px;
+    }
+    .add-card label {
+      font-size: 0.71rem;
+      line-height: 1.15;
+    }
+    .add-card input,
+    .add-card .dropdown-btn,
+    .add-card .inline-btn,
+    .add-card .date-picker-wrap {
+      height: 36px;
+      font-size: 14.5px;
+    }
+    .add-card input {
+      padding: 6px 10px;
+    }
+    .add-card .dropdown-btn,
+    .add-card .date-picker-wrap {
+      padding: 0 10px;
+    }
+    .add-card .dropdown-btn-icon {
+      width: 36px;
+      padding: 0;
+    }
+    .add-card .inline-btn {
+      padding: 0 11px;
+      font-size: 0.8rem;
+    }
+    .add-card .details-box {
+      padding-top: 5px;
+    }
+    .add-card .details-summary {
+      padding: 2px 0;
+      font-size: 0.74rem;
+    }
+    #view-add #add-edit-search {
+      height: 36px;
+      font-size: 14px;
     }
     .sec-head {
       display: flex;
@@ -585,14 +629,14 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
     }
     .sticky-inner {
       max-width: 532px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
     .form-actions {
       display: grid;
@@ -600,24 +644,24 @@
       gap: 10px;
     }
     .clear-btn {
-      height: 46px;
+      height: 40px;
       padding: 0 18px;
       border: 1px solid var(--border-strong);
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--surface);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
       cursor: pointer;
     }
     .submit-btn {
-      height: 46px;
+      height: 40px;
       border: none;
-      border-radius: 12px;
+      border-radius: 11px;
       background: var(--gold);
       color: #141310;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.92rem;
       cursor: pointer;
     }
     .toast {
@@ -1444,31 +1488,31 @@
             <button id="btn-load-dup" type="button" class="mini-btn">Load to Edit</button>
           </div>
 
-          <div class="card" style="gap:10px; padding:12px;">
+          <div class="card add-card">
             <div class="field">
               <label for="f-url">Website URL *</label>
               <div class="inline-group">
-                <input id="f-url" type="url" required autocomplete="off" style="height:40px;" />
-                <button id="btn-paste-url" type="button" class="inline-btn" style="height:40px;">Paste</button>
+                <input id="f-url" type="url" required autocomplete="off" />
+                <button id="btn-paste-url" type="button" class="inline-btn">Paste</button>
               </div>
             </div>
 
             <div class="row2">
               <div class="field">
                 <label for="f-brand">Brand Name *</label>
-                <input id="f-brand" type="text" required autocomplete="off" style="height:40px;" />
+                <input id="f-brand" type="text" required autocomplete="off" />
               </div>
               <div class="field">
                 <label for="f-contact">Contact Name</label>
-                <input id="f-contact" type="text" autocomplete="off" style="height:40px;" />
+                <input id="f-contact" type="text" autocomplete="off" />
               </div>
             </div>
 
             <div class="field">
               <label for="f-info">Contact Info *</label>
               <div class="inline-group">
-                <input id="f-info" type="text" required autocomplete="off" style="height:40px;" />
-                <button id="btn-paste-info" type="button" class="inline-btn" style="height:40px;">Paste</button>
+                <input id="f-info" type="text" required autocomplete="off" />
+                <button id="btn-paste-info" type="button" class="inline-btn">Paste</button>
               </div>
             </div>
 
@@ -1496,24 +1540,29 @@
               </div>
             </div>
 
-            <div class="field">
-              <label for="f-niche">Niche</label>
-              <div class="dropdown-wrap">
-                <div class="inline-group">
-                  <input id="f-niche" type="text" autocomplete="off" style="height:40px;" />
-                  <button id="btn-niche" type="button" class="dropdown-btn dropdown-btn-icon" aria-expanded="false" aria-label="Pick a common niche">
-                    <span class="chev">▾</span>
-                  </button>
+            <div class="row2" style="grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);">
+              <div class="field">
+                <div class="label-row" style="min-height:19px;">
+                  <label for="f-niche">Niche</label>
                 </div>
-                <div id="niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+                <div class="dropdown-wrap">
+                  <div class="inline-group" style="gap:5px;">
+                    <input id="f-niche" type="text" autocomplete="off" />
+                    <button id="btn-niche" type="button" class="dropdown-btn dropdown-btn-icon" aria-expanded="false" aria-label="Pick a common niche">
+                      <span class="chev">▾</span>
+                    </button>
+                  </div>
+                  <div id="niche-menu" class="dropdown-menu hidden"></div>
+                </div>
               </div>
-            </div>
-
-            <div class="field">
-              <label for="btn-f-date">Date Contacted *</label>
-              <div class="date-row">
-                <button id="btn-date-today" type="button" class="chip active">Today</button>
-                <button id="btn-date-tomorrow" type="button" class="chip">Tomorrow</button>
+              <div class="field">
+                <div class="label-row" style="min-height:19px; gap:4px;">
+                  <label for="btn-f-date">Date *</label>
+                  <div class="label-actions" style="gap:4px;">
+                    <button id="btn-date-today" type="button" class="mini-btn active" style="padding:2px 6px; font-size:0.66rem;">Today</button>
+                    <button id="btn-date-tomorrow" type="button" class="mini-btn" style="padding:2px 6px; font-size:0.66rem;">Tmrw</button>
+                  </div>
+                </div>
                 <input id="f-date" type="hidden" />
                 <button id="btn-f-date" type="button" class="date-picker-wrap" aria-expanded="false">
                   <span id="f-date-display" class="date-picker-text"></span>
@@ -1524,7 +1573,7 @@
 
             <div class="field">
               <label for="f-problem">Problem Found *</label>
-              <textarea id="f-problem" rows="3" required autocomplete="off" style="min-height:84px; padding:10px 12px; font-size:15px;"></textarea>
+              <textarea id="f-problem" rows="2" required autocomplete="off" style="min-height:54px; padding:7px 10px; font-size:14.5px;"></textarea>
               <div id="f-prob-chips" class="prob-chips-row"></div>
             </div>
 
