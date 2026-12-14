@@ -871,9 +871,16 @@
     return scored.map((x) => x.l);
   }
 
+  let pendingDesktopLeadsRender = null;
+
   function renderLeads(dash) {
     if (!dash || !els.pageLeads) return;
     currentLeadsDash = dash;
+    if (els.pageLeads.querySelector('[data-editing="1"], .card-inline-textarea, .sheet-cell-input')) {
+      pendingDesktopLeadsRender = dash;
+      return;
+    }
+    pendingDesktopLeadsRender = null;
     const dueTotal = (dash.to_call_count || 0) + (dash.due_today_count || 0) + (dash.overdue_count || 0);
     const dueEl = document.getElementById("leads-header-due");
     if (dueEl) dueEl.textContent = String(dueTotal);
@@ -1389,6 +1396,10 @@
         if (save && nextVal !== origRaw.trim()) {
           lead[field] = nextVal;
           postAction({ action: "lead_update", id: lid, [field]: nextVal });
+        } else if (pendingDesktopLeadsRender) {
+          const pending = pendingDesktopLeadsRender;
+          pendingDesktopLeadsRender = null;
+          renderLeads(pending);
         }
       };
 

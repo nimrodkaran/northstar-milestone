@@ -2618,11 +2618,24 @@
       document.getElementById("hdr-stats").textContent = `Call: ${toCallToday}/${toCallTotal}`;
     }
 
+    let pendingListRenderAfterEdit = false;
+
+    function isEditingLeadInline() {
+      if (document.querySelector('[data-editing="1"], .card-inline-textarea, .sheet-cell-ta, .sheet-num-input')) return true;
+      const active = document.activeElement;
+      return Boolean(active && active.closest && active.closest("#lead-list, #lead-sheet, #lead-focus"));
+    }
+
     function persistCachedDash() {
       try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
       updateHeaderStats();
       renderKpis();
-      renderList();
+      if (isEditingLeadInline()) {
+        pendingListRenderAfterEdit = true;
+      } else {
+        pendingListRenderAfterEdit = false;
+        renderList();
+      }
       if (!document.getElementById("view-analytics").classList.contains("hidden")) {
         renderAnalytics();
       }
@@ -3861,7 +3874,11 @@
 
         if (save && nextVal !== origRaw.trim()) {
           const lbl = field === "problem_found" ? "problem" : "notes";
+          pendingListRenderAfterEdit = false;
           await commitWithUndo(lead, { id: lid, [field]: nextVal }, `Updated ${lbl} (${lead.brand_name || "lead"})`);
+        } else if (pendingListRenderAfterEdit) {
+          pendingListRenderAfterEdit = false;
+          renderList();
         }
       };
 
@@ -5547,8 +5564,7 @@
             if (msg && msg.event === "postgres_changes") {
               if (rtTimer) clearTimeout(rtTimer);
               rtTimer = setTimeout(() => {
-                const active = document.activeElement;
-                if (active && active.closest && active.closest("#lead-sheet")) return;
+                if (isEditingLeadInline()) return;
                 if (!getOfflineQueue().length) fetchLeads(false);
               }, 250);
             }
@@ -5568,13 +5584,12 @@
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
           connectRealtime();
-          if (!getOfflineQueue().length) fetchLeads(false);
+          if (!getOfflineQueue().length && !isEditingLeadInline()) fetchLeads(false);
         }
       });
       setInterval(() => {
         if (document.visibilityState !== "visible" || getOfflineQueue().length) return;
-        const active = document.activeElement;
-        if (active && active.closest && active.closest("#lead-sheet")) return;
+        if (isEditingLeadInline()) return;
         connectRealtime();
         fetchLeads(false);
       }, 15000);
