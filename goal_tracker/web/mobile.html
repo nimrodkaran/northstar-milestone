@@ -1991,6 +1991,13 @@
       return `<span class="ch-opt-lbl">${icon}<span>${esc(ch)}</span></span>`;
     }
 
+    function formatChannelsSubHtml(lead) {
+      const chList = Array.isArray(lead.channels) && lead.channels.length
+        ? lead.channels
+        : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
+      return chList.map((c) => channelLabelHtml(c)).join(`<span style="opacity:0.45;">, </span>`);
+    }
+
     const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Facebook", "Other"];
     const PRIMARY_PROBLEMS = [
       { short: "No popup", full: "No signup popup" },
@@ -3350,7 +3357,7 @@
         const cleanPh = ph.trim();
         const tel = cleanPh.replace(/[^\d+]/g, "");
         if (tel.replace(/\D/g, "").length >= 7) {
-          pushLink(`tel:${tel}`, `📞 Call ${esc(cleanPh)}`);
+          pushLink(`tel:${tel}`, `${SOCIAL_ICONS.call}<span>Call ${esc(cleanPh)}</span>`);
           if (waEnabled) {
             const waDigits = phoneToWaDigits(cleanPh, lead.country);
             if (waDigits && !seenWaDigits.has(waDigits)) {
@@ -3741,14 +3748,14 @@
           : "");
         const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
         const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
-        const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "Cold Call");
+        const chHtml = formatChannelsSubHtml(l);
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
         const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
         const subParts = [];
         if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
         if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chText) subParts.push(`<span>${esc(chText)}</span>`);
+        if (chHtml) subParts.push(chHtml);
         const contactHtml = buildContactLinks(l, false);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
@@ -3906,14 +3913,14 @@
           : "");
         const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
         const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
-        const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "Cold Call");
+        const chHtml = formatChannelsSubHtml(l);
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
         const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
         const subParts = [];
         if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
         if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chText) subParts.push(`<span>${esc(chText)}</span>`);
+        if (chHtml) subParts.push(chHtml);
         const contactHtml = buildContactLinks(l, false);
         const touches = Number(l.touch_count || 0);
         return `

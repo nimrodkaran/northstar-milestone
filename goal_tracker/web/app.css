@@ -4230,6 +4230,12 @@ input[type="time"]:focus {
   flex-shrink: 0;
   display: inline-block;
 }
+.ch-opt-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
 .social-icon-ig { color: #f472b6; }
 .social-icon-wa { color: #25d366; }
 .social-icon-fb { color: #60a5fa; }

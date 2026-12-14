@@ -1130,6 +1130,26 @@
       yt: '<svg class="social-icon social-icon-yt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor"></polygon></svg>',
       tg: '<svg class="social-icon social-icon-tg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>',
       gmail: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M2 7.5V19a1.5 1.5 0 0 0 1.5 1.5H7V11L2 7.5z"/><path fill="#34a853" d="M22 7.5V19a1.5 1.5 0 0 1-1.5 1.5H17V11l5-3.5z"/><path fill="#fbbc04" d="M17 11V5.5l2.2-1.65A1.75 1.75 0 0 1 22 5.25V7.5L17 11z"/><path fill="#ea4335" d="M7 11V5.5L12 9.25 17 5.5V11l-5 3.75L7 11z"/><path fill="#c5221f" d="M2 5.25a1.75 1.75 0 0 1 2.8-1.4L7 5.5V11L2 7.5V5.25z"/></svg>',
+      call: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>',
+      other: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+    };
+
+    const channelIconMap = {
+      "Cold Call": socialIcons.call,
+      "Instagram DM": socialIcons.ig,
+      "Cold Email": socialIcons.gmail,
+      "LinkedIn": socialIcons.li,
+      "WhatsApp": socialIcons.wa,
+      "TikTok": socialIcons.tt,
+      "Facebook": socialIcons.fb,
+      "Other": socialIcons.other,
+    };
+
+    const formatChannelsSubHtml = (lead) => {
+      const chList = Array.isArray(lead.channels) && lead.channels.length
+        ? lead.channels
+        : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
+      return chList.map((c) => `<span class="ch-opt-lbl">${channelIconMap[c] || ""}<span>${escapeHtml(c)}</span></span>`).join(`<span style="opacity:0.45;">, </span>`);
     };
 
     const formatSocialBadgeHtml = (rawUrl) => {
@@ -1245,7 +1265,7 @@
       (stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || []).forEach((ph) => {
         const clean = ph.trim();
         if (clean.replace(/\D+/g, "").length >= 7) {
-          pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(clean)}" title="Copy ${escapeHtml(clean)}">📞 ${escapeHtml(clean)}</button>`, `ph:${clean}`);
+          pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(clean)}" title="Copy ${escapeHtml(clean)}">${socialIcons.call}<span>${escapeHtml(clean)}</span></button>`, `ph:${clean}`);
           if (waEnabled) {
             const waDigits = phoneToWaDigits(clean, lead && lead.country);
             if (waDigits && !seenWaDigits.has(waDigits)) {
@@ -1355,13 +1375,13 @@
       const fuIso = dmyToIso(l.follow_up_date || "");
       const fuCls = l.follow_up_bucket === "overdue" ? "is-overdue" : l.follow_up_bucket === "today" ? "is-today" : "";
       const fuLbl = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
-      const chText = (l.channels && l.channels.length ? l.channels : [l.channel || "Cold Call"]).join(", ");
+      const chHtml = formatChannelsSubHtml(l);
       const dealVal = Number(l.deal_value || 0);
       const siteStr = String(l.website_url || "").trim();
       const subParts = [];
       if (siteStr) subParts.push(`<button type="button" class="lead-card-site-btn" data-open-url="${escapeHtml(siteStr)}" title="Open in Firefox">${escapeHtml(siteStr)} ↗</button>`);
       if (l.niche) subParts.push(`<span>${escapeHtml(l.niche)}</span>`);
-      if (chText) subParts.push(`<span>${escapeHtml(chText)}</span>`);
+      if (chHtml) subParts.push(chHtml);
       const touches = Number(l.touch_count || 0);
       return `
       <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
