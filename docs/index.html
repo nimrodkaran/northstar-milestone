@@ -329,12 +329,19 @@
       font-size: 0.78rem;
       flex-shrink: 0;
     }
+    .dropdown-btn-icon {
+      width: 44px;
+      justify-content: center;
+      padding: 0;
+    }
     .dropdown-menu {
       position: absolute;
       top: calc(100% + 6px);
       left: 0;
       min-width: 195px;
       max-width: min(260px, 85vw);
+      max-height: 250px;
+      overflow-y: auto;
       background: #1d1d1a;
       border: 1px solid var(--border-strong);
       border-radius: 12px;
@@ -344,6 +351,10 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+    }
+    .dropdown-menu.dropdown-menu-right {
+      left: auto;
+      right: 0;
     }
     .dropdown-menu.dropdown-menu-up {
       top: auto;
@@ -1079,34 +1090,29 @@
                 </div>
               </div>
               <div class="field">
-                <label for="f-status">Status</label>
-                <select id="f-status" style="height:40px; padding:6px 10px; font-size:15px;">
-                  <option value="To Call">To Call</option>
-                  <option value="Called">Called</option>
-                  <option value="Didn't Connect">Didn't Connect</option>
-                  <option value="Follow-up">Follow-up</option>
-                  <option value="Replied">Replied</option>
-                  <option value="Booked">Booked</option>
-                  <option value="Won">Won</option>
-                  <option value="Lost">Lost</option>
-                </select>
+                <label for="btn-status">Status</label>
+                <div class="dropdown-wrap">
+                  <input id="f-status" type="hidden" value="To Call" />
+                  <button id="btn-status" type="button" class="dropdown-btn" aria-expanded="false">
+                    <span id="btn-status-label">To Call</span>
+                    <span class="chev">▾</span>
+                  </button>
+                  <div id="status-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+                </div>
               </div>
             </div>
 
             <div class="field">
               <label for="f-niche">Niche</label>
-              <input id="f-niche" type="text" list="niche-list" autocomplete="off" style="height:40px;" />
-              <datalist id="niche-list">
-                <option value="Skincare"></option>
-                <option value="Apparel"></option>
-                <option value="Beauty"></option>
-                <option value="Supplements"></option>
-                <option value="Beverages"></option>
-                <option value="Food"></option>
-                <option value="Clothing Accessories"></option>
-                <option value="Candy & Sweets"></option>
-                <option value="Perfumes & Fragrances"></option>
-              </datalist>
+              <div class="dropdown-wrap">
+                <div class="inline-group">
+                  <input id="f-niche" type="text" autocomplete="off" style="height:40px;" />
+                  <button id="btn-niche" type="button" class="dropdown-btn dropdown-btn-icon" aria-expanded="false" aria-label="Pick a common niche">
+                    <span class="chev">▾</span>
+                  </button>
+                </div>
+                <div id="niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+              </div>
             </div>
 
             <div class="field">
@@ -1321,6 +1327,7 @@
     });
 
     const STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+    const NICHE_PRESETS = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
 
     function updateMoreSummary() {
       const el = document.getElementById("more-summary-text");
@@ -1351,17 +1358,82 @@
 
     const channelBtnEl = document.getElementById("btn-channel");
     const channelMenuEl = document.getElementById("channel-menu");
+    const statusBtnEl = document.getElementById("btn-status");
+    const statusMenuEl = document.getElementById("status-menu");
+    const nicheBtnEl = document.getElementById("btn-niche");
+    const nicheMenuEl = document.getElementById("niche-menu");
 
     function closeFormDropdowns() {
-      if (channelMenuEl) {
-        channelMenuEl.classList.add("hidden");
-        channelBtnEl.setAttribute("aria-expanded", "false");
-      }
-      const extraMenu = document.getElementById("extra-prob-menu");
-      const extraBtn = document.getElementById("btn-extra-prob");
-      if (extraMenu) extraMenu.classList.add("hidden");
-      if (extraBtn) extraBtn.setAttribute("aria-expanded", "false");
+      [
+        [channelMenuEl, channelBtnEl],
+        [statusMenuEl, statusBtnEl],
+        [nicheMenuEl, nicheBtnEl],
+        [document.getElementById("extra-prob-menu"), document.getElementById("btn-extra-prob")],
+      ].forEach(([menu, btn]) => {
+        if (menu) menu.classList.add("hidden");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
     }
+
+    function renderStatusDropdown(val) {
+      const st = STATUSES.includes(val) ? val : "To Call";
+      document.getElementById("f-status").value = st;
+      document.getElementById("btn-status-label").textContent = st;
+      statusMenuEl.innerHTML = STATUSES.map((s) => {
+        const on = s === st;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-st="${esc(s)}"><span>${esc(s)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+    }
+    renderStatusDropdown("To Call");
+
+    statusBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = statusMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        statusMenuEl.classList.remove("hidden");
+        statusBtnEl.setAttribute("aria-expanded", "true");
+      }
+    });
+
+    statusMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-st]");
+      if (!b) return;
+      renderStatusDropdown(b.getAttribute("data-st"));
+      closeFormDropdowns();
+    });
+
+    function renderNicheMenu() {
+      const cur = (document.getElementById("f-niche").value || "").trim().toLowerCase();
+      nicheMenuEl.innerHTML = NICHE_PRESETS.map((n) => {
+        const on = n.toLowerCase() === cur;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-niche="${esc(n)}"><span>${esc(n)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+    }
+    renderNicheMenu();
+
+    nicheBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = nicheMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        renderNicheMenu();
+        nicheMenuEl.classList.remove("hidden");
+        nicheBtnEl.setAttribute("aria-expanded", "true");
+      }
+    });
+
+    nicheMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-niche]");
+      if (!b) return;
+      document.getElementById("f-niche").value = b.getAttribute("data-niche");
+      renderNicheMenu();
+      closeFormDropdowns();
+    });
+
+    document.getElementById("f-niche").addEventListener("input", renderNicheMenu);
 
     function renderChannels() {
       const lbl = document.getElementById("btn-channel-label");
@@ -1716,7 +1788,8 @@
     function cancelEdit() {
       editingLeadId = null;
       document.getElementById("add-form").reset();
-      document.getElementById("f-status").value = "To Call";
+      renderStatusDropdown("To Call");
+      renderNicheMenu();
       document.getElementById("f-date").value = todayIso();
       document.getElementById("f-followup").value = "";
       selectedChannels = ["Cold Call"];
@@ -1936,8 +2009,9 @@
       document.getElementById("f-url").value = lead.website_url || "";
       document.getElementById("f-contact").value = lead.contact_name || "";
       document.getElementById("f-niche").value = lead.niche || "";
+      renderNicheMenu();
       document.getElementById("f-info").value = lead.contact_info || "";
-      document.getElementById("f-status").value = lead.status || "To Call";
+      renderStatusDropdown(lead.status || "To Call");
       document.getElementById("f-date").value = lead.date_contacted || todayIso();
       document.getElementById("f-followup").value = lead.follow_up_date || "";
       document.getElementById("f-problem").value = lead.problem_found || "";
