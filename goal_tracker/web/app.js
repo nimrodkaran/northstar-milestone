@@ -1420,6 +1420,7 @@
             <button type="button" class="btn-mini" data-lead-log-touch="${escapeHtml(l.id)}" ${touches >= 4 ? 'disabled title="Max 4 touches"' : 'title="Log +1 touch"'}>+</button>
           </div>
           <div class="lead-card-footer-btns">
+            ${touches >= 4 && (l.status === "Called" || l.status === "Didn't Connect" || l.status === "Follow-up") ? `<button class="btn-mini btn-mini-danger" type="button" data-lead-mark-lost="${escapeHtml(l.id)}" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
             ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
             <button class="btn-mini" type="button" data-copy-lead-summary="${escapeHtml(l.id)}">Copy</button>
             <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
@@ -3373,6 +3374,16 @@
           log_touch: true,
           touch_summary: "Called Today",
         });
+      }
+      const markLostBtn = e.target.closest("[data-lead-mark-lost]");
+      if (markLostBtn) {
+        postAction({
+          action: "lead_update",
+          id: markLostBtn.getAttribute("data-lead-mark-lost"),
+          status: "Lost",
+          follow_up_date: "",
+        });
+        return;
       }
       const decTouchBtn = e.target.closest("[data-lead-dec-touch]");
       if (decTouchBtn && currentLeadsDash) {

@@ -370,6 +370,41 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .mini-btn.danger {
+      border-color: var(--red-border);
+      color: var(--red);
+      background: rgba(248, 113, 113, 0.1);
+    }
+    .history-list {
+      max-height: 54vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 0;
+    }
+    .history-item {
+      border: 1px solid var(--border);
+      background: var(--inset);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .history-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .history-item-summary {
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
     .mini-btn:disabled {
       opacity: 0.35;
       cursor: not-allowed;
@@ -1825,6 +1860,11 @@
                 </div>
 
                 <div class="field">
+                  <label for="f-deal-value">Deal Value ($)</label>
+                  <input id="f-deal-value" type="number" min="0" step="1" placeholder="e.g. 2500" inputmode="numeric" />
+                </div>
+
+                <div class="field">
                   <label for="f-notes">Notes</label>
                   <textarea id="f-notes" rows="1"></textarea>
                 </div>
@@ -1854,7 +1894,10 @@
               <button id="btn-mode-sheet" type="button">Sheet</button>
               <button id="btn-mode-focus" type="button">Focus</button>
             </div>
-            <span id="lead-count-hint" class="lead-sub"></span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="lead-count-hint" class="lead-sub"></span>
+              <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 8px; font-size:0.7rem;" title="Export filtered leads to CSV">CSV ↓</button>
+            </div>
           </div>
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1911,6 +1954,7 @@
   <div id="row-action-backdrop" class="row-sheet-backdrop hidden">
     <div class="row-sheet-menu" role="menu">
       <div id="row-action-title" class="row-sheet-title">Row Options</div>
+      <button type="button" class="row-sheet-btn" data-row-act="history">View Activity History</button>
       <button type="button" class="row-sheet-btn" data-row-act="edit">Edit Full Details</button>
       <button type="button" class="row-sheet-btn" data-row-act="called">Mark Called Today</button>
       <button type="button" class="row-sheet-btn" data-row-act="fu3">Follow-up in 3 Days</button>
@@ -1918,6 +1962,26 @@
       <button type="button" class="row-sheet-btn" data-row-act="insert_below">Insert Row Below</button>
       <button type="button" class="row-sheet-btn danger" data-row-act="delete">Delete Row</button>
       <button type="button" class="row-sheet-btn" data-row-act="close" style="color:var(--muted); text-align:center;">Cancel</button>
+    </div>
+  </div>
+
+  <div id="history-backdrop" class="row-sheet-backdrop hidden">
+    <div class="row-sheet-menu" role="dialog" aria-label="Lead activity history">
+      <div id="history-title" class="row-sheet-title">Activity History</div>
+      <div id="history-sub" class="lead-sub" style="padding:0 6px 4px;"></div>
+      <div id="history-list" class="history-list"></div>
+      <button id="btn-history-close" type="button" class="row-sheet-btn" style="color:var(--muted); text-align:center;">Close</button>
+    </div>
+  </div>
+
+  <div id="deal-modal-backdrop" class="row-sheet-backdrop hidden">
+    <div class="row-sheet-menu" role="dialog" aria-label="Set deal value">
+      <div id="deal-modal-title" class="row-sheet-title">Set Deal Value ($)</div>
+      <input id="deal-modal-input" type="number" min="0" step="1" placeholder="e.g. 2500" inputmode="numeric" style="margin:4px 0;" />
+      <div style="display:flex; gap:8px; margin-top:4px;">
+        <button id="btn-deal-skip" type="button" class="row-sheet-btn" style="flex:1; text-align:center; color:var(--muted);">Skip</button>
+        <button id="btn-deal-save" type="button" class="row-sheet-btn" style="flex:1; text-align:center; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Save</button>
+      </div>
     </div>
   </div>
 
@@ -2129,9 +2193,11 @@
       const el = document.getElementById("more-summary-text");
       if (!el) return;
       const fu = document.getElementById("f-followup").value;
+      const dv = Number(document.getElementById("f-deal-value").value || 0);
       const notes = (document.getElementById("f-notes").value || "").trim();
       const parts = [];
       if (fu) parts.push(`FU: ${isoToDmy(fu)}`);
+      if (dv > 0) parts.push(`$${Math.round(dv).toLocaleString()}`);
       if (notes) parts.push("Has notes");
       el.textContent = parts.length ? `Follow-up & Notes (${parts.join(" · ")})` : "Follow-up & Notes";
     }
@@ -2902,6 +2968,7 @@
       renderStatusDropdown(lead.status || "To Call");
       document.getElementById("f-date").value = dmyToIso(lead.date_contacted) || todayIso();
       document.getElementById("f-followup").value = dmyToIso(lead.follow_up_date) || "";
+      document.getElementById("f-deal-value").value = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
       document.getElementById("f-problem").value = lead.problem_found || "";
       document.getElementById("f-notes").value = lead.notes || "";
       const chs = Array.isArray(lead.channels) && lead.channels.length
@@ -2983,6 +3050,7 @@
         status: document.getElementById("f-status").value,
         date_contacted: dateC,
         follow_up_date: document.getElementById("f-followup").value.trim(),
+        deal_value: Math.max(0, Number(document.getElementById("f-deal-value").value || 0)),
         problem_found: problem,
         notes: document.getElementById("f-notes").value.trim(),
       };
@@ -3496,10 +3564,12 @@
         const fuIso = dmyToIso(l.follow_up_date || "");
         return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso < today);
       }).length;
+      const noFuCount = allLeads.filter((l) => !dmyToIso(l.follow_up_date || "") && ["Called", "Didn't Connect", "Follow-up", "Replied"].includes(l.status)).length;
       const stOpts = [
         { val: "", label: "All Statuses" },
         { val: "__added_today__", label: `Added Today (${addedCount})` },
         { val: "__overdue__", label: `Overdue (${overdueCount})` },
+        { val: "__no_fu__", label: `No Follow-up (${noFuCount})` },
         ...STATUSES.map((s) => ({ val: s, label: s })),
       ];
       const curSt = stOpts.find((o) => o.val === listStatusFilter) || stOpts[0];
@@ -3673,6 +3743,9 @@
         } else if (listStatusFilter === "__overdue__") {
           const fuIso = dmyToIso(l.follow_up_date || "");
           if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
+        } else if (listStatusFilter === "__no_fu__") {
+          const fuIso = dmyToIso(l.follow_up_date || "");
+          if (fuIso || !["Called", "Didn't Connect", "Follow-up", "Replied"].includes(l.status)) return false;
         } else if (listStatusFilter && l.status !== listStatusFilter) {
           return false;
         }
@@ -3816,6 +3889,7 @@
                   <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
                 </div>
                 <div class="lead-footer-btns">
+                  ${Number(l.touch_count || 0) >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
                   <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
                   <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
                 </div>
@@ -3971,6 +4045,7 @@
               <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
             </div>
             <div class="lead-footer-btns">
+              ${touches >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
               ${l.status === "To Call" ? `<button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>` : ""}
               <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
               <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
@@ -4285,7 +4360,9 @@
         return;
       }
       closeRowMenu();
-      if (act === "edit") {
+      if (act === "history") {
+        openHistoryModal(lead);
+      } else if (act === "edit") {
         loadLeadIntoForm(lead);
       } else if (act === "called") {
         await commitWithUndo(lead, { id: lead.id, log_touch: true, status: "Called" }, `${lead.brand_name} → Called`);
@@ -4768,7 +4845,137 @@
             },
           });
         }
+      } else if ((nextStatus === "Booked" || nextStatus === "Won") && !(lead && Number(lead.deal_value || 0) > 0)) {
+        openDealModal(lead);
       }
+    });
+
+    const historyBackdrop = document.getElementById("history-backdrop");
+    function formatHistAt(isoStr) {
+      const s = String(isoStr || "");
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}`;
+      return s || "—";
+    }
+    function openHistoryModal(lead) {
+      if (!lead || !historyBackdrop) return;
+      document.getElementById("history-title").textContent = `${lead.brand_name || "Lead"} · History`;
+      document.getElementById("history-sub").textContent = `Touches: ${Number(lead.touch_count || 0)} / 4 · Status: ${lead.status || "To Call"}`;
+      const log = Array.isArray(lead.activity_log) ? lead.activity_log.slice().reverse() : [];
+      const listEl = document.getElementById("history-list");
+      if (!log.length) {
+        listEl.innerHTML = `<div class="lead-sub" style="padding:12px 6px;">No activity logged yet.</div>`;
+      } else {
+        listEl.innerHTML = log.map((entry) => `
+          <div class="history-item">
+            <div class="history-item-top">
+              <span>${esc(formatHistAt(entry.at))}</span>
+              <span class="lead-badge" style="padding:2px 7px; font-size:0.68rem;">${esc(entry.status || entry.type || "log")}</span>
+            </div>
+            <div class="history-item-summary">${esc(entry.summary || entry.type || "Updated")}</div>
+          </div>
+        `).join("");
+      }
+      historyBackdrop.classList.remove("hidden");
+    }
+    document.getElementById("btn-history-close").addEventListener("click", () => historyBackdrop.classList.add("hidden"));
+    historyBackdrop.addEventListener("click", (e) => {
+      if (e.target === historyBackdrop) historyBackdrop.classList.add("hidden");
+    });
+
+    const dealBackdrop = document.getElementById("deal-modal-backdrop");
+    let dealModalLeadId = null;
+    function openDealModal(lead) {
+      if (!lead || !dealBackdrop) return;
+      dealModalLeadId = lead.id;
+      document.getElementById("deal-modal-title").textContent = `Deal Value ($) · ${lead.brand_name || "Lead"}`;
+      const inp = document.getElementById("deal-modal-input");
+      inp.value = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
+      dealBackdrop.classList.remove("hidden");
+      setTimeout(() => inp.focus(), 50);
+    }
+    document.getElementById("btn-deal-skip").addEventListener("click", () => {
+      dealBackdrop.classList.add("hidden");
+      dealModalLeadId = null;
+    });
+    dealBackdrop.addEventListener("click", (e) => {
+      if (e.target === dealBackdrop) {
+        dealBackdrop.classList.add("hidden");
+        dealModalLeadId = null;
+      }
+    });
+    document.getElementById("btn-deal-save").addEventListener("click", async () => {
+      if (!dealModalLeadId) return;
+      const val = Math.max(0, Math.round(Number(document.getElementById("deal-modal-input").value || 0)));
+      const lid = dealModalLeadId;
+      dealBackdrop.classList.add("hidden");
+      dealModalLeadId = null;
+      await commitSheetBody({ id: lid, deal_value: val });
+      showGlobalToast(`Saved deal value $${val.toLocaleString()}`, false);
+    });
+
+    // Swipe Left/Right in Focus Mode
+    (function setupFocusSwipe() {
+      const focusEl = document.getElementById("lead-focus");
+      if (!focusEl) return;
+      let sx = 0, sy = 0, tracking = false;
+      focusEl.addEventListener("touchstart", (e) => {
+        if (listViewMode !== "focus" || e.touches.length !== 1) return;
+        if (e.target.closest("button, a, input, textarea, select, [data-card-edit-field]")) {
+          tracking = false;
+          return;
+        }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+      focusEl.addEventListener("touchend", (e) => {
+        if (!tracking || listViewMode !== "focus" || !e.changedTouches.length) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        const { ordered, today } = getOrderedFilteredLeads();
+        const queue = getFocusQueue(ordered, today);
+        if (queue.length <= 1) return;
+        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
+        if (idx < 0) idx = 0;
+        if (dx < 0) {
+          focusLeadId = queue[(idx + 1) % queue.length].id;
+          renderList();
+        } else if (idx > 0) {
+          focusLeadId = queue[idx - 1].id;
+          renderList();
+        }
+      }, { passive: true });
+    })();
+
+    // Export filtered leads to CSV
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const { ordered } = getOrderedFilteredLeads();
+      const cols = [
+        "brand_name", "contact_name", "website_url", "niche", "channel",
+        "contact_info", "country", "date_contacted", "problem_found", "status",
+        "touch_count", "follow_up_date", "deal_value", "last_outcome", "notes",
+      ];
+      const csvEsc = (v) => {
+        const s = String(v === undefined || v === null ? "" : v);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [cols.join(",")];
+      ordered.forEach((l) => {
+        lines.push(cols.map((c) => csvEsc(l[c])).join(","));
+      });
+      const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `northstar-leads-${todayIso()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showGlobalToast(`Exported ${ordered.length} leads to CSV`, false);
     });
 
     document.getElementById("btn-f-date").addEventListener("click", (e) => {
@@ -4797,6 +5004,7 @@
       });
     });
 
+    document.getElementById("f-deal-value").addEventListener("input", updateMoreSummary);
     document.getElementById("f-notes").addEventListener("input", updateMoreSummary);
 
     document.getElementById("btn-date-today").addEventListener("click", () => {
