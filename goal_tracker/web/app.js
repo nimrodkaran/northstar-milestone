@@ -1380,7 +1380,7 @@
         ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${escapeHtml(formatContactNames(l.contact_name))}</div>` : ""}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
-          ${dcIso ? `<span class="lead-card-badge">📅 ${escapeHtml(isoToDmy(dcIso))}</span>` : ""}
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}">${dcIso ? `📅 ${escapeHtml(isoToDmy(dcIso))}` : "📅 Set Date"}</button>
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}">${fuIso ? `⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "⏰ Set FU"}</button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
         </div>
@@ -5073,18 +5073,22 @@
     }
     postAction(base);
   });
-  // Modern Dark/Gold Custom Date Picker Popover for <input type="date"> and Card FU badge
+  // Modern Dark/Gold Custom Date Picker Popover for <input type="date"> and Card Date/FU badges
   const datePopover = document.getElementById("app-date-popover");
   let activeDateInput = null;
-  let activeCardFuPick = null;
+  let activeCardDatePick = null;
   let pickerYear = new Date().getFullYear();
   let pickerMonth = new Date().getMonth();
 
   function renderDatePopover() {
-    if (!datePopover || (!activeDateInput && !activeCardFuPick)) return;
+    if (!datePopover || (!activeDateInput && !activeCardDatePick)) return;
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const todayIso = localIsoDate(0);
-    const selectedIso = activeCardFuPick ? (activeCardFuPick.valueIso || "") : dmyToIso(activeDateInput.value || "");
+    const selectedIso = activeCardDatePick ? (activeCardDatePick.valueIso || "") : dmyToIso(activeDateInput.value || "");
+    const isFollowUp = Boolean(
+      (activeCardDatePick && activeCardDatePick.field === "follow_up_date") ||
+      (activeDateInput && (String(activeDateInput.id || "").toLowerCase().includes("followup") || (activeDateInput.dataset && activeDateInput.dataset.roField === "follow_up_date")))
+    );
     const firstDay = new Date(pickerYear, pickerMonth, 1);
     const startOffset = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(pickerYear, pickerMonth + 1, 0).getDate();
@@ -5108,7 +5112,7 @@
       <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
       <div class="dp-grid">${cells}</div>
       <div class="dp-footer">
-        <button type="button" class="btn-mini" data-dp-action="today">Today</button>
+        ${isFollowUp ? "<span></span>" : `<button type="button" class="btn-mini" data-dp-action="today">Today</button>`}
         <button type="button" class="btn-mini" data-dp-action="clear">Clear</button>
       </div>`;
   }
@@ -5125,7 +5129,7 @@
 
   function openDatePopover(inputEl) {
     if (!datePopover) return;
-    activeCardFuPick = null;
+    activeCardDatePick = null;
     activeDateInput = inputEl;
     const parts = dmyToIso(inputEl.value || "").split("-").map(Number);
     if (parts.length === 3 && parts[0] > 1900) {
@@ -5141,16 +5145,16 @@
     positionDatePopover(inputEl);
   }
 
-  function openCardFuPopover(anchorEl, lead) {
+  function openCardDatePopover(anchorEl, lead, field) {
     if (!datePopover || !anchorEl || !lead) return;
-    if (!datePopover.classList.contains("hidden") && activeCardFuPick && activeCardFuPick.anchorEl === anchorEl) {
+    if (!datePopover.classList.contains("hidden") && activeCardDatePick && activeCardDatePick.anchorEl === anchorEl) {
       datePopover.classList.add("hidden");
-      activeCardFuPick = null;
+      activeCardDatePick = null;
       return;
     }
     activeDateInput = null;
-    const curIso = dmyToIso(lead.follow_up_date || "");
-    activeCardFuPick = { leadId: lead.id, anchorEl, valueIso: curIso };
+    const curIso = dmyToIso(lead[field] || "");
+    activeCardDatePick = { leadId: lead.id, field, anchorEl, valueIso: curIso };
     const parts = curIso.split("-").map(Number);
     if (parts.length === 3 && parts[0] > 1900) {
       pickerYear = parts[0];
@@ -5177,7 +5181,14 @@
     if (fuBtn && currentLeadsDash) {
       e.preventDefault();
       const lead = (currentLeadsDash.leads || []).find((x) => x.id === fuBtn.getAttribute("data-card-fu-id"));
-      if (lead) openCardFuPopover(fuBtn, lead);
+      if (lead) openCardDatePopover(fuBtn, lead, "follow_up_date");
+      return;
+    }
+    const dcBtn = e.target.closest("[data-card-dc-id]");
+    if (dcBtn && currentLeadsDash) {
+      e.preventDefault();
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === dcBtn.getAttribute("data-card-dc-id"));
+      if (lead) openCardDatePopover(dcBtn, lead, "date_contacted");
       return;
     }
     const dateInp = e.target.closest('input[type="date"], .app-date-input');
@@ -5194,7 +5205,7 @@
     if (datePopover && !datePopover.classList.contains("hidden") && !e.target.closest("#app-date-popover")) {
       datePopover.classList.add("hidden");
       activeDateInput = null;
-      activeCardFuPick = null;
+      activeCardDatePick = null;
     }
   });
 
@@ -5209,13 +5220,13 @@
         return;
       }
       const dayBtn = e.target.closest("[data-dp-date]");
-      if (dayBtn && (activeDateInput || activeCardFuPick)) {
+      if (dayBtn && (activeDateInput || activeCardDatePick)) {
         const pickedIso = dayBtn.getAttribute("data-dp-date");
-        if (activeCardFuPick) {
-          const lid = activeCardFuPick.leadId;
+        if (activeCardDatePick) {
+          const { leadId, field } = activeCardDatePick;
           datePopover.classList.add("hidden");
-          activeCardFuPick = null;
-          postAction({ action: "lead_update", id: lid, follow_up_date: pickedIso });
+          activeCardDatePick = null;
+          postAction({ action: "lead_update", id: leadId, [field]: pickedIso });
           return;
         }
         activeDateInput.value = activeDateInput.classList.contains("app-date-input") ? isoToDmy(pickedIso) : pickedIso;
@@ -5225,14 +5236,14 @@
         return;
       }
       const act = e.target.closest("[data-dp-action]");
-      if (act && (activeDateInput || activeCardFuPick)) {
+      if (act && (activeDateInput || activeCardDatePick)) {
         const type = act.getAttribute("data-dp-action");
         const val = type === "today" ? localIsoDate(0) : "";
-        if (activeCardFuPick) {
-          const lid = activeCardFuPick.leadId;
+        if (activeCardDatePick) {
+          const { leadId, field } = activeCardDatePick;
           datePopover.classList.add("hidden");
-          activeCardFuPick = null;
-          postAction({ action: "lead_update", id: lid, follow_up_date: val });
+          activeCardDatePick = null;
+          postAction({ action: "lead_update", id: leadId, [field]: val });
           return;
         }
         activeDateInput.value = (val && activeDateInput.classList.contains("app-date-input")) ? isoToDmy(val) : val;

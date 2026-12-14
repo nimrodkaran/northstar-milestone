@@ -2291,7 +2291,7 @@
     document.getElementById("f-problem").addEventListener("input", syncProblemChips);
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
-      if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]")) {
+      if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]") && !e.target.closest("[data-card-dc-id]")) {
         closeDatePopover();
       }
       if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]')) {
@@ -3532,12 +3532,11 @@
       if (focusShowAll || listStatusFilter || listNicheFilter || listChannelFilter || (document.getElementById("q-search").value || "").trim()) {
         return allFiltered;
       }
-      const actionable = allFiltered.filter((l) => {
+      return allFiltered.filter((l) => {
         if (l.status === "To Call") return true;
         const fuIso = dmyToIso(l.follow_up_date || "");
         return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso <= today);
       });
-      return actionable.length ? actionable : allFiltered;
     }
 
     function getOrderedFilteredLeads() {
@@ -3599,6 +3598,30 @@
 
       if (listViewMode === "focus") {
         const queue = getFocusQueue(ordered, today);
+        const hasFilters = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || q);
+        if (!queue.length) {
+          focusLeadId = null;
+          focusEl.innerHTML = `
+            <div class="focus-wrap">
+              <div class="focus-topbar">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="stats-pill">0 / 0</span>
+                  ${!hasFilters ? `<button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>` : ""}
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4;">‹ Prev</button>
+                  <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4;">Skip ›</button>
+                </div>
+              </div>
+              <div class="lead-item" style="padding:22px 16px; text-align:center; align-items:center; gap:10px;">
+                <div style="font-size:1.3rem;">🎉</div>
+                <div style="font-weight:700; font-size:0.98rem;">All caught up for today!</div>
+                <div class="lead-sub">No To Call or Follow-up leads due right now.</div>
+                ${allFiltered.length ? `<button id="btn-focus-browse-all" type="button" class="mini-btn active" style="margin-top:4px; padding:7px 14px;">Browse All ${allFiltered.length} Leads</button>` : ""}
+              </div>
+            </div>`;
+          return;
+        }
         let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
         if (idx < 0) idx = 0;
         const l = queue[idx];
@@ -3621,7 +3644,6 @@
         if (chText) subParts.push(`<span>${esc(chText)}</span>`);
         const contactHtml = buildContactLinks(l, false);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
-        const hasFilters = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || q);
         focusEl.innerHTML = `
           <div class="focus-wrap">
             <div class="focus-topbar">
@@ -3655,7 +3677,7 @@
               ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
-                ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
+                <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${dcIso ? `📅 ${esc(isoToDmy(dcIso))}` : "📅 Set Date"}</button>
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
@@ -3809,7 +3831,7 @@
           ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
           ${contactHtml}
           <div class="lead-badges">
-            ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
+            <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${dcIso ? `📅 ${esc(isoToDmy(dcIso))}` : "📅 Set Date"}</button>
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           </div>
@@ -3859,6 +3881,25 @@
     }
 
     async function handleListActionClick(e) {
+      const cardDcBtn = e.target.closest("[data-card-dc-id]");
+      if (cardDcBtn) {
+        e.stopPropagation();
+        const lid = cardDcBtn.getAttribute("data-card-dc-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (lead) {
+          openDatePopover({
+            anchorEl: cardDcBtn,
+            valueIso: dmyToIso(lead.date_contacted || ""),
+            allowClear: false,
+            onSelect: async (pickedIso) => {
+              const nextIso = pickedIso || "";
+              if (!nextIso || nextIso === dmyToIso(lead.date_contacted || "")) return;
+              await commitWithUndo(lead, { id: lid, date_contacted: nextIso }, `Date → ${isoToDmy(nextIso)} (${lead.brand_name || "lead"})`);
+            },
+          });
+        }
+        return;
+      }
       const cardFuBtn = e.target.closest("[data-card-fu-id]");
       if (cardFuBtn) {
         e.stopPropagation();
@@ -4158,8 +4199,8 @@
 
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
     document.getElementById("lead-focus").addEventListener("click", async (e) => {
-      if (e.target && e.target.id === "btn-focus-scope") {
-        focusShowAll = !focusShowAll;
+      if (e.target && (e.target.id === "btn-focus-scope" || e.target.id === "btn-focus-browse-all")) {
+        focusShowAll = e.target.id === "btn-focus-browse-all" ? true : !focusShowAll;
         focusLeadId = null;
         renderList();
         return;
@@ -4416,7 +4457,7 @@
         <div class="dp-grid">${cells}</div>
         <div class="dp-footer">
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="mini-btn" data-dp-action="today">Today</button>
+            ${datePopoverState.allowClear ? "" : `<button type="button" class="mini-btn" data-dp-action="today">Today</button>`}
             <button type="button" class="mini-btn" data-dp-action="tomorrow">Tomorrow</button>
             ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="plus3">+3d</button><button type="button" class="mini-btn" data-dp-action="plus7">+7d</button>` : ""}
           </div>
