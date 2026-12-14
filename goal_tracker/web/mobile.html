@@ -250,7 +250,8 @@
       line-height: 1.25;
       resize: none;
     }
-    #view-add #add-edit-search {
+    #view-add #add-edit-search,
+    #view-list #q-search {
       height: 34px;
       font-size: 14px;
     }
@@ -270,7 +271,8 @@
         height: 38px;
         min-height: 38px !important;
       }
-      #view-add #add-edit-search { height: 32px; }
+      #view-add #add-edit-search,
+      #view-list #q-search { height: 32px; }
       .sticky-bar { padding: 5px 14px calc(5px + env(safe-area-inset-bottom, 0px)); }
       .clear-btn, .submit-btn { height: 36px; }
     }
@@ -1633,12 +1635,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
-      padding: 6px 8px;
+      gap: 3px;
+      padding: 6px 6px;
       border-radius: 9px;
     }
     .kpi-card-sm .kpi-lbl {
-      font-size: 0.58rem;
+      font-family: inherit;
+      font-size: 0.63rem;
+      letter-spacing: 0.01em;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -3211,12 +3215,12 @@
         { key: "Follow-up", label: "FOLLOW UP", val: `${k.dueToday}/${k.counts["Follow-up"]}`, cls: "kpi-gold", color: "var(--gold)" },
       ];
       const secondary = [
-        { key: "__overdue__", label: "OVERDUE", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
-        { key: "Didn't Connect", label: "NO CONN", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
-        { key: "Replied", label: "REPLIED", val: String(k.counts.Replied), cls: "", color: "#60a5fa" },
-        { key: "Booked", label: "BOOKED", val: String(k.counts.Booked), cls: "", color: "var(--gold)" },
-        { key: "Lost", label: "LOST", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
-        { key: "Won", label: "WON", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
+        { key: "__overdue__", label: "Overdue", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
+        { key: "Didn't Connect", label: "Didn't Connect", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
+        { key: "Replied", label: "Replied", val: String(k.counts.Replied), cls: "", color: "#60a5fa" },
+        { key: "Booked", label: "Booked", val: String(k.counts.Booked), cls: "", color: "var(--gold)" },
+        { key: "Lost", label: "Lost", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
+        { key: "Won", label: "Won", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
       ];
       el.innerHTML = `
         <div class="kpi-primary-grid">
