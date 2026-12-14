@@ -1940,6 +1940,8 @@
     let listNicheFilter = "";
     let listSortMode = "sheet";
     let editingLeadId = null;
+    let editReturnTab = null;
+    let editReturnScrollY = 0;
 
     const todayIso = () => {
       const d = new Date();
@@ -2545,6 +2547,8 @@
 
     function cancelEdit() {
       editingLeadId = null;
+      editReturnTab = null;
+      editReturnScrollY = 0;
       document.getElementById("add-form").reset();
       renderStatusDropdown("To Call");
       renderNicheMenu();
@@ -2760,8 +2764,26 @@
       if (matchedDupLead) loadLeadIntoForm(matchedDupLead);
     });
 
+    function finishFormSubmit(msg, isEdit) {
+      const retTab = isEdit ? editReturnTab : null;
+      const retY = editReturnScrollY || 0;
+      cancelEdit();
+      if (retTab) {
+        switchMobileTab(retTab);
+        if (retTab === "list") renderList();
+        requestAnimationFrame(() => window.scrollTo(0, retY));
+        showGlobalToast(msg, false);
+      } else {
+        showToast(msg, true);
+      }
+    }
+
     function loadLeadIntoForm(lead) {
       if (!lead) return;
+      const fromList = !document.getElementById("view-list").classList.contains("hidden");
+      const fromAnalytics = !document.getElementById("view-analytics").classList.contains("hidden");
+      editReturnTab = fromList ? "list" : fromAnalytics ? "analytics" : null;
+      editReturnScrollY = editReturnTab ? (window.scrollY || 0) : 0;
       editingLeadId = lead.id;
       document.getElementById("f-brand").value = lead.brand_name || "";
       document.getElementById("f-url").value = lead.website_url || "";
@@ -2858,12 +2880,10 @@
         if (!isEdit && appliedLead) payload.id = appliedLead.id;
         const okPush = await pushCloudAction(endpoint, payload, appliedLead);
         if (okPush) {
-          showToast(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, true);
-          cancelEdit();
+          finishFormSubmit(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, isEdit);
         } else {
           const pendingCount = enqueueMutation(endpoint, appliedLead || payload, true);
-          showToast(`Offline — saved ${brand} locally (${pendingCount} pending)`, true);
-          cancelEdit();
+          finishFormSubmit(`Offline — saved ${brand} locally (${pendingCount} pending)`, isEdit);
         }
         return;
       }
@@ -2874,15 +2894,15 @@
       }).catch(() => null);
       if (!res) {
         const pendingCount = enqueueMutation(endpoint, payload);
-        showToast(`Offline — saved ${brand} locally (${pendingCount} pending)`, true);
-        cancelEdit();
+        finishFormSubmit(`Offline — saved ${brand} locally (${pendingCount} pending)`, isEdit);
         return;
       }
       const out = await res.json();
       if (out.ok) {
-        showToast(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, true);
-        cancelEdit();
+        const shouldRedirect = isEdit && Boolean(editReturnTab);
+        finishFormSubmit(isEdit ? `Updated ${brand}!` : `Saved ${brand}!`, isEdit);
         fetchLeads();
+        if (shouldRedirect) renderList();
       } else {
         showToast(out.message || "Could not save lead.", false);
       }
