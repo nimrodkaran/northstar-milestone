@@ -1840,6 +1840,7 @@
             </svg>
             <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
           </div>
+          <div id="q-search-results" class="search-results hidden"></div>
           <div class="row2" style="gap:7px;">
             <div class="dropdown-wrap">
               <button id="btn-filter-status" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
@@ -2314,6 +2315,10 @@
 
     document.getElementById("f-problem").addEventListener("input", syncProblemChips);
     document.addEventListener("click", (e) => {
+      if (!e.target.closest("#q-search") && !e.target.closest("#q-search-results")) {
+        const qr = document.getElementById("q-search-results");
+        if (qr) qr.classList.add("hidden");
+      }
       if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
       if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]") && !e.target.closest("[data-card-dc-id]")) {
         closeDatePopover();
@@ -2854,23 +2859,27 @@
 
     document.getElementById("btn-cancel-edit").addEventListener("click", cancelEdit);
 
-    document.getElementById("add-edit-search").addEventListener("input", (e) => {
-      const q = (e.target.value || "").trim().toLowerCase();
-      const box = document.getElementById("add-edit-results");
+    function renderQuickSearchHits(rawQuery, boxEl, dataAttr) {
+      if (!boxEl) return;
+      const q = String(rawQuery || "").trim().toLowerCase();
       if (!q) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
+        boxEl.classList.add("hidden");
+        boxEl.innerHTML = "";
         return;
       }
       const hits = (dashData.leads || []).filter((l) =>
         [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info].some((v) => String(v || "").toLowerCase().includes(q))
       ).slice(0, 10);
       if (!hits.length) {
-        box.innerHTML = `<div class="lead-sub" style="padding:6px 8px;">No matching leads</div>`;
+        boxEl.innerHTML = `<div class="lead-sub" style="padding:6px 8px;">No matching leads</div>`;
       } else {
-        box.innerHTML = hits.map((l) => `<button type="button" class="search-hit" data-pick-id="${esc(l.id)}"><strong>${esc(l.brand_name)}</strong> <span class="lead-sub">${esc(l.status)} · ${esc(l.niche || l.website_url || "")}</span></button>`).join("");
+        boxEl.innerHTML = hits.map((l) => `<button type="button" class="search-hit" ${dataAttr}="${esc(l.id)}"><strong>${esc(l.brand_name)}</strong> <span class="lead-sub">${esc(l.status)} · ${esc(l.niche || l.website_url || "")}</span></button>`).join("");
       }
-      box.classList.remove("hidden");
+      boxEl.classList.remove("hidden");
+    }
+
+    document.getElementById("add-edit-search").addEventListener("input", (e) => {
+      renderQuickSearchHits(e.target.value, document.getElementById("add-edit-results"), "data-pick-id");
     });
 
     document.getElementById("add-edit-results").addEventListener("click", (e) => {
@@ -2947,7 +2956,39 @@
     const renderQChips = () => {
       if (typeof renderFilterDropdowns === "function") renderFilterDropdowns();
     };
-    document.getElementById("q-search").addEventListener("input", renderList);
+    const qSearchEl = document.getElementById("q-search");
+    const qSearchResultsEl = document.getElementById("q-search-results");
+    qSearchEl.addEventListener("input", () => {
+      renderQuickSearchHits(qSearchEl.value, qSearchResultsEl, "data-jump-id");
+      renderList();
+    });
+    qSearchEl.addEventListener("focus", () => {
+      if ((qSearchEl.value || "").trim()) {
+        renderQuickSearchHits(qSearchEl.value, qSearchResultsEl, "data-jump-id");
+      }
+    });
+    qSearchResultsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-jump-id]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-jump-id");
+      const lead = (dashData.leads || []).find((l) => l.id === id);
+      qSearchResultsEl.classList.add("hidden");
+      if (!lead) return;
+      if (listViewMode === "focus") {
+        focusLeadId = id;
+        qSearchEl.value = "";
+        renderList();
+        return;
+      }
+      qSearchEl.value = lead.brand_name || "";
+      renderList();
+      requestAnimationFrame(() => {
+        const target = document.querySelector(`#view-list [data-lead-id="${CSS.escape(id)}"]`);
+        if (target && target.scrollIntoView) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    });
 
     function computeKpis() {
       const all = dashData.leads || [];
@@ -3071,7 +3112,7 @@
               <thead><tr><th>${colLabel}</th><th>Leads</th><th>Sent</th><th>Rep+</th><th>Bk+</th><th>Won</th><th>Rep %</th></tr></thead>
               <tbody>
                 ${rows.map((r) => `
-                  <tr>
+                  <tr data-lead-id="${esc(l.id)}">
                     <td>${esc(r.key)}</td>
                     <td>${r.total}</td>
                     <td>${r.contacted}</td>
@@ -3115,7 +3156,7 @@
                 <thead><tr><th>Problem</th><th>Count</th><th>Replied+</th><th>Rep %</th></tr></thead>
                 <tbody>
                   ${topProblems.map((p) => `
-                    <tr>
+                    <tr data-lead-id="${esc(l.id)}">
                       <td>${esc(p.name)}</td>
                       <td>${p.count}</td>
                       <td>${p.replied}</td>
@@ -3770,7 +3811,7 @@
                 const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "");
                 const dealVal = Number(l.deal_value || 0);
                 return `
-                  <tr>
+                  <tr data-lead-id="${esc(l.id)}">
                     <td class="col-num" data-row-lead-id="${esc(l.id)}">${idx + 1}</td>
                     <td class="col-brand">
                       <div class="sheet-brand-row">
@@ -3834,7 +3875,7 @@
         const contactHtml = buildContactLinks(l, false);
         const touches = Number(l.touch_count || 0);
         return `
-        <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
+        <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" data-lead-id="${esc(l.id)}">
           <div class="lead-top">
             <div class="lead-head">
               <div class="lead-brand-row">
