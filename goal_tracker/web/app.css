@@ -4214,10 +4214,19 @@ input[type="time"]:focus {
   cursor: pointer;
 }
 
-.ig-icon {
-  color: #f472b6;
+.social-icon {
   flex-shrink: 0;
+  display: inline-block;
 }
+.social-icon-ig { color: #f472b6; }
+.social-icon-wa { color: #25d366; }
+.social-icon-fb { color: #60a5fa; }
+.social-icon-li { color: #38bdf8; }
+.social-icon-tt { color: #2dd4bf; }
+.social-icon-dc { color: #818cf8; }
+.social-icon-x { color: #e5e7eb; }
+.social-icon-yt { color: #f87171; }
+.social-icon-tg { color: #38bdf8; }
 
 .lead-card-badges {
   display: flex;

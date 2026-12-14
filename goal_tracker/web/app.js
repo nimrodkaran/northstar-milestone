@@ -1119,10 +1119,21 @@
       }
     }
 
-    const igIconSvg = '<svg class="ig-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>';
+    const socialIcons = {
+      ig: '<svg class="social-icon social-icon-ig" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>',
+      wa: '<svg class="social-icon social-icon-wa" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>',
+      fb: '<svg class="social-icon social-icon-fb" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 3h-3a5 5 0 0 0-5 5v3H4v4h3v6h4v-6h3.2l.8-4H11V8a1 1 0 0 1 1-1h3V3z"></path></svg>',
+      li: '<svg class="social-icon social-icon-li" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"></rect><line x1="8" y1="11" x2="8" y2="16"></line><line x1="8" y1="8" x2="8" y2="8.01"></line><path d="M12 16v-5"></path><path d="M16 16v-3a2 2 0 0 0-4 0"></path></svg>',
+      tt: '<svg class="social-icon social-icon-tt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>',
+      dc: '<svg class="social-icon social-icon-dc" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>',
+      x: '<svg class="social-icon social-icon-x" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2H21.5l-7.11 8.13L22.75 22h-6.54l-5.12-6.69L5.24 22H1.98l7.61-8.7L1.5 2h6.7l4.63 6.12L18.244 2zm-1.14 18h1.8L7.23 3.9H5.3L17.104 20z"></path></svg>',
+      yt: '<svg class="social-icon social-icon-yt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor"></polygon></svg>',
+      tg: '<svg class="social-icon social-icon-tg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>',
+    };
 
     const formatSocialBadgeHtml = (rawUrl) => {
-      const full = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const cleanRaw = String(rawUrl || "").replace(/[).,;:]+$/, "");
+      const full = /^https?:\/\//i.test(cleanRaw) ? cleanRaw : `https://${cleanRaw}`;
       let parsed = null;
       try {
         parsed = new URL(full);
@@ -1146,33 +1157,73 @@
           handle = segs[0];
         }
         handle = handle.replace(/^@+/, "");
-        return `${igIconSvg}<span>${escapeHtml(handle || "Instagram")}</span>`;
+        return `${socialIcons.ig}<span>${escapeHtml(handle || "Instagram")}</span>`;
       }
       if (/wa\.me|whatsapp/i.test(host) || /wa\.me|whatsapp/i.test(full)) {
         const num = (segs[0] || "").replace(/[^\d+]/g, "");
-        return `💬 ${escapeHtml(num ? `+${num.replace(/^\+/, "")}` : "WhatsApp")}`;
+        return `${socialIcons.wa}<span>${escapeHtml(num ? `+${num.replace(/^\+/, "")}` : "WhatsApp")}</span>`;
       }
-      if (/linkedin\.com/i.test(host) || /linkedin/i.test(full)) {
+      if (/linkedin\.com|lnkd\.in/i.test(host) || /linkedin/i.test(full)) {
         const idx = ["in", "company", "school"].includes((segs[0] || "").toLowerCase()) ? 1 : 0;
         const handle = (segs[idx] || "").replace(/^@+/, "");
-        return `💼 ${escapeHtml(handle || "LinkedIn")}`;
+        return `${socialIcons.li}<span>${escapeHtml(handle || "LinkedIn")}</span>`;
       }
       if (/tiktok\.com/i.test(host) || /tiktok/i.test(full)) {
         const handle = (segs[0] || "").replace(/^@+/, "");
-        return `🎵 ${escapeHtml(handle ? `@${handle}` : "TikTok")}`;
+        return `${socialIcons.tt}<span>${escapeHtml(handle ? `@${handle}` : "TikTok")}</span>`;
       }
       if (/facebook\.com|fb\.com/i.test(host) || /facebook|fb\.com/i.test(full)) {
         const skip = new Set(["profile.php", "pages", "groups", "watch", "share"]);
         const handle = segs[0] && !skip.has(segs[0].toLowerCase()) ? segs[0].replace(/^@+/, "") : "";
-        return `📘 ${escapeHtml(handle || "Facebook")}`;
+        return `${socialIcons.fb}<span>${escapeHtml(handle || "Facebook")}</span>`;
+      }
+      if (/discord\.gg|discord\.com|discordapp\.com/i.test(host) || /discord/i.test(full)) {
+        const idx = ["invite", "users", "channels"].includes((segs[0] || "").toLowerCase()) ? 1 : 0;
+        const handle = segs[idx] || "";
+        return `${socialIcons.dc}<span>${escapeHtml(handle || "Discord")}</span>`;
+      }
+      if (/^(?:mobile\.)?(?:x\.com|twitter\.com)$/i.test(host)) {
+        const skip = new Set(["i", "home", "explore", "search", "hashtag", "intent"]);
+        const handle = segs[0] && !skip.has(segs[0].toLowerCase()) ? segs[0].replace(/^@+/, "") : "";
+        return `${socialIcons.x}<span>${escapeHtml(handle ? `@${handle}` : "X")}</span>`;
+      }
+      if (/youtube\.com|youtu\.be/i.test(host)) {
+        const idx = ["c", "channel", "user"].includes((segs[0] || "").toLowerCase()) ? 1 : 0;
+        const handle = (segs[idx] || "").replace(/^@+/, "");
+        return `${socialIcons.yt}<span>${escapeHtml(handle || "YouTube")}</span>`;
+      }
+      if (/^(?:t\.me|telegram\.me)$/i.test(host)) {
+        const handle = (segs[0] || "").replace(/^@+/, "");
+        return `${socialIcons.tg}<span>${escapeHtml(handle ? `@${handle}` : "Telegram")}</span>`;
       }
       return `🔗 ${escapeHtml(host || "Link")}`;
     };
 
-    const renderCardContactPills = (raw) => {
+    const hasWhatsAppChannel = (lead) => {
+      if (!lead) return false;
+      const arr = Array.isArray(lead.channels) ? lead.channels : [];
+      if (arr.some((c) => /whatsapp/i.test(String(c)))) return true;
+      return /whatsapp/i.test(String(lead.channel || ""));
+    };
+
+    const phoneToWaDigits = (rawPhone, country) => {
+      const clean = String(rawPhone || "").trim();
+      let digits = clean.replace(/\D/g, "");
+      if (!digits || digits.length < 7) return "";
+      if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+      if (!clean.startsWith("+") && digits.length === 10) {
+        if (/india/i.test(String(country || "")) || (!country && /^[6-9]/.test(digits))) {
+          digits = `91${digits}`;
+        }
+      }
+      return digits;
+    };
+
+    const renderCardContactPills = (raw, lead = null) => {
       const text = String(raw || "");
       const pills = [];
       const seen = new Set();
+      const seenWaDigits = new Set();
       const pushPill = (btnHtml, key) => {
         if (seen.has(key)) return;
         seen.add(key);
@@ -1181,15 +1232,27 @@
       (text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || []).forEach((em) => {
         pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">✉️ ${escapeHtml(em)}</button>`, `em:${em}`);
       });
-      const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/)[^\s,;]+/gi;
-      (text.match(urlRe) || []).forEach((u) => {
+      const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|discord|twitter|youtube|telegram|wa)\.(?:com|am|me|gg|be)\/|t\.me\/|x\.com\/|youtu\.be\/)[^\s,;]+/gi;
+      (text.match(urlRe) || []).forEach((rawU) => {
+        const u = rawU.replace(/[).,;:]+$/, "");
+        const waM = u.match(/wa\.me\/(\d+)/i);
+        if (waM) seenWaDigits.add(waM[1]);
         pushPill(`<button type="button" class="lead-card-contact-pill" data-open-url="${escapeHtml(u)}" title="Open ${escapeHtml(u)}">${formatSocialBadgeHtml(u)} ↗</button>`, `url:${u}`);
       });
       const stripped = text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ").replace(urlRe, " ");
+      const waEnabled = hasWhatsAppChannel(lead);
       (stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || []).forEach((ph) => {
         const clean = ph.trim();
         if (clean.replace(/\D+/g, "").length >= 7) {
           pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(clean)}" title="Copy ${escapeHtml(clean)}">📞 ${escapeHtml(clean)}</button>`, `ph:${clean}`);
+          if (waEnabled) {
+            const waDigits = phoneToWaDigits(clean, lead && lead.country);
+            if (waDigits && !seenWaDigits.has(waDigits)) {
+              seenWaDigits.add(waDigits);
+              const waUrl = `https://wa.me/${waDigits}`;
+              pushPill(`<button type="button" class="lead-card-contact-pill" data-open-url="${waUrl}" title="Open WhatsApp chat with ${escapeHtml(clean)}">${socialIcons.wa}<span>${escapeHtml(clean)}</span> ↗</button>`, `wa:${waDigits}`);
+            }
+          }
         }
       });
       return pills.length ? `<div class="lead-card-contacts">${pills.join("")}</div>` : "";
@@ -1229,7 +1292,7 @@
           </div>
         </div>
         ${l.contact_name ? `<div class="lead-sub">👤 ${escapeHtml(l.contact_name)}</div>` : ""}
-        ${renderCardContactPills(l.contact_info)}
+        ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
           ${dcIso ? `<span class="lead-card-badge">📅 ${escapeHtml(isoToDmy(dcIso))}</span>` : ""}
           ${fuIso ? `<span class="lead-card-badge ${fuCls}">⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}</span>` : ""}
