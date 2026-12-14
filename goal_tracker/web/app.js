@@ -719,6 +719,26 @@
     return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
   }
 
+  function localDateStrFromIso(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (s.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(s)) {
+      const dt = new Date(s);
+      if (!Number.isNaN(dt.getTime())) {
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      }
+    }
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+  }
+
+  function isLeadAddedToday(lead, today) {
+    const createdDay = localDateStrFromIso(lead && lead.created_at);
+    if (createdDay) return createdDay === today;
+    return dmyToIso((lead && lead.date_contacted) || "") === today;
+  }
+
   let currentLeadsDash = null;
   let leadsActiveView = "sheet";
   let leadsStatusTab = "All";
@@ -740,7 +760,9 @@
       if (ch && !chList.includes(ch)) continue;
       if (niche && (l.niche || "").trim().toLowerCase() !== niche) continue;
       if (st && l.status !== st) continue;
-      if (leadsBucketFilter && l.follow_up_bucket !== leadsBucketFilter) continue;
+      if (leadsBucketFilter === "added_today") {
+        if (!isLeadAddedToday(l, currentLeadsDash.today_str || localIsoDate(0))) continue;
+      } else if (leadsBucketFilter && l.follow_up_bucket !== leadsBucketFilter) continue;
       if (q) {
         const brand = String(l.brand_name || "").toLowerCase();
         const url = String(l.website_url || "").toLowerCase();
@@ -795,10 +817,13 @@
 
     const counts = dash.status_counts || {};
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    const todayStr = dash.today_str || localIsoDate(0);
+    const addedTodayCount = (dash.leads || []).filter((l) => isLeadAddedToday(l, todayStr)).length;
     const toCallToday = (dash.leads || []).filter(
       (l) => l.status === "To Call" && (l.date_contacted === dash.today_str || (!l.date_contacted && String(l.created_at || "").startsWith(dash.today_str || "")))
     ).length;
     setTxt("leads-kpi-total", dash.total_leads || 0);
+    setTxt("leads-kpi-added-today", addedTodayCount);
     setTxt("leads-kpi-tocall", `${toCallToday} / ${dash.to_call_count || 0}`);
     setTxt("leads-kpi-due", `${dash.due_today_count || 0} / ${counts["Follow-up"] || 0}`);
     setTxt("leads-kpi-overdue", dash.overdue_count || 0);

@@ -693,25 +693,31 @@
       gap: 5px;
       flex-shrink: 0;
     }
-    .card-status-select {
+    .card-status-btn {
       height: 30px;
-      width: auto;
-      min-width: 94px;
-      max-width: 126px;
-      padding: 2px 8px;
+      min-width: 88px;
+      max-width: 132px;
+      padding: 0 10px;
       font-size: 0.73rem;
       font-weight: 600;
+      font-family: inherit;
       border-radius: 999px;
       background: var(--inset);
       border: 1px solid var(--border-strong);
       color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .card-status-select[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); font-weight: 700; }
-    .card-status-select[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: var(--gold-soft); font-weight: 700; }
-    .card-status-select[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
-    .card-status-select[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
-    .card-status-select[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
-    .card-status-select[data-status="Lost"] { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
+    .card-status-btn[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); font-weight: 700; }
+    .card-status-btn[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: var(--gold-soft); font-weight: 700; }
+    .card-status-btn[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
+    .card-status-btn[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
+    .card-status-btn[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
+    .card-status-btn[data-status="Lost"] { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
     .card-menu-btn {
       width: 30px;
       height: 30px;
@@ -1490,6 +1496,7 @@
 
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
+  <div id="card-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
 
   <script>
     const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
@@ -1685,6 +1692,7 @@
       });
       closeDatePopover();
       closeSheetChannelMenu();
+      closeCardStatusMenu();
     }
 
     function fitDropdownMenu(menu, anchor) {
@@ -1879,6 +1887,9 @@
       }
       if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]')) {
         closeSheetChannelMenu();
+      }
+      if (!e.target.closest("#card-status-menu") && !e.target.closest("[data-card-status-id]")) {
+        closeCardStatusMenu();
       }
     });
 
@@ -2900,9 +2911,10 @@
               ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
             </div>
             <div class="lead-top-right">
-              <select class="card-status-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
-                ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
-              </select>
+              <button type="button" class="card-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">
+                <span>${esc(l.status)}</span>
+                <span style="opacity:0.75; font-size:0.72rem;">▾</span>
+              </button>
               <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
             </div>
           </div>
@@ -2959,6 +2971,13 @@
     }
 
     async function handleListActionClick(e) {
+      const cardStBtn = e.target.closest("[data-card-status-id]");
+      if (cardStBtn) {
+        e.stopPropagation();
+        const lead = (dashData.leads || []).find((l) => l.id === cardStBtn.getAttribute("data-card-status-id"));
+        if (lead) openCardStatusMenu(lead, cardStBtn);
+        return;
+      }
       const rowBtn = e.target.closest("[data-row-lead-id]");
       if (rowBtn) {
         const lead = (dashData.leads || []).find((l) => l.id === rowBtn.getAttribute("data-row-lead-id"));
@@ -3431,6 +3450,46 @@
       sheetChannelState.channels = ordered;
       renderSheetChannelMenu();
       await commitSheetBody({ id: sheetChannelState.leadId, channel: ordered.join(", "), channels: ordered });
+    });
+
+    const cardStatusMenuEl = document.getElementById("card-status-menu");
+    let cardStatusState = null;
+
+    function closeCardStatusMenu() {
+      if (cardStatusMenuEl) cardStatusMenuEl.classList.add("hidden");
+      if (cardStatusState && cardStatusState.btnEl) {
+        cardStatusState.btnEl.setAttribute("aria-expanded", "false");
+      }
+      cardStatusState = null;
+    }
+
+    function openCardStatusMenu(lead, btnEl) {
+      if (!cardStatusMenuEl || !lead || !btnEl) return;
+      if (cardStatusState && cardStatusState.leadId === lead.id && !cardStatusMenuEl.classList.contains("hidden")) {
+        closeCardStatusMenu();
+        return;
+      }
+      closeFormDropdowns();
+      cardStatusState = { leadId: lead.id, btnEl };
+      const cur = lead.status || "To Call";
+      cardStatusMenuEl.innerHTML = STATUSES.map((s) => {
+        const on = s === cur;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-card-st="${esc(s)}"><span>${esc(s)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+      cardStatusMenuEl.classList.remove("hidden");
+      btnEl.setAttribute("aria-expanded", "true");
+      positionFixedPopup(cardStatusMenuEl, btnEl);
+    }
+
+    cardStatusMenuEl.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!cardStatusState) return;
+      const b = e.target.closest("[data-card-st]");
+      if (!b) return;
+      const leadId = cardStatusState.leadId;
+      const nextStatus = b.getAttribute("data-card-st");
+      closeCardStatusMenu();
+      await commitSheetBody({ id: leadId, status: nextStatus });
     });
 
     document.getElementById("btn-f-date").addEventListener("click", (e) => {

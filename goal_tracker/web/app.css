@@ -3812,13 +3812,13 @@ input[type="time"]:focus {
 
 .leads-kpi-strip {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 10px;
   flex-shrink: 0;
 }
 
 .leads-kpi-card {
-  padding: 12px 14px;
+  padding: 12px 11px;
   display: flex;
   flex-direction: column;
   gap: 4px;
