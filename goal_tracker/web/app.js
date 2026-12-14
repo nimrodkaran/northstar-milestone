@@ -2816,9 +2816,21 @@
     return found;
   }
 
+  const stripLinkProtocols = (s) => String(s || "").replace(/https?:\/\//gi, "");
+
   const leadInfoInp = document.getElementById("lead-info-input");
   if (leadInfoInp) {
     leadInfoInp.addEventListener("input", () => {
+      if (/https?:\/\//i.test(leadInfoInp.value || "")) {
+        const prev = leadInfoInp.value;
+        const cleaned = stripLinkProtocols(prev);
+        const pos = leadInfoInp.selectionStart;
+        leadInfoInp.value = cleaned;
+        if (typeof pos === "number") {
+          const nextPos = Math.max(0, pos - (prev.length - cleaned.length));
+          try { leadInfoInp.setSelectionRange(nextPos, nextPos); } catch (_e) {}
+        }
+      }
       const detected = detectChannelsFromContactInfo(leadInfoInp.value);
       if (detected.length) {
         leadModalChannels = detected;

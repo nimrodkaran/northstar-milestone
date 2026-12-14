@@ -2059,13 +2059,15 @@
       el.textContent = parts.length ? `Follow-up & Notes (${parts.join(" · ")})` : "Follow-up & Notes";
     }
 
+    const stripLinkProtocols = (s) => String(s || "").replace(/https?:\/\//gi, "");
+
     document.getElementById("btn-paste-info").addEventListener("click", async () => {
       const infoEl = document.getElementById("f-info");
       try {
         if (navigator.clipboard && navigator.clipboard.readText) {
           const clip = await navigator.clipboard.readText();
           if (clip && clip.trim()) {
-            infoEl.value = clip.trim();
+            infoEl.value = stripLinkProtocols(clip.trim());
             infoEl.dispatchEvent(new Event("input"));
             return;
           }
@@ -2226,7 +2228,18 @@
     });
 
     document.getElementById("f-info").addEventListener("input", (e) => {
-      const text = e.target.value || "";
+      let text = e.target.value || "";
+      if (/https?:\/\//i.test(text)) {
+        const cleaned = stripLinkProtocols(text);
+        const pos = e.target.selectionStart;
+        const removed = text.length - cleaned.length;
+        e.target.value = cleaned;
+        if (typeof pos === "number") {
+          const nextPos = Math.max(0, pos - removed);
+          try { e.target.setSelectionRange(nextPos, nextPos); } catch (_e) {}
+        }
+        text = cleaned;
+      }
       const found = [];
       const stripped = text
         .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
@@ -2861,7 +2874,7 @@
       e.preventDefault();
       const brand = document.getElementById("f-brand").value.trim();
       const url = document.getElementById("f-url").value.trim();
-      const info = document.getElementById("f-info").value.trim();
+      const info = stripLinkProtocols(document.getElementById("f-info").value).trim();
       const dateC = document.getElementById("f-date").value.trim();
       const problem = document.getElementById("f-problem").value.trim();
       if (!brand || !url || !info || !dateC || !problem) {
