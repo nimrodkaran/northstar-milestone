@@ -4214,6 +4214,11 @@ input[type="time"]:focus {
   cursor: pointer;
 }
 
+.ig-icon {
+  color: #f472b6;
+  flex-shrink: 0;
+}
+
 .lead-card-badges {
   display: flex;
   flex-wrap: wrap;

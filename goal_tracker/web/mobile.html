@@ -1460,6 +1460,10 @@
       font-size: 0.75rem;
       font-weight: 600;
     }
+    .ig-icon {
+      color: #f472b6;
+      flex-shrink: 0;
+    }
     .kpi-strip {
       display: flex;
       gap: 8px;
@@ -3012,6 +3016,56 @@
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    const IG_ICON_SVG = '<svg class="ig-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>';
+
+    function formatSocialBadgeHtml(rawUrl) {
+      const full = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      let parsed = null;
+      try {
+        parsed = new URL(full);
+      } catch {
+        parsed = null;
+      }
+      const host = (parsed ? parsed.hostname : "").replace(/^www\./i, "").toLowerCase();
+      const segs = (parsed ? parsed.pathname : "")
+        .split("/")
+        .map((s) => {
+          try { return decodeURIComponent(s).trim(); } catch { return s.trim(); }
+        })
+        .filter(Boolean);
+
+      if (/instagram\.com|instagr\.am/i.test(host) || /instagram|instagr/i.test(full)) {
+        const reserved = new Set(["p", "reel", "reels", "explore", "accounts", "tv", "direct", "stories"]);
+        let handle = "";
+        if (segs[0] && segs[0].toLowerCase() === "stories" && segs[1]) {
+          handle = segs[1];
+        } else if (segs[0] && !reserved.has(segs[0].toLowerCase())) {
+          handle = segs[0];
+        }
+        handle = handle.replace(/^@+/, "");
+        return `${IG_ICON_SVG}<span>${esc(handle || "Instagram")}</span>`;
+      }
+      if (/wa\.me|whatsapp/i.test(host) || /wa\.me|whatsapp/i.test(full)) {
+        const num = (segs[0] || "").replace(/[^\d+]/g, "");
+        return `💬 ${esc(num ? `+${num.replace(/^\+/, "")}` : "WhatsApp")}`;
+      }
+      if (/linkedin\.com/i.test(host) || /linkedin/i.test(full)) {
+        const idx = ["in", "company", "school"].includes((segs[0] || "").toLowerCase()) ? 1 : 0;
+        const handle = (segs[idx] || "").replace(/^@+/, "");
+        return `💼 ${esc(handle || "LinkedIn")}`;
+      }
+      if (/tiktok\.com/i.test(host) || /tiktok/i.test(full)) {
+        const handle = (segs[0] || "").replace(/^@+/, "");
+        return `🎵 ${esc(handle ? `@${handle}` : "TikTok")}`;
+      }
+      if (/facebook\.com|fb\.com/i.test(host) || /facebook|fb\.com/i.test(full)) {
+        const skip = new Set(["profile.php", "pages", "groups", "watch", "share"]);
+        const handle = segs[0] && !skip.has(segs[0].toLowerCase()) ? segs[0].replace(/^@+/, "") : "";
+        return `📘 ${esc(handle || "Facebook")}`;
+      }
+      return `🔗 ${esc(host || "Link")}`;
+    }
+
     function buildContactLinks(lead, includeSite = true) {
       const info = String(lead.contact_info || "");
       const links = [];
@@ -3026,19 +3080,16 @@
       const emails = info.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
       emails.forEach((em) => pushLink(`mailto:${em}`, `✉️ ${esc(em)}`));
 
-      const urls = info.match(/(?:https?:\/\/|www\.)[^\s,;]+/gi) || [];
+      const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/)[^\s,;]+/gi;
+      const urls = info.match(urlRe) || [];
       urls.forEach((u) => {
-        const full = u.startsWith("http") ? u : `https://${u}`;
-        if (/instagram\.com|instagr\.am/i.test(full)) pushLink(full, "📸 Instagram", true);
-        else if (/wa\.me|whatsapp/i.test(full)) pushLink(full, "💬 WhatsApp", true);
-        else if (/linkedin\.com/i.test(full)) pushLink(full, "💼 LinkedIn", true);
-        else if (/tiktok\.com/i.test(full)) pushLink(full, "🎵 TikTok", true);
-        else pushLink(full, "🔗 Link", true);
+        const full = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+        pushLink(full, formatSocialBadgeHtml(u), true);
       });
 
       const stripped = info
         .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
-        .replace(/(?:https?:\/\/|www\.)[^\s,;]+/gi, " ");
+        .replace(urlRe, " ");
       const phones = stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || [];
       phones.forEach((ph) => {
         const tel = ph.replace(/[^\d+]/g, "");
