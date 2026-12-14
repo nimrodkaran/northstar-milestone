@@ -79,6 +79,17 @@ class TestLeadsUndo(unittest.TestCase):
         self.assertEqual(state.leads[0].touch_count, 1)
         self.assertEqual(len(state.leads[0].activity_log), 2)
 
+    def test_touch_count_capped_at_4(self) -> None:
+        state = LeadsState()
+        lead = state.add_lead({"brand_name": "Cap Brand", "status": "To Call", "touch_count": 7})
+        self.assertEqual(lead.touch_count, 4)
+
+        state.update_lead(lead.id, {"log_touch": True, "touch_summary": "5th attempt"})
+        self.assertEqual(state.leads[0].touch_count, 4)
+
+        state.update_lead(lead.id, {"touch_count": 10})
+        self.assertEqual(state.leads[0].touch_count, 4)
+
 
 if __name__ == "__main__":
     unittest.main()

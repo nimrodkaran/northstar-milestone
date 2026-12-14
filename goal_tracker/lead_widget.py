@@ -1073,7 +1073,8 @@ class FloatingLeadWindow(Gtk.Window):
     def _log_quick_touch(self) -> None:
         if not self._editing_lead_id:
             return
-        self._editing_touch_count = getattr(self, "_editing_touch_count", 0) + 1
+        cur = getattr(self, "_editing_touch_count", 0)
+        self._editing_touch_count = min(4, cur + 1)
         self._update_touch_label()
         today_iso = date.today().isoformat()
         self._on_save_lead(
@@ -1087,8 +1088,9 @@ class FloatingLeadWindow(Gtk.Window):
         self.refresh_today_count()
         self._refresh_search_store()
         self._feedback.get_style_context().remove_class("hud-negative")
-        self._feedback.set_text("Logged +1 touch!")
-        GLib.timeout_add(1800, lambda: (self._feedback.set_text("") if self._feedback.get_text() == "Logged +1 touch!" else None, False)[1])
+        msg = "Max 4 touches reached" if cur >= 4 else "Logged +1 touch!"
+        self._feedback.set_text(msg)
+        GLib.timeout_add(1800, lambda: (self._feedback.set_text("") if self._feedback.get_text() == msg else None, False)[1])
 
     def _clear(self) -> None:
         self._editing_lead_id = None

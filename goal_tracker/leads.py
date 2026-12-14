@@ -109,7 +109,7 @@ class Lead:
             channels = [c.strip() for c in raw_ch.split(",") if c.strip()] or ["Cold Call"]
         channel_str = ", ".join(channels)
         try:
-            touch_count = max(0, int(data.get("touch_count") or 0))
+            touch_count = min(4, max(0, int(data.get("touch_count") or 0)))
         except (TypeError, ValueError):
             touch_count = 0
         raw_log = data.get("activity_log")
@@ -216,7 +216,7 @@ class LeadsState:
                 status_changed = updated.status != existing.status
                 if log_touch or status_changed:
                     if log_touch or updated.status != "To Call":
-                        updated.touch_count = existing.touch_count + 1
+                        updated.touch_count = min(4, existing.touch_count + 1)
                     summary = touch_summary
                     if not summary:
                         if status_changed:

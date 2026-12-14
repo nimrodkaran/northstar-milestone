@@ -370,6 +370,10 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .mini-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
     .mini-btn.active {
       border-color: var(--gold-border);
       background: var(--gold-soft);
@@ -2733,7 +2737,7 @@
           last_outcome: body.last_outcome || "",
           notes: body.notes || "",
           pinned: Boolean(body.pinned),
-          touch_count: Number(body.touch_count || (st !== "To Call" ? 1 : 0)),
+          touch_count: Math.min(4, Math.max(0, Number(body.touch_count || (st !== "To Call" ? 1 : 0)))),
           activity_log: [{ at: nowIso, type: "created", status: st, summary: `Added (${st})` }],
           sort_order: sortOrd,
           id: tempId,
@@ -2749,16 +2753,16 @@
       const lead = dashData.leads.find((l) => l.id === body.id);
       if (lead) {
         const prevStatus = lead.status;
-        if (body.log_touch) lead.touch_count = (lead.touch_count || 0) + 1;
+        if (body.log_touch) lead.touch_count = Math.min(4, (lead.touch_count || 0) + 1);
         Object.keys(body).forEach((k) => {
           if (k !== "id" && k !== "log_touch" && k !== "touch_summary") {
-            lead[k] = body[k];
+            lead[k] = k === "touch_count" ? Math.min(4, Math.max(0, Math.round(Number(body[k] || 0)))) : body[k];
           }
         });
         if (lead.status === "Won" || lead.status === "Lost") lead.follow_up_date = "";
         if (body.log_touch || lead.status !== prevStatus) {
           if (!body.log_touch && body.touch_count === undefined && lead.status !== prevStatus && lead.status !== "To Call") {
-            lead.touch_count = (lead.touch_count || 0) + 1;
+            lead.touch_count = Math.min(4, (lead.touch_count || 0) + 1);
           }
           const log = Array.isArray(lead.activity_log) ? lead.activity_log.slice() : [];
           log.push({
@@ -3809,7 +3813,7 @@
                 <div class="card-touch-ctrl">
                   <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
                   <span class="card-touch-lbl">${Number(l.touch_count || 0)}t</span>
-                  <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch">+</button>
+                  <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
                 </div>
                 <div class="lead-footer-btns">
                   <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
@@ -3897,7 +3901,7 @@
                       <div class="sheet-touch-cell">
                         <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}">−</button>
                         <span class="sheet-touch-num" data-cell-id="${esc(l.id)}" data-cell-field="touch_count">${l.touch_count || 0}</span>
-                        <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+</button>
+                        <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
                       </div>
                     </td>
                     <td>${cellDiv(l.id, "deal_value", dealVal > 0 ? String(Math.round(dealVal)) : "", "num-val")}</td>
@@ -3964,7 +3968,7 @@
             <div class="card-touch-ctrl">
               <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
               <span class="card-touch-lbl">${touches}t</span>
-              <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch">+</button>
+              <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch" ${Number(l.touch_count || 0) >= 4 ? "disabled" : ""}>+</button>
             </div>
             <div class="lead-footer-btns">
               ${l.status === "To Call" ? `<button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>` : ""}
@@ -4098,6 +4102,7 @@
       if (tBtn) {
         const lid = tBtn.getAttribute("data-touch-id");
         const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (lead && Number(lead.touch_count || 0) >= 4) return;
         const body = { id: lid, log_touch: true, touch_summary: "Logged from mobile" };
         if (lead) await commitWithUndo(lead, body, `Touch +1 (${lead.brand_name})`);
         else await commitSheetBody(body);
@@ -4422,6 +4427,7 @@
           editor = document.createElement("input");
           editor.type = "number";
           editor.min = "0";
+          if (field === "touch_count") editor.max = "4";
           editor.className = "sheet-num-input";
           editor.style.borderColor = "var(--gold)";
           editor.style.background = "var(--inset)";
@@ -4452,7 +4458,7 @@
           if (field === "deal_value") {
             await commitSheetBody({ id, deal_value: Math.max(0, Number(next || 0)) });
           } else if (field === "touch_count") {
-            await commitSheetBody({ id, touch_count: Math.max(0, Math.round(Number(next || 0))) });
+            await commitSheetBody({ id, touch_count: Math.min(4, Math.max(0, Math.round(Number(next || 0)))) });
           } else {
             await commitSheetBody({ id, [field]: next.trim() });
           }

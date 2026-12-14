@@ -1039,7 +1039,7 @@
             <td><div class="sheet-ro-val ${dcTxt ? "" : "is-empty"}" data-ro-edit="date_contacted" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(dcTxt || "—")}</div></td>
             <td><div class="sheet-ro-val ${fuTxt ? fuCls : "is-empty"}" data-ro-edit="follow_up_date" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(fuTxt || "—")}</div></td>
             <td><div class="sheet-ro-val sheet-ro-status" data-ro-edit="status" data-lead-id="${escapeHtml(l.id)}" data-status="${escapeHtml(l.status)}">${escapeHtml(l.status)}</div></td>
-            <td class="sheet-touch-td"><div class="sheet-touch-wrap"><span class="sheet-ro-val sheet-touch-ro ${(l.touch_count || 0) > 0 ? "has-touches" : ""}" data-ro-edit="touch_count" data-lead-id="${escapeHtml(l.id)}">${l.touch_count || 0}</span><button type="button" class="sheet-touch-plus" data-lead-log-touch="${escapeHtml(l.id)}" title="Log +1 touch">+</button></div></td>
+            <td class="sheet-touch-td"><div class="sheet-touch-wrap"><span class="sheet-ro-val sheet-touch-ro ${(l.touch_count || 0) > 0 ? "has-touches" : ""}" data-ro-edit="touch_count" data-lead-id="${escapeHtml(l.id)}">${l.touch_count || 0}</span><button type="button" class="sheet-touch-plus" data-lead-log-touch="${escapeHtml(l.id)}" ${(l.touch_count || 0) >= 4 ? 'disabled title="Max 4 touches"' : 'title="Log +1 touch"'}>+</button></div></td>
             <td><div class="sheet-ro-val sheet-num ${l.deal_value > 0 ? "" : "is-empty"}" data-ro-edit="deal_value" data-lead-id="${escapeHtml(l.id)}">${l.deal_value > 0 ? Math.round(l.deal_value) : "0"}</div></td>
             <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.notes ? "" : "is-empty"}" data-ro-edit="notes" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.notes || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="notes" title="Expand Notes"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${l.notes ? `<button type="button" class="sheet-copy-prob-btn" data-copy-problem title="Copy notes"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ""}</td>
           </tr>`;
@@ -1417,7 +1417,7 @@
           <div class="lead-card-touch-ctrl">
             <button type="button" class="btn-mini" data-lead-dec-touch="${escapeHtml(l.id)}" title="Decrease touches">−</button>
             <span class="lead-card-touch-lbl">${touches}t</span>
-            <button type="button" class="btn-mini" data-lead-log-touch="${escapeHtml(l.id)}" title="Log +1 touch">+</button>
+            <button type="button" class="btn-mini" data-lead-log-touch="${escapeHtml(l.id)}" ${touches >= 4 ? 'disabled title="Max 4 touches"' : 'title="Log +1 touch"'}>+</button>
           </div>
           <div class="lead-card-footer-btns">
             ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
@@ -3386,7 +3386,8 @@
       const logTouchBtn = e.target.closest("[data-lead-log-touch]");
       if (logTouchBtn) {
         const lid = logTouchBtn.getAttribute("data-lead-log-touch");
-        if (lid) {
+        const lead = currentLeadsDash ? (currentLeadsDash.leads || []).find((x) => x.id === lid) : null;
+        if (lid && Number(lead?.touch_count || 0) < 4) {
           postAction({
             action: "lead_update",
             id: lid,
@@ -3475,6 +3476,7 @@
         if (field === "touch_count" || field === "deal_value") {
           ed.type = "number";
           ed.min = "0";
+          if (field === "touch_count") ed.max = "4";
           ed.className = field === "touch_count"
             ? `sheet-cell-input sheet-num sheet-touch-input ${(lead.touch_count || 0) > 0 ? "has-touches" : ""}`
             : "sheet-cell-input sheet-num";
@@ -3613,7 +3615,8 @@
         const field = cell.getAttribute("data-lead-field");
         if (id && field) {
           if (field === "status") cell.setAttribute("data-status", cell.value);
-          const val = (field === "date_contacted" || field === "follow_up_date") ? dmyToIso(cell.value) : cell.value;
+          let val = (field === "date_contacted" || field === "follow_up_date") ? dmyToIso(cell.value) : cell.value;
+          if (field === "touch_count") val = Math.min(4, Math.max(0, Math.round(Number(val || 0))));
           postAction({ action: "lead_update", id, [field]: val });
         }
         return;

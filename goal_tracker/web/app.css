@@ -5665,10 +5665,15 @@ select option {
   transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
 }
 
-.sheet-touch-plus:hover {
+.sheet-touch-plus:hover:not(:disabled) {
   border-color: var(--gold-border);
   background: rgba(226, 180, 104, 0.14);
   color: var(--gold);
+}
+
+.sheet-touch-plus:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .lead-activity-section {
