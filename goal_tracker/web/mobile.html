@@ -685,6 +685,29 @@
     .lead-item.is-today {
       border-color: rgba(52, 211, 153, 0.32);
     }
+    .lead-item.pinned {
+      border-color: var(--gold-border);
+    }
+    .pin-btn {
+      background: none;
+      border: none;
+      padding: 0 2px;
+      font-size: 0.96rem;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pin-btn.pinned {
+      color: var(--gold);
+    }
+    .sheet-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+      border-color: rgba(52, 211, 153, 0.32);
+    }
     .lead-top {
       display: flex;
       align-items: flex-start;
@@ -3163,6 +3186,7 @@
       } else if (listSortMode === "touches") {
         ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
       }
+      ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
       return { ordered, allFiltered, today, q };
     }
 
@@ -3313,7 +3337,10 @@
                   <tr>
                     <td class="col-num" data-row-lead-id="${esc(l.id)}">${idx + 1}</td>
                     <td class="col-brand">
-                      ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
+                      <div class="sheet-brand-row">
+                        <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
+                        ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
+                      </div>
                       <div class="sheet-brand-meta">
                         <span class="sheet-domain">${esc(l.website_url || "")}</span>
                         ${l.website_url ? `<a class="sheet-edit-link" href="${esc(String(l.website_url).startsWith("http") ? l.website_url : "https://" + l.website_url)}" target="_blank" rel="noopener noreferrer" title="Open website">↗</a>` : ""}
@@ -3371,10 +3398,11 @@
         const contactHtml = buildContactLinks(l, false);
         const touches = Number(l.touch_count || 0);
         return `
-        <div class="lead-item ${addedToday ? "is-today" : ""}">
+        <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
           <div class="lead-top">
             <div class="lead-head">
               <div class="lead-brand-row">
+                <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
                 <span class="lead-brand">${esc(l.brand_name)}</span>
                 ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
               </div>
@@ -3441,6 +3469,16 @@
     }
 
     async function handleListActionClick(e) {
+      const pinBtn = e.target.closest("[data-pin-id]");
+      if (pinBtn) {
+        const lid = pinBtn.getAttribute("data-pin-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (lead) {
+          const nextPinned = !Boolean(lead.pinned);
+          await commitWithUndo(lead, { id: lid, pinned: nextPinned }, `${nextPinned ? "Pinned" : "Unpinned"} ${lead.brand_name || "lead"}`);
+        }
+        return;
+      }
       const cardStBtn = e.target.closest("[data-card-status-id]");
       if (cardStBtn) {
         e.stopPropagation();
@@ -3560,6 +3598,7 @@
           follow_up_date: p.follow_up_date || "",
           date_contacted: p.date_contacted || "",
           touch_count: Number(p.touch_count || 0),
+          pinned: Boolean(p.pinned),
           activity_log: Array.isArray(p.activity_log) ? p.activity_log : [],
           channel: p.channel || "Cold Call",
           channels: Array.isArray(p.channels) ? p.channels : ["Cold Call"],
