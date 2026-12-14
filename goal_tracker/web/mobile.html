@@ -1589,7 +1589,22 @@
             </svg>
             <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
           </div>
-          <div id="q-status-chips" class="chips-scroll"></div>
+          <div class="row2" style="gap:7px;">
+            <div class="dropdown-wrap">
+              <button id="btn-filter-status" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                <span id="btn-filter-status-label">All Statuses</span>
+                <span class="chev">▾</span>
+              </button>
+              <div id="filter-status-menu" class="dropdown-menu hidden"></div>
+            </div>
+            <div class="dropdown-wrap">
+              <button id="btn-filter-niche" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                <span id="btn-filter-niche-label">All Niches</span>
+                <span class="chev">▾</span>
+              </button>
+              <div id="filter-niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+            </div>
+          </div>
           <div class="row2" style="gap:7px;">
             <div class="dropdown-wrap">
               <button id="btn-filter-channel" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
@@ -1693,6 +1708,7 @@
     let dashData = { leads: [] };
     let listStatusFilter = "";
     let listChannelFilter = "";
+    let listNicheFilter = "";
     let listSortMode = "sheet";
     let editingLeadId = null;
 
@@ -1828,6 +1844,8 @@
         [channelMenuEl, channelBtnEl],
         [statusMenuEl, statusBtnEl],
         [nicheMenuEl, nicheBtnEl],
+        [document.getElementById("filter-status-menu"), document.getElementById("btn-filter-status")],
+        [document.getElementById("filter-niche-menu"), document.getElementById("btn-filter-niche")],
         [document.getElementById("filter-channel-menu"), document.getElementById("btn-filter-channel")],
         [document.getElementById("sort-leads-menu"), document.getElementById("btn-sort-leads")],
         [document.getElementById("extra-prob-menu"), document.getElementById("btn-extra-prob")],
@@ -2638,36 +2656,9 @@
       }
     });
 
-    const qChips = [
-      { val: "", label: "All" },
-      { val: "__added_today__", label: "Added Today" },
-      { val: "To Call", label: "To Call" },
-      { val: "Called", label: "Called" },
-      { val: "Didn't Connect", label: "Didn't Connect" },
-      { val: "Follow-up", label: "Follow-up" },
-      { val: "Replied", label: "Replied" },
-      { val: "Booked", label: "Booked" },
-      { val: "Won", label: "Won" },
-      { val: "Lost", label: "Lost" },
-    ];
-    const qChipsBox = document.getElementById("q-status-chips");
     const renderQChips = () => {
-      const today = dashData.today_str || todayIso();
-      const addedCount = (dashData.leads || []).filter((l) => isLeadAddedToday(l, today)).length;
-      qChipsBox.innerHTML = qChips.map((c) => {
-        const text = c.val === "__added_today__" ? `${c.label} (${addedCount})` : c.label;
-        return `<button type="button" class="chip ${listStatusFilter === c.val ? "active" : ""}" data-qs="${c.val}">${text}</button>`;
-      }).join("");
+      if (typeof renderFilterDropdowns === "function") renderFilterDropdowns();
     };
-    renderQChips();
-    qChipsBox.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-qs]");
-      if (!b) return;
-      listStatusFilter = b.getAttribute("data-qs") || "";
-      renderQChips();
-      renderKpis();
-      renderList();
-    });
     document.getElementById("q-search").addEventListener("input", renderList);
 
     function computeKpis() {
@@ -2902,6 +2893,10 @@
     let focusShowAll = false;
     let focusLeadId = null;
 
+    const filterStBtnEl = document.getElementById("btn-filter-status");
+    const filterStMenuEl = document.getElementById("filter-status-menu");
+    const filterNicheBtnEl = document.getElementById("btn-filter-niche");
+    const filterNicheMenuEl = document.getElementById("filter-niche-menu");
     const filterChBtnEl = document.getElementById("btn-filter-channel");
     const filterChMenuEl = document.getElementById("filter-channel-menu");
     const sortLeadsBtnEl = document.getElementById("btn-sort-leads");
@@ -2914,6 +2909,34 @@
     ];
 
     function renderFilterDropdowns() {
+      const today = dashData.today_str || todayIso();
+      const allLeads = dashData.leads || [];
+      const addedCount = allLeads.filter((l) => isLeadAddedToday(l, today)).length;
+      const overdueCount = allLeads.filter((l) => {
+        const fuIso = dmyToIso(l.follow_up_date || "");
+        return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso < today);
+      }).length;
+      const stOpts = [
+        { val: "", label: "All Statuses" },
+        { val: "__added_today__", label: `Added Today (${addedCount})` },
+        { val: "__overdue__", label: `Overdue (${overdueCount})` },
+        ...STATUSES.map((s) => ({ val: s, label: s })),
+      ];
+      const curSt = stOpts.find((o) => o.val === listStatusFilter) || stOpts[0];
+      document.getElementById("btn-filter-status-label").textContent = curSt.label;
+      filterStMenuEl.innerHTML = stOpts.map((o) => {
+        const on = o.val === listStatusFilter;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fst="${esc(o.val)}"><span>${esc(o.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+
+      const uniqueNiches = [...new Set(allLeads.map((l) => String(l.niche || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const nicheOpts = ["", ...uniqueNiches];
+      document.getElementById("btn-filter-niche-label").textContent = listNicheFilter || "All Niches";
+      filterNicheMenuEl.innerHTML = nicheOpts.map((n) => {
+        const on = n.toLowerCase() === listNicheFilter.toLowerCase();
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fni="${esc(n)}"><span>${esc(n || "All Niches")}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+
       document.getElementById("btn-filter-channel-label").textContent = listChannelFilter || "All Channels";
       const chOpts = ["", ...CHANNELS];
       filterChMenuEl.innerHTML = chOpts.map((c) => {
@@ -2929,6 +2952,48 @@
       }).join("");
     }
     renderFilterDropdowns();
+
+    filterStBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = filterStMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        renderFilterDropdowns();
+        filterStMenuEl.classList.remove("hidden");
+        filterStBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(filterStMenuEl, filterStBtnEl);
+      }
+    });
+    filterStMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-fst]");
+      if (!b) return;
+      listStatusFilter = b.getAttribute("data-fst") || "";
+      closeFormDropdowns();
+      renderKpis();
+      renderList();
+    });
+
+    filterNicheBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = filterNicheMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        renderFilterDropdowns();
+        filterNicheMenuEl.classList.remove("hidden");
+        filterNicheBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(filterNicheMenuEl, filterNicheBtnEl);
+      }
+    });
+    filterNicheMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-fni]");
+      if (!b) return;
+      listNicheFilter = b.getAttribute("data-fni") || "";
+      closeFormDropdowns();
+      renderFilterDropdowns();
+      renderList();
+    });
 
     filterChBtnEl.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3002,7 +3067,7 @@
     updateViewToggleUI();
 
     function getFocusQueue(allFiltered, today) {
-      if (focusShowAll || listStatusFilter || (document.getElementById("q-search").value || "").trim()) {
+      if (focusShowAll || listStatusFilter || listNicheFilter || listChannelFilter || (document.getElementById("q-search").value || "").trim()) {
         return allFiltered;
       }
       const actionable = allFiltered.filter((l) => {
@@ -3013,7 +3078,7 @@
       return actionable.length ? actionable : allFiltered;
     }
 
-    function renderList() {
+    function getOrderedFilteredLeads() {
       const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
       const today = dashData.today_str || todayIso();
       const allFiltered = (dashData.leads || []).filter((l) => {
@@ -3024,6 +3089,9 @@
           if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
         } else if (listStatusFilter && l.status !== listStatusFilter) {
           return false;
+        }
+        if (listNicheFilter) {
+          if (String(l.niche || "").trim().toLowerCase() !== listNicheFilter.toLowerCase()) return false;
         }
         if (listChannelFilter) {
           const chList = Array.isArray(l.channels) && l.channels.length
@@ -3046,6 +3114,11 @@
       } else if (listSortMode === "touches") {
         ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
       }
+      return { ordered, allFiltered, today, q };
+    }
+
+    function renderList() {
+      const { ordered, allFiltered, today, q } = getOrderedFilteredLeads();
       const leads = ordered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
@@ -3085,7 +3158,7 @@
         if (chText) subParts.push(`<span>${esc(chText)}</span>`);
         const contactHtml = buildContactLinks(l, false);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
-        const hasFilters = Boolean(listStatusFilter || q);
+        const hasFilters = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || q);
         focusEl.innerHTML = `
           <div class="focus-wrap">
             <div class="focus-topbar">
@@ -3573,38 +3646,7 @@
         renderList();
         return;
       }
-      const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
-      const today = dashData.today_str || todayIso();
-      const allFiltered = (dashData.leads || []).filter((l) => {
-        if (listStatusFilter === "__added_today__") {
-          if (!isLeadAddedToday(l, today)) return false;
-        } else if (listStatusFilter === "__overdue__") {
-          const fuIso = dmyToIso(l.follow_up_date || "");
-          if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
-        } else if (listStatusFilter && l.status !== listStatusFilter) {
-          return false;
-        }
-        if (listChannelFilter) {
-          const chList = Array.isArray(l.channels) && l.channels.length
-            ? l.channels
-            : String(l.channel || "").split(",").map((s) => s.trim()).filter(Boolean);
-          if (!chList.includes(listChannelFilter)) return false;
-        }
-        if (!q) return true;
-        return [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info, l.problem_found, l.notes].some((v) => String(v || "").toLowerCase().includes(q));
-      });
-      const ordered = allFiltered.slice();
-      if (listSortMode === "newest" || (listSortMode === "sheet" && listStatusFilter === "__added_today__")) {
-        ordered.reverse();
-      } else if (listSortMode === "followup") {
-        ordered.sort((a, b) => {
-          const fa = (a.status === "Won" || a.status === "Lost") ? "" : dmyToIso(a.follow_up_date || "");
-          const fb = (b.status === "Won" || b.status === "Lost") ? "" : dmyToIso(b.follow_up_date || "");
-          return String(fa || "9999-99-99").localeCompare(String(fb || "9999-99-99"));
-        });
-      } else if (listSortMode === "touches") {
-        ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
-      }
+      const { ordered, today } = getOrderedFilteredLeads();
       const queue = getFocusQueue(ordered, today);
       let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
       if (idx < 0) idx = 0;
