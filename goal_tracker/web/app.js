@@ -1129,6 +1129,7 @@
       x: '<svg class="social-icon social-icon-x" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2H21.5l-7.11 8.13L22.75 22h-6.54l-5.12-6.69L5.24 22H1.98l7.61-8.7L1.5 2h6.7l4.63 6.12L18.244 2zm-1.14 18h1.8L7.23 3.9H5.3L17.104 20z"></path></svg>',
       yt: '<svg class="social-icon social-icon-yt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor"></polygon></svg>',
       tg: '<svg class="social-icon social-icon-tg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>',
+      gmail: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M2 7.5V19a1.5 1.5 0 0 0 1.5 1.5H7V11L2 7.5z"/><path fill="#34a853" d="M22 7.5V19a1.5 1.5 0 0 1-1.5 1.5H17V11l5-3.5z"/><path fill="#fbbc04" d="M17 11V5.5l2.2-1.65A1.75 1.75 0 0 1 22 5.25V7.5L17 11z"/><path fill="#ea4335" d="M7 11V5.5L12 9.25 17 5.5V11l-5 3.75L7 11z"/><path fill="#c5221f" d="M2 5.25a1.75 1.75 0 0 1 2.8-1.4L7 5.5V11L2 7.5V5.25z"/></svg>',
     };
 
     const formatSocialBadgeHtml = (rawUrl) => {
@@ -1230,7 +1231,7 @@
         pills.push(btnHtml);
       };
       (text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || []).forEach((em) => {
-        pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">✉️ ${escapeHtml(em)}</button>`, `em:${em}`);
+        pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">${socialIcons.gmail}<span>${escapeHtml(em)}</span></button>`, `em:${em}`);
       });
       const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|discord|twitter|youtube|telegram|wa)\.(?:com|am|me|gg|be)\/|t\.me\/|x\.com\/|youtu\.be\/)[^\s,;]+/gi;
       (text.match(urlRe) || []).forEach((rawU) => {
