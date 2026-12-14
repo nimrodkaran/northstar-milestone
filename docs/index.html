@@ -1624,6 +1624,24 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
+    .kpi-more-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 10px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .kpi-more-btn.has-active {
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
     .kpi-card {
       min-width: 0;
       background: var(--surface);
@@ -1916,18 +1934,19 @@
 
       <section id="view-list" class="hidden">
         <div id="kpi-strip" class="kpi-strip"></div>
-        <div class="card" style="gap:10px; padding:12px;">
+        <div class="card" style="gap:7px; padding:9px 10px;">
           <div class="view-switch-row">
             <div class="view-toggle" role="tablist" aria-label="Leads layout">
               <button id="btn-mode-card" class="active" type="button">Card</button>
               <button id="btn-mode-sheet" type="button">Sheet</button>
               <button id="btn-mode-focus" type="button">Focus</button>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span id="lead-count-hint" class="lead-sub"></span>
-              <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 8px; font-size:0.7rem; display:inline-flex; align-items:center; gap:4px;" title="Export filtered leads to CSV">
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span id="lead-count-hint" class="lead-sub" style="font-size:0.68rem;"></span>
+              <button id="btn-toggle-filters" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-expanded="false">Filters ▾</button>
+              <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem; display:inline-flex; align-items:center; gap:3px;" title="Export filtered leads to CSV">
                 <span>CSV</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
                   <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -1943,36 +1962,38 @@
             <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
           </div>
           <div id="q-search-results" class="search-results hidden"></div>
-          <div class="row2" style="gap:7px;">
-            <div class="dropdown-wrap">
-              <button id="btn-filter-status" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                <span id="btn-filter-status-label">All Statuses</span>
-                <span class="chev">▾</span>
-              </button>
-              <div id="filter-status-menu" class="dropdown-menu hidden"></div>
+          <div id="list-filters-drawer" class="stack hidden" style="gap:7px;">
+            <div class="row2" style="gap:7px;">
+              <div class="dropdown-wrap">
+                <button id="btn-filter-status" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                  <span id="btn-filter-status-label">All Statuses</span>
+                  <span class="chev">▾</span>
+                </button>
+                <div id="filter-status-menu" class="dropdown-menu hidden"></div>
+              </div>
+              <div class="dropdown-wrap">
+                <button id="btn-filter-niche" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                  <span id="btn-filter-niche-label">All Niches</span>
+                  <span class="chev">▾</span>
+                </button>
+                <div id="filter-niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+              </div>
             </div>
-            <div class="dropdown-wrap">
-              <button id="btn-filter-niche" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                <span id="btn-filter-niche-label">All Niches</span>
-                <span class="chev">▾</span>
-              </button>
-              <div id="filter-niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
-            </div>
-          </div>
-          <div class="row2" style="gap:7px;">
-            <div class="dropdown-wrap">
-              <button id="btn-filter-channel" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                <span id="btn-filter-channel-label">All Channels</span>
-                <span class="chev">▾</span>
-              </button>
-              <div id="filter-channel-menu" class="dropdown-menu hidden"></div>
-            </div>
-            <div class="dropdown-wrap">
-              <button id="btn-sort-leads" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                <span id="btn-sort-leads-label">Sheet Order</span>
-                <span class="chev">▾</span>
-              </button>
-              <div id="sort-leads-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+            <div class="row2" style="gap:7px;">
+              <div class="dropdown-wrap">
+                <button id="btn-filter-channel" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                  <span id="btn-filter-channel-label">All Channels</span>
+                  <span class="chev">▾</span>
+                </button>
+                <div id="filter-channel-menu" class="dropdown-menu hidden"></div>
+              </div>
+              <div class="dropdown-wrap">
+                <button id="btn-sort-leads" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                  <span id="btn-sort-leads-label">Sheet Order</span>
+                  <span class="chev">▾</span>
+                </button>
+                <div id="sort-leads-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -3205,6 +3226,9 @@
       return { total: all.length, addedToday, counts, toCallToday, dueToday, overdue, wonVal };
     }
 
+    let kpiMoreOpen = false;
+    let listFiltersOpen = false;
+
     function renderKpis() {
       const el = document.getElementById("kpi-strip");
       if (!el) return;
@@ -3223,6 +3247,10 @@
         { key: "Lost", label: "Lost", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
         { key: "Won", label: "Won", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
       ];
+      const secActive = secondary.find((it) => it.key === listStatusFilter);
+      const summaryTxt = secActive
+        ? `${secActive.label}: ${secActive.val}`
+        : `All Stats · Overdue: ${k.overdue} · Won: ${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`;
       el.innerHTML = `
         <div class="kpi-primary-grid">
           ${primary.map((it) => `
@@ -3231,17 +3259,27 @@
               <div class="kpi-val" style="color:${it.color};">${esc(it.val)}</div>
             </button>`).join("")}
         </div>
-        <div class="kpi-secondary-grid">
+        <button type="button" class="kpi-more-btn ${secActive ? "has-active" : ""}" data-kpi-more-toggle="1" aria-expanded="${kpiMoreOpen ? "true" : "false"}">
+          <span>${esc(summaryTxt)}</span>
+          <span>${kpiMoreOpen ? "▴" : "▾"}</span>
+        </button>
+        ${kpiMoreOpen ? `<div class="kpi-secondary-grid">
           ${secondary.map((it) => `
             <button type="button" class="kpi-card kpi-card-sm ${it.cls} ${listStatusFilter === it.key ? "active" : ""}" data-kpi-filter="${esc(it.key)}">
               <span class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</span>
               <span class="kpi-val" style="color:${it.color};">${esc(it.val)}</span>
             </button>`).join("")}
-        </div>`;
+        </div>` : ""}`;
       renderQChips();
     }
 
     document.getElementById("kpi-strip").addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("[data-kpi-more-toggle]");
+      if (toggleBtn) {
+        kpiMoreOpen = !kpiMoreOpen;
+        renderKpis();
+        return;
+      }
       const btn = e.target.closest("[data-kpi-filter]");
       if (!btn) return;
       const key = btn.getAttribute("data-kpi-filter") || "";
@@ -3766,8 +3804,22 @@
         const on = s.key === listSortMode;
         return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fsort="${esc(s.key)}"><span>${esc(s.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
       }).join("");
+      const fBtn = document.getElementById("btn-toggle-filters");
+      if (fBtn) {
+        const activeCount = (listStatusFilter ? 1 : 0) + (listNicheFilter ? 1 : 0) + (listChannelFilter ? 1 : 0) + (listSortMode !== "sheet" ? 1 : 0);
+        fBtn.textContent = `${activeCount ? `Filters (${activeCount})` : "Filters"} ${listFiltersOpen ? "▴" : "▾"}`;
+        fBtn.classList.toggle("active", listFiltersOpen || activeCount > 0);
+        fBtn.setAttribute("aria-expanded", listFiltersOpen ? "true" : "false");
+      }
     }
     renderFilterDropdowns();
+
+    document.getElementById("btn-toggle-filters").addEventListener("click", () => {
+      listFiltersOpen = !listFiltersOpen;
+      const drawer = document.getElementById("list-filters-drawer");
+      if (drawer) drawer.classList.toggle("hidden", !listFiltersOpen);
+      renderFilterDropdowns();
+    });
 
     filterStBtnEl.addEventListener("click", (e) => {
       e.stopPropagation();
