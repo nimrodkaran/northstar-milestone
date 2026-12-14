@@ -1304,6 +1304,57 @@
       ta.className = "card-inline-textarea";
       ta.rows = 2;
       ta.value = origRaw;
+      const chipsWrap = document.createElement("div");
+      chipsWrap.className = "card-inline-chips";
+      const chipDefs = field === "problem_found"
+        ? [
+            { label: "No popup", full: "No signup popup" },
+            { label: "No incentive", full: "No incentive" },
+            { label: "No welcome", full: "No welcome flow" },
+            { label: "No footer", full: "No footer form" },
+            { label: "Weak cart", full: "Weak abandoned cart" },
+            { label: "No SMS", full: "No SMS" },
+            { label: "Double opt-in", full: "Double opt-in" },
+            { label: "Spam", full: "Landed in spam" },
+          ]
+        : [
+            { label: "Left voicemail", full: "Left voicemail" },
+            { label: "Gatekeeper", full: "Gatekeeper" },
+            { label: "Sent email", full: "Sent email" },
+            { label: "Sent DM", full: "Sent DM" },
+            { label: "Requested deck", full: "Requested deck" },
+            { label: "Busy — call later", full: "Busy — call later" },
+          ];
+      const syncInlineChips = () => {
+        const parts = ta.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+        chipsWrap.querySelectorAll("[data-inline-chip]").forEach((btn) => {
+          const full = btn.getAttribute("data-inline-chip") || "";
+          btn.classList.toggle("active", parts.includes(full.toLowerCase()));
+        });
+      };
+      chipDefs.forEach((c) => {
+        const cb = document.createElement("button");
+        cb.type = "button";
+        cb.className = "btn-mini";
+        cb.setAttribute("data-inline-chip", c.full);
+        cb.textContent = c.label;
+        cb.addEventListener("pointerdown", (ev) => ev.preventDefault());
+        cb.addEventListener("mousedown", (ev) => ev.preventDefault());
+        cb.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const cur = ta.value.split(",").map((s) => s.trim()).filter(Boolean);
+          const idx = cur.findIndex((x) => x.toLowerCase() === c.full.toLowerCase());
+          if (idx >= 0) cur.splice(idx, 1);
+          else cur.push(c.full);
+          ta.value = cur.join(", ");
+          syncInlineChips();
+          ta.focus();
+        });
+        chipsWrap.appendChild(cb);
+      });
+      syncInlineChips();
+      ta.addEventListener("input", syncInlineChips);
+
       const actions = document.createElement("div");
       actions.className = "card-inline-actions";
       const cancelBtn = document.createElement("button");
@@ -1315,7 +1366,7 @@
       saveBtn.className = "btn-mini active";
       saveBtn.textContent = "Save";
       actions.append(cancelBtn, saveBtn);
-      wrap.append(ta, actions);
+      wrap.append(ta, chipsWrap, actions);
 
       valEl.replaceWith(wrap);
       ta.focus();

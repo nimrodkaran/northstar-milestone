@@ -5665,6 +5665,18 @@ select option {
   transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
 }
 
+.card-inline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.card-inline-chips .btn-mini {
+  padding: 2px 7px;
+  font-size: 0.68rem;
+}
+
 .sheet-touch-plus:hover:not(:disabled) {
   border-color: var(--gold-border);
   background: rgba(226, 180, 104, 0.14);
