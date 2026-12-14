@@ -1039,32 +1039,89 @@
       }
     }
 
-    const renderLeadCard = (l, primaryLabel) => `
-      <div class="lead-card ${l.pinned ? "pinned" : ""}">
+    const renderCardContactPills = (raw) => {
+      const text = String(raw || "");
+      const pills = [];
+      const seen = new Set();
+      const pushPill = (btnHtml, key) => {
+        if (seen.has(key)) return;
+        seen.add(key);
+        pills.push(btnHtml);
+      };
+      (text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || []).forEach((em) => {
+        pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">✉️ ${escapeHtml(em)}</button>`, `em:${em}`);
+      });
+      (text.match(/(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/?)[^\s,;]+/gi) || []).forEach((u) => {
+        const lower = u.toLowerCase();
+        const lbl = /instagram|instagr/.test(lower) ? "📸 Instagram" : /wa\.me|whatsapp/.test(lower) ? "💬 WhatsApp" : /linkedin/.test(lower) ? "💼 LinkedIn" : /tiktok/.test(lower) ? "🎵 TikTok" : /facebook|fb\.com/.test(lower) ? "📘 Facebook" : "🔗 Link";
+        pushPill(`<button type="button" class="lead-card-contact-pill" data-open-url="${escapeHtml(u)}" title="Open ${escapeHtml(u)}">${lbl} ↗</button>`, `url:${u}`);
+      });
+      const stripped = text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ").replace(/(?:https?:\/\/|www\.)[^\s,;]+/gi, " ");
+      (stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || []).forEach((ph) => {
+        const clean = ph.trim();
+        if (clean.replace(/\D+/g, "").length >= 7) {
+          pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(clean)}" title="Copy ${escapeHtml(clean)}">📞 ${escapeHtml(clean)}</button>`, `ph:${clean}`);
+        }
+      });
+      return pills.length ? `<div class="lead-card-contacts">${pills.join("")}</div>` : "";
+    };
+
+    const renderLeadCard = (l, primaryLabel) => {
+      const addedToday = isLeadAddedToday(l, todayStr);
+      const dcIso = dmyToIso(l.date_contacted || "");
+      const fuIso = dmyToIso(l.follow_up_date || "");
+      const fuCls = l.follow_up_bucket === "overdue" ? "is-overdue" : l.follow_up_bucket === "today" ? "is-today" : "";
+      const fuLbl = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
+      const chText = (l.channels && l.channels.length ? l.channels : [l.channel || "Cold Call"]).join(", ");
+      const dealVal = Number(l.deal_value || 0);
+      const siteStr = String(l.website_url || "").trim();
+      const subParts = [];
+      if (siteStr) subParts.push(`<button type="button" class="lead-card-site-btn" data-open-url="${escapeHtml(siteStr)}" title="Open in Firefox">${escapeHtml(siteStr)} ↗</button>`);
+      if (l.niche) subParts.push(`<span>${escapeHtml(l.niche)}</span>`);
+      if (chText) subParts.push(`<span>${escapeHtml(chText)}</span>`);
+      const touches = Number(l.touch_count || 0);
+      return `
+      <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
         <div class="lead-card-top">
-          <div>
+          <div class="lead-card-head">
             <div class="lead-card-title-row">
               <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
               <div class="lead-card-title">${escapeHtml(l.brand_name)}</div>
+              ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
             </div>
-            <div class="lead-sub">${escapeHtml(l.contact_name || "No contact")} · ${escapeHtml(l.niche || "General")}</div>
+            ${subParts.length ? `<div class="lead-card-subrow">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
           </div>
-          <span class="habit-streak-pill lead-status-pill" data-status="${escapeHtml(l.status)}">${escapeHtml(l.status)}</span>
+          <div class="lead-card-top-right">
+            <button type="button" class="lead-card-status-btn" data-card-status-id="${escapeHtml(l.id)}" data-status="${escapeHtml(l.status)}">
+              <span>${escapeHtml(l.status)}</span>
+              <span style="opacity:0.75; font-size:0.7rem;">▾</span>
+            </button>
+            <button type="button" class="lead-card-menu-btn" data-card-menu-id="${escapeHtml(l.id)}" title="More options">⋮</button>
+          </div>
         </div>
-        <div class="lead-card-meta">
-          ${(l.channels && l.channels.length ? l.channels : [l.channel]).map((c) => `<span class="habit-tag">${escapeHtml(c)}</span>`).join("")}
-          ${l.contact_info ? `<span class="habit-tag">${escapeHtml(l.contact_info)}</span>` : ""}
-          ${l.follow_up_date ? `<span class="habit-tag">FU: ${escapeHtml(isoToDmy(l.follow_up_date))}</span>` : ""}
-          <span class="habit-tag">${l.touch_count || 0} ${(l.touch_count || 0) === 1 ? "touch" : "touches"}</span>
+        ${l.contact_name ? `<div class="lead-sub">👤 ${escapeHtml(l.contact_name)}</div>` : ""}
+        ${renderCardContactPills(l.contact_info)}
+        <div class="lead-card-badges">
+          ${dcIso ? `<span class="lead-card-badge">📅 ${escapeHtml(isoToDmy(dcIso))}</span>` : ""}
+          ${fuIso ? `<span class="lead-card-badge ${fuCls}">⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}</span>` : ""}
+          ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
         </div>
-        ${l.problem_found ? `<div class="lead-card-problem"><strong>Problem:</strong> ${escapeHtml(l.problem_found)}</div>` : ""}
-        ${l.notes ? `<div class="lead-card-notes">${escapeHtml(l.notes)}</div>` : ""}
-        <div class="lead-card-actions">
-          <button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>
-          <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
-          <button class="delete-entry-btn" type="button" data-lead-delete="${escapeHtml(l.id)}">Delete</button>
+        ${l.problem_found ? `<div class="lead-card-problem"><span class="lead-box-lbl">Problem Found</span>${escapeHtml(l.problem_found)}</div>` : ""}
+        ${l.notes ? `<div class="lead-card-notes"><span class="lead-box-lbl">Notes</span>${escapeHtml(l.notes)}</div>` : ""}
+        <div class="lead-card-footer">
+          <div class="lead-card-touch-ctrl">
+            <button type="button" class="btn-mini" data-lead-dec-touch="${escapeHtml(l.id)}" title="Decrease touches">−</button>
+            <span class="lead-card-touch-lbl">${touches}t</span>
+            <button type="button" class="btn-mini" data-lead-log-touch="${escapeHtml(l.id)}" title="Log +1 touch">+</button>
+          </div>
+          <div class="lead-card-footer-btns">
+            ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
+            <button class="btn-mini" type="button" data-copy-lead-summary="${escapeHtml(l.id)}">Copy</button>
+            <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
+          </div>
         </div>
       </div>`;
+    };
 
     // 2. Status Tabs view
     const pillsEl = document.getElementById("leads-status-pills");
@@ -2991,6 +3048,15 @@
           touch_summary: "Called Today",
         });
       }
+      const decTouchBtn = e.target.closest("[data-lead-dec-touch]");
+      if (decTouchBtn && currentLeadsDash) {
+        const lid = decTouchBtn.getAttribute("data-lead-dec-touch");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+        if (lead) {
+          postAction({ action: "lead_update", id: lid, touch_count: Math.max(0, Number(lead.touch_count || 0) - 1) });
+        }
+        return;
+      }
       const logTouchBtn = e.target.closest("[data-lead-log-touch]");
       if (logTouchBtn) {
         const lid = logTouchBtn.getAttribute("data-lead-log-touch");
@@ -2998,11 +3064,23 @@
           postAction({
             action: "lead_update",
             id: lid,
-            date_contacted: localIsoDate(0),
             log_touch: true,
             touch_summary: "Logged outreach touch",
           });
         }
+      }
+      const cardMenuBtn = e.target.closest("[data-card-menu-id]");
+      if (cardMenuBtn && rowMenu) {
+        rowMenuLeadId = cardMenuBtn.getAttribute("data-card-menu-id");
+        rowMenu.classList.remove("hidden");
+        const r = cardMenuBtn.getBoundingClientRect();
+        const mw = 185;
+        const mh = rowMenu.offsetHeight || 190;
+        const left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.right - mw));
+        const top = r.bottom + mh + 8 > window.innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4;
+        rowMenu.style.left = `${left}px`;
+        rowMenu.style.top = `${top}px`;
+        return;
       }
       const pinBtn = e.target.closest("[data-lead-pin]");
       if (pinBtn && currentLeadsDash) {
@@ -3055,14 +3133,13 @@
       const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
       if (!lead || !field) return;
 
-      let ed;
       if (field === "status") {
-        ed = document.createElement("select");
-        ed.className = "sheet-cell-select";
-        ed.setAttribute("data-status", lead.status || "To Call");
-        const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
-        ed.innerHTML = statuses.map((s) => `<option value="${s}" ${lead.status === s ? "selected" : ""}>${s}</option>`).join("");
-      } else if (field === "contact_name" || field === "contact_info" || field === "problem_found" || field === "notes") {
+        openLeadStatusPopover(roEl, lead);
+        return;
+      }
+
+      let ed;
+      if (field === "contact_name" || field === "contact_info" || field === "problem_found" || field === "notes") {
         ed = document.createElement("textarea");
         ed.className = "sheet-cell-input sheet-cell-textarea";
         ed.rows = 2;
@@ -3144,7 +3221,11 @@
       ed.addEventListener("blur", () => {
         setTimeout(() => {
           const datePop = document.getElementById("app-date-popover");
+          const selPop = document.getElementById("app-select-popover");
           if ((field === "date_contacted" || field === "follow_up_date") && datePop && !datePop.classList.contains("hidden")) {
+            return;
+          }
+          if (field === "status" && selPop && !selPop.classList.contains("hidden")) {
             return;
           }
           if (ed.parentNode && document.activeElement !== ed) {
@@ -4823,12 +4904,40 @@
       }
     });
   }
-  // Modern Dark/Gold Custom Select Popover for <select>
+  // Modern Dark/Gold Custom Select Popover for <select> and Sheet/Card Status
   const selectPopover = document.getElementById("app-select-popover");
   let activeSelectEl = null;
+  let activeLeadStatusPick = null;
+
+  function openLeadStatusPopover(anchorEl, lead) {
+    if (!selectPopover || !anchorEl || !lead) return;
+    if (!selectPopover.classList.contains("hidden") && activeLeadStatusPick && activeLeadStatusPick.anchorEl === anchorEl) {
+      selectPopover.classList.add("hidden");
+      activeLeadStatusPick = null;
+      return;
+    }
+    activeSelectEl = null;
+    activeLeadStatusPick = { leadId: lead.id, anchorEl };
+    const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+    const cur = lead.status || "To Call";
+    selectPopover.innerHTML = statuses.map((s) => {
+      const activeCls = s === cur ? "active" : "";
+      return `<button type="button" class="sp-option ${activeCls}" data-sp-val="${escapeHtml(s)}">${s === cur ? "✓ " : "  "}${escapeHtml(s)}</button>`;
+    }).join("");
+    selectPopover.classList.remove("hidden");
+    const rect = anchorEl.getBoundingClientRect();
+    const popW = Math.max(rect.width, 152);
+    selectPopover.style.minWidth = `${popW}px`;
+    const popH = selectPopover.offsetHeight || 240;
+    const left = Math.min(window.innerWidth - popW - 10, Math.max(10, rect.left));
+    const top = rect.bottom + popH + 8 > window.innerHeight ? Math.max(10, rect.top - popH - 4) : rect.bottom + 4;
+    selectPopover.style.left = `${left}px`;
+    selectPopover.style.top = `${top}px`;
+  }
 
   function openSelectPopover(sel) {
     if (!selectPopover) return;
+    activeLeadStatusPick = null;
     activeSelectEl = sel;
     const opts = Array.from(sel.options || []);
     selectPopover.innerHTML = opts.map((opt) => {
@@ -4848,6 +4957,13 @@
   }
 
   document.addEventListener("mousedown", (e) => {
+    const cardStBtn = e.target.closest("[data-card-status-id]");
+    if (cardStBtn && currentLeadsDash) {
+      e.preventDefault();
+      const lead = (currentLeadsDash.leads || []).find((x) => x.id === cardStBtn.getAttribute("data-card-status-id"));
+      if (lead) openLeadStatusPopover(cardStBtn, lead);
+      return;
+    }
     const sel = e.target.closest("select");
     if (sel) {
       e.preventDefault();
@@ -4859,9 +4975,15 @@
       }
       return;
     }
-    if (selectPopover && !selectPopover.classList.contains("hidden") && !e.target.closest("#app-select-popover")) {
+    if (
+      selectPopover &&
+      !selectPopover.classList.contains("hidden") &&
+      !e.target.closest("#app-select-popover") &&
+      !e.target.closest('[data-ro-edit="status"]')
+    ) {
       selectPopover.classList.add("hidden");
       activeSelectEl = null;
+      activeLeadStatusPick = null;
     }
   });
 
@@ -4873,8 +4995,17 @@
   if (selectPopover) {
     selectPopover.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-sp-val]");
-      if (!btn || !activeSelectEl) return;
-      activeSelectEl.value = btn.getAttribute("data-sp-val") || "";
+      if (!btn) return;
+      const val = btn.getAttribute("data-sp-val") || "";
+      if (activeLeadStatusPick) {
+        const lid = activeLeadStatusPick.leadId;
+        selectPopover.classList.add("hidden");
+        activeLeadStatusPick = null;
+        postAction({ action: "lead_update", id: lid, status: val });
+        return;
+      }
+      if (!activeSelectEl) return;
+      activeSelectEl.value = val;
       activeSelectEl.dispatchEvent(new Event("change", { bubbles: true }));
       selectPopover.classList.add("hidden");
       activeSelectEl = null;
