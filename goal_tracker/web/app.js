@@ -1383,6 +1383,7 @@
           <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}">${dcIso ? `📅 ${escapeHtml(isoToDmy(dcIso))}` : "📅 Set Date"}</button>
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}">${fuIso ? `⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "⏰ Set FU"}</button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
+          <span class="lead-card-badge">Touches: ${touches}</span>
         </div>
         ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-card-problem", "Click to add problem...")}
         ${renderEditableCardBox(l, "notes", "Notes", "lead-card-notes", "Click to add notes...")}
