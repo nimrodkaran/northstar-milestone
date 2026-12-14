@@ -3605,7 +3605,7 @@
 
     function renderList() {
       const { ordered, allFiltered, today, q } = getOrderedFilteredLeads();
-      const leads = ordered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
+      const leads = listViewMode === "sheet" ? ordered.slice(0, sheetLimit) : ordered;
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
 
