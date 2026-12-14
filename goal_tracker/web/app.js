@@ -953,7 +953,7 @@
       th.classList.toggle("sort-desc", leadsSort.field === f && leadsSort.dir === "desc");
     });
     const statuses = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
-    const channels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
+    const channels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Facebook", "Other"];
 
     const renderContactActions = (raw) => {
       const text = String(raw || "");
@@ -2819,6 +2819,7 @@
     if (/linkedin\.com/i.test(text)) found.push("LinkedIn");
     if (/wa\.me|whatsapp/i.test(text)) found.push("WhatsApp");
     if (/tiktok\.com/i.test(text)) found.push("TikTok");
+    if (/facebook\.com|fb\.com/i.test(text)) found.push("Facebook");
     return found;
   }
 
@@ -5382,7 +5383,7 @@
   // Multi-select Channels Popover for Sheet View
   const chPopover = document.getElementById("app-channels-popover");
   let activeChLeadId = null;
-  const allSheetChannels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Other"];
+  const allSheetChannels = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Facebook", "Other"];
 
   function renderChannelsPopover() {
     if (!chPopover || !activeChLeadId) return;

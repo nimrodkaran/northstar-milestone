@@ -28,6 +28,7 @@ LEAD_CHANNELS = (
     "LinkedIn",
     "WhatsApp",
     "TikTok",
+    "Facebook",
     "Other",
 )
 
