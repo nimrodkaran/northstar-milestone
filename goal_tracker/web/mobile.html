@@ -89,6 +89,12 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .stats-pill-sage {
+      color: var(--sage);
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+      cursor: pointer;
+    }
     .shell {
       max-width: 560px;
       margin: 0 auto;
@@ -620,35 +626,137 @@
     .lead-item {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 15px;
+      padding: 13px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+    }
+    .lead-item.is-today {
+      border-color: rgba(52, 211, 153, 0.32);
     }
     .lead-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
-    .lead-head { min-width: 0; }
+    .lead-head { min-width: 0; flex: 1; }
+    .lead-brand-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .lead-brand {
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 1rem;
+      color: var(--text);
       word-break: break-word;
+    }
+    .lead-today-tag {
+      font-family: ui-monospace, monospace;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--sage);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 999px;
+      padding: 2px 6px;
+      white-space: nowrap;
     }
     .lead-sub {
       font-size: 0.8rem;
       color: var(--muted);
       word-break: break-word;
     }
-    .lead-meta {
+    .lead-sub-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 3px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .lead-site-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .lead-top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .card-status-select {
+      height: 30px;
+      width: auto;
+      min-width: 94px;
+      max-width: 126px;
+      padding: 2px 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .card-status-select[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); font-weight: 700; }
+    .card-status-select[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: var(--gold-soft); font-weight: 700; }
+    .card-status-select[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
+    .card-status-select[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
+    .card-status-select[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
+    .card-status-select[data-status="Lost"] { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
+    .card-menu-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lead-badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.76rem;
+      gap: 6px;
+    }
+    .lead-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
       color: var(--muted);
+    }
+    .lead-badge.is-overdue {
+      color: var(--red);
+      border-color: rgba(248, 113, 113, 0.38);
+      background: rgba(248, 113, 113, 0.08);
+    }
+    .lead-badge.is-today {
+      color: var(--gold);
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+    }
+    .lead-badge.is-deal {
+      color: var(--sage);
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+      font-weight: 700;
     }
     .lead-problem {
       font-size: 0.82rem;
@@ -657,16 +765,58 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 8px 10px;
+      white-space: pre-wrap;
     }
-    .lead-actions {
+    .lead-box-lbl {
+      display: block;
+      font-family: ui-monospace, monospace;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .lead-notes {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+    }
+    .lead-footer {
       display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      padding-top: 2px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
     }
-    .lead-actions .mini-btn {
-      padding: 7px 11px;
-      font-size: 0.78rem;
+    .card-touch-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .card-touch-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 28px;
+      text-align: center;
+    }
+    .lead-footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .lead-footer .mini-btn {
+      padding: 6px 10px;
+      font-size: 0.76rem;
     }
     .view-switch-row {
       display: flex;
@@ -1122,9 +1272,10 @@
           <span id="sync-label">Tap to refresh</span>
         </button>
       </div>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <button id="btn-server-url" type="button" class="mini-btn hidden">Cloud DB</button>
-        <div id="hdr-stats" class="stats-pill">To Call: 0 / 0</div>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <button id="btn-server-url" type="button" class="mini-btn hidden" style="padding:4px 8px; font-size:0.7rem;">Cloud</button>
+        <button id="hdr-added-today" type="button" class="stats-pill stats-pill-sage" title="View leads added today">+0 Today</button>
+        <div id="hdr-stats" class="stats-pill">Call: 0 / 0</div>
       </div>
     </div>
   </header>
@@ -1415,6 +1566,24 @@
       const s = String(dmy).trim();
       const m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
       return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+    }
+    function localDateStrFromIso(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      if (s.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(s)) {
+        const dt = new Date(s);
+        if (!Number.isNaN(dt.getTime())) {
+          return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+        }
+      }
+      const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : "";
+    }
+    function isLeadAddedToday(lead, today) {
+      const createdDay = localDateStrFromIso(lead && lead.created_at);
+      if (createdDay) return createdDay === today;
+      return dmyToIso((lead && lead.date_contacted) || "") === today;
     }
     document.getElementById("f-date").value = todayIso();
 
@@ -1725,12 +1894,15 @@
     function updateHeaderStats() {
       const leads = dashData.leads || [];
       const today = dashData.today_str || todayIso();
+      const addedToday = leads.filter((l) => isLeadAddedToday(l, today)).length;
       const toCallTotal = leads.filter((l) => l.status === "To Call").length;
       const toCallToday = leads.filter((l) => {
         const dcIso = dmyToIso(l.date_contacted || "");
-        return l.status === "To Call" && (dcIso === today || (!dcIso && String(l.created_at || "").startsWith(today)));
+        return l.status === "To Call" && (dcIso === today || (!dcIso && isLeadAddedToday(l, today)));
       }).length;
-      document.getElementById("hdr-stats").textContent = `To Call: ${toCallToday} / ${toCallTotal}`;
+      const addedBtn = document.getElementById("hdr-added-today");
+      if (addedBtn) addedBtn.textContent = `+${addedToday} Today`;
+      document.getElementById("hdr-stats").textContent = `Call: ${toCallToday}/${toCallTotal}`;
     }
 
     function persistCachedDash() {
@@ -2310,10 +2482,26 @@
       }
     });
 
-    const qChips = ["", "To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+    const qChips = [
+      { val: "", label: "All" },
+      { val: "__added_today__", label: "Added Today" },
+      { val: "To Call", label: "To Call" },
+      { val: "Called", label: "Called" },
+      { val: "Didn't Connect", label: "Didn't Connect" },
+      { val: "Follow-up", label: "Follow-up" },
+      { val: "Replied", label: "Replied" },
+      { val: "Booked", label: "Booked" },
+      { val: "Won", label: "Won" },
+      { val: "Lost", label: "Lost" },
+    ];
     const qChipsBox = document.getElementById("q-status-chips");
     const renderQChips = () => {
-      qChipsBox.innerHTML = qChips.map((s) => `<button type="button" class="chip ${listStatusFilter === s ? "active" : ""}" data-qs="${s}">${s || "All"}</button>`).join("");
+      const today = dashData.today_str || todayIso();
+      const addedCount = (dashData.leads || []).filter((l) => isLeadAddedToday(l, today)).length;
+      qChipsBox.innerHTML = qChips.map((c) => {
+        const text = c.val === "__added_today__" ? `${c.label} (${addedCount})` : c.label;
+        return `<button type="button" class="chip ${listStatusFilter === c.val ? "active" : ""}" data-qs="${c.val}">${text}</button>`;
+      }).join("");
     };
     renderQChips();
     qChipsBox.addEventListener("click", (e) => {
@@ -2330,6 +2518,7 @@
       const all = dashData.leads || [];
       const today = dashData.today_str || todayIso();
       const counts = { "To Call": 0, "Called": 0, "Didn't Connect": 0, "Follow-up": 0, "Replied": 0, "Booked": 0, "Won": 0, "Lost": 0 };
+      let addedToday = 0;
       let toCallToday = 0;
       let dueToday = 0;
       let overdue = 0;
@@ -2339,7 +2528,8 @@
         const dcIso = dmyToIso(l.date_contacted || "");
         const fuIso = dmyToIso(l.follow_up_date || "");
         counts[st] = (counts[st] || 0) + 1;
-        if (st === "To Call" && (dcIso === today || (!dcIso && String(l.created_at || "").startsWith(today)))) {
+        if (isLeadAddedToday(l, today)) addedToday += 1;
+        if (st === "To Call" && (dcIso === today || (!dcIso && isLeadAddedToday(l, today)))) {
           toCallToday += 1;
         }
         if (fuIso && st !== "Won" && st !== "Lost") {
@@ -2348,7 +2538,7 @@
         }
         if (st === "Won") wonVal += Number(l.deal_value || 0);
       });
-      return { total: all.length, counts, toCallToday, dueToday, overdue, wonVal };
+      return { total: all.length, addedToday, counts, toCallToday, dueToday, overdue, wonVal };
     }
 
     function renderKpis() {
@@ -2357,6 +2547,7 @@
       const k = computeKpis();
       const items = [
         { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "kpi-gold", color: "#a78bfa" },
+        { key: "__added_today__", label: "ADDED TODAY", val: String(k.addedToday), cls: "kpi-green", color: "var(--sage)" },
         { key: "To Call", label: "TO CALL", val: `${k.toCallToday} / ${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
         { key: "Follow-up", label: "FOLLOW UPS", val: `${k.dueToday} / ${k.counts["Follow-up"]}`, cls: "kpi-gold", color: "var(--gold)" },
         { key: "__overdue__", label: "OVERDUE", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
@@ -2371,6 +2562,7 @@
           <div class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</div>
           <div class="kpi-val" style="color:${it.color};">${esc(it.val)}</div>
         </button>`).join("");
+      renderQChips();
     }
 
     document.getElementById("kpi-strip").addEventListener("click", (e) => {
@@ -2504,7 +2696,7 @@
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
-    function buildContactLinks(lead) {
+    function buildContactLinks(lead, includeSite = true) {
       const info = String(lead.contact_info || "");
       const links = [];
       const seen = new Set();
@@ -2539,7 +2731,7 @@
         }
       });
 
-      if (lead.website_url) {
+      if (includeSite && lead.website_url) {
         const site = String(lead.website_url).trim();
         const href = site.startsWith("http") ? site : `https://${site}`;
         pushLink(href, "🌐 Site", true);
@@ -2576,16 +2768,19 @@
       const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
       const today = dashData.today_str || todayIso();
       const allFiltered = (dashData.leads || []).filter((l) => {
-        if (listStatusFilter === "__overdue__") {
+        if (listStatusFilter === "__added_today__") {
+          if (!isLeadAddedToday(l, today)) return false;
+        } else if (listStatusFilter === "__overdue__") {
           const fuIso = dmyToIso(l.follow_up_date || "");
           if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
         } else if (listStatusFilter && l.status !== listStatusFilter) {
           return false;
         }
         if (!q) return true;
-        return [l.brand_name, l.contact_name, l.niche, l.contact_info, l.problem_found].some((v) => String(v || "").toLowerCase().includes(q));
+        return [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info, l.problem_found, l.notes].some((v) => String(v || "").toLowerCase().includes(q));
       });
-      const leads = allFiltered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
+      const ordered = listStatusFilter === "__added_today__" ? allFiltered.slice().reverse() : allFiltered;
+      const leads = ordered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
 
@@ -2678,34 +2873,59 @@
         const today = dashData.today_str || todayIso();
         const dcIso = dmyToIso(l.date_contacted || "");
         const fuIso = dmyToIso(l.follow_up_date || "");
+        const addedToday = isLeadAddedToday(l, today);
         const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
           ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
           : "");
-        const fuColor = fuBucket === "overdue" ? "var(--red)" : fuBucket === "today" ? "var(--gold)" : "var(--muted)";
+        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
         const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
+        const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "Cold Call");
+        const dealVal = Number(l.deal_value || 0);
+        const siteStr = String(l.website_url || "").trim();
+        const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
+        const subParts = [];
+        if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
+        if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
+        if (chText) subParts.push(`<span>${esc(chText)}</span>`);
+        const contactHtml = buildContactLinks(l, false);
+        const touches = Number(l.touch_count || 0);
         return `
-        <div class="lead-item">
+        <div class="lead-item ${addedToday ? "is-today" : ""}">
           <div class="lead-top">
             <div class="lead-head">
-              <div class="lead-brand">${esc(l.brand_name)}</div>
-              <div class="lead-sub">${esc(l.website_url || "")}${l.niche ? " · " + esc(l.niche) : ""}</div>
+              <div class="lead-brand-row">
+                <span class="lead-brand">${esc(l.brand_name)}</span>
+                ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
+              </div>
+              ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
             </div>
-            <span class="stats-pill">${esc(l.status)} · ${l.touch_count || 0}t</span>
+            <div class="lead-top-right">
+              <select class="card-status-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
+                ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+              </select>
+              <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
+            </div>
           </div>
-          ${l.contact_name ? `<div class="lead-sub">Contact: ${esc(l.contact_name)}</div>` : ""}
-          ${buildContactLinks(l)}
-          <div class="lead-meta">
-            ${dcIso ? `<span>Contacted: ${esc(isoToDmy(dcIso))}</span>` : ""}
-            ${fuIso ? `<span style="color:${fuColor};">Follow-up: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
+          ${l.contact_name ? `<div class="lead-sub">👤 ${esc(l.contact_name)}</div>` : ""}
+          ${contactHtml}
+          <div class="lead-badges">
+            ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
+            ${fuIso ? `<span class="lead-badge ${fuCls}">⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
+            ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           </div>
-          ${l.problem_found ? `<div class="lead-problem">${esc(l.problem_found)}</div>` : ""}
-          <div class="lead-actions">
-            <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
-            <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
-            <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}">+1 Touch</button>
-            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>
-            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Replied">Replied</button>
-            <button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Booked">Booked</button>
+          ${l.problem_found ? `<div class="lead-problem"><span class="lead-box-lbl">Problem Found</span>${esc(l.problem_found)}</div>` : ""}
+          ${l.notes ? `<div class="lead-notes"><span class="lead-box-lbl">Notes</span>${esc(l.notes)}</div>` : ""}
+          <div class="lead-footer">
+            <div class="card-touch-ctrl">
+              <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
+              <span class="card-touch-lbl">${touches}t</span>
+              <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch">+</button>
+            </div>
+            <div class="lead-footer-btns">
+              ${l.status === "To Call" ? `<button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>` : ""}
+              <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
+              <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
+            </div>
           </div>
         </div>`;
       }).join("");
@@ -2739,6 +2959,22 @@
     }
 
     async function handleListActionClick(e) {
+      const rowBtn = e.target.closest("[data-row-lead-id]");
+      if (rowBtn) {
+        const lead = (dashData.leads || []).find((l) => l.id === rowBtn.getAttribute("data-row-lead-id"));
+        if (lead) openRowMenu(lead);
+        return;
+      }
+      const decBtn = e.target.closest("[data-touch-dec-id]");
+      if (decBtn) {
+        const id = decBtn.getAttribute("data-touch-dec-id");
+        const lead = (dashData.leads || []).find((l) => l.id === id);
+        if (lead) {
+          const nextTouches = Math.max(0, Number(lead.touch_count || 0) - 1);
+          await commitSheetBody({ id, touch_count: nextTouches });
+        }
+        return;
+      }
       const cBtn = e.target.closest("[data-copy-id]");
       if (cBtn) {
         const lead = (dashData.leads || []).find((l) => l.id === cBtn.getAttribute("data-copy-id"));
@@ -2869,6 +3105,11 @@
     });
 
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
+    document.getElementById("lead-list").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-sheet-status-id]");
+      if (!sel) return;
+      await commitSheetBody({ id: sel.getAttribute("data-sheet-status-id"), status: sel.value });
+    });
     document.getElementById("lead-sheet").addEventListener("click", async (e) => {
       if (e.target && e.target.id === "btn-sheet-more") {
         sheetLimit += 30;
@@ -2970,7 +3211,15 @@
     document.getElementById("lead-sheet").addEventListener("change", async (e) => {
       const sel = e.target.closest("[data-sheet-status-id]");
       if (!sel) return;
-      await commitSheetBody({ id: sel.getAttribute("data-sheet-status-id"), status: sel.value, date_contacted: todayIso() });
+      await commitSheetBody({ id: sel.getAttribute("data-sheet-status-id"), status: sel.value });
+    });
+
+    document.getElementById("hdr-added-today").addEventListener("click", () => {
+      listStatusFilter = "__added_today__";
+      switchMobileTab("list");
+      renderKpis();
+      renderList();
+      fetchLeads();
     });
 
     function switchMobileTab(tab) {
