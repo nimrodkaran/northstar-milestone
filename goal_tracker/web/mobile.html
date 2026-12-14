@@ -340,6 +340,12 @@
       justify-content: center;
       padding: 0;
     }
+    .dropdown-btn-sm {
+      height: 34px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
     .dropdown-menu {
       position: absolute;
       top: calc(100% + 6px);
@@ -832,7 +838,7 @@
     }
     .view-toggle {
       display: inline-grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       background: var(--inset);
       border: 1px solid var(--border);
       border-radius: 9px;
@@ -845,7 +851,7 @@
       color: var(--muted);
       font-size: 0.75rem;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 7px;
       cursor: pointer;
     }
@@ -1008,25 +1014,36 @@
       background: var(--inset);
       border-color: var(--gold);
     }
-    .sheet-select {
+    .sheet-status-btn {
       height: 30px;
-      padding: 2px 6px;
-      font-size: 0.74rem;
-      border-radius: 7px;
       min-width: 108px;
+      padding: 0 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 7px;
+      background: var(--inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
     }
+    .sheet-status-btn[data-status="Won"] { color: var(--sage); font-weight: 700; }
+    .sheet-status-btn[data-status="Booked"] { color: var(--gold); font-weight: 700; }
+    .sheet-status-btn[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
+    .sheet-status-btn[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
+    .sheet-status-btn[data-status="Called"] { color: #a78bfa; }
+    .sheet-status-btn[data-status="Lost"] { color: var(--red); }
     .sheet-table tbody tr:nth-child(odd) td {
       background: #141412;
     }
     .sheet-table tbody tr:nth-child(even) td {
       background: #1e1e1b;
     }
-    .sheet-select[data-status="Won"] { color: var(--sage); font-weight: 700; }
-    .sheet-select[data-status="Booked"] { color: var(--gold); font-weight: 700; }
-    .sheet-select[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
-    .sheet-select[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
-    .sheet-select[data-status="Called"] { color: #a78bfa; }
-    .sheet-select[data-status="Lost"] { color: var(--red); }
     .sheet-touch-cell {
       display: inline-flex;
       align-items: center;
@@ -1084,6 +1101,108 @@
       cursor: pointer;
     }
     .row-sheet-btn.danger { color: var(--red); border-color: rgba(248, 113, 113, 0.25); }
+    .row-sheet-btn.danger.confirming {
+      background: rgba(248, 113, 113, 0.22);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .global-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 140;
+      max-width: min(520px, calc(100vw - 24px));
+      width: max-content;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(24, 24, 22, 0.96);
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+    .global-toast.with-focus-dock {
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    }
+    .focus-wrap {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 92px;
+    }
+    .focus-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .focus-progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .focus-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--sage));
+      border-radius: 999px;
+    }
+    .focus-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(17, 17, 16, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .focus-dock-inner {
+      max-width: 536px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .focus-act-btn {
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .focus-act-btn.primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #141310;
+    }
+    .focus-act-btn.sage {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--sage);
+    }
+    .focus-act-btn.amber {
+      border-color: var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
     .search-wrap {
       position: relative;
       display: flex;
@@ -1457,8 +1576,9 @@
         <div class="card" style="gap:10px; padding:12px;">
           <div class="view-switch-row">
             <div class="view-toggle" role="tablist" aria-label="Leads layout">
-              <button id="btn-mode-card" class="active" type="button">Card View</button>
-              <button id="btn-mode-sheet" type="button">Sheet View</button>
+              <button id="btn-mode-card" class="active" type="button">Card</button>
+              <button id="btn-mode-sheet" type="button">Sheet</button>
+              <button id="btn-mode-focus" type="button">Focus</button>
             </div>
             <span id="lead-count-hint" class="lead-sub"></span>
           </div>
@@ -1470,9 +1590,26 @@
             <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
           </div>
           <div id="q-status-chips" class="chips-scroll"></div>
+          <div class="row2" style="gap:7px;">
+            <div class="dropdown-wrap">
+              <button id="btn-filter-channel" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                <span id="btn-filter-channel-label">All Channels</span>
+                <span class="chev">▾</span>
+              </button>
+              <div id="filter-channel-menu" class="dropdown-menu hidden"></div>
+            </div>
+            <div class="dropdown-wrap">
+              <button id="btn-sort-leads" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
+                <span id="btn-sort-leads-label">Sheet Order</span>
+                <span class="chev">▾</span>
+              </button>
+              <div id="sort-leads-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+            </div>
+          </div>
         </div>
         <div id="lead-list" class="lead-list"></div>
         <div id="lead-sheet" class="sheet-wrap hidden"></div>
+        <div id="lead-focus" class="hidden"></div>
       </section>
 
       <section id="view-analytics" class="hidden">
@@ -1497,6 +1634,10 @@
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
   <div id="card-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
+  <div id="global-toast" class="global-toast hidden">
+    <span id="global-toast-msg"></span>
+    <button id="btn-global-undo" type="button" class="mini-btn hidden" style="border-color:var(--gold-border); color:var(--gold);">Undo</button>
+  </div>
 
   <script>
     const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
@@ -1551,6 +1692,8 @@
     let selectedChannels = ["Cold Call"];
     let dashData = { leads: [] };
     let listStatusFilter = "";
+    let listChannelFilter = "";
+    let listSortMode = "sheet";
     let editingLeadId = null;
 
     const todayIso = () => {
@@ -1685,6 +1828,8 @@
         [channelMenuEl, channelBtnEl],
         [statusMenuEl, statusBtnEl],
         [nicheMenuEl, nicheBtnEl],
+        [document.getElementById("filter-channel-menu"), document.getElementById("btn-filter-channel")],
+        [document.getElementById("sort-leads-menu"), document.getElementById("btn-sort-leads")],
         [document.getElementById("extra-prob-menu"), document.getElementById("btn-extra-prob")],
       ].forEach(([menu, btn]) => {
         if (menu) menu.classList.add("hidden");
@@ -2751,14 +2896,89 @@
     }
 
     const VIEW_MODE_KEY = "northstar_mobile_view_mode_v1";
-    let listViewMode = localStorage.getItem(VIEW_MODE_KEY) === "sheet" ? "sheet" : "card";
+    const _savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+    let listViewMode = ["sheet", "focus"].includes(_savedViewMode) ? _savedViewMode : "card";
     let sheetLimit = 30;
+    let focusShowAll = false;
+    let focusLeadId = null;
+
+    const filterChBtnEl = document.getElementById("btn-filter-channel");
+    const filterChMenuEl = document.getElementById("filter-channel-menu");
+    const sortLeadsBtnEl = document.getElementById("btn-sort-leads");
+    const sortLeadsMenuEl = document.getElementById("sort-leads-menu");
+    const SORT_OPTIONS = [
+      { key: "sheet", label: "Sheet Order" },
+      { key: "newest", label: "Newest Added" },
+      { key: "followup", label: "Follow-up Due" },
+      { key: "touches", label: "Most Touches" },
+    ];
+
+    function renderFilterDropdowns() {
+      document.getElementById("btn-filter-channel-label").textContent = listChannelFilter || "All Channels";
+      const chOpts = ["", ...CHANNELS];
+      filterChMenuEl.innerHTML = chOpts.map((c) => {
+        const on = c === listChannelFilter;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fch="${esc(c)}"><span>${esc(c || "All Channels")}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+
+      const curSort = SORT_OPTIONS.find((s) => s.key === listSortMode) || SORT_OPTIONS[0];
+      document.getElementById("btn-sort-leads-label").textContent = curSort.label;
+      sortLeadsMenuEl.innerHTML = SORT_OPTIONS.map((s) => {
+        const on = s.key === listSortMode;
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fsort="${esc(s.key)}"><span>${esc(s.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+    }
+    renderFilterDropdowns();
+
+    filterChBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = filterChMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        renderFilterDropdowns();
+        filterChMenuEl.classList.remove("hidden");
+        filterChBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(filterChMenuEl, filterChBtnEl);
+      }
+    });
+    filterChMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-fch]");
+      if (!b) return;
+      listChannelFilter = b.getAttribute("data-fch") || "";
+      closeFormDropdowns();
+      renderFilterDropdowns();
+      renderList();
+    });
+
+    sortLeadsBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = sortLeadsMenuEl.classList.contains("hidden");
+      closeFormDropdowns();
+      if (willOpen) {
+        renderFilterDropdowns();
+        sortLeadsMenuEl.classList.remove("hidden");
+        sortLeadsBtnEl.setAttribute("aria-expanded", "true");
+        fitDropdownMenu(sortLeadsMenuEl, sortLeadsBtnEl);
+      }
+    });
+    sortLeadsMenuEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("[data-fsort]");
+      if (!b) return;
+      listSortMode = b.getAttribute("data-fsort") || "sheet";
+      closeFormDropdowns();
+      renderFilterDropdowns();
+      renderList();
+    });
 
     function updateViewToggleUI() {
       document.getElementById("btn-mode-card").classList.toggle("active", listViewMode === "card");
       document.getElementById("btn-mode-sheet").classList.toggle("active", listViewMode === "sheet");
+      document.getElementById("btn-mode-focus").classList.toggle("active", listViewMode === "focus");
       document.getElementById("lead-list").classList.toggle("hidden", listViewMode !== "card");
       document.getElementById("lead-sheet").classList.toggle("hidden", listViewMode !== "sheet");
+      document.getElementById("lead-focus").classList.toggle("hidden", listViewMode !== "focus");
     }
     document.getElementById("btn-mode-card").addEventListener("click", () => {
       listViewMode = "card";
@@ -2773,7 +2993,25 @@
       updateViewToggleUI();
       renderList();
     });
+    document.getElementById("btn-mode-focus").addEventListener("click", () => {
+      listViewMode = "focus";
+      localStorage.setItem(VIEW_MODE_KEY, "focus");
+      updateViewToggleUI();
+      renderList();
+    });
     updateViewToggleUI();
+
+    function getFocusQueue(allFiltered, today) {
+      if (focusShowAll || listStatusFilter || (document.getElementById("q-search").value || "").trim()) {
+        return allFiltered;
+      }
+      const actionable = allFiltered.filter((l) => {
+        if (l.status === "To Call") return true;
+        const fuIso = dmyToIso(l.follow_up_date || "");
+        return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso <= today);
+      });
+      return actionable.length ? actionable : allFiltered;
+    }
 
     function renderList() {
       const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
@@ -2787,20 +3025,129 @@
         } else if (listStatusFilter && l.status !== listStatusFilter) {
           return false;
         }
+        if (listChannelFilter) {
+          const chList = Array.isArray(l.channels) && l.channels.length
+            ? l.channels
+            : String(l.channel || "").split(",").map((s) => s.trim()).filter(Boolean);
+          if (!chList.includes(listChannelFilter)) return false;
+        }
         if (!q) return true;
         return [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info, l.problem_found, l.notes].some((v) => String(v || "").toLowerCase().includes(q));
       });
-      const ordered = listStatusFilter === "__added_today__" ? allFiltered.slice().reverse() : allFiltered;
+      const ordered = allFiltered.slice();
+      if (listSortMode === "newest" || (listSortMode === "sheet" && listStatusFilter === "__added_today__")) {
+        ordered.reverse();
+      } else if (listSortMode === "followup") {
+        ordered.sort((a, b) => {
+          const fa = (a.status === "Won" || a.status === "Lost") ? "" : dmyToIso(a.follow_up_date || "");
+          const fb = (b.status === "Won" || b.status === "Lost") ? "" : dmyToIso(b.follow_up_date || "");
+          return String(fa || "9999-99-99").localeCompare(String(fb || "9999-99-99"));
+        });
+      } else if (listSortMode === "touches") {
+        ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
+      }
       const leads = ordered.slice(0, listViewMode === "sheet" ? sheetLimit : 60);
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length} lead${allFiltered.length === 1 ? "" : "s"}`;
 
       const listEl = document.getElementById("lead-list");
       const sheetEl = document.getElementById("lead-sheet");
+      const focusEl = document.getElementById("lead-focus");
       if (!leads.length) {
         const empty = `<div class="lead-sub" style="text-align:center; padding:24px;">No matching leads.</div>`;
         listEl.innerHTML = empty;
         sheetEl.innerHTML = empty;
+        focusEl.innerHTML = empty;
+        return;
+      }
+
+      if (listViewMode === "focus") {
+        const queue = getFocusQueue(ordered, today);
+        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
+        if (idx < 0) idx = 0;
+        const l = queue[idx];
+        focusLeadId = l.id;
+        const dcIso = dmyToIso(l.date_contacted || "");
+        const fuIso = dmyToIso(l.follow_up_date || "");
+        const addedToday = isLeadAddedToday(l, today);
+        const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
+          ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
+          : "");
+        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
+        const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "Cold Call");
+        const dealVal = Number(l.deal_value || 0);
+        const siteStr = String(l.website_url || "").trim();
+        const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
+        const subParts = [];
+        if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
+        if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
+        if (chText) subParts.push(`<span>${esc(chText)}</span>`);
+        const contactHtml = buildContactLinks(l, false);
+        const pctProg = Math.round(((idx + 1) / queue.length) * 100);
+        const hasFilters = Boolean(listStatusFilter || q);
+        focusEl.innerHTML = `
+          <div class="focus-wrap">
+            <div class="focus-topbar">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="stats-pill">${idx + 1} / ${queue.length}</span>
+                ${!hasFilters ? `<button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>` : ""}
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
+                <button id="btn-focus-next" type="button" class="mini-btn" ${queue.length <= 1 ? "disabled style='opacity:0.4;'" : ""}>Skip ›</button>
+              </div>
+            </div>
+            <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
+            <div class="lead-item ${addedToday ? "is-today" : ""}" style="padding:15px;">
+              <div class="lead-top">
+                <div class="lead-head">
+                  <div class="lead-brand-row">
+                    <span class="lead-brand" style="font-size:1.08rem;">${esc(l.brand_name)}</span>
+                    ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
+                  </div>
+                  ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
+                </div>
+                <div class="lead-top-right">
+                  <button type="button" class="card-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">
+                    <span>${esc(l.status)}</span>
+                    <span style="opacity:0.75; font-size:0.72rem;">▾</span>
+                  </button>
+                  <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
+                </div>
+              </div>
+              ${l.contact_name ? `<div class="lead-sub">👤 ${esc(l.contact_name)}</div>` : ""}
+              ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
+              <div class="lead-badges">
+                ${dcIso ? `<span class="lead-badge">📅 ${esc(isoToDmy(dcIso))}</span>` : ""}
+                ${fuIso ? `<span class="lead-badge ${fuCls}">⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}</span>` : ""}
+                ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
+                <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
+              </div>
+              ${l.problem_found ? `<div class="lead-problem"><span class="lead-box-lbl">Problem Found</span>${esc(l.problem_found)}</div>` : ""}
+              ${l.notes ? `<div class="lead-notes"><span class="lead-box-lbl">Notes</span>${esc(l.notes)}</div>` : ""}
+              <div class="lead-footer">
+                <div class="card-touch-ctrl">
+                  <button type="button" class="mini-btn" data-touch-dec-id="${esc(l.id)}" aria-label="Decrease touches">−</button>
+                  <span class="card-touch-lbl">${Number(l.touch_count || 0)}t</span>
+                  <button type="button" class="mini-btn" data-touch-id="${esc(l.id)}" aria-label="Add touch">+</button>
+                </div>
+                <div class="lead-footer-btns">
+                  <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
+                  <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="focus-dock">
+            <div class="focus-dock-inner">
+              <button type="button" class="focus-act-btn primary" data-focus-act="called">Called</button>
+              <button type="button" class="focus-act-btn" data-focus-act="noans">No Ans</button>
+              <button type="button" class="focus-act-btn amber" data-focus-act="fu3">FU +3d</button>
+              <button type="button" class="focus-act-btn sage" data-focus-act="replied">Replied</button>
+              <button type="button" class="focus-act-btn" data-focus-act="next">Next ›</button>
+            </div>
+          </div>`;
         return;
       }
 
@@ -2859,9 +3206,10 @@
                     <td>${cellDiv(l.id, "date_contacted", isoToDmy(dcIso), "date-val")}</td>
                     <td>${cellDiv(l.id, "follow_up_date", isoToDmy(fuIso), "date-val", fuColor)}</td>
                     <td>
-                      <select class="sheet-select" data-sheet-status-id="${esc(l.id)}" data-status="${esc(l.status)}">
-                        ${STATUSES.map((st) => `<option value="${esc(st)}" ${l.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
-                      </select>
+                      <button type="button" class="sheet-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">
+                        <span>${esc(l.status)}</span>
+                        <span style="opacity:0.75; font-size:0.7rem;">▾</span>
+                      </button>
                     </td>
                     <td>
                       <div class="sheet-touch-cell">
@@ -3009,40 +3357,107 @@
       }
       const tBtn = e.target.closest("[data-touch-id]");
       if (tBtn) {
-        const body = { id: tBtn.getAttribute("data-touch-id"), log_touch: true, touch_summary: "Logged from mobile" };
-        if (isHostedRemote) {
-          const appliedLead = applyLocalMutation("/api/leads/update", body);
-          const okPush = await pushCloudAction("/api/leads/update", body, appliedLead);
-          if (!okPush) enqueueMutation("/api/leads/update", body, true);
-          return;
-        }
-        const res = await fetch(apiUrl("/api/leads/update"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }).catch(() => null);
-        if (!res) enqueueMutation("/api/leads/update", body);
-        else fetchLeads();
+        const lid = tBtn.getAttribute("data-touch-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        const body = { id: lid, log_touch: true, touch_summary: "Logged from mobile" };
+        if (lead) await commitWithUndo(lead, body, `Touch +1 (${lead.brand_name})`);
+        else await commitSheetBody(body);
         return;
       }
       const sBtn = e.target.closest("[data-status-id]");
       if (sBtn) {
-        const body = { id: sBtn.getAttribute("data-status-id"), status: sBtn.getAttribute("data-next-st"), date_contacted: todayIso() };
-        if (isHostedRemote) {
-          const appliedLead = applyLocalMutation("/api/leads/update", body);
-          const okPush = await pushCloudAction("/api/leads/update", body, appliedLead);
-          if (!okPush) enqueueMutation("/api/leads/update", body, true);
-          return;
-        }
-        const res = await fetch(apiUrl("/api/leads/update"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }).catch(() => null);
-        if (!res) enqueueMutation("/api/leads/update", body);
-        else fetchLeads();
+        const lid = sBtn.getAttribute("data-status-id");
+        const nextSt = sBtn.getAttribute("data-next-st");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        const body = { id: lid, status: nextSt };
+        if (lead) await commitWithUndo(lead, body, `${lead.brand_name} → ${nextSt}`);
+        else await commitSheetBody(body);
       }
     }
+
+    const mobileUndoStack = [];
+    let globalToastTimer = null;
+    const globalToastEl = document.getElementById("global-toast");
+    const globalToastMsgEl = document.getElementById("global-toast-msg");
+    const globalUndoBtnEl = document.getElementById("btn-global-undo");
+
+    function showGlobalToast(msg, canUndo = false) {
+      if (!globalToastEl) return;
+      globalToastMsgEl.textContent = msg;
+      globalUndoBtnEl.classList.toggle("hidden", !canUndo);
+      globalToastEl.classList.toggle("with-focus-dock", listViewMode === "focus" && !document.getElementById("view-list").classList.contains("hidden"));
+      globalToastEl.classList.remove("hidden");
+      if (globalToastTimer) clearTimeout(globalToastTimer);
+      globalToastTimer = setTimeout(() => {
+        globalToastEl.classList.add("hidden");
+      }, canUndo ? 5000 : 2400);
+    }
+
+    async function commitWithUndo(lead, body, toastMsg) {
+      if (lead) {
+        mobileUndoStack.push({ type: "update", prevLead: JSON.parse(JSON.stringify(lead)) });
+        if (mobileUndoStack.length > 20) mobileUndoStack.shift();
+      }
+      await commitSheetBody(body);
+      if (toastMsg) showGlobalToast(toastMsg, Boolean(lead));
+    }
+
+    globalUndoBtnEl.addEventListener("click", async () => {
+      const entry = mobileUndoStack.pop();
+      if (!entry) return;
+      if (entry.type === "delete" && entry.lead) {
+        const restored = entry.lead;
+        if (!Array.isArray(dashData.leads)) dashData.leads = [];
+        if (!dashData.leads.some((l) => l.id === restored.id)) {
+          dashData.leads.push(restored);
+          dashData.leads.sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+          persistCachedDash();
+        }
+        if (isHostedRemote) {
+          const ok = await pushCloudAction("/api/leads", restored, restored);
+          if (!ok) enqueueMutation("/api/leads", restored, true);
+        } else {
+          const res = await fetch(apiUrl("/api/leads"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(restored),
+          }).catch(() => null);
+          if (!res) enqueueMutation("/api/leads", restored, true);
+          else fetchLeads();
+        }
+        if (listViewMode === "focus") {
+          focusLeadId = restored.id;
+          renderList();
+        }
+        showGlobalToast(`Restored ${restored.brand_name || "lead"}`, false);
+      } else if (entry.type === "update" && entry.prevLead) {
+        const p = entry.prevLead;
+        const restoreBody = {
+          id: p.id,
+          status: p.status,
+          follow_up_date: p.follow_up_date || "",
+          date_contacted: p.date_contacted || "",
+          touch_count: Number(p.touch_count || 0),
+          activity_log: Array.isArray(p.activity_log) ? p.activity_log : [],
+          channel: p.channel || "Cold Call",
+          channels: Array.isArray(p.channels) ? p.channels : ["Cold Call"],
+        };
+        if (isHostedRemote) {
+          const local = (dashData.leads || []).find((l) => l.id === p.id);
+          if (local) Object.assign(local, p);
+          persistCachedDash();
+          const ok = await pushCloudAction("/api/leads/update", restoreBody, local || p);
+          if (!ok) enqueueMutation("/api/leads/update", restoreBody, true);
+        } else {
+          await commitSheetBody(restoreBody);
+        }
+        if (listViewMode === "focus") {
+          focusLeadId = p.id;
+          renderList();
+        }
+        showGlobalToast(`Undid change on ${p.brand_name || "lead"}`, false);
+      }
+    });
 
     async function commitSheetEndpoint(endpoint, body) {
       if (isHostedRemote) {
@@ -3066,14 +3481,26 @@
     }
 
     let rowMenuLeadId = null;
+    let deleteConfirmArmed = false;
     const rowActionBackdrop = document.getElementById("row-action-backdrop");
+    const rowDeleteBtn = rowActionBackdrop.querySelector('[data-row-act="delete"]');
+
+    function resetDeleteConfirm() {
+      deleteConfirmArmed = false;
+      if (rowDeleteBtn) {
+        rowDeleteBtn.textContent = "Delete Row";
+        rowDeleteBtn.classList.remove("confirming");
+      }
+    }
     function openRowMenu(lead) {
       if (!lead) return;
       rowMenuLeadId = lead.id;
+      resetDeleteConfirm();
       document.getElementById("row-action-title").textContent = `${lead.brand_name || "Lead"}`;
       rowActionBackdrop.classList.remove("hidden");
     }
     function closeRowMenu() {
+      resetDeleteConfirm();
       rowActionBackdrop.classList.add("hidden");
     }
     rowActionBackdrop.addEventListener("click", async (e) => {
@@ -3085,14 +3512,25 @@
       if (!btn) return;
       const act = btn.getAttribute("data-row-act");
       const lead = (dashData.leads || []).find((l) => l.id === rowMenuLeadId);
+      if (!lead || act === "close") {
+        closeRowMenu();
+        return;
+      }
+      if (act === "delete" && !deleteConfirmArmed) {
+        deleteConfirmArmed = true;
+        if (rowDeleteBtn) {
+          rowDeleteBtn.textContent = "Tap again to confirm delete";
+          rowDeleteBtn.classList.add("confirming");
+        }
+        return;
+      }
       closeRowMenu();
-      if (!lead || act === "close") return;
       if (act === "edit") {
         loadLeadIntoForm(lead);
       } else if (act === "called") {
-        await commitSheetBody({ id: lead.id, log_touch: true, status: "Called", date_contacted: todayIso() });
+        await commitWithUndo(lead, { id: lead.id, log_touch: true, status: "Called" }, `${lead.brand_name} → Called`);
       } else if (act === "fu3") {
-        await commitSheetBody({ id: lead.id, status: "Follow-up", follow_up_date: addDaysIso(3) });
+        await commitWithUndo(lead, { id: lead.id, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${lead.brand_name} → FU +3d`);
       } else if (act === "duplicate") {
         await commitSheetEndpoint("/api/leads", {
           brand_name: `${lead.brand_name} (copy)`,
@@ -3110,6 +3548,7 @@
           notes: lead.notes || "",
           insert_after_id: lead.id,
         });
+        showGlobalToast(`Duplicated ${lead.brand_name || "lead"}`, false);
       } else if (act === "insert_below") {
         await commitSheetEndpoint("/api/leads", {
           brand_name: "New Lead",
@@ -3119,15 +3558,90 @@
           insert_after_id: lead.id,
         });
       } else if (act === "delete") {
+        mobileUndoStack.push({ type: "delete", lead: JSON.parse(JSON.stringify(lead)) });
+        if (mobileUndoStack.length > 20) mobileUndoStack.shift();
         await commitSheetEndpoint("/api/leads/delete", { id: lead.id });
+        showGlobalToast(`Deleted ${lead.brand_name || "lead"}`, true);
       }
     });
 
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
-    document.getElementById("lead-list").addEventListener("change", async (e) => {
-      const sel = e.target.closest("[data-sheet-status-id]");
-      if (!sel) return;
-      await commitSheetBody({ id: sel.getAttribute("data-sheet-status-id"), status: sel.value });
+    document.getElementById("lead-focus").addEventListener("click", async (e) => {
+      if (e.target && e.target.id === "btn-focus-scope") {
+        focusShowAll = !focusShowAll;
+        focusLeadId = null;
+        renderList();
+        return;
+      }
+      const q = (document.getElementById("q-search").value || "").trim().toLowerCase();
+      const today = dashData.today_str || todayIso();
+      const allFiltered = (dashData.leads || []).filter((l) => {
+        if (listStatusFilter === "__added_today__") {
+          if (!isLeadAddedToday(l, today)) return false;
+        } else if (listStatusFilter === "__overdue__") {
+          const fuIso = dmyToIso(l.follow_up_date || "");
+          if (!fuIso || l.status === "Won" || l.status === "Lost" || fuIso >= today) return false;
+        } else if (listStatusFilter && l.status !== listStatusFilter) {
+          return false;
+        }
+        if (listChannelFilter) {
+          const chList = Array.isArray(l.channels) && l.channels.length
+            ? l.channels
+            : String(l.channel || "").split(",").map((s) => s.trim()).filter(Boolean);
+          if (!chList.includes(listChannelFilter)) return false;
+        }
+        if (!q) return true;
+        return [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info, l.problem_found, l.notes].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+      const ordered = allFiltered.slice();
+      if (listSortMode === "newest" || (listSortMode === "sheet" && listStatusFilter === "__added_today__")) {
+        ordered.reverse();
+      } else if (listSortMode === "followup") {
+        ordered.sort((a, b) => {
+          const fa = (a.status === "Won" || a.status === "Lost") ? "" : dmyToIso(a.follow_up_date || "");
+          const fb = (b.status === "Won" || b.status === "Lost") ? "" : dmyToIso(b.follow_up_date || "");
+          return String(fa || "9999-99-99").localeCompare(String(fb || "9999-99-99"));
+        });
+      } else if (listSortMode === "touches") {
+        ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
+      }
+      const queue = getFocusQueue(ordered, today);
+      let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
+      if (idx < 0) idx = 0;
+      const curLead = queue[idx];
+
+      if (e.target && e.target.id === "btn-focus-prev" && idx > 0) {
+        focusLeadId = queue[idx - 1].id;
+        renderList();
+        return;
+      }
+      if (e.target && e.target.id === "btn-focus-next" && queue.length > 1) {
+        focusLeadId = queue[(idx + 1) % queue.length].id;
+        renderList();
+        return;
+      }
+      const dockBtn = e.target.closest("[data-focus-act]");
+      if (dockBtn && curLead) {
+        const act = dockBtn.getAttribute("data-focus-act");
+        const nextLead = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
+        if (act === "next") {
+          if (nextLead) focusLeadId = nextLead.id;
+          renderList();
+          return;
+        }
+        if (nextLead && nextLead.id !== curLead.id) focusLeadId = nextLead.id;
+        if (act === "called") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Called" }, `${curLead.brand_name} → Called`);
+        } else if (act === "noans") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Didn't Connect" }, `${curLead.brand_name} → Didn't Connect`);
+        } else if (act === "fu3") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${curLead.brand_name} → FU +3d`);
+        } else if (act === "replied") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Replied" }, `${curLead.brand_name} → Replied`);
+        }
+        return;
+      }
+      handleListActionClick(e);
     });
     document.getElementById("lead-sheet").addEventListener("click", async (e) => {
       if (e.target && e.target.id === "btn-sheet-more") {
@@ -3328,15 +3842,16 @@
       datePopoverEl.innerHTML = `
         <div class="dp-header">
           <button type="button" class="dp-nav" data-dp-nav="-1">‹</button>
-          <span class="dp-title">${months[pickerMonth]} ${pickerYear}</span>
+          <span class="dp-title">${datePopoverState.title ? `${esc(datePopoverState.title)} · ` : ""}${months[pickerMonth]} ${pickerYear}</span>
           <button type="button" class="dp-nav" data-dp-nav="1">›</button>
         </div>
         <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
         <div class="dp-grid">${cells}</div>
         <div class="dp-footer">
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
             <button type="button" class="mini-btn" data-dp-action="today">Today</button>
             <button type="button" class="mini-btn" data-dp-action="tomorrow">Tomorrow</button>
+            ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="plus3">+3d</button><button type="button" class="mini-btn" data-dp-action="plus7">+7d</button>` : ""}
           </div>
           ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="clear">Clear</button>` : `<button type="button" class="mini-btn" data-dp-action="close">Close</button>`}
         </div>`;
@@ -3393,7 +3908,15 @@
           return;
         }
         const cb = datePopoverState.onSelect;
-        const val = kind === "today" ? todayIso() : kind === "tomorrow" ? addDaysIso(1) : "";
+        const val = kind === "today"
+          ? todayIso()
+          : kind === "tomorrow"
+            ? addDaysIso(1)
+            : kind === "plus3"
+              ? addDaysIso(3)
+              : kind === "plus7"
+                ? addDaysIso(7)
+                : "";
         closeDatePopover();
         if (cb) await cb(val);
       }
@@ -3488,8 +4011,27 @@
       if (!b) return;
       const leadId = cardStatusState.leadId;
       const nextStatus = b.getAttribute("data-card-st");
+      const lead = (dashData.leads || []).find((l) => l.id === leadId);
+      const needsFollowUp = nextStatus === "Follow-up" && !(lead && String(lead.follow_up_date || "").trim());
       closeCardStatusMenu();
-      await commitSheetBody({ id: leadId, status: nextStatus });
+      await commitWithUndo(lead, { id: leadId, status: nextStatus }, `${(lead && lead.brand_name) || "Lead"} → ${nextStatus}`);
+      if (needsFollowUp) {
+        const freshAnchor = document.querySelector(`[data-card-status-id="${CSS.escape(leadId)}"]`) || document.getElementById("lead-count-hint");
+        if (freshAnchor) {
+          openDatePopover({
+            anchorEl: freshAnchor,
+            title: "Set Follow-up",
+            valueIso: addDaysIso(3),
+            allowClear: true,
+            onSelect: async (pickedIso) => {
+              if (pickedIso) {
+                const cur = (dashData.leads || []).find((l) => l.id === leadId);
+                await commitWithUndo(cur, { id: leadId, follow_up_date: pickedIso }, `FU set to ${isoToDmy(pickedIso)}`);
+              }
+            },
+          });
+        }
+      }
     });
 
     document.getElementById("btn-f-date").addEventListener("click", (e) => {
