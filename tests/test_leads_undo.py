@@ -90,6 +90,17 @@ class TestLeadsUndo(unittest.TestCase):
         state.update_lead(lead.id, {"touch_count": 10})
         self.assertEqual(state.leads[0].touch_count, 4)
 
+    def test_auto_infer_country_from_phone_and_domain(self) -> None:
+        state = LeadsState()
+        in_lead = state.add_lead({"brand_name": "Kaya", "contact_info": "+91 98765 43210"})
+        self.assertEqual(in_lead.country, "India")
+
+        uk_lead = state.add_lead({"brand_name": "Glow UK", "website_url": "https://glow.co.uk/shop"})
+        self.assertEqual(uk_lead.country, "UK")
+
+        explicit = state.add_lead({"brand_name": "Custom", "contact_info": "+91 98765 00000", "country": "Singapore"})
+        self.assertEqual(explicit.country, "Singapore")
+
 
 if __name__ == "__main__":
     unittest.main()

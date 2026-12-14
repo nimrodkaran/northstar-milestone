@@ -1383,6 +1383,35 @@
       "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
     };
 
+    const inferCountryFromLead = (contactInfo, websiteUrl) => {
+      const info = String(contactInfo || "").trim();
+      if (info) {
+        const compact = info.replace(/[^+\d]/g, "");
+        const prefixes = [
+          ["+971", "UAE"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
+          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"],
+          ["+31", "Netherlands"], ["+64", "New Zealand"], ["+1", "USA"],
+        ];
+        for (const [p, name] of prefixes) {
+          if (compact.includes(p)) return name;
+        }
+      }
+      const rawUrl = String(websiteUrl || "").trim().toLowerCase();
+      if (rawUrl) {
+        const host = rawUrl.split("://").pop().split("/")[0].split("?")[0].split(":")[0];
+        const tlds = [
+          [".co.in", "India"], [".in", "India"], [".co.uk", "UK"], [".uk", "UK"],
+          [".com.au", "Australia"], [".au", "Australia"], [".ca", "Canada"],
+          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"],
+          [".fr", "France"], [".nl", "Netherlands"], [".nz", "New Zealand"],
+        ];
+        for (const [tld, name] of tlds) {
+          if (host.endsWith(tld)) return name;
+        }
+      }
+      return "";
+    };
+
     const formatCountryBadge = (country) => {
       const c = String(country || "").trim();
       if (!c) return "";
@@ -1410,6 +1439,7 @@
       if (l.niche) subParts.push(`<span>${escapeHtml(l.niche)}</span>`);
       if (chHtml) subParts.push(chHtml);
       const touches = Number(l.touch_count || 0);
+      const countryStr = l.country || inferCountryFromLead(l.contact_info, l.website_url);
       return `
       <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
         <div class="lead-card-top">
@@ -1437,7 +1467,7 @@
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}">${fuIso ? `⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "⏰ Set FU"}</button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           <span class="lead-card-badge">Touches: ${touches}</span>
-          ${l.country ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(l.country))}</span>` : ""}
+          ${countryStr ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(countryStr))}</span>` : ""}
         </div>
         ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-card-problem", "Click to add problem...")}
         ${renderEditableCardBox(l, "notes", "Notes", "lead-card-notes", "Click to add notes...")}

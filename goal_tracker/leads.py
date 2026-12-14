@@ -151,6 +151,48 @@ class Lead:
         )
 
 
+def infer_country(contact_info: str, website_url: str) -> str:
+    """Infer country name from international phone prefix or website ccTLD."""
+    info = str(contact_info or "").strip()
+    if info:
+        compact = "".join(ch for ch in info if ch.isdigit() or ch == "+")
+        for prefix, name in (
+            ("+971", "UAE"),
+            ("+91", "India"),
+            ("+44", "UK"),
+            ("+61", "Australia"),
+            ("+65", "Singapore"),
+            ("+49", "Germany"),
+            ("+33", "France"),
+            ("+31", "Netherlands"),
+            ("+64", "New Zealand"),
+            ("+1", "USA"),
+        ):
+            if prefix in compact:
+                return name
+    raw_url = str(website_url or "").strip().lower()
+    if raw_url:
+        host = raw_url.split("://")[-1].split("/")[0].split("?")[0].split(":")[0]
+        for tld, name in (
+            (".co.in", "India"),
+            (".in", "India"),
+            (".co.uk", "UK"),
+            (".uk", "UK"),
+            (".com.au", "Australia"),
+            (".au", "Australia"),
+            (".ca", "Canada"),
+            (".ae", "UAE"),
+            (".sg", "Singapore"),
+            (".de", "Germany"),
+            (".fr", "France"),
+            (".nl", "Netherlands"),
+            (".nz", "New Zealand"),
+        ):
+            if host.endswith(tld):
+                return name
+    return ""
+
+
 @dataclass
 class LeadsState:
     """Persisted collection of Leads CRM records."""
@@ -161,6 +203,8 @@ class LeadsState:
     def add_lead(self, payload: dict[str, Any]) -> Lead:
         now_iso = datetime.now().isoformat(timespec="seconds")
         lead = Lead.from_dict({**payload, "id": uuid.uuid4().hex[:12], "created_at": now_iso, "updated_at": now_iso})
+        if not lead.country:
+            lead.country = infer_country(lead.contact_info, lead.website_url)
         if lead.touch_count == 0 and lead.status != "To Call":
             lead.touch_count = 1
         if not lead.activity_log:
@@ -211,6 +255,8 @@ class LeadsState:
                 now_iso = datetime.now().isoformat(timespec="seconds")
                 merged["updated_at"] = now_iso
                 updated = Lead.from_dict(merged)
+                if not updated.country and ("contact_info" in clean_payload or "website_url" in clean_payload):
+                    updated.country = infer_country(updated.contact_info, updated.website_url)
                 if updated.status in ("Won", "Lost"):
                     updated.follow_up_date = ""
                 status_changed = updated.status != existing.status

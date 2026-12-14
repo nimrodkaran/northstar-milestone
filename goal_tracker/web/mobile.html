@@ -3061,6 +3061,12 @@
         contact_name: document.getElementById("f-contact").value.trim(),
         niche: document.getElementById("f-niche").value.trim(),
         contact_info: info,
+        ...((() => {
+          const existingLead = isEdit ? (dashData.leads || []).find((x) => x.id === editingLeadId) : null;
+          if (existingLead && existingLead.country) return {};
+          const inferred = inferCountryFromLead(info, url);
+          return inferred ? { country: inferred } : {};
+        })()),
         channels: finalChannels,
         channel: finalChannels.join(", "),
         status: document.getElementById("f-status").value,
@@ -3332,6 +3338,35 @@
       netherlands: "Europe/Amsterdam", nl: "Europe/Amsterdam",
       "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
     };
+
+    function inferCountryFromLead(contactInfo, websiteUrl) {
+      const info = String(contactInfo || "").trim();
+      if (info) {
+        const compact = info.replace(/[^+\d]/g, "");
+        const prefixes = [
+          ["+971", "UAE"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
+          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"],
+          ["+31", "Netherlands"], ["+64", "New Zealand"], ["+1", "USA"],
+        ];
+        for (const [p, name] of prefixes) {
+          if (compact.includes(p)) return name;
+        }
+      }
+      const rawUrl = String(websiteUrl || "").trim().toLowerCase();
+      if (rawUrl) {
+        const host = rawUrl.split("://").pop().split("/")[0].split("?")[0].split(":")[0];
+        const tlds = [
+          [".co.in", "India"], [".in", "India"], [".co.uk", "UK"], [".uk", "UK"],
+          [".com.au", "Australia"], [".au", "Australia"], [".ca", "Canada"],
+          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"],
+          [".fr", "France"], [".nl", "Netherlands"], [".nz", "New Zealand"],
+        ];
+        for (const [tld, name] of tlds) {
+          if (host.endsWith(tld)) return name;
+        }
+      }
+      return "";
+    }
 
     function formatCountryBadge(country) {
       const c = String(country || "").trim();
@@ -3922,7 +3957,7 @@
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
-                ${l.country ? `<span class="lead-badge">${esc(formatCountryBadge(l.country))}</span>` : ""}
+                ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
               </div>
               ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
               ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
@@ -4079,7 +4114,7 @@
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <span class="lead-badge">Touches: ${touches}</span>
-            ${l.country ? `<span class="lead-badge">${esc(formatCountryBadge(l.country))}</span>` : ""}
+            ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
           </div>
           ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
           ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
