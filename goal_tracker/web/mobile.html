@@ -34,13 +34,6 @@
       padding-bottom: 0;
       line-height: 1.35;
     }
-    html.add-tab-active,
-    body.add-tab-active {
-      height: 100dvh;
-      max-height: 100dvh;
-      overflow: hidden;
-      overscroll-behavior-y: none;
-    }
     header {
       position: sticky;
       top: 0;
@@ -160,20 +153,6 @@
       flex-direction: column;
       gap: 5px;
     }
-    body.add-tab-active .shell,
-    body.add-tab-active main,
-    body.add-tab-active #view-add,
-    body.add-tab-active #add-form {
-      min-height: 0;
-      overflow: hidden;
-    }
-    body.add-tab-active .add-top {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior-y: contain;
-      -webkit-overflow-scrolling: touch;
-    }
     .row2 {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -274,6 +253,26 @@
     #view-add #add-edit-search {
       height: 34px;
       font-size: 14px;
+    }
+    @media (max-height: 750px) {
+      .header-inner { padding: 7px 14px; }
+      .tabs { padding-top: 5px; }
+      .tab-btn { height: 32px; }
+      main { padding-top: 5px; }
+      .add-card { gap: 4px; padding: 7px 10px; }
+      .add-card input,
+      .add-card .dropdown-btn,
+      .add-card .inline-btn,
+      .add-card .date-picker-wrap { height: 31px; }
+      .add-card .dropdown-btn-icon { width: 31px; }
+      .add-card #f-problem,
+      .add-card #f-notes {
+        height: 38px;
+        min-height: 38px !important;
+      }
+      #view-add #add-edit-search { height: 32px; }
+      .sticky-bar { padding: 5px 14px calc(5px + env(safe-area-inset-bottom, 0px)); }
+      .clear-btn, .submit-btn { height: 36px; }
     }
     .sec-head {
       display: flex;
