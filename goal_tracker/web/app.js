@@ -1369,18 +1369,53 @@
         .join(", ");
     };
 
-    const COUNTRY_TZ_MAP = {
-      india: "Asia/Kolkata", in: "Asia/Kolkata",
-      usa: "America/New_York", us: "America/New_York", "united states": "America/New_York", america: "America/New_York",
-      uk: "Europe/London", "united kingdom": "Europe/London", gb: "Europe/London", england: "Europe/London", britain: "Europe/London",
-      canada: "America/Toronto", ca: "America/Toronto",
-      australia: "Australia/Sydney", au: "Australia/Sydney",
-      uae: "Asia/Dubai", dubai: "Asia/Dubai", "united arab emirates": "Asia/Dubai",
-      singapore: "Asia/Singapore", sg: "Asia/Singapore",
-      germany: "Europe/Berlin", de: "Europe/Berlin",
-      france: "Europe/Paris", fr: "Europe/Paris",
-      netherlands: "Europe/Amsterdam", nl: "Europe/Amsterdam",
-      "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
+    const COUNTRY_META_MAP = {
+      india: { tz: "Asia/Kolkata", flag: "🇮🇳" },
+      in: { tz: "Asia/Kolkata", flag: "🇮🇳" },
+      usa: { tz: "America/New_York", flag: "🇺🇸" },
+      us: { tz: "America/New_York", flag: "🇺🇸" },
+      "united states": { tz: "America/New_York", flag: "🇺🇸" },
+      america: { tz: "America/New_York", flag: "🇺🇸" },
+      uk: { tz: "Europe/London", flag: "🇬🇧" },
+      "united kingdom": { tz: "Europe/London", flag: "🇬🇧" },
+      gb: { tz: "Europe/London", flag: "🇬🇧" },
+      england: { tz: "Europe/London", flag: "🇬🇧" },
+      britain: { tz: "Europe/London", flag: "🇬🇧" },
+      canada: { tz: "America/Toronto", flag: "🇨🇦" },
+      ca: { tz: "America/Toronto", flag: "🇨🇦" },
+      australia: { tz: "Australia/Sydney", flag: "🇦🇺" },
+      au: { tz: "Australia/Sydney", flag: "🇦🇺" },
+      uae: { tz: "Asia/Dubai", flag: "🇦🇪" },
+      dubai: { tz: "Asia/Dubai", flag: "🇦🇪" },
+      "united arab emirates": { tz: "Asia/Dubai", flag: "🇦🇪" },
+      singapore: { tz: "Asia/Singapore", flag: "🇸🇬" },
+      sg: { tz: "Asia/Singapore", flag: "🇸🇬" },
+      germany: { tz: "Europe/Berlin", flag: "🇩🇪" },
+      de: { tz: "Europe/Berlin", flag: "🇩🇪" },
+      france: { tz: "Europe/Paris", flag: "🇫🇷" },
+      fr: { tz: "Europe/Paris", flag: "🇫🇷" },
+      netherlands: { tz: "Europe/Amsterdam", flag: "🇳🇱" },
+      nl: { tz: "Europe/Amsterdam", flag: "🇳🇱" },
+      "new zealand": { tz: "Pacific/Auckland", flag: "🇳🇿" },
+      nz: { tz: "Pacific/Auckland", flag: "🇳🇿" },
+      ireland: { tz: "Europe/Dublin", flag: "🇮🇪" },
+      ie: { tz: "Europe/Dublin", flag: "🇮🇪" },
+      spain: { tz: "Europe/Madrid", flag: "🇪🇸" },
+      es: { tz: "Europe/Madrid", flag: "🇪🇸" },
+      italy: { tz: "Europe/Rome", flag: "🇮🇹" },
+      it: { tz: "Europe/Rome", flag: "🇮🇹" },
+      switzerland: { tz: "Europe/Zurich", flag: "🇨🇭" },
+      ch: { tz: "Europe/Zurich", flag: "🇨🇭" },
+      sweden: { tz: "Europe/Stockholm", flag: "🇸🇪" },
+      se: { tz: "Europe/Stockholm", flag: "🇸🇪" },
+      japan: { tz: "Asia/Tokyo", flag: "🇯🇵" },
+      jp: { tz: "Asia/Tokyo", flag: "🇯🇵" },
+      brazil: { tz: "America/Sao_Paulo", flag: "🇧🇷" },
+      br: { tz: "America/Sao_Paulo", flag: "🇧🇷" },
+      mexico: { tz: "America/Mexico_City", flag: "🇲🇽" },
+      mx: { tz: "America/Mexico_City", flag: "🇲🇽" },
+      "south africa": { tz: "Africa/Johannesburg", flag: "🇿🇦" },
+      za: { tz: "Africa/Johannesburg", flag: "🇿🇦" },
     };
 
     const inferCountryFromLead = (contactInfo, websiteUrl) => {
@@ -1388,9 +1423,11 @@
       if (info) {
         const compact = info.replace(/[^+\d]/g, "");
         const prefixes = [
-          ["+971", "UAE"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
-          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"],
-          ["+31", "Netherlands"], ["+64", "New Zealand"], ["+1", "USA"],
+          ["+971", "UAE"], ["+353", "Ireland"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
+          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"], ["+31", "Netherlands"],
+          ["+64", "New Zealand"], ["+34", "Spain"], ["+39", "Italy"], ["+41", "Switzerland"],
+          ["+46", "Sweden"], ["+81", "Japan"], ["+55", "Brazil"], ["+52", "Mexico"], ["+27", "South Africa"],
+          ["+1", "USA"],
         ];
         for (const [p, name] of prefixes) {
           if (compact.includes(p)) return name;
@@ -1402,8 +1439,10 @@
         const tlds = [
           [".co.in", "India"], [".in", "India"], [".co.uk", "UK"], [".uk", "UK"],
           [".com.au", "Australia"], [".au", "Australia"], [".ca", "Canada"],
-          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"],
-          [".fr", "France"], [".nl", "Netherlands"], [".nz", "New Zealand"],
+          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"], [".fr", "France"],
+          [".nl", "Netherlands"], [".nz", "New Zealand"], [".ie", "Ireland"],
+          [".es", "Spain"], [".it", "Italy"], [".ch", "Switzerland"], [".se", "Sweden"],
+          [".jp", "Japan"], [".br", "Brazil"], [".mx", "Mexico"], [".za", "South Africa"],
         ];
         for (const [tld, name] of tlds) {
           if (host.endsWith(tld)) return name;
@@ -1415,13 +1454,15 @@
     const formatCountryBadge = (country) => {
       const c = String(country || "").trim();
       if (!c) return "";
-      const tz = COUNTRY_TZ_MAP[c.toLowerCase()];
-      if (!tz) return `🌍 ${c}`;
+      const meta = COUNTRY_META_MAP[c.toLowerCase()];
+      const flag = (meta && meta.flag) || "🌍";
+      const tz = meta && meta.tz;
+      if (!tz) return `${flag} ${c}`;
       try {
         const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
-        return `🌍 ${c} · ${tm}`;
+        return `${flag} ${c} · ${tm}`;
       } catch (_e) {
-        return `🌍 ${c}`;
+        return `${flag} ${c}`;
       }
     };
 

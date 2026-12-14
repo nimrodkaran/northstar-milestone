@@ -1606,22 +1606,46 @@
     .social-icon-tg { color: #38bdf8; }
     .kpi-strip {
       display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
+      flex-direction: column;
+      gap: 6px;
       margin-bottom: 10px;
-      scrollbar-width: none;
     }
-    .kpi-strip::-webkit-scrollbar { display: none; }
+    .kpi-primary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .kpi-secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
     .kpi-card {
-      flex: 0 0 auto;
-      min-width: 96px;
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 11px;
+      border-radius: 10px;
+      padding: 7px 8px;
       text-align: left;
       cursor: pointer;
+    }
+    .kpi-card-sm {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      border-radius: 9px;
+    }
+    .kpi-card-sm .kpi-lbl {
+      font-size: 0.58rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-card-sm .kpi-val {
+      font-size: 0.76rem;
+      margin-top: 0;
+      flex-shrink: 0;
     }
     .kpi-card.kpi-gold { border-color: var(--gold-border); background: rgba(226, 180, 104, 0.08); }
     .kpi-card.kpi-red { border-color: rgba(248, 113, 113, 0.35); }
@@ -1629,17 +1653,19 @@
     .kpi-card.active { box-shadow: inset 0 0 0 1px var(--gold); }
     .kpi-lbl {
       font-family: ui-monospace, monospace;
-      font-size: 0.63rem;
+      font-size: 0.58rem;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       color: var(--muted);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kpi-val {
       font-family: ui-monospace, monospace;
-      font-size: 1.05rem;
+      font-size: 0.94rem;
       font-weight: 700;
-      margin-top: 3px;
+      margin-top: 2px;
       color: var(--text);
       white-space: nowrap;
     }
@@ -3178,23 +3204,35 @@
       const el = document.getElementById("kpi-strip");
       if (!el) return;
       const k = computeKpis();
-      const items = [
-        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "kpi-gold", color: "#a78bfa" },
-        { key: "__added_today__", label: "ADDED TODAY", val: String(k.addedToday), cls: "kpi-green", color: "var(--sage)" },
-        { key: "To Call", label: "TO CALL", val: `${k.toCallToday} / ${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
-        { key: "Follow-up", label: "FOLLOW UPS", val: `${k.dueToday} / ${k.counts["Follow-up"]}`, cls: "kpi-gold", color: "var(--gold)" },
+      const primary = [
+        { key: "", label: "TOTAL", val: String(k.total), cls: "kpi-gold", color: "#a78bfa" },
+        { key: "__added_today__", label: "TODAY", val: `+${k.addedToday}`, cls: "kpi-green", color: "var(--sage)" },
+        { key: "To Call", label: "TO CALL", val: `${k.toCallToday}/${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
+        { key: "Follow-up", label: "FOLLOW UP", val: `${k.dueToday}/${k.counts["Follow-up"]}`, cls: "kpi-gold", color: "var(--gold)" },
+      ];
+      const secondary = [
         { key: "__overdue__", label: "OVERDUE", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
-        { key: "Didn't Connect", label: "DIDN'T CONNECT", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
+        { key: "Didn't Connect", label: "NO CONN", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
         { key: "Replied", label: "REPLIED", val: String(k.counts.Replied), cls: "", color: "#60a5fa" },
         { key: "Booked", label: "BOOKED", val: String(k.counts.Booked), cls: "", color: "var(--gold)" },
         { key: "Lost", label: "LOST", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
         { key: "Won", label: "WON", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
       ];
-      el.innerHTML = items.map((it) => `
-        <button type="button" class="kpi-card ${it.cls} ${listStatusFilter === it.key ? "active" : ""}" data-kpi-filter="${esc(it.key)}">
-          <div class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</div>
-          <div class="kpi-val" style="color:${it.color};">${esc(it.val)}</div>
-        </button>`).join("");
+      el.innerHTML = `
+        <div class="kpi-primary-grid">
+          ${primary.map((it) => `
+            <button type="button" class="kpi-card ${it.cls} ${listStatusFilter === it.key ? "active" : ""}" data-kpi-filter="${esc(it.key)}">
+              <div class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</div>
+              <div class="kpi-val" style="color:${it.color};">${esc(it.val)}</div>
+            </button>`).join("")}
+        </div>
+        <div class="kpi-secondary-grid">
+          ${secondary.map((it) => `
+            <button type="button" class="kpi-card kpi-card-sm ${it.cls} ${listStatusFilter === it.key ? "active" : ""}" data-kpi-filter="${esc(it.key)}">
+              <span class="kpi-lbl" style="color:${it.color}; opacity:0.85;">${it.label}</span>
+              <span class="kpi-val" style="color:${it.color};">${esc(it.val)}</span>
+            </button>`).join("")}
+        </div>`;
       renderQChips();
     }
 
@@ -3325,18 +3363,53 @@
         </div>`;
     }
 
-    const COUNTRY_TZ_MAP = {
-      india: "Asia/Kolkata", in: "Asia/Kolkata",
-      usa: "America/New_York", us: "America/New_York", "united states": "America/New_York", america: "America/New_York",
-      uk: "Europe/London", "united kingdom": "Europe/London", gb: "Europe/London", england: "Europe/London", britain: "Europe/London",
-      canada: "America/Toronto", ca: "America/Toronto",
-      australia: "Australia/Sydney", au: "Australia/Sydney",
-      uae: "Asia/Dubai", dubai: "Asia/Dubai", "united arab emirates": "Asia/Dubai",
-      singapore: "Asia/Singapore", sg: "Asia/Singapore",
-      germany: "Europe/Berlin", de: "Europe/Berlin",
-      france: "Europe/Paris", fr: "Europe/Paris",
-      netherlands: "Europe/Amsterdam", nl: "Europe/Amsterdam",
-      "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
+    const COUNTRY_META_MAP = {
+      india: { tz: "Asia/Kolkata", flag: "🇮🇳" },
+      in: { tz: "Asia/Kolkata", flag: "🇮🇳" },
+      usa: { tz: "America/New_York", flag: "🇺🇸" },
+      us: { tz: "America/New_York", flag: "🇺🇸" },
+      "united states": { tz: "America/New_York", flag: "🇺🇸" },
+      america: { tz: "America/New_York", flag: "🇺🇸" },
+      uk: { tz: "Europe/London", flag: "🇬🇧" },
+      "united kingdom": { tz: "Europe/London", flag: "🇬🇧" },
+      gb: { tz: "Europe/London", flag: "🇬🇧" },
+      england: { tz: "Europe/London", flag: "🇬🇧" },
+      britain: { tz: "Europe/London", flag: "🇬🇧" },
+      canada: { tz: "America/Toronto", flag: "🇨🇦" },
+      ca: { tz: "America/Toronto", flag: "🇨🇦" },
+      australia: { tz: "Australia/Sydney", flag: "🇦🇺" },
+      au: { tz: "Australia/Sydney", flag: "🇦🇺" },
+      uae: { tz: "Asia/Dubai", flag: "🇦🇪" },
+      dubai: { tz: "Asia/Dubai", flag: "🇦🇪" },
+      "united arab emirates": { tz: "Asia/Dubai", flag: "🇦🇪" },
+      singapore: { tz: "Asia/Singapore", flag: "🇸🇬" },
+      sg: { tz: "Asia/Singapore", flag: "🇸🇬" },
+      germany: { tz: "Europe/Berlin", flag: "🇩🇪" },
+      de: { tz: "Europe/Berlin", flag: "🇩🇪" },
+      france: { tz: "Europe/Paris", flag: "🇫🇷" },
+      fr: { tz: "Europe/Paris", flag: "🇫🇷" },
+      netherlands: { tz: "Europe/Amsterdam", flag: "🇳🇱" },
+      nl: { tz: "Europe/Amsterdam", flag: "🇳🇱" },
+      "new zealand": { tz: "Pacific/Auckland", flag: "🇳🇿" },
+      nz: { tz: "Pacific/Auckland", flag: "🇳🇿" },
+      ireland: { tz: "Europe/Dublin", flag: "🇮🇪" },
+      ie: { tz: "Europe/Dublin", flag: "🇮🇪" },
+      spain: { tz: "Europe/Madrid", flag: "🇪🇸" },
+      es: { tz: "Europe/Madrid", flag: "🇪🇸" },
+      italy: { tz: "Europe/Rome", flag: "🇮🇹" },
+      it: { tz: "Europe/Rome", flag: "🇮🇹" },
+      switzerland: { tz: "Europe/Zurich", flag: "🇨🇭" },
+      ch: { tz: "Europe/Zurich", flag: "🇨🇭" },
+      sweden: { tz: "Europe/Stockholm", flag: "🇸🇪" },
+      se: { tz: "Europe/Stockholm", flag: "🇸🇪" },
+      japan: { tz: "Asia/Tokyo", flag: "🇯🇵" },
+      jp: { tz: "Asia/Tokyo", flag: "🇯🇵" },
+      brazil: { tz: "America/Sao_Paulo", flag: "🇧🇷" },
+      br: { tz: "America/Sao_Paulo", flag: "🇧🇷" },
+      mexico: { tz: "America/Mexico_City", flag: "🇲🇽" },
+      mx: { tz: "America/Mexico_City", flag: "🇲🇽" },
+      "south africa": { tz: "Africa/Johannesburg", flag: "🇿🇦" },
+      za: { tz: "Africa/Johannesburg", flag: "🇿🇦" },
     };
 
     function inferCountryFromLead(contactInfo, websiteUrl) {
@@ -3344,9 +3417,11 @@
       if (info) {
         const compact = info.replace(/[^+\d]/g, "");
         const prefixes = [
-          ["+971", "UAE"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
-          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"],
-          ["+31", "Netherlands"], ["+64", "New Zealand"], ["+1", "USA"],
+          ["+971", "UAE"], ["+353", "Ireland"], ["+91", "India"], ["+44", "UK"], ["+61", "Australia"],
+          ["+65", "Singapore"], ["+49", "Germany"], ["+33", "France"], ["+31", "Netherlands"],
+          ["+64", "New Zealand"], ["+34", "Spain"], ["+39", "Italy"], ["+41", "Switzerland"],
+          ["+46", "Sweden"], ["+81", "Japan"], ["+55", "Brazil"], ["+52", "Mexico"], ["+27", "South Africa"],
+          ["+1", "USA"],
         ];
         for (const [p, name] of prefixes) {
           if (compact.includes(p)) return name;
@@ -3358,8 +3433,10 @@
         const tlds = [
           [".co.in", "India"], [".in", "India"], [".co.uk", "UK"], [".uk", "UK"],
           [".com.au", "Australia"], [".au", "Australia"], [".ca", "Canada"],
-          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"],
-          [".fr", "France"], [".nl", "Netherlands"], [".nz", "New Zealand"],
+          [".ae", "UAE"], [".sg", "Singapore"], [".de", "Germany"], [".fr", "France"],
+          [".nl", "Netherlands"], [".nz", "New Zealand"], [".ie", "Ireland"],
+          [".es", "Spain"], [".it", "Italy"], [".ch", "Switzerland"], [".se", "Sweden"],
+          [".jp", "Japan"], [".br", "Brazil"], [".mx", "Mexico"], [".za", "South Africa"],
         ];
         for (const [tld, name] of tlds) {
           if (host.endsWith(tld)) return name;
@@ -3371,13 +3448,15 @@
     function formatCountryBadge(country) {
       const c = String(country || "").trim();
       if (!c) return "";
-      const tz = COUNTRY_TZ_MAP[c.toLowerCase()];
-      if (!tz) return `🌍 ${c}`;
+      const meta = COUNTRY_META_MAP[c.toLowerCase()];
+      const flag = (meta && meta.flag) || "🌍";
+      const tz = meta && meta.tz;
+      if (!tz) return `${flag} ${c}`;
       try {
         const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
-        return `🌍 ${c} · ${tm}`;
+        return `${flag} ${c} · ${tm}`;
       } catch (_e) {
-        return `🌍 ${c}`;
+        return `${flag} ${c}`;
       }
     }
 

@@ -158,6 +158,7 @@ def infer_country(contact_info: str, website_url: str) -> str:
         compact = "".join(ch for ch in info if ch.isdigit() or ch == "+")
         for prefix, name in (
             ("+971", "UAE"),
+            ("+353", "Ireland"),
             ("+91", "India"),
             ("+44", "UK"),
             ("+61", "Australia"),
@@ -166,6 +167,14 @@ def infer_country(contact_info: str, website_url: str) -> str:
             ("+33", "France"),
             ("+31", "Netherlands"),
             ("+64", "New Zealand"),
+            ("+34", "Spain"),
+            ("+39", "Italy"),
+            ("+41", "Switzerland"),
+            ("+46", "Sweden"),
+            ("+81", "Japan"),
+            ("+55", "Brazil"),
+            ("+52", "Mexico"),
+            ("+27", "South Africa"),
             ("+1", "USA"),
         ):
             if prefix in compact:
@@ -187,6 +196,15 @@ def infer_country(contact_info: str, website_url: str) -> str:
             (".fr", "France"),
             (".nl", "Netherlands"),
             (".nz", "New Zealand"),
+            (".ie", "Ireland"),
+            (".es", "Spain"),
+            (".it", "Italy"),
+            (".ch", "Switzerland"),
+            (".se", "Sweden"),
+            (".jp", "Japan"),
+            (".br", "Brazil"),
+            (".mx", "Mexico"),
+            (".za", "South Africa"),
         ):
             if host.endswith(tld):
                 return name
