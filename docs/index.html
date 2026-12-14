@@ -28,7 +28,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
+      min-height: 100dvh;
       padding-bottom: 0;
       line-height: 1.35;
     }
@@ -126,8 +126,8 @@
     .stack {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      padding-bottom: 0;
+      gap: 6px;
+      padding-bottom: 58px;
     }
     .row2 {
       display: grid;
@@ -167,32 +167,32 @@
       gap: 12px;
     }
     .add-card {
-      gap: 7px;
-      padding: 10px;
+      gap: 6px;
+      padding: 9px 10px;
     }
     .add-card .field {
-      gap: 3px;
+      gap: 2px;
     }
     .add-card label {
-      font-size: 0.71rem;
+      font-size: 0.7rem;
       line-height: 1.15;
     }
     .add-card input,
     .add-card .dropdown-btn,
     .add-card .inline-btn,
     .add-card .date-picker-wrap {
-      height: 36px;
-      font-size: 14.5px;
+      height: 35px;
+      font-size: 14px;
     }
     .add-card input {
-      padding: 6px 10px;
+      padding: 5px 10px;
     }
     .add-card .dropdown-btn,
     .add-card .date-picker-wrap {
       padding: 0 10px;
     }
     .add-card .dropdown-btn-icon {
-      width: 36px;
+      width: 35px;
       padding: 0;
     }
     .add-card .inline-btn {
@@ -464,16 +464,17 @@
     .prob-chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
       align-items: center;
+      margin-top: 2px;
     }
     .prob-chip {
       border: 1px solid var(--border);
       background: var(--inset);
       color: var(--muted);
       border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 0.76rem;
+      padding: 4px 7px;
+      font-size: 0.67rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -620,10 +621,11 @@
       border-top: 1px solid var(--border);
     }
     .sticky-bar {
-      position: sticky;
+      position: fixed;
+      left: 0;
+      right: 0;
       bottom: 0;
       z-index: 25;
-      margin: 0 -14px;
       background: rgba(17, 17, 16, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -1596,7 +1598,7 @@
 
             <div class="field">
               <label for="f-problem">Problem Found *</label>
-              <textarea id="f-problem" rows="2" required autocomplete="off" style="min-height:54px; padding:7px 10px; font-size:14.5px;"></textarea>
+              <textarea id="f-problem" rows="2" required autocomplete="off" style="min-height:48px; padding:6px 10px; font-size:14px;"></textarea>
               <div id="f-prob-chips" class="prob-chips-row"></div>
             </div>
 
