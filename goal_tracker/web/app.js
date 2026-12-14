@@ -1369,6 +1369,33 @@
         .join(", ");
     };
 
+    const COUNTRY_TZ_MAP = {
+      india: "Asia/Kolkata", in: "Asia/Kolkata",
+      usa: "America/New_York", us: "America/New_York", "united states": "America/New_York", america: "America/New_York",
+      uk: "Europe/London", "united kingdom": "Europe/London", gb: "Europe/London", england: "Europe/London", britain: "Europe/London",
+      canada: "America/Toronto", ca: "America/Toronto",
+      australia: "Australia/Sydney", au: "Australia/Sydney",
+      uae: "Asia/Dubai", dubai: "Asia/Dubai", "united arab emirates": "Asia/Dubai",
+      singapore: "Asia/Singapore", sg: "Asia/Singapore",
+      germany: "Europe/Berlin", de: "Europe/Berlin",
+      france: "Europe/Paris", fr: "Europe/Paris",
+      netherlands: "Europe/Amsterdam", nl: "Europe/Amsterdam",
+      "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
+    };
+
+    const formatCountryBadge = (country) => {
+      const c = String(country || "").trim();
+      if (!c) return "";
+      const tz = COUNTRY_TZ_MAP[c.toLowerCase()];
+      if (!tz) return `🌍 ${c}`;
+      try {
+        const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
+        return `🌍 ${c} · ${tm}`;
+      } catch (_e) {
+        return `🌍 ${c}`;
+      }
+    };
+
     const renderLeadCard = (l, primaryLabel, cardNum = 0) => {
       const addedToday = isLeadAddedToday(l, todayStr);
       const dcIso = dmyToIso(l.date_contacted || "");
@@ -1410,6 +1437,7 @@
           <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}">${fuIso ? `⏰ FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "⏰ Set FU"}</button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           <span class="lead-card-badge">Touches: ${touches}</span>
+          ${l.country ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(l.country))}</span>` : ""}
         </div>
         ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-card-problem", "Click to add problem...")}
         ${renderEditableCardBox(l, "notes", "Notes", "lead-card-notes", "Click to add notes...")}

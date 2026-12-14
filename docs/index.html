@@ -2593,7 +2593,10 @@
       lbl.textContent = `Synced ${ago} · ↻`;
     }
 
-    document.getElementById("btn-sync-status").addEventListener("click", () => fetchLeads(true));
+    document.getElementById("btn-sync-status").addEventListener("click", async () => {
+      if (getOfflineQueue().length) await syncOfflineQueue(false);
+      await fetchLeads(true);
+    });
     setInterval(updateSyncLabel, 5000);
 
     async function fetchCloudLeads(showFeedback = false) {
@@ -2603,10 +2606,13 @@
       const res = await fetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`, {
         headers: sbHeaders(),
       });
-      if (!res.ok) {
+      if (res && !res.ok) {
         syncStateKind = "off";
         updateSyncLabel();
-        if (showFeedback) showToast(`Supabase sync failed (${res.status}). Check key.`, false);
+        if (showFeedback) {
+          showToast(`Supabase sync failed (${res.status}). Check key.`, false);
+          showGlobalToast(`Sync failed (${res.status})`, false);
+        }
         return false;
       }
       const rows = await res.json();
@@ -2616,7 +2622,10 @@
         lastSyncedAt = Date.now();
         syncStateKind = "live";
         updateSyncLabel();
-        if (showFeedback) showToast(`Synced ${rows.length} leads!`, true);
+        if (showFeedback) {
+          showToast(`Synced ${rows.length} leads!`, true);
+          showGlobalToast(`Synced ${rows.length} leads`, false);
+        }
       }
       return true;
     }
@@ -3310,6 +3319,33 @@
         </div>`;
     }
 
+    const COUNTRY_TZ_MAP = {
+      india: "Asia/Kolkata", in: "Asia/Kolkata",
+      usa: "America/New_York", us: "America/New_York", "united states": "America/New_York", america: "America/New_York",
+      uk: "Europe/London", "united kingdom": "Europe/London", gb: "Europe/London", england: "Europe/London", britain: "Europe/London",
+      canada: "America/Toronto", ca: "America/Toronto",
+      australia: "Australia/Sydney", au: "Australia/Sydney",
+      uae: "Asia/Dubai", dubai: "Asia/Dubai", "united arab emirates": "Asia/Dubai",
+      singapore: "Asia/Singapore", sg: "Asia/Singapore",
+      germany: "Europe/Berlin", de: "Europe/Berlin",
+      france: "Europe/Paris", fr: "Europe/Paris",
+      netherlands: "Europe/Amsterdam", nl: "Europe/Amsterdam",
+      "new zealand": "Pacific/Auckland", nz: "Pacific/Auckland",
+    };
+
+    function formatCountryBadge(country) {
+      const c = String(country || "").trim();
+      if (!c) return "";
+      const tz = COUNTRY_TZ_MAP[c.toLowerCase()];
+      if (!tz) return `🌍 ${c}`;
+      try {
+        const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
+        return `🌍 ${c} · ${tm}`;
+      } catch (_e) {
+        return `🌍 ${c}`;
+      }
+    }
+
     function formatContactNames(raw) {
       const pre = String(raw || "")
         .replace(/([a-z])((?:Dr|Mr|Mrs|Ms|Prof)\.)/g, "$1\n$2")
@@ -3886,6 +3922,7 @@
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <span class="lead-badge">Touches: ${Number(l.touch_count || 0)}</span>
+                ${l.country ? `<span class="lead-badge">${esc(formatCountryBadge(l.country))}</span>` : ""}
               </div>
               ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
               ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
@@ -4042,6 +4079,7 @@
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${fuIso ? `⏰ FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "⏰ Set FU"}</button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <span class="lead-badge">Touches: ${touches}</span>
+            ${l.country ? `<span class="lead-badge">${esc(formatCountryBadge(l.country))}</span>` : ""}
           </div>
           ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
           ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
@@ -4670,9 +4708,9 @@
         <div class="dp-grid">${cells}</div>
         <div class="dp-footer">
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            ${datePopoverState.allowClear ? "" : `<button type="button" class="mini-btn" data-dp-action="today">Today</button>`}
-            <button type="button" class="mini-btn" data-dp-action="tomorrow">Tomorrow</button>
-            ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="plus3">+3d</button><button type="button" class="mini-btn" data-dp-action="plus7">+7d</button>` : ""}
+            ${datePopoverState.allowClear
+              ? `<button type="button" class="mini-btn" data-dp-action="plus1">+1d</button><button type="button" class="mini-btn" data-dp-action="plus3">+3d</button><button type="button" class="mini-btn" data-dp-action="plus7">+7d</button>`
+              : `<button type="button" class="mini-btn" data-dp-action="today">Today</button><button type="button" class="mini-btn" data-dp-action="tomorrow">Tomorrow</button>`}
           </div>
           ${datePopoverState.allowClear ? `<button type="button" class="mini-btn" data-dp-action="clear">Clear</button>` : `<button type="button" class="mini-btn" data-dp-action="close">Close</button>`}
         </div>`;
@@ -4731,7 +4769,7 @@
         const cb = datePopoverState.onSelect;
         const val = kind === "today"
           ? todayIso()
-          : kind === "tomorrow"
+          : (kind === "tomorrow" || kind === "plus1")
             ? addDaysIso(1)
             : kind === "plus3"
               ? addDaysIso(3)
