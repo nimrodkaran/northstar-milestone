@@ -4348,11 +4348,23 @@
     });
     updateViewToggleUI();
 
+    function sortFocusQueue(list) {
+      const toCall = [];
+      const followUps = [];
+      const rest = [];
+      list.forEach((l) => {
+        if (l.status === "To Call") toCall.push(l);
+        else if (l.status === "Follow-up" || dmyToIso(l.follow_up_date || "")) followUps.push(l);
+        else rest.push(l);
+      });
+      return [...toCall, ...followUps, ...rest];
+    }
+
     function getFocusQueue(allFiltered, today) {
       if (focusShowAll || listStatusFilter || listNicheFilter || listChannelFilter || (document.getElementById("q-search").value || "").trim()) {
-        return allFiltered;
+        return sortFocusQueue(allFiltered);
       }
-      return allFiltered.filter((l) => {
+      const due = allFiltered.filter((l) => {
         if (l.status === "To Call") {
           const dcIso = dmyToIso(l.date_contacted || "");
           return !dcIso || dcIso <= today;
@@ -4360,6 +4372,7 @@
         const fuIso = dmyToIso(l.follow_up_date || "");
         return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso <= today);
       });
+      return sortFocusQueue(due);
     }
 
     function getOrderedFilteredLeads() {
