@@ -4033,6 +4033,7 @@
     let sheetLimit = 30;
     let focusShowAll = false;
     let focusLeadId = null;
+    let focusLastIdx = 0;
 
     const filterStBtnEl = document.getElementById("btn-filter-status");
     const filterStMenuEl = document.getElementById("filter-status-menu");
@@ -4441,6 +4442,7 @@
         const hasFilters = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || q);
         if (!queue.length) {
           focusLeadId = null;
+          focusLastIdx = 0;
           focusEl.innerHTML = `
             <div class="focus-wrap">
               <div class="focus-topbar">
@@ -4462,10 +4464,11 @@
             </div>`;
           return;
         }
-        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
-        if (idx < 0) idx = 0;
+        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : -1;
+        if (idx < 0) idx = Math.max(0, Math.min(focusLastIdx, queue.length - 1));
         const l = queue[idx];
         focusLeadId = l.id;
+        focusLastIdx = idx;
         const dcIso = dmyToIso(l.date_contacted || "");
         const fuIso = dmyToIso(l.follow_up_date || "");
         const addedToday = isLeadAddedToday(l, today);
@@ -5176,6 +5179,7 @@
       if (e.target && (e.target.id === "btn-focus-scope" || e.target.id === "btn-focus-browse-all")) {
         focusShowAll = e.target.id === "btn-focus-browse-all" ? true : !focusShowAll;
         focusLeadId = null;
+        focusLastIdx = 0;
         renderList();
         return;
       }

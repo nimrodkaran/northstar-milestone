@@ -77,6 +77,85 @@ class TestSupabaseLeadsSync(unittest.TestCase):
             self.assertEqual(err_st["state"], "error")
             self.assertIn("503", err_st["error"])
 
+    def test_failed_upsert_is_preserved_and_retried_on_pull(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = GoalController(storage=GoalStorage(root / "state.json"))
+            cfg_path = root / "supabase.json"
+            cfg_path.write_text(json.dumps({"url": "https://example.supabase.co", "key": "sb_test"}), encoding="utf-8")
+
+            sb = SupabaseLeadsSync(ctrl, config_path=cfg_path)
+            remote_rows: list[dict] = []
+            post_should_fail = True
+
+            def fake_req(method, path_query, payload=None, extra_headers=None):
+                if method == "POST":
+                    if post_should_fail:
+                        return (503, "temporarily unavailable")
+                    remote_rows.append(dict(payload))
+                    return (201, None)
+                if method == "GET":
+                    return (200, list(remote_rows))
+                return (204, None)
+
+            sb._request = fake_req  # type: ignore[method-assign]
+
+            res = ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "Sticky Lead"})
+            self.assertTrue(res["ok"])
+            self.assertFalse(sb.upsert_lead(res["lead"]))
+            self.assertEqual(sb.get_status()["pending_count"], 1)
+
+            # Pull while remote still lacks the lead and POST still fails: lead must NOT disappear.
+            self.assertFalse(sb.pull_all())
+            self.assertEqual([l.brand_name for l in ctrl.leads_state.leads], ["Sticky Lead"])
+            self.assertEqual(sb.get_status()["state"], "error")
+            self.assertEqual(sb.get_status()["pending_count"], 1)
+
+            # Remote recovers: next pull flushes pending upsert, clears queue, and syncs cleanly.
+            post_should_fail = False
+            self.assertTrue(sb.pull_all())
+            self.assertEqual(sb.get_status()["state"], "synced")
+            self.assertEqual(sb.get_status()["pending_count"], 0)
+            self.assertEqual([r["brand_name"] for r in remote_rows], ["Sticky Lead"])
+            self.assertEqual([l.brand_name for l in ctrl.leads_state.leads], ["Sticky Lead"])
+
+    def test_failed_delete_does_not_resurrect_on_pull(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = GoalController(storage=GoalStorage(root / "state.json"))
+            cfg_path = root / "supabase.json"
+            cfg_path.write_text(json.dumps({"url": "https://example.supabase.co", "key": "sb_test"}), encoding="utf-8")
+
+            sb = SupabaseLeadsSync(ctrl, config_path=cfg_path)
+            res = ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "To Delete"})
+            lead_row = dict(res["lead"])
+            remote_rows = [lead_row]
+            delete_should_fail = True
+
+            def fake_req(method, path_query, payload=None, extra_headers=None):
+                if method == "DELETE":
+                    if delete_should_fail:
+                        return (503, "down")
+                    remote_rows.clear()
+                    return (204, None)
+                if method == "GET":
+                    return (200, list(remote_rows))
+                return (204, None)
+
+            sb._request = fake_req  # type: ignore[method-assign]
+            ctrl.handle_bridge_action({"action": "lead_delete", "id": lead_row["id"]})
+            self.assertFalse(sb.delete_lead(lead_row["id"]))
+            self.assertEqual(sb.get_status()["pending_count"], 1)
+
+            self.assertFalse(sb.pull_all())
+            self.assertEqual(ctrl.leads_state.leads, [])
+
+            delete_should_fail = False
+            self.assertTrue(sb.pull_all())
+            self.assertEqual(sb.get_status()["pending_count"], 0)
+            self.assertEqual(remote_rows, [])
+            self.assertEqual(ctrl.leads_state.leads, [])
+
 
 if __name__ == "__main__":
     unittest.main()

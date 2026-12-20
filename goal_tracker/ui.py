@@ -307,6 +307,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             "last_synced_ms": 0,
             "last_synced_at": "",
             "error": "",
+            "pending_count": 0,
         }
 
     def _on_sync_status_changed(self) -> bool:

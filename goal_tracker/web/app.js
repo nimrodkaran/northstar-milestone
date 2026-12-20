@@ -706,10 +706,12 @@
     const pad = (n) => String(n).padStart(2, "0");
     const clock = `${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
     const base = `Last synced: ${rel} (${clock})`;
+    const pending = Number((syncInfo && syncInfo.pending_count) || 0);
+    const pendingSuffix = pending > 0 ? ` · ${pending} pending` : "";
     if (syncInfo && syncInfo.state === "error") {
-      return `${syncInfo.error ? `Sync error: ${syncInfo.error}` : "Sync failed"} · ${base}`;
+      return `${syncInfo.error ? `Sync error: ${syncInfo.error}` : "Sync failed"}${pendingSuffix} · ${base}`;
     }
-    return base;
+    return `${base}${pendingSuffix}`;
   }
 
   function renderLeadsSyncStatus() {

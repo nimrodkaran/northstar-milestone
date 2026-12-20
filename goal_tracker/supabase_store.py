@@ -78,11 +78,91 @@ class SupabaseLeadsSync:
         self.on_status_changed = on_status_changed
         self._lock = threading.Lock()
         self._status_lock = threading.Lock()
+        self._pending_lock = threading.Lock()
+        self._pending_upserts: dict[str, dict[str, Any]] = {}
+        self._pending_deletes: set[str] = set()
+        self._pending_rev: dict[str, int] = {}
         self._active_ops = 0
         self._last_status = "idle" if self.is_configured() else "unconfigured"
         self._last_synced_ms = 0
         self._last_synced_iso = ""
         self._last_error = ""
+
+    def _queue_upsert(self, lead_dict: dict[str, Any]) -> Optional[tuple[str, int]]:
+        lead_id = str(lead_dict.get("id") or "").strip()
+        if not lead_id:
+            return None
+        with self._pending_lock:
+            self._pending_deletes.discard(lead_id)
+            self._pending_upserts[lead_id] = dict(lead_dict)
+            rev = self._pending_rev.get(lead_id, 0) + 1
+            self._pending_rev[lead_id] = rev
+            return lead_id, rev
+
+    def _queue_delete(self, lead_id: str) -> Optional[tuple[str, int]]:
+        lid = str(lead_id or "").strip()
+        if not lid:
+            return None
+        with self._pending_lock:
+            self._pending_upserts.pop(lid, None)
+            self._pending_deletes.add(lid)
+            rev = self._pending_rev.get(lid, 0) + 1
+            self._pending_rev[lid] = rev
+            return lid, rev
+
+    def _clear_pending_upsert(self, lead_id: str, rev: int) -> None:
+        with self._pending_lock:
+            if self._pending_rev.get(lead_id) == rev:
+                self._pending_upserts.pop(lead_id, None)
+
+    def _clear_pending_delete(self, lead_id: str, rev: int) -> None:
+        with self._pending_lock:
+            if self._pending_rev.get(lead_id) == rev:
+                self._pending_deletes.discard(lead_id)
+
+    def _pending_snapshot(self) -> tuple[list[tuple[str, int, dict[str, Any]]], list[tuple[str, int]]]:
+        with self._pending_lock:
+            upserts = [
+                (lid, self._pending_rev.get(lid, 0), dict(data))
+                for lid, data in self._pending_upserts.items()
+            ]
+            deletes = [
+                (lid, self._pending_rev.get(lid, 0))
+                for lid in self._pending_deletes
+            ]
+            return upserts, deletes
+
+    def _pending_count(self) -> int:
+        with self._pending_lock:
+            return len(self._pending_upserts) + len(self._pending_deletes)
+
+    def _flush_pending_locked(self) -> tuple[bool, str]:
+        """Retry queued local upserts/deletes while self._lock is held."""
+        upserts, deletes = self._pending_snapshot()
+        all_ok = True
+        last_err = ""
+        for lead_id, rev, data in upserts:
+            row = lead_to_db_row(data, data.get("sort_order") or 0.0)
+            status, _ = self._request(
+                "POST",
+                "/rest/v1/leads?on_conflict=id",
+                payload=row,
+                extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            )
+            if status in (200, 201, 204):
+                self._clear_pending_upsert(lead_id, rev)
+            else:
+                all_ok = False
+                last_err = f"HTTP {status}" if status else "Network error"
+        for lead_id, rev in deletes:
+            q = urllib.parse.quote(str(lead_id), safe="")
+            status, _ = self._request("DELETE", f"/rest/v1/leads?id=eq.{q}")
+            if status in (200, 204):
+                self._clear_pending_delete(lead_id, rev)
+            else:
+                all_ok = False
+                last_err = f"HTTP {status}" if status else "Network error"
+        return all_ok, last_err
 
     def _notify_status(self) -> None:
         if self.on_status_changed is not None:
@@ -112,6 +192,7 @@ class SupabaseLeadsSync:
 
     def get_status(self) -> dict[str, Any]:
         configured = self.is_configured()
+        pending = self._pending_count() if configured else 0
         with self._status_lock:
             return {
                 "configured": configured,
@@ -120,6 +201,7 @@ class SupabaseLeadsSync:
                 "last_synced_ms": self._last_synced_ms,
                 "last_synced_at": self._last_synced_iso,
                 "error": self._last_error if configured else "",
+                "pending_count": pending,
             }
 
     def is_configured(self) -> bool:
@@ -163,6 +245,7 @@ class SupabaseLeadsSync:
         err = ""
         try:
             with self._lock:
+                flush_ok, flush_err = self._flush_pending_locked()
                 status, rows = self._request(
                     "GET",
                     "/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc",
@@ -170,8 +253,9 @@ class SupabaseLeadsSync:
                 if status != 200 or not isinstance(rows, list):
                     err = f"HTTP {status}" if status else "Network error"
                     return False
+                merged_rows = self._merge_pending_with_remote(rows)
                 local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
-                new_state = LeadsState.from_dict({"leads": rows})
+                new_state = LeadsState.from_dict({"leads": merged_rows})
                 new_dicts = [l.to_dict() for l in new_state.leads]
                 if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
                     self.controller.leads_state = new_state
@@ -181,6 +265,10 @@ class SupabaseLeadsSync:
                             self.on_local_updated()
                         except Exception:
                             pass
+                if not flush_ok:
+                    ok = False
+                    err = flush_err or "Pending upload failed"
+                    return False
                 ok = True
                 return True
         except Exception as exc:
@@ -188,6 +276,32 @@ class SupabaseLeadsSync:
             return False
         finally:
             self._finish_sync(ok, err)
+
+    def _merge_pending_with_remote(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Protect unpushed local adds/edits/deletes from being wiped by a pull."""
+        with self._pending_lock:
+            pending_upserts = {lid: dict(data) for lid, data in self._pending_upserts.items()}
+            pending_deletes = set(self._pending_deletes)
+        if not pending_upserts and not pending_deletes:
+            return rows
+        merged: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for row in rows:
+            rid = str(row.get("id") or "")
+            if rid in pending_deletes:
+                continue
+            if rid in pending_upserts:
+                merged.append(pending_upserts[rid])
+                seen_ids.add(rid)
+            else:
+                merged.append(row)
+                if rid:
+                    seen_ids.add(rid)
+        extras = [data for lid, data in pending_upserts.items() if lid not in seen_ids]
+        if extras:
+            merged.extend(extras)
+            merged.sort(key=lambda r: (float(r.get("sort_order") or 0.0), str(r.get("created_at") or "")))
+        return merged
 
     def upsert_many(self, leads: list[dict[str, Any]]) -> bool:
         if not self.is_configured() or not leads:
@@ -214,9 +328,48 @@ class SupabaseLeadsSync:
         finally:
             self._finish_sync(ok, err)
 
+    def _upsert_queued(self, lead_id: str, rev: int, fallback: dict[str, Any]) -> bool:
+        if not self.is_configured():
+            return False
+        with self._pending_lock:
+            current = self._pending_upserts.get(lead_id)
+            cur_rev = self._pending_rev.get(lead_id, 0)
+            if current is None:
+                # Already pushed or superseded by a delete.
+                return True
+            data = dict(current)
+            target_rev = cur_rev
+        row = lead_to_db_row(data, data.get("sort_order") or 0.0)
+        self._begin_sync()
+        ok = False
+        err = ""
+        try:
+            with self._lock:
+                status, _ = self._request(
+                    "POST",
+                    "/rest/v1/leads?on_conflict=id",
+                    payload=row,
+                    extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                )
+                ok = status in (200, 201, 204)
+                if ok:
+                    self._clear_pending_upsert(lead_id, target_rev)
+                else:
+                    err = f"HTTP {status}" if status else "Network error"
+                return ok
+        except Exception as exc:
+            err = str(exc) or "Sync error"
+            return False
+        finally:
+            self._finish_sync(ok, err)
+
     def upsert_lead(self, lead_dict: dict[str, Any]) -> bool:
         if not self.is_configured():
             return False
+        queued = self._queue_upsert(lead_dict)
+        if queued is not None:
+            lead_id, rev = queued
+            return self._upsert_queued(lead_id, rev, lead_dict)
         row = lead_to_db_row(lead_dict, lead_dict.get("sort_order") or 0.0)
         self._begin_sync()
         ok = False
@@ -239,9 +392,13 @@ class SupabaseLeadsSync:
         finally:
             self._finish_sync(ok, err)
 
-    def delete_lead(self, lead_id: str) -> bool:
+    def _delete_queued(self, lead_id: str, rev: int) -> bool:
         if not self.is_configured() or not lead_id:
             return False
+        with self._pending_lock:
+            if lead_id not in self._pending_deletes:
+                return True
+            target_rev = self._pending_rev.get(lead_id, rev)
         q = urllib.parse.quote(str(lead_id), safe="")
         self._begin_sync()
         ok = False
@@ -250,7 +407,9 @@ class SupabaseLeadsSync:
             with self._lock:
                 status, _ = self._request("DELETE", f"/rest/v1/leads?id=eq.{q}")
                 ok = status in (200, 204)
-                if not ok:
+                if ok:
+                    self._clear_pending_delete(lead_id, target_rev)
+                else:
                     err = f"HTTP {status}" if status else "Network error"
                 return ok
         except Exception as exc:
@@ -258,6 +417,15 @@ class SupabaseLeadsSync:
             return False
         finally:
             self._finish_sync(ok, err)
+
+    def delete_lead(self, lead_id: str) -> bool:
+        if not self.is_configured() or not lead_id:
+            return False
+        queued = self._queue_delete(lead_id)
+        if queued is None:
+            return False
+        lid, rev = queued
+        return self._delete_queued(lid, rev)
 
     def pull_async(self) -> None:
         if not self.is_configured():
@@ -267,9 +435,23 @@ class SupabaseLeadsSync:
     def push_upsert_async(self, lead_dict: dict[str, Any]) -> None:
         if not self.is_configured():
             return
-        threading.Thread(target=self.upsert_lead, args=(dict(lead_dict),), daemon=True, name="sb-upsert").start()
+        queued = self._queue_upsert(lead_dict)
+        if queued is None:
+            threading.Thread(target=self.upsert_lead, args=(dict(lead_dict),), daemon=True, name="sb-upsert").start()
+            return
+        lead_id, rev = queued
+        threading.Thread(
+            target=self._upsert_queued,
+            args=(lead_id, rev, dict(lead_dict)),
+            daemon=True,
+            name="sb-upsert",
+        ).start()
 
     def push_delete_async(self, lead_id: str) -> None:
         if not self.is_configured():
             return
-        threading.Thread(target=self.delete_lead, args=(str(lead_id),), daemon=True, name="sb-delete").start()
+        queued = self._queue_delete(lead_id)
+        if queued is None:
+            return
+        lid, rev = queued
+        threading.Thread(target=self._delete_queued, args=(lid, rev), daemon=True, name="sb-delete").start()
