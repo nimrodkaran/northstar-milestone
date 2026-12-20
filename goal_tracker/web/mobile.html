@@ -1684,9 +1684,10 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       color: var(--muted);
-      font-size: 0.7rem;
+      font-size: 0.65rem;
+      gap: 6px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -3523,7 +3524,7 @@
       const secActive = secondary.find((it) => it.key === listStatusFilter);
       const summaryTxt = secActive
         ? `${secActive.label}: ${secActive.val}`
-        : `All Stats · Overdue: ${k.overdue} · Won: ${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`;
+        : `All Stats · Overdue: ${k.overdue} · Replied: ${k.counts.Replied} · Booked: ${k.counts.Booked} · Won: ${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`;
       el.innerHTML = `
         <div class="kpi-primary-grid">
           ${primary.map((it) => `
