@@ -334,6 +334,17 @@ window.hud-window.hud-composited .hud-frame {
     background-color: rgba(226, 180, 104, 0.14);
 }
 
+.hud-tocall {
+    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #f5f4f0;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 .hud-negative {
     color: #fca5a5;
 }

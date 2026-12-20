@@ -92,9 +92,9 @@
       font-family: ui-monospace, monospace;
       font-size: 0.74rem;
       font-weight: 600;
-      color: var(--gold);
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-border);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       padding: 4px 10px;
       white-space: nowrap;
@@ -1542,8 +1542,8 @@
       max-width: 536px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
     }
     .focus-act-btn {
       height: 44px;
@@ -2226,8 +2226,9 @@
       <section id="view-list" class="hidden">
         <div id="kpi-strip" class="kpi-strip"></div>
         <div class="card" style="gap:7px; padding:9px 10px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; padding:0 2px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px;">
             <span id="lead-count-hint" class="lead-sub" style="font-size:0.7rem; white-space:nowrap;"></span>
+            <button id="btn-toggle-select" type="button" class="mini-btn" style="padding:4px 8px; font-size:0.68rem;" aria-pressed="false">Select</button>
           </div>
           <div class="view-switch-row">
             <div class="view-toggle" role="tablist" aria-label="Leads layout">
@@ -2236,7 +2237,6 @@
               <button id="btn-mode-focus" type="button">Focus</button>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
-              <button id="btn-toggle-select" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-pressed="false">Select</button>
               <button id="btn-toggle-filters" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;" aria-expanded="false">Filters ▾</button>
               <button id="btn-export-csv" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem; display:inline-flex; align-items:center; gap:3px;" title="Export filtered leads to CSV">
                 <span>CSV</span>
@@ -2365,12 +2365,14 @@
       <button id="btn-bulk-all" type="button" class="mini-btn" style="padding:4px 7px; font-size:0.68rem;">All</button>
     </div>
     <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
-      <button id="btn-bulk-status" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">Status</button>
+      <button id="btn-bulk-status" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;" aria-expanded="false">Status ▾</button>
+      <button id="btn-bulk-date" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">Date</button>
       <button id="btn-bulk-fu" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">FU</button>
-      <button id="btn-bulk-lost" type="button" class="mini-btn danger" style="padding:5px 8px; font-size:0.7rem;">Lost</button>
       <button id="btn-bulk-done" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.7rem;">Done</button>
     </div>
   </div>
+
+  <div id="bulk-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:96; min-width:168px;"></div>
 
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
@@ -4707,6 +4709,7 @@
             <div class="focus-dock-inner">
               <button type="button" class="focus-act-btn muted" data-focus-act="noans">No Ans</button>
               <button type="button" class="focus-act-btn blue" data-focus-act="replied">Replied</button>
+              <button type="button" class="focus-act-btn amber" data-focus-act="booked">Booked</button>
               <button type="button" class="focus-act-btn red" data-focus-act="lost">Lost</button>
             </div>
           </div>`;
@@ -4952,11 +4955,28 @@
       updateBulkBar();
       renderList();
     });
-    document.getElementById("btn-bulk-lost").addEventListener("click", () => {
-      applyBulkUpdate(() => ({ status: "Lost", follow_up_date: "" }), "Marked Lost");
+    document.getElementById("btn-bulk-date").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (bulkStatusMenu) bulkStatusMenu.classList.add("hidden");
+      if (!selectedLeadIds.size) {
+        showGlobalToast("Select at least 1 lead first", false);
+        return;
+      }
+      openDatePopover({
+        anchorEl: e.currentTarget,
+        title: `Set Date (${selectedLeadIds.size})`,
+        valueIso: todayIso(),
+        allowClear: false,
+        onSelect: async (pickedIso) => {
+          if (pickedIso) {
+            await applyBulkUpdate(() => ({ date_contacted: pickedIso }), `Date → ${isoToDmy(pickedIso)}`);
+          }
+        },
+      });
     });
     document.getElementById("btn-bulk-fu").addEventListener("click", (e) => {
       e.stopPropagation();
+      if (bulkStatusMenu) bulkStatusMenu.classList.add("hidden");
       if (!selectedLeadIds.size) {
         showGlobalToast("Select at least 1 lead first", false);
         return;
@@ -4972,17 +4992,51 @@
       });
     });
 
+    const bulkStatusBtn = document.getElementById("btn-bulk-status");
+    const bulkStatusMenu = document.getElementById("bulk-status-menu");
     const bulkStatusBackdrop = document.getElementById("bulk-status-backdrop");
-    document.getElementById("btn-bulk-status").addEventListener("click", () => {
+    function closeBulkStatusMenu() {
+      if (bulkStatusMenu) bulkStatusMenu.classList.add("hidden");
+      if (bulkStatusBtn) bulkStatusBtn.setAttribute("aria-expanded", "false");
+    }
+    bulkStatusBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (!selectedLeadIds.size) {
         showGlobalToast("Select at least 1 lead first", false);
         return;
       }
-      document.getElementById("bulk-status-title").textContent = `Set Status (${selectedLeadIds.size} leads)`;
-      document.getElementById("bulk-status-opts").innerHTML = STATUSES.map((s) =>
-        `<button type="button" class="row-sheet-btn" data-bulk-st="${esc(s)}">${esc(s)}</button>`
+      if (!bulkStatusMenu) return;
+      const willOpen = bulkStatusMenu.classList.contains("hidden");
+      if (!willOpen) {
+        closeBulkStatusMenu();
+        return;
+      }
+      bulkStatusMenu.innerHTML = STATUSES.map((s) =>
+        `<button type="button" class="dropdown-opt" data-st="${esc(s)}" data-bulk-st="${esc(s)}" style="font-weight:700;"><span>${esc(s)}</span></button>`
       ).join("");
-      bulkStatusBackdrop.classList.remove("hidden");
+      bulkStatusMenu.classList.remove("hidden");
+      const r = bulkStatusBtn.getBoundingClientRect();
+      const mw = bulkStatusMenu.offsetWidth || 168;
+      const mh = bulkStatusMenu.offsetHeight || 260;
+      const left = Math.min(window.innerWidth - mw - 10, Math.max(10, r.left));
+      const top = Math.max(10, r.top - mh - 8);
+      bulkStatusMenu.style.left = `${left}px`;
+      bulkStatusMenu.style.top = `${top}px`;
+      bulkStatusBtn.setAttribute("aria-expanded", "true");
+    });
+    if (bulkStatusMenu) {
+      bulkStatusMenu.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-bulk-st]");
+        if (!b) return;
+        const st = b.getAttribute("data-bulk-st");
+        closeBulkStatusMenu();
+        await applyBulkUpdate(() => ({ status: st }), `Status → ${st}`);
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (bulkStatusMenu && !bulkStatusMenu.classList.contains("hidden") && !e.target.closest("#bulk-status-menu") && !e.target.closest("#btn-bulk-status")) {
+        closeBulkStatusMenu();
+      }
     });
     document.getElementById("btn-bulk-status-cancel").addEventListener("click", () => bulkStatusBackdrop.classList.add("hidden"));
     bulkStatusBackdrop.addEventListener("click", async (e) => {
@@ -5413,6 +5467,8 @@
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${curLead.brand_name} → FU +3d`);
         } else if (act === "replied") {
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Replied" }, `${curLead.brand_name} → Replied`);
+        } else if (act === "booked") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Booked" }, `${curLead.brand_name} → Booked`);
         } else if (act === "lost") {
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Lost" }, `${curLead.brand_name} → Lost`);
         }

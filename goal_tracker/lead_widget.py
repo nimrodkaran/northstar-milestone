@@ -119,7 +119,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._today_lbl.set_no_show_all(True)
         self._today_lbl.hide()
         self._tocall_lbl = Gtk.Label(label="To Call: 0 / 0")
-        self._tocall_lbl.get_style_context().add_class("hud-habits")
+        self._tocall_lbl.get_style_context().add_class("hud-tocall")
         self._tocall_lbl.set_halign(Gtk.Align.START)
         self._tocall_lbl.set_valign(Gtk.Align.CENTER)
         self._tocall_lbl.set_margin_start(4)
