@@ -1542,8 +1542,8 @@
       max-width: 536px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
     .focus-act-btn {
       height: 44px;
@@ -1573,6 +1573,21 @@
       border-color: var(--gold-border);
       background: var(--gold-soft);
       color: var(--gold);
+    }
+    .focus-act-btn.muted {
+      border-color: rgba(154, 151, 143, 0.35);
+      background: rgba(154, 151, 143, 0.08);
+      color: var(--muted);
+    }
+    .focus-act-btn.blue {
+      border-color: rgba(96, 165, 250, 0.4);
+      background: rgba(96, 165, 250, 0.1);
+      color: #60a5fa;
+    }
+    .focus-act-btn.red {
+      border-color: rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.1);
+      color: var(--red);
     }
     .search-wrap {
       position: relative;
@@ -4602,7 +4617,7 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4;">‹ Prev</button>
-                  <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4;">Skip ›</button>
+                  <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4;">Next ›</button>
                 </div>
               </div>
               <div class="lead-item" style="padding:22px 16px; text-align:center; align-items:center; gap:10px;">
@@ -4646,7 +4661,7 @@
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
-                <button id="btn-focus-next" type="button" class="mini-btn" ${queue.length <= 1 ? "disabled style='opacity:0.4;'" : ""}>Skip ›</button>
+                <button id="btn-focus-next" type="button" class="mini-btn" ${queue.length <= 1 ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
@@ -4690,11 +4705,9 @@
           </div>
           <div class="focus-dock">
             <div class="focus-dock-inner">
-              <button type="button" class="focus-act-btn primary" data-focus-act="called">Called</button>
-              <button type="button" class="focus-act-btn" data-focus-act="noans">No Ans</button>
-              <button type="button" class="focus-act-btn amber" data-focus-act="fu3">FU +3d</button>
-              <button type="button" class="focus-act-btn sage" data-focus-act="replied">Replied</button>
-              <button type="button" class="focus-act-btn" data-focus-act="next">Next ›</button>
+              <button type="button" class="focus-act-btn muted" data-focus-act="noans">No Ans</button>
+              <button type="button" class="focus-act-btn blue" data-focus-act="replied">Replied</button>
+              <button type="button" class="focus-act-btn red" data-focus-act="lost">Lost</button>
             </div>
           </div>`;
         return;
@@ -5400,6 +5413,8 @@
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${curLead.brand_name} → FU +3d`);
         } else if (act === "replied") {
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Replied" }, `${curLead.brand_name} → Replied`);
+        } else if (act === "lost") {
+          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Lost" }, `${curLead.brand_name} → Lost`);
         }
         return;
       }

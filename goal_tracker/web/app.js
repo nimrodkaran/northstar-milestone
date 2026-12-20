@@ -1699,6 +1699,7 @@
     // 6. Outreach Analytics & Conversion Funnel
     const analyticsEl = document.getElementById("leads-view-analytics");
     if (analyticsEl) {
+      if (!window._desktopAnaTab) window._desktopAnaTab = "channels";
       const all = dash.leads || [];
       const total = all.length;
       const pct = (num, den) => (den > 0 ? `${((num / den) * 100).toFixed(1)}%` : "0.0%");
@@ -1710,20 +1711,28 @@
       const totalTouches = all.reduce((s, l) => s + Number(l.touch_count || 0), 0);
       const avgTouches = total > 0 ? (totalTouches / total).toFixed(1) : "0.0";
       const wonVal = wonLeads.reduce((s, l) => s + Number(l.deal_value || 0), 0);
+      const pipeVal = all
+        .filter((l) => ["Replied", "Booked", "Follow-up"].includes(l.status))
+        .reduce((s, l) => s + Number(l.deal_value || 0), 0);
 
       const stages = [
-        { label: "TOTAL LEADS", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0 },
-        { label: "CONTACTED", val: contactedLeads.length, pctTxt: pct(contactedLeads.length, total), w: barW(contactedLeads.length, total) },
-        { label: "REPLIED+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contactedLeads.length), w: barW(repliedPlus.length, contactedLeads.length) },
-        { label: "BOOKED+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contactedLeads.length), w: barW(bookedPlus.length, contactedLeads.length) },
-        { label: "WON", val: wonLeads.length, pctTxt: pct(wonLeads.length, contactedLeads.length), w: barW(wonLeads.length, contactedLeads.length) },
+        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#a78bfa" },
+        { label: "Contacted", val: contactedLeads.length, pctTxt: pct(contactedLeads.length, total), w: barW(contactedLeads.length, total), color: "var(--gold)" },
+        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contactedLeads.length), w: barW(repliedPlus.length, contactedLeads.length), color: "#60a5fa" },
+        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contactedLeads.length), w: barW(bookedPlus.length, contactedLeads.length), color: "#f59e0b" },
+        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contactedLeads.length), w: barW(wonLeads.length, contactedLeads.length), color: "var(--sage)" },
       ];
+
+      const touchBuckets = [0, 1, 2, 3, 4].map((n) => {
+        const subset = all.filter((l) => Math.min(4, Math.max(0, Number(l.touch_count || 0))) === n);
+        const rep = subset.filter((l) => ["Replied", "Booked", "Won"].includes(l.status)).length;
+        return { n, count: subset.length, rep };
+      });
 
       const buildBreakdown = (getKeys) => {
         const map = new Map();
         all.forEach((l) => {
-          const keys = getKeys(l);
-          keys.forEach((k) => {
+          getKeys(l).forEach((k) => {
             if (!map.has(k)) map.set(k, { key: k, total: 0, contacted: 0, replied: 0, booked: 0, won: 0 });
             const row = map.get(k);
             row.total += 1;
@@ -1738,96 +1747,156 @@
 
       const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]));
       const nicheRows = buildBreakdown((l) => [String(l.niche || "").trim() || "Unspecified"]);
-
-      const renderTable = (rows, colName) => {
-        if (!rows.length) return '<div class="empty-state">No leads yet.</div>';
-        return `
-          <table class="analytics-table">
-            <thead>
-              <tr>
-                <th>${colName}</th>
-                <th>Leads</th>
-                <th>Contacted</th>
-                <th>Replied+</th>
-                <th>Booked+</th>
-                <th>Won</th>
-                <th>Reply %</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map((r) => `
-                <tr>
-                  <td>${escapeHtml(r.key)}</td>
-                  <td>${r.total}</td>
-                  <td>${r.contacted}</td>
-                  <td>${r.replied}</td>
-                  <td>${r.booked}</td>
-                  <td>${r.won}</td>
-                  <td><span class="analytics-rate-pill">${pct(r.replied, r.contacted)}</span></td>
-                </tr>`).join("")}
-            </tbody>
-          </table>`;
-      };
+      const marketRows = buildBreakdown((l) => [l.country || inferCountryFromLead(l.contact_info, l.website_url) || "Unknown"]);
 
       const probMap = new Map();
       all.forEach((l) => {
         String(l.problem_found || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((p) => {
-          if (!probMap.has(p)) probMap.set(p, { name: p, count: 0, replied: 0 });
+          if (!probMap.has(p)) probMap.set(p, { key: p, total: 0, contacted: 0, replied: 0, booked: 0, won: 0 });
           const item = probMap.get(p);
-          item.count += 1;
+          item.total += 1;
+          if (l.status !== "To Call") item.contacted += 1;
           if (["Replied", "Booked", "Won"].includes(l.status)) item.replied += 1;
+          if (["Booked", "Won"].includes(l.status)) item.booked += 1;
+          if (l.status === "Won") item.won += 1;
         });
       });
-      const topProblems = [...probMap.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+      const probRows = [...probMap.values()].sort((a, b) => b.total - a.total).slice(0, 10);
+
+      const renderBreakdownList = (rows, kind) => {
+        if (!rows.length) return '<div class="empty-state">No data logged yet.</div>';
+        const maxTot = Math.max(1, ...rows.map((r) => r.total));
+        return `<div class="ana-rows">${rows.map((r) => {
+          let labelHtml = escapeHtml(r.key);
+          if (kind === "markets") {
+            const meta = COUNTRY_META_MAP[String(r.key || "").toLowerCase()];
+            const flag = (meta && meta.flag) || "🌍";
+            labelHtml = `${flag} ${escapeHtml(r.key)}`;
+          }
+          const attr = kind === "channels"
+            ? `data-ana-ch="${escapeHtml(r.key)}"`
+            : (kind === "niches" && r.key !== "Unspecified")
+              ? `data-ana-niche="${escapeHtml(r.key)}"`
+              : "";
+          const tag = attr ? "button" : "div";
+          const barPct = Math.max(4, Math.round((r.total / maxTot) * 100));
+          return `
+            <${tag} ${attr ? 'type="button"' : ""} class="ana-row-card ${attr ? "" : "no-click"}" ${attr}>
+              <div class="ana-row-top">
+                <span class="ana-row-name">${labelHtml}</span>
+                <span class="ana-rate-pill">${pct(r.replied, r.contacted)} rep</span>
+              </div>
+              <div class="ana-row-meta">${r.total} leads · ${r.contacted} sent · ${r.replied} rep+ · ${r.booked} bk+ · ${r.won} won</div>
+              <div class="ana-row-bar"><div class="ana-row-bar-fill" style="width:${barPct}%;"></div></div>
+            </${tag}>`;
+        }).join("")}</div>`;
+      };
+
+      const activeTab = window._desktopAnaTab;
+      const activeRows = activeTab === "niches"
+        ? renderBreakdownList(nicheRows, "niches")
+        : activeTab === "problems"
+          ? renderBreakdownList(probRows, "problems")
+          : activeTab === "markets"
+            ? renderBreakdownList(marketRows, "markets")
+            : renderBreakdownList(chRows, "channels");
 
       analyticsEl.innerHTML = `
-        <div class="analytics-section">
-          <div class="analytics-section-head">
-            <span class="eyebrow">CONVERSION FUNNEL</span>
-            <span class="analytics-sub">${totalTouches} total touches · ${avgTouches} avg/lead · $${Math.round(wonVal).toLocaleString()} won</span>
+        <div class="ana-hero-grid">
+          <div class="ana-hero-card">
+            <div class="ana-hero-lbl">Contacted</div>
+            <div class="ana-hero-val" style="color:#a78bfa;">${pct(contactedLeads.length, total)}</div>
+            <div class="ana-hero-sub">${contactedLeads.length} of ${total} leads</div>
           </div>
-          <div class="funnel-grid">
-            ${stages.map((s) => `
-              <div class="funnel-stage">
-                <div class="funnel-stage-top">
-                  <span class="funnel-stage-label">${s.label}</span>
-                  <span class="funnel-stage-pct">${s.pctTxt}</span>
-                </div>
-                <div class="funnel-stage-val">${s.val}</div>
-                <div class="funnel-bar-track"><div class="funnel-bar-fill" style="width:${s.w}%"></div></div>
-              </div>`).join("")}
+          <div class="ana-hero-card gold">
+            <div class="ana-hero-lbl">Reply Rate</div>
+            <div class="ana-hero-val" style="color:var(--gold);">${pct(repliedPlus.length, contactedLeads.length)}</div>
+            <div class="ana-hero-sub">${repliedPlus.length} replied · ${bookedPlus.length} booked+</div>
           </div>
-        </div>
-        <div class="analytics-two-col">
-          <div class="analytics-section">
-            <div class="analytics-section-head">
-              <span class="eyebrow">BY CHANNEL</span>
-              <span class="analytics-sub">${chRows.length} channels</span>
-            </div>
-            ${renderTable(chRows, "CHANNEL")}
+          <div class="ana-hero-card">
+            <div class="ana-hero-lbl">Open Pipeline</div>
+            <div class="ana-hero-val" style="color:#60a5fa;">$${Math.round(pipeVal).toLocaleString()}</div>
+            <div class="ana-hero-sub">${bookedPlus.length - wonLeads.length} booked · ${totalTouches} touches</div>
           </div>
-          <div class="analytics-section">
-            <div class="analytics-section-head">
-              <span class="eyebrow">BY NICHE</span>
-              <span class="analytics-sub">${nicheRows.length} niches</span>
-            </div>
-            ${renderTable(nicheRows, "NICHE")}
+          <div class="ana-hero-card sage">
+            <div class="ana-hero-lbl">Closed Won</div>
+            <div class="ana-hero-val" style="color:var(--sage);">$${Math.round(wonVal).toLocaleString()}</div>
+            <div class="ana-hero-sub">${wonLeads.length} won · ${avgTouches}t avg/lead</div>
           </div>
         </div>
-        ${topProblems.length ? `
-          <div class="analytics-section">
-            <div class="analytics-section-head">
-              <span class="eyebrow">TOP PROBLEMS FOUND</span>
-              <span class="analytics-sub">Most common audit angles</span>
+
+        <div class="ana-mid-grid">
+          <div class="ana-panel">
+            <div class="ana-sec-head">
+              <span class="ana-sec-title">Conversion Funnel</span>
+              <span class="ana-sec-sub">${total} leads</span>
             </div>
-            <div class="analytics-problems-grid">
-              ${topProblems.map((p) => `
-                <div class="analytics-problem-pill">
-                  <span>${escapeHtml(p.name)}</span>
-                  <span class="analytics-problem-meta">${p.count} leads${p.replied ? ` · ${p.replied} replied` : ""}</span>
+            <div class="ana-funnel-list">
+              ${stages.map((st) => `
+                <div class="ana-funnel-row">
+                  <div class="ana-funnel-top"><span>${st.label}</span><span>${st.val} <span style="color:var(--text-muted);">(${st.pctTxt})</span></span></div>
+                  <div class="ana-funnel-track"><div class="ana-funnel-fill" style="width:${st.w}%; background:${st.color};"></div></div>
                 </div>`).join("")}
             </div>
-          </div>` : ""}`;
+          </div>
+
+          <div class="ana-panel">
+            <div class="ana-sec-head">
+              <span class="ana-sec-title">Touch Depth (0–4)</span>
+              <span class="ana-sec-sub">${totalTouches} total · ${avgTouches} avg</span>
+            </div>
+            <div class="ana-touch-grid">
+              ${touchBuckets.map((b) => `
+                <div class="ana-touch-cell">
+                  <div class="ana-touch-cnt">${b.count}</div>
+                  <div class="ana-touch-lbl">${b.n}t${b.rep ? ` · ${b.rep}r` : ""}</div>
+                </div>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="ana-panel">
+          <div class="ana-sec-head">
+            <span class="ana-sec-title">Breakdown</span>
+            <span class="ana-sec-sub">Click a channel or niche to filter leads</span>
+          </div>
+          <div class="ana-tabs" role="tablist">
+            <button type="button" class="ana-tab-btn ${activeTab === "channels" ? "active" : ""}" data-ana-tab="channels">Channels</button>
+            <button type="button" class="ana-tab-btn ${activeTab === "niches" ? "active" : ""}" data-ana-tab="niches">Niches</button>
+            <button type="button" class="ana-tab-btn ${activeTab === "problems" ? "active" : ""}" data-ana-tab="problems">Problems</button>
+            <button type="button" class="ana-tab-btn ${activeTab === "markets" ? "active" : ""}" data-ana-tab="markets">Markets</button>
+          </div>
+          ${activeRows}
+        </div>`;
+
+      if (!analyticsEl.dataset.anaBound) {
+        analyticsEl.dataset.anaBound = "1";
+        analyticsEl.addEventListener("click", (ev) => {
+          const tabBtn = ev.target.closest("[data-ana-tab]");
+          if (tabBtn) {
+            window._desktopAnaTab = tabBtn.getAttribute("data-ana-tab") || "channels";
+            renderLeads(currentLeadsDash);
+            return;
+          }
+          const chBtn = ev.target.closest("[data-ana-ch]");
+          if (chBtn) {
+            const chFilter = document.getElementById("leads-channel-filter");
+            if (chFilter) chFilter.value = chBtn.getAttribute("data-ana-ch") || "";
+            const sheetTab = document.querySelector('[data-leads-view="sheet"]');
+            if (sheetTab) sheetTab.click();
+            renderLeads(currentLeadsDash);
+            return;
+          }
+          const niBtn = ev.target.closest("[data-ana-niche]");
+          if (niBtn) {
+            const niFilter = document.getElementById("leads-niche-filter");
+            if (niFilter) niFilter.value = niBtn.getAttribute("data-ana-niche") || "";
+            const sheetTab = document.querySelector('[data-leads-view="sheet"]');
+            if (sheetTab) sheetTab.click();
+            renderLeads(currentLeadsDash);
+          }
+        });
+      }
     }
   }
 
