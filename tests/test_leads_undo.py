@@ -101,6 +101,33 @@ class TestLeadsUndo(unittest.TestCase):
         explicit = state.add_lead({"brand_name": "Custom", "contact_info": "+91 98765 00000", "country": "Singapore"})
         self.assertEqual(explicit.country, "Singapore")
 
+    def test_added_today_count_handles_all_sources_and_fallback(self) -> None:
+        from datetime import date, datetime, timedelta, timezone
+        from goal_tracker.leads import Lead, compute_leads_dashboard, is_lead_added_today
+
+        today = date.today()
+        today_str = today.isoformat()
+        yesterday_str = (today - timedelta(days=1)).isoformat()
+
+        # Local-time naive timestamp today
+        l_local = Lead(id="1", brand_name="Local", created_at=f"{today_str}T10:00:00")
+        # Timezone-aware UTC timestamp corresponding to local noon today
+        local_noon = datetime(today.year, today.month, today.day, 12, 0, 0).astimezone()
+        utc_iso = local_noon.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        l_utc = Lead(id="2", brand_name="Mobile", created_at=utc_iso)
+        # Missing created_at -> falls back to date_contacted
+        l_fallback = Lead(id="3", brand_name="Fallback", created_at="", date_contacted=today_str)
+        # Yesterday
+        l_old = Lead(id="4", brand_name="Old", created_at=f"{yesterday_str}T10:00:00", date_contacted=yesterday_str)
+
+        self.assertTrue(is_lead_added_today(l_local, today_str))
+        self.assertTrue(is_lead_added_today(l_utc, today_str))
+        self.assertTrue(is_lead_added_today(l_fallback, today_str))
+        self.assertFalse(is_lead_added_today(l_old, today_str))
+
+        dash = compute_leads_dashboard(LeadsState(leads=[l_local, l_utc, l_fallback, l_old]), today=today)
+        self.assertEqual(dash["added_today_count"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

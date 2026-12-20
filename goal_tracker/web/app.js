@@ -919,7 +919,9 @@
     const counts = dash.status_counts || {};
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
     const todayStr = dash.today_str || localIsoDate(0);
-    const addedTodayCount = (dash.leads || []).filter((l) => isLeadAddedToday(l, todayStr)).length;
+    const addedTodayCount = typeof dash.added_today_count === "number"
+      ? dash.added_today_count
+      : (dash.leads || []).filter((l) => isLeadAddedToday(l, todayStr)).length;
     const toCallToday = (dash.leads || []).filter(
       (l) => l.status === "To Call" && (l.date_contacted === dash.today_str || (!l.date_contacted && String(l.created_at || "").startsWith(dash.today_str || "")))
     ).length;
@@ -5717,7 +5719,7 @@
         nichePopover.classList.add("hidden");
         return;
       }
-      const niches = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+      const niches = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
       const curVal = ((document.getElementById("lead-niche-input") || {}).value || "").trim().toLowerCase();
       nichePopover.innerHTML = niches.map((n) => {
         const on = curVal === n.toLowerCase();

@@ -375,10 +375,37 @@ def _follow_up_bucket(follow_up_date: str, status: str, today_str: str) -> str:
     return "upcoming"
 
 
+def _local_date_str_from_iso(raw: str) -> str:
+    """Extract YYYY-MM-DD in local time for timezone-aware ISO timestamps."""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        return s
+    try:
+        if s.endswith("Z") or ("+" in s[10:] or "-" in s[10:]):
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            return dt.astimezone().date().isoformat()
+    except ValueError:
+        pass
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
+    return ""
+
+
+def is_lead_added_today(lead: Lead, today_str: str) -> bool:
+    """Match CRM dashboard 'Added Today' rule across all sources and timezones."""
+    created_day = _local_date_str_from_iso(lead.created_at)
+    if created_day:
+        return created_day == today_str
+    return str(lead.date_contacted or "")[:10] == today_str
+
+
 def compute_leads_dashboard(state: LeadsState, today: Optional[date] = None) -> dict[str, Any]:
     """Compute CRM KPIs, status counts, and enriched lead rows."""
     today_str = (today or date.today()).isoformat()
     status_counts = {s: 0 for s in LEAD_STATUSES}
+    added_today_count = 0
     due_today_count = 0
     overdue_count = 0
     upcoming_count = 0
@@ -389,6 +416,8 @@ def compute_leads_dashboard(state: LeadsState, today: Optional[date] = None) -> 
     enriched: list[dict[str, Any]] = []
     for lead in state.leads:
         status_counts[lead.status] = status_counts.get(lead.status, 0) + 1
+        if is_lead_added_today(lead, today_str):
+            added_today_count += 1
         if lead.date_contacted or lead.status != "To Call":
             contacted_count += 1
         bucket = _follow_up_bucket(lead.follow_up_date, lead.status, today_str)
@@ -408,6 +437,7 @@ def compute_leads_dashboard(state: LeadsState, today: Optional[date] = None) -> 
     return {
         "today_str": today_str,
         "total_leads": len(state.leads),
+        "added_today_count": added_today_count,
         "to_call_count": status_counts.get("To Call", 0),
         "contacted_count": contacted_count,
         "due_today_count": due_today_count,

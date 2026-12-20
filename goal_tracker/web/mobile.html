@@ -629,20 +629,26 @@
     .prob-chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 6px;
       align-items: center;
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .prob-chip {
       border: 1px solid var(--border);
       background: var(--inset);
       color: var(--muted);
       border-radius: 999px;
-      padding: 3px 6px;
-      font-size: 0.65rem;
+      padding: 7px 11px;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
       font-weight: 600;
+      line-height: 1.1;
       cursor: pointer;
       white-space: nowrap;
+      touch-action: manipulation;
     }
     .prob-chip.active {
       border-color: var(--gold-border);
@@ -2476,7 +2482,7 @@
     });
 
     const STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
-    const NICHE_PRESETS = ["Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+    const NICHE_PRESETS = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
 
     function updateMoreSummary() {
       const el = document.getElementById("more-summary-text");

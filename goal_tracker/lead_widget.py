@@ -37,7 +37,7 @@ EXTRA_PROBLEMS = (
     "Landed in spam",
 )
 
-NICHE_PRESETS = ("Skincare", "Apparel", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances")
+NICHE_PRESETS = ("Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances")
 
 
 class FloatingLeadWindow(Gtk.Window):

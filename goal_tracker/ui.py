@@ -360,8 +360,9 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
 
     def _get_today_leads_count(self) -> int:
         from datetime import date
-        today_prefix = date.today().isoformat()
-        return sum(1 for lead in self.controller.leads_state.leads if str(lead.created_at).startswith(today_prefix))
+        from goal_tracker.leads import is_lead_added_today
+        today_str = date.today().isoformat()
+        return sum(1 for lead in self.controller.leads_state.leads if is_lead_added_today(lead, today_str))
 
     def _on_quick_lead_saved(self, payload: dict) -> None:
         action = "lead_update" if payload.get("id") else "lead_add"
