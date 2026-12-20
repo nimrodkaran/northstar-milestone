@@ -1653,6 +1653,69 @@
       font-size: 0.75rem;
       font-weight: 600;
     }
+    .contact-add-btn {
+      border: 1px dashed var(--border-strong);
+      background: var(--inset);
+      color: var(--muted);
+      min-width: 30px;
+      justify-content: center;
+      padding: 5px 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .contact-add-btn:active {
+      border-color: var(--gold-border);
+      color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .contact-edit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin: 4px 0;
+    }
+    .contact-edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      background: var(--inset);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .contact-edit-del {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.1);
+      color: var(--red);
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .contact-edit-add-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .contact-edit-add-row input {
+      flex: 1;
+      min-width: 0;
+    }
     .social-icon {
       flex-shrink: 0;
       display: inline-block;
@@ -2234,6 +2297,21 @@
       <div style="display:flex; gap:8px; margin-top:4px;">
         <button id="btn-deal-skip" type="button" class="row-sheet-btn" style="flex:1; text-align:center; color:var(--muted);">Skip</button>
         <button id="btn-deal-save" type="button" class="row-sheet-btn" style="flex:1; text-align:center; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="contact-edit-backdrop" class="row-sheet-backdrop hidden">
+    <div class="row-sheet-menu" role="dialog" aria-label="Edit contact info">
+      <div id="contact-edit-title" class="row-sheet-title">Contact Info</div>
+      <div id="contact-edit-list" class="contact-edit-list"></div>
+      <div class="contact-edit-add-row">
+        <input id="contact-edit-input" type="text" placeholder="Phone, email, or social link..." autocomplete="off" />
+        <button id="btn-contact-add-item" type="button" class="mini-btn" style="height:40px; padding:0 12px; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Add</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button id="btn-contact-cancel" type="button" class="row-sheet-btn" style="flex:1; text-align:center; color:var(--muted);">Cancel</button>
+        <button id="btn-contact-save" type="button" class="row-sheet-btn" style="flex:1; text-align:center; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Save</button>
       </div>
     </div>
   </div>
@@ -3980,7 +4058,49 @@
       return digits;
     }
 
-    function buildContactLinks(lead, includeSite = true) {
+    function detectChannelsFromContactInfo(infoText) {
+      const info = String(infoText || "");
+      const found = new Set();
+      const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+      const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|discord|twitter|youtube|telegram|wa)\.(?:com|am|me|gg|be)\/|t\.me\/|x\.com\/|youtu\.be\/)[^\s,;]+/gi;
+      if (emailRe.test(info)) found.add("Cold Email");
+      const urls = info.match(urlRe) || [];
+      urls.forEach((rawU) => {
+        const u = rawU.toLowerCase();
+        if (u.includes("instagram.com") || u.includes("instagr.am")) found.add("Instagram DM");
+        else if (u.includes("linkedin.com")) found.add("LinkedIn");
+        else if (u.includes("wa.me/") || u.includes("whatsapp.com")) found.add("WhatsApp");
+        else if (u.includes("tiktok.com")) found.add("TikTok");
+        else if (u.includes("facebook.com") || u.includes("fb.com")) found.add("Facebook");
+      });
+      const stripped = info.replace(emailRe, " ").replace(urlRe, " ");
+      const phones = stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || [];
+      if (phones.some((p) => p.replace(/\D/g, "").length >= 7)) {
+        found.add("Cold Call");
+      }
+      return found;
+    }
+
+    function syncChannelsWithContactInfo(prevInfo, nextInfo, currentChannels) {
+      const prevSet = detectChannelsFromContactInfo(prevInfo);
+      const nextSet = detectChannelsFromContactInfo(nextInfo);
+      const base = Array.isArray(currentChannels) && currentChannels.length
+        ? currentChannels.map((c) => String(c || "").trim()).filter(Boolean)
+        : [];
+      const hasPhoneNow = nextSet.has("Cold Call");
+      let next = base.filter((ch) => {
+        if (!prevSet.has(ch) || nextSet.has(ch)) return true;
+        if (ch === "WhatsApp" && hasPhoneNow) return true;
+        return false;
+      });
+      nextSet.forEach((ch) => {
+        if (!next.includes(ch)) next.push(ch);
+      });
+      if (!next.length) next = ["Cold Call"];
+      return next;
+    }
+
+    function buildContactLinks(lead, includeSite = true, showAddBtn = false) {
       const info = String(lead.contact_info || "");
       const links = [];
       const seen = new Set();
@@ -4029,6 +4149,9 @@
         const site = String(lead.website_url).trim();
         const href = site.startsWith("http") ? site : `https://${site}`;
         pushLink(href, "🌐 Site", true);
+      }
+      if (showAddBtn) {
+        links.push(`<button type="button" class="contact-pill contact-add-btn" data-edit-contact-id="${esc(lead.id)}" aria-label="Add or remove contact info" title="Add or remove contact info">+</button>`);
       }
       return links.length ? `<div class="contact-links">${links.join("")}</div>` : "";
     }
@@ -4654,7 +4777,7 @@
         if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
         if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
         if (chHtml) subParts.push(chHtml);
-        const contactHtml = buildContactLinks(l, false);
+        const contactHtml = buildContactLinks(l, false, true);
         const touches = Number(l.touch_count || 0);
         const staleDays = getStaleDays(l, today);
         const isSel = selectedLeadIds.has(l.id);
@@ -4853,6 +4976,14 @@
           toggleLeadSelection(card.getAttribute("data-lead-id"));
           return;
         }
+      }
+      const editContactBtn = e.target.closest("[data-edit-contact-id]");
+      if (editContactBtn) {
+        e.stopPropagation();
+        const lid = editContactBtn.getAttribute("data-edit-contact-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (lead) openContactEditModal(lead);
+        return;
       }
       const cardDcBtn = e.target.closest("[data-card-dc-id]");
       if (cardDcBtn) {
@@ -5754,6 +5885,136 @@
       dealModalLeadId = null;
       await commitSheetBody({ id: lid, deal_value: val });
       showGlobalToast(`Saved deal value $${val.toLocaleString()}`, false);
+    });
+
+    const contactEditBackdrop = document.getElementById("contact-edit-backdrop");
+    const contactEditListEl = document.getElementById("contact-edit-list");
+    const contactEditInputEl = document.getElementById("contact-edit-input");
+    let contactEditLeadId = null;
+    let contactEditEntries = [];
+
+    function cleanContactEntry(raw) {
+      return String(raw || "")
+        .trim()
+        .replace(/^https?:\/\//i, "")
+        .trim();
+    }
+
+    function renderContactEditList() {
+      if (!contactEditListEl) return;
+      if (!contactEditEntries.length) {
+        contactEditListEl.innerHTML = `<div class="lead-sub" style="padding:8px 6px; text-align:center;">No contact info yet. Add one below.</div>`;
+        return;
+      }
+      contactEditListEl.innerHTML = contactEditEntries.map((entry, idx) => `
+        <div class="contact-edit-row">
+          <span>${esc(entry)}</span>
+          <button type="button" class="contact-edit-del" data-contact-del-idx="${idx}" aria-label="Remove contact entry" title="Remove">×</button>
+        </div>
+      `).join("");
+    }
+
+    function openContactEditModal(lead) {
+      if (!lead || !contactEditBackdrop) return;
+      contactEditLeadId = lead.id;
+      contactEditEntries = String(lead.contact_info || "")
+        .split(/\r?\n/)
+        .map((line) => cleanContactEntry(line))
+        .filter(Boolean);
+      document.getElementById("contact-edit-title").textContent = `Contact Info · ${lead.brand_name || "Lead"}`;
+      contactEditInputEl.value = "";
+      renderContactEditList();
+      contactEditBackdrop.classList.remove("hidden");
+      setTimeout(() => contactEditInputEl.focus(), 50);
+    }
+
+    function closeContactEditModal() {
+      if (contactEditBackdrop) contactEditBackdrop.classList.add("hidden");
+      contactEditLeadId = null;
+      contactEditEntries = [];
+    }
+
+    function addContactEditEntryFromInput() {
+      const cleaned = cleanContactEntry(contactEditInputEl.value);
+      if (!cleaned) return false;
+      const lines = cleaned.split(/\r?\n/).map((l) => cleanContactEntry(l)).filter(Boolean);
+      lines.forEach((line) => {
+        if (!contactEditEntries.some((x) => x.toLowerCase() === line.toLowerCase())) {
+          contactEditEntries.push(line);
+        }
+      });
+      contactEditInputEl.value = "";
+      renderContactEditList();
+      return true;
+    }
+
+    contactEditListEl.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-contact-del-idx]");
+      if (!delBtn) return;
+      const idx = Number(delBtn.getAttribute("data-contact-del-idx"));
+      if (Number.isInteger(idx) && idx >= 0 && idx < contactEditEntries.length) {
+        contactEditEntries.splice(idx, 1);
+        renderContactEditList();
+      }
+    });
+
+    document.getElementById("btn-contact-add-item").addEventListener("click", () => {
+      addContactEditEntryFromInput();
+      contactEditInputEl.focus();
+    });
+
+    contactEditInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addContactEditEntryFromInput();
+      }
+    });
+
+    contactEditInputEl.addEventListener("paste", (e) => {
+      const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+      if (/^https?:\/\//i.test(pasted.trim())) {
+        e.preventDefault();
+        const cleaned = cleanContactEntry(pasted);
+        const start = contactEditInputEl.selectionStart || 0;
+        const end = contactEditInputEl.selectionEnd || 0;
+        const cur = contactEditInputEl.value;
+        contactEditInputEl.value = cur.slice(0, start) + cleaned + cur.slice(end);
+        const pos = start + cleaned.length;
+        contactEditInputEl.setSelectionRange(pos, pos);
+      }
+    });
+
+    document.getElementById("btn-contact-cancel").addEventListener("click", closeContactEditModal);
+    contactEditBackdrop.addEventListener("click", (e) => {
+      if (e.target === contactEditBackdrop) closeContactEditModal();
+    });
+
+    document.getElementById("btn-contact-save").addEventListener("click", async () => {
+      if (!contactEditLeadId) return;
+      addContactEditEntryFromInput();
+      const lead = (dashData.leads || []).find((l) => l.id === contactEditLeadId);
+      const lid = contactEditLeadId;
+      const nextEntries = contactEditEntries.slice();
+      closeContactEditModal();
+      if (!lead) return;
+
+      const prevInfo = String(lead.contact_info || "");
+      const nextInfo = nextEntries.join("\n");
+      const prevChannels = Array.isArray(lead.channels) && lead.channels.length
+        ? lead.channels.map((c) => String(c || "").trim()).filter(Boolean)
+        : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
+      const nextChannels = syncChannelsWithContactInfo(prevInfo, nextInfo, prevChannels);
+      const addedCh = nextChannels.filter((c) => !prevChannels.includes(c));
+      const patch = {
+        id: lid,
+        contact_info: nextInfo,
+        channels: nextChannels,
+        channel: nextChannels.join(", "),
+      };
+      const label = addedCh.length
+        ? `Updated contacts · Added ${addedCh.join(", ")}`
+        : "Updated contact info";
+      await commitWithUndo(lead, patch, label);
     });
 
     // Swipe Left/Right in Focus Mode
