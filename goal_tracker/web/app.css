@@ -4678,9 +4678,10 @@ input[type="time"]:focus {
   height: auto;
   min-height: 36px;
   padding: 5px 8px;
-  line-height: 1.3;
+  line-height: 1.32;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-y: hidden;
   resize: vertical;
 }
 
@@ -4848,14 +4849,16 @@ textarea:focus {
 }
 
 .sheet-ro-multi {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
   white-space: pre-wrap;
-  line-height: 1.25;
-  height: 32px;
-  padding: 3px 8px;
-  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.32;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 8px;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .sheet-ro-status {
@@ -5965,10 +5968,14 @@ select option {
 .sheet-channel-btn {
   text-align: left;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 155px;
+  white-space: normal;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  height: auto !important;
+  min-height: 32px;
+  line-height: 1.32;
+  padding: 5px 8px !important;
 }
 
 /* Ctrl+K Command Palette */

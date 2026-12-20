@@ -3725,8 +3725,17 @@
       ed.setAttribute("data-lead-id", lid);
       ed.setAttribute("data-lead-field", field);
       const tr = roEl.closest("tr");
+      const prevH = roEl.getBoundingClientRect ? roEl.getBoundingClientRect().height : 0;
       const parent = roEl.parentNode;
       parent.replaceChild(ed, roEl);
+      if (ed.tagName === "TEXTAREA") {
+        const autoSizeSheetTa = () => {
+          ed.style.height = "auto";
+          ed.style.height = `${Math.max(36, prevH, ed.scrollHeight)}px`;
+        };
+        autoSizeSheetTa();
+        ed.addEventListener("input", autoSizeSheetTa);
+      }
       ed.focus();
       if (ed.tagName === "INPUT" && typeof ed.select === "function") ed.select();
 
