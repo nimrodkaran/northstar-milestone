@@ -907,6 +907,21 @@
       font-size: 1rem;
       color: var(--text);
       word-break: break-word;
+      cursor: text;
+    }
+    .lead-brand-input {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--inset);
+      border: 1px solid var(--gold);
+      border-radius: 6px;
+      padding: 2px 6px;
+      min-width: 120px;
+      max-width: 100%;
+      width: auto;
+      outline: none;
     }
     .lead-num {
       font-family: ui-monospace, monospace;
@@ -1723,7 +1738,7 @@
       border: 1px solid var(--border);
       background: var(--inset);
       border-radius: 10px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--text);
       word-break: break-all;
     }
@@ -1750,6 +1765,8 @@
     .contact-edit-add-row input {
       flex: 1;
       min-width: 0;
+      font-size: 0.8rem;
+      padding: 8px 10px;
     }
     .social-icon {
       flex-shrink: 0;
@@ -4671,7 +4688,7 @@
               <div class="lead-top">
                 <div class="lead-head">
                   <div class="lead-brand-row">
-                    <span class="lead-brand" style="font-size:1.08rem;">${esc(l.brand_name)}</span>
+                    <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                     ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
                   </div>
                   ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
@@ -4826,7 +4843,7 @@
                 ${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${esc(l.brand_name)}" />` : ""}
                 <span class="lead-num">#${idx + 1}</span>
                 <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
-                <span class="lead-brand">${esc(l.brand_name)}</span>
+                <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                 ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
               </div>
               ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
@@ -5125,6 +5142,55 @@
           const nextPinned = !Boolean(lead.pinned);
           await commitWithUndo(lead, { id: lid, pinned: nextPinned }, `${nextPinned ? "Pinned" : "Unpinned"} ${lead.brand_name || "lead"}`);
         }
+        return;
+      }
+      const brandSpan = e.target.closest("[data-edit-brand-id]");
+      if (brandSpan) {
+        e.stopPropagation();
+        if (brandSpan.dataset.editing === "1") return;
+        const lid = brandSpan.getAttribute("data-edit-brand-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (!lead) return;
+        const orig = String(lead.brand_name || "");
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "lead-brand-input";
+        inp.value = orig;
+        inp.style.fontSize = getComputedStyle(brandSpan).fontSize;
+        inp.setAttribute("data-editing", "1");
+        inp.setAttribute("aria-label", "Edit brand name");
+        brandSpan.dataset.editing = "1";
+        brandSpan.replaceWith(inp);
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+
+        let settled = false;
+        const finishBrand = async (save) => {
+          if (settled) return;
+          settled = true;
+          const nextVal = inp.value.trim();
+          const finalVal = save && nextVal ? nextVal : orig;
+          delete brandSpan.dataset.editing;
+          brandSpan.textContent = finalVal;
+          inp.replaceWith(brandSpan);
+          if (save && nextVal && nextVal !== orig) {
+            await commitWithUndo(lead, { id: lid, brand_name: nextVal }, `Renamed → ${nextVal}`);
+          } else if (pendingListRenderAfterEdit) {
+            pendingListRenderAfterEdit = false;
+            renderList();
+          }
+        };
+        inp.addEventListener("click", (ev) => ev.stopPropagation());
+        inp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            finishBrand(true);
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            finishBrand(false);
+          }
+        });
+        inp.addEventListener("blur", () => finishBrand(true));
         return;
       }
       const cardTouchBtn = e.target.closest("[data-card-touch-id]");
