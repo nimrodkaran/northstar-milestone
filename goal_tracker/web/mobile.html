@@ -909,15 +909,17 @@
       word-break: break-word;
       cursor: text;
     }
-    .lead-brand-input {
+    input.lead-brand-input {
+      height: auto !important;
       font-family: inherit;
       font-weight: 700;
       font-size: 1rem;
+      line-height: 1.25;
       color: var(--text);
       background: var(--inset);
       border: 1px solid var(--gold);
       border-radius: 6px;
-      padding: 2px 6px;
+      padding: 2px 6px !important;
       min-width: 120px;
       max-width: 100%;
       width: auto;
@@ -1765,8 +1767,9 @@
     .contact-edit-add-row input {
       flex: 1;
       min-width: 0;
-      font-size: 0.8rem;
-      padding: 8px 10px;
+      height: 38px !important;
+      font-size: 0.8rem !important;
+      padding: 6px 10px !important;
     }
     .social-icon {
       flex-shrink: 0;
