@@ -406,6 +406,25 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
                     _scr, rx, ry = seat.get_pointer().get_position()
                     self.begin_move_drag(1, int(rx), int(ry), Gdk.CURRENT_TIME)
             return
+        if action == "clipboard_read":
+            cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            text = cb.wait_for_text() or ""
+            res_json = json.dumps({
+                "ok": True,
+                "scope": "clipboard_read",
+                "target": str(payload.get("target") or ""),
+                "text": text,
+            })
+            self.webview.evaluate_javascript(
+                f"window.handleActionResult && window.handleActionResult({res_json});",
+                -1,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+            return
         if action == "leads_sync_now":
             sb = getattr(self, "supabase_sync", None)
             if sb is not None and sb.is_configured():

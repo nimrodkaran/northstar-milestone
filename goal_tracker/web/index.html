@@ -1427,118 +1427,123 @@
         <h2 id="lead-modal-title">Add Lead</h2>
         <button id="close-lead-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
       </div>
-      <form id="lead-form" class="modal-body lead-form-body" novalidate>
+      <form id="lead-form" class="modal-body lead-form-body lead-mobile-style" novalidate>
         <input id="lead-id-input" type="hidden" />
+        <input id="lead-status-input" type="hidden" value="To Call" />
 
-        <div class="lead-form-section-label">ESSENTIALS</div>
-        <div class="lead-form-grid">
-          <div class="field-group">
-            <label for="lead-brand-input">Brand Name *</label>
-            <input id="lead-brand-input" class="text-input" type="text" required />
-          </div>
-          <div class="field-group">
-            <div class="lead-label-row">
-              <label for="lead-url-input">Website URL *</label>
-              <button id="lead-url-paste-btn" type="button" class="btn-mini" title="Paste clean domain &amp; auto-fill Brand">Paste</button>
-            </div>
-            <input id="lead-url-input" class="text-input" type="text" required />
-          </div>
-          <div class="field-group">
-            <label for="lead-contact-input">Contact Name (one per line)</label>
-            <textarea id="lead-contact-input" class="text-input lead-notes-area" rows="2"></textarea>
-          </div>
-          <div class="field-group">
-            <label for="lead-niche-input">Niche</label>
-            <div class="lead-niche-row">
-              <input id="lead-niche-input" class="text-input" type="text" />
-              <button id="lead-niche-dropdown-btn" type="button" title="Pick a common niche">▾</button>
-            </div>
+        <div class="field-group">
+          <label for="lead-url-input">Website URL *</label>
+          <div class="lm-inline-group">
+            <input id="lead-url-input" class="text-input" type="text" autocomplete="off" required />
+            <button id="lead-url-paste-btn" type="button" class="lm-inline-btn" title="Paste clean domain &amp; auto-fill Brand">Paste</button>
           </div>
         </div>
 
-        <div class="lead-form-section-label" style="margin-top: 14px;">OUTREACH &amp; FOLLOW-UP</div>
-        <div class="lead-form-grid">
+        <div class="lm-row2">
           <div class="field-group">
-            <label>Channels Contacted On</label>
-            <button id="lead-modal-channel-btn" type="button" class="text-input" style="text-align:left; display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
-              <span>Cold Call</span>
-              <span style="opacity:0.6;">▾</span>
+            <label for="lead-brand-input">Brand Name *</label>
+            <input id="lead-brand-input" class="text-input" type="text" autocomplete="off" required />
+          </div>
+          <div class="field-group">
+            <label for="lead-contact-input">Contact Name</label>
+            <textarea id="lead-contact-input" class="text-input lm-contact-area" rows="1" autocomplete="off"></textarea>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="lead-info-input">Contact Info *</label>
+          <div class="lm-inline-group lm-inline-top">
+            <textarea id="lead-info-input" class="text-input lm-info-area" rows="1" autocomplete="off" required></textarea>
+            <button id="lead-info-paste-btn" type="button" class="lm-inline-btn" title="Paste contact info (strips https://)">Paste</button>
+          </div>
+        </div>
+
+        <div class="lm-row2">
+          <div class="field-group">
+            <label for="lead-modal-channel-btn">Channel</label>
+            <button id="lead-modal-channel-btn" type="button" class="lm-dropdown-btn" aria-expanded="false">
+              <span id="lead-modal-channel-label" class="lm-dropdown-lbl">Cold Call</span>
+              <span class="lm-chev">▾</span>
             </button>
           </div>
           <div class="field-group">
-            <label for="lead-info-input">Contact Info * (one per line)</label>
-            <textarea id="lead-info-input" class="text-input lead-notes-area" rows="2" required></textarea>
+            <label for="lead-modal-status-btn">Status</label>
+            <button id="lead-modal-status-btn" type="button" class="lm-dropdown-btn lm-status-btn" data-status="To Call" aria-expanded="false">
+              <span id="lead-modal-status-label" class="lm-dropdown-lbl">To Call</span>
+              <span class="lm-chev">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lm-row2">
+          <div class="field-group">
+            <div class="lm-label-row">
+              <label for="lead-niche-input">Niche</label>
+            </div>
+            <div class="lm-inline-group" style="gap:5px;">
+              <input id="lead-niche-input" class="text-input" type="text" autocomplete="off" />
+              <button id="lead-niche-dropdown-btn" type="button" class="lm-dropdown-btn lm-dropdown-icon" aria-expanded="false" title="Pick a common niche">▾</button>
+            </div>
           </div>
           <div class="field-group">
-            <label for="lead-status-input">Status</label>
-            <select id="lead-status-input" class="select-input">
-              <option value="To Call">To Call</option>
-              <option value="Called">Called</option>
-              <option value="Didn't Connect">Didn't Connect</option>
-              <option value="Follow-up">Follow-up</option>
-              <option value="Replied">Replied</option>
-              <option value="Booked">Booked</option>
-              <option value="Won">Won</option>
-              <option value="Lost">Lost</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <div class="lead-label-row">
-              <label for="lead-contacted-input">Date Contacted *</label>
+            <div class="lm-label-row lm-date-head">
+              <label for="lead-contacted-input">Date *</label>
               <div class="lead-date-chips">
-                <button type="button" class="btn-mini lead-contacted-today-btn">Today</button>
-                <button type="button" class="btn-mini lead-contacted-tomorrow-btn">Tomorrow</button>
+                <button type="button" class="btn-mini lm-date-chip lead-contacted-today-btn">Today</button>
+                <button type="button" class="btn-mini lm-date-chip lead-contacted-tomorrow-btn">Tomorrow</button>
               </div>
             </div>
-            <input id="lead-contacted-input" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" required />
+            <div class="lm-date-wrap">
+              <input id="lead-contacted-input" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" required />
+              <span class="lm-cal-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              </span>
+            </div>
           </div>
         </div>
 
-        <div class="field-group" style="margin-top: 12px;">
+        <div class="field-group">
           <label for="lead-problem-input">Problem Found *</label>
-          <input id="lead-problem-input" class="text-input" type="text" required />
-          <div class="lead-niche-chips">
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="No signup popup">No signup popup</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="No incentive">No incentive</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="No welcome flow">No welcome flow</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="No SMS">No SMS</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="Weak abandoned cart">Weak abandoned cart</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="No footer form">No footer form</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="Double opt-in">Double opt-in</button>
-            <button type="button" class="btn-mini lead-problem-chip" data-problem="Landed in spam">Landed in spam</button>
+          <textarea id="lead-problem-input" class="text-input lm-prob-area" rows="2" required></textarea>
+          <div class="lm-prob-chips">
+            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No signup popup">No popup</button>
+            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No incentive">No incentive</button>
+            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No welcome flow">No welcome</button>
+            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No footer form">No footer</button>
+            <button id="lead-modal-extra-prob-btn" type="button" class="lm-prob-chip" aria-expanded="false">+4 ▾</button>
           </div>
         </div>
 
-        <details id="lead-more-details" class="lead-more-details">
-          <summary>More details (Country, Follow-up Date, Deal $, Outcome, Notes)</summary>
-          <div class="lead-form-grid" style="margin-top: 10px;">
+        <details id="lead-more-details" class="lead-more-details lm-details">
+          <summary>Follow-up, Deal &amp; Notes</summary>
+          <div class="lm-row2" style="margin-top: 8px;">
+            <div class="field-group">
+              <label for="lead-followup-input">Follow-up Date</label>
+              <div class="lm-date-wrap">
+                <input id="lead-followup-input" class="text-input app-date-input" type="text" />
+                <span class="lm-cal-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="lead-value-input">Deal Value ($)</label>
+              <input id="lead-value-input" class="text-input" type="number" min="0" step="50" />
+            </div>
+          </div>
+          <div class="field-group" style="margin-top: 8px;">
+            <label for="lead-notes-input">Notes</label>
+            <textarea id="lead-notes-input" class="text-input lm-notes-area" rows="2"></textarea>
+          </div>
+          <div class="lm-row2" style="margin-top: 8px;">
             <div class="field-group">
               <label for="lead-country-input">Country / Region</label>
               <input id="lead-country-input" class="text-input" type="text" />
             </div>
             <div class="field-group">
-              <div class="lead-label-row">
-                <label for="lead-followup-input">Follow-up Date</label>
-                <div class="lead-date-chips">
-                  <button type="button" class="btn-mini lead-fu-chip" data-days="1">+1d</button>
-                  <button type="button" class="btn-mini lead-fu-chip" data-days="3">+3d</button>
-                  <button type="button" class="btn-mini lead-fu-chip" data-days="7">+7d</button>
-                </div>
-              </div>
-              <input id="lead-followup-input" class="text-input app-date-input" type="text" placeholder="DD-MM-YYYY" />
-            </div>
-            <div class="field-group">
-              <label for="lead-value-input">Estimated Deal Value ($)</label>
-              <input id="lead-value-input" class="text-input" type="number" min="0" step="50" />
-            </div>
-            <div class="field-group">
-              <label for="lead-outcome-input">Last Call / Touch Outcome</label>
+              <label for="lead-outcome-input">Last Outcome</label>
               <input id="lead-outcome-input" class="text-input" type="text" />
             </div>
-          </div>
-          <div class="field-group" style="margin-top: 10px;">
-            <label for="lead-notes-input">Notes</label>
-            <textarea id="lead-notes-input" class="text-input lead-notes-area" rows="2"></textarea>
           </div>
         </details>
 
@@ -1554,7 +1559,7 @@
         </div>
 
         <div id="lead-form-feedback" class="feedback hidden" role="status"></div>
-        <div class="modal-footer" style="padding: 12px 0 0; border-top: 0;">
+        <div class="modal-footer lm-footer">
           <button id="cancel-lead-modal-btn" class="btn btn-secondary" type="button">Cancel</button>
           <button id="save-and-another-lead-btn" class="btn btn-secondary" type="button">Save &amp; Add Another</button>
           <button id="save-lead-btn" class="btn btn-primary" type="submit">Save Lead</button>
@@ -1584,6 +1589,8 @@
   <div id="app-select-popover" class="app-select-popover hidden" role="listbox"></div>
   <div id="app-channels-popover" class="app-select-popover hidden" role="listbox"></div>
   <div id="app-niche-popover" class="app-select-popover hidden" role="listbox"></div>
+  <div id="app-status-popover" class="app-select-popover hidden" role="listbox"></div>
+  <div id="app-extra-prob-popover" class="app-select-popover hidden" role="listbox"></div>
 
   <div id="sheet-expand-popover" class="sheet-expand-popover hidden" role="dialog" aria-label="Cell editor">
     <div class="sheet-expand-head">

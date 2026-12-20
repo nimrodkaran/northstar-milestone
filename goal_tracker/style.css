@@ -480,6 +480,98 @@ window.lead-hud list.lead-search-list row {
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+/* Mobile-matched dark popovers, menus, calendar & status colors for floating widget */
+popover.lead-cal-pop {
+    background-color: #15161c;
+    border: 1px solid rgba(226, 180, 104, 0.35);
+    border-radius: 12px;
+    padding: 8px;
+    color: #f5f4f0;
+}
+
+popover.lead-cal-pop calendar {
+    background-color: #15161c;
+    color: #f5f4f0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 4px;
+}
+
+popover.lead-cal-pop calendar:selected {
+    background-color: #e2b468;
+    color: #141310;
+    font-weight: 700;
+    border-radius: 6px;
+}
+
+popover.lead-cal-pop calendar.header {
+    background-color: #121318;
+    color: #e2b468;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+popover.lead-cal-pop calendar.button {
+    color: #e2b468;
+    background: transparent;
+}
+
+popover.lead-cal-pop calendar:indeterminate {
+    color: rgba(154, 151, 143, 0.45);
+}
+
+popover.lead-cal-pop button {
+    background-color: #1a1c23;
+    background-image: none;
+    color: #f5f4f0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+popover.lead-cal-pop button:hover {
+    border-color: rgba(226, 180, 104, 0.5);
+    color: #e2b468;
+}
+
+menu.lead-dark-menu {
+    background-color: #181816;
+    border: 1px solid rgba(226, 180, 104, 0.35);
+    border-radius: 10px;
+    padding: 4px;
+    color: #f5f4f0;
+}
+
+menu.lead-dark-menu menuitem {
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: #f5f4f0;
+}
+
+menu.lead-dark-menu menuitem:hover {
+    background-color: rgba(226, 180, 104, 0.16);
+    color: #e2b468;
+}
+
+menu.lead-dark-menu menuitem.st-won, menu.lead-dark-menu menuitem.st-won label { color: #34d399; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-booked, menu.lead-dark-menu menuitem.st-booked label { color: #e2b468; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-replied, menu.lead-dark-menu menuitem.st-replied label { color: #60a5fa; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-followup, menu.lead-dark-menu menuitem.st-followup label { color: #fbbf24; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-called, menu.lead-dark-menu menuitem.st-called label { color: #a78bfa; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-didnt-connect, menu.lead-dark-menu menuitem.st-didnt-connect label { color: #9a978f; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-lost, menu.lead-dark-menu menuitem.st-lost label { color: #f87171; font-weight: 700; }
+
+window.lead-hud button.lead-status-btn.st-won, window.lead-hud combobox.st-won button { color: #34d399; border-color: rgba(52, 211, 153, 0.45); background-color: rgba(52, 211, 153, 0.1); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-booked, window.lead-hud combobox.st-booked button { color: #e2b468; border-color: rgba(226, 180, 104, 0.45); background-color: rgba(226, 180, 104, 0.14); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-replied, window.lead-hud combobox.st-replied button { color: #60a5fa; border-color: rgba(96, 165, 250, 0.45); background-color: rgba(96, 165, 250, 0.1); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-followup, window.lead-hud combobox.st-followup button { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); background-color: rgba(251, 191, 36, 0.1); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-called, window.lead-hud combobox.st-called button { color: #a78bfa; border-color: rgba(167, 139, 250, 0.45); background-color: rgba(167, 139, 250, 0.1); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-didnt-connect, window.lead-hud combobox.st-didnt-connect button { color: #9a978f; border-color: rgba(154, 151, 143, 0.38); background-color: rgba(154, 151, 143, 0.08); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-lost, window.lead-hud combobox.st-lost button { color: #f87171; border-color: rgba(248, 113, 113, 0.45); background-color: rgba(248, 113, 113, 0.1); font-weight: 700; }
+window.lead-hud button.lead-status-btn { font-weight: 700; }
+
 window.lead-hud list.lead-search-list row:hover,
 window.lead-hud list.lead-search-list row:selected {
     background-color: rgba(226, 180, 104, 0.16);

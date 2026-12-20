@@ -205,6 +205,7 @@ class FloatingLeadWindow(Gtk.Window):
         niche_btn = Gtk.MenuButton(label="▾")
         niche_btn.set_tooltip_text("Pick a common niche")
         niche_menu = Gtk.Menu()
+        niche_menu.get_style_context().add_class("lead-dark-menu")
         for n in NICHE_PRESETS:
             item = Gtk.MenuItem(label=n)
             item.connect("activate", lambda _w, val=n: self._niche.set_text(val))
@@ -229,6 +230,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._channel_btn = Gtk.MenuButton(label="Cold Call ▾")
         self._channel_btn.set_tooltip_text("Select one or more outreach channels")
         ch_menu = Gtk.Menu()
+        ch_menu.get_style_context().add_class("lead-dark-menu")
         self._channel_items: dict[str, Gtk.CheckMenuItem] = {}
         for ch in LEAD_CHANNELS:
             item = Gtk.CheckMenuItem(label=ch)
@@ -255,12 +257,31 @@ class FloatingLeadWindow(Gtk.Window):
         date_row.pack_start(tmrw_btn, False, False, 0)
         self._body_box.pack_start(date_row, False, False, 0)
 
-        # Row 4: Status + Quick notes
-        self._status = Gtk.ComboBoxText()
+        # Row 4: Status (dark color-coded dropdown menu) + Quick notes
+        self._status_value = LEAD_STATUSES[0]
+        self._status = Gtk.MenuButton(label=f"{self._status_value} ▾")
+        self._status.get_style_context().add_class("lead-status-btn")
+        self._status.set_tooltip_text("Select lead status")
+        st_cls_map = {
+            "Won": "st-won",
+            "Booked": "st-booked",
+            "Replied": "st-replied",
+            "Follow-up": "st-followup",
+            "Called": "st-called",
+            "Didn't Connect": "st-didnt-connect",
+            "Lost": "st-lost",
+        }
+        status_menu = Gtk.Menu()
+        status_menu.get_style_context().add_class("lead-dark-menu")
         for st in LEAD_STATUSES:
-            self._status.append_text(st)
-        self._status.set_active(0)
-        self._status.connect("changed", self._on_status_changed)
+            mi = Gtk.MenuItem(label=st)
+            if st in st_cls_map:
+                mi.get_style_context().add_class(st_cls_map[st])
+            mi.connect("activate", lambda _w, val=st: self._set_status_value(val))
+            status_menu.append(mi)
+        status_menu.show_all()
+        self._status.set_popup(status_menu)
+        self._apply_status_style()
 
         self._notes = self._make_entry("Quick notes...")
         status_notes_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
@@ -317,6 +338,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._more_prob_btn.get_style_context().add_class("lead-prob-chip")
         self._more_prob_btn.set_tooltip_text("More problem presets")
         more_menu = Gtk.Menu()
+        more_menu.get_style_context().add_class("lead-dark-menu")
         self._extra_prob_items: list[Gtk.CheckMenuItem] = []
         for full_text in EXTRA_PROBLEMS:
             item = Gtk.CheckMenuItem(label=full_text)
@@ -353,7 +375,6 @@ class FloatingLeadWindow(Gtk.Window):
             sb.connect("clicked", lambda _w, s=st_val: self._set_quick_status(s))
             self._edit_quick_bar.pack_start(sb, False, False, 0)
             self._quick_status_btns.append((st_val, sb))
-        self._status.connect("changed", lambda *_: self._sync_quick_status_chips())
         self._edit_quick_bar.set_no_show_all(True)
         self._edit_quick_bar.hide()
         self._body_box.pack_start(self._edit_quick_bar, False, False, 0)
@@ -734,6 +755,22 @@ class FloatingLeadWindow(Gtk.Window):
         if event.button != 1:
             return False
         pop = Gtk.Popover.new(self._date_contacted)
+        pop.get_style_context().add_class("lead-cal-pop")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        for lbl, delta in (("Today", 0), ("Tomorrow", 1)):
+            cb = Gtk.Button(label=lbl)
+            cb.connect(
+                "clicked",
+                lambda _b, d=delta: (
+                    self._set_contacted_date((date.today() + timedelta(days=d)).strftime("%d-%m-%Y"), auto=False),
+                    pop.popdown(),
+                ),
+            )
+            chips.pack_start(cb, True, True, 0)
+        clr = Gtk.Button(label="Clear")
+        clr.connect("clicked", lambda _b: (self._set_contacted_date("", auto=False), pop.popdown()))
+        chips.pack_start(clr, False, False, 0)
         cal = Gtk.Calendar()
         cur = self._date_contacted.get_text().strip()
         m = re.match(r"^(\d{2})-(\d{2})-(\d{4})$", cur)
@@ -755,13 +792,45 @@ class FloatingLeadWindow(Gtk.Window):
             pop.popdown()
 
         cal.connect("day-selected", _on_day_selected)
-        pop.add(cal)
+        box.pack_start(chips, False, False, 0)
+        box.pack_start(cal, False, False, 0)
+        pop.add(box)
         pop.show_all()
         ready["ok"] = True
         return False
 
+    def _get_status_value(self) -> str:
+        return getattr(self, "_status_value", LEAD_STATUSES[0]) or "To Call"
+
+    def _set_status_value(self, status: str) -> None:
+        val = status if status in LEAD_STATUSES else LEAD_STATUSES[0]
+        self._status_value = val
+        self._status.set_label(f"{val} ▾")
+        self._apply_status_style()
+        self._on_status_changed()
+        if hasattr(self, "_quick_status_btns"):
+            self._sync_quick_status_chips()
+
+    def _apply_status_style(self) -> None:
+        ctx = self._status.get_style_context()
+        for cls in ("st-won", "st-booked", "st-replied", "st-followup", "st-called", "st-didnt-connect", "st-lost"):
+            ctx.remove_class(cls)
+        status = self._get_status_value()
+        cls_map = {
+            "Won": "st-won",
+            "Booked": "st-booked",
+            "Replied": "st-replied",
+            "Follow-up": "st-followup",
+            "Called": "st-called",
+            "Didn't Connect": "st-didnt-connect",
+            "Lost": "st-lost",
+        }
+        if status in cls_map:
+            ctx.add_class(cls_map[status])
+
     def _on_status_changed(self, *_args) -> None:
-        status = self._status.get_active_text() or "To Call"
+        self._apply_status_style()
+        status = self._get_status_value()
         cur_date = self._date_contacted.get_text().strip()
         if status != "To Call":
             if not cur_date:
@@ -910,9 +979,9 @@ class FloatingLeadWindow(Gtk.Window):
 
             status = str(lead.get("status") or "To Call")
             if status in LEAD_STATUSES:
-                self._status.set_active(LEAD_STATUSES.index(status))
+                self._set_status_value(status)
             else:
-                self._status.set_active(0)
+                self._set_status_value(LEAD_STATUSES[0])
 
             self._set_contacted_date(self._to_dmy_date(str(lead.get("date_contacted") or "")), auto=False)
 
@@ -1033,7 +1102,7 @@ class FloatingLeadWindow(Gtk.Window):
             "niche": self._niche.get_text().strip(),
             "channel": ", ".join(selected_channels),
             "channels": selected_channels,
-            "status": self._status.get_active_text() or "To Call",
+            "status": self._get_status_value(),
             "contact_info": contact_info,
             "date_contacted": date_contacted,
             "problem_found": problem_text,
@@ -1057,7 +1126,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._touch_lbl.set_text(f"{tc} {'touch' if tc == 1 else 'touches'}")
 
     def _sync_quick_status_chips(self) -> None:
-        cur = self._status.get_active_text() or "To Call"
+        cur = self._get_status_value()
         for st_val, sb in self._quick_status_btns:
             ctx = sb.get_style_context()
             if cur == st_val:
@@ -1067,8 +1136,7 @@ class FloatingLeadWindow(Gtk.Window):
 
     def _set_quick_status(self, status_val: str) -> None:
         if status_val in LEAD_STATUSES:
-            self._status.set_active(LEAD_STATUSES.index(status_val))
-            self._sync_quick_status_chips()
+            self._set_status_value(status_val)
 
     def _log_quick_touch(self) -> None:
         if not self._editing_lead_id:
@@ -1107,7 +1175,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._niche.set_text("")
         self._info_buf.set_text("")
         self._set_contacted_date("", auto=False)
-        self._status.set_active(0)
+        self._set_status_value(LEAD_STATUSES[0])
         self._problem_buf.set_text("")
         self._notes.set_text("")
         for tb in self._prob_buttons:

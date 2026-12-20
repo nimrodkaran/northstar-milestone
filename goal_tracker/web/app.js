@@ -984,19 +984,43 @@
       const urls = [...new Set(text.match(/(?:https?:\/\/|www\.|(?:instagram|facebook|fb|tiktok|linkedin)\.com\/)[^\s,;]+/gi) || [])];
       if (!emails.length && !urls.length) return "";
       const urlLabel = (u) => {
-        const l = u.toLowerCase();
-        if (l.includes("instagram.com")) return "IG";
-        if (l.includes("facebook.com") || l.includes("fb.com")) return "FB";
-        if (l.includes("tiktok.com")) return "TikTok";
-        if (l.includes("linkedin.com")) return "LI";
-        return "Link";
+        const cleanRaw = String(u || "").replace(/[).,;:]+$/, "");
+        const full = /^https?:\/\//i.test(cleanRaw) ? cleanRaw : `https://${cleanRaw}`;
+        let parsed = null;
+        try { parsed = new URL(full); } catch { parsed = null; }
+        const host = (parsed ? parsed.hostname : "").replace(/^www\./i, "").toLowerCase();
+        const segs = (parsed ? parsed.pathname : "")
+          .split("/")
+          .map((s) => { try { return decodeURIComponent(s).trim(); } catch { return s.trim(); } })
+          .filter(Boolean);
+        if (/instagram\.com|instagr\.am/i.test(host) || /instagram|instagr/i.test(full)) {
+          const reserved = new Set(["p", "reel", "reels", "explore", "accounts", "tv", "direct", "stories"]);
+          let h = "";
+          if (segs[0] && segs[0].toLowerCase() === "stories" && segs[1]) h = segs[1];
+          else if (segs[0] && !reserved.has(segs[0].toLowerCase())) h = segs[0];
+          return h ? h.replace(/^@+/, "") : "Instagram";
+        }
+        if (/wa\.me|whatsapp/i.test(host) || /wa\.me|whatsapp/i.test(full)) {
+          const num = (segs[0] || "").replace(/[^\d+]/g, "");
+          return num ? `+${num.replace(/^\+/, "")}` : "WhatsApp";
+        }
+        if (/linkedin\.com/i.test(host) || /linkedin/i.test(full)) {
+          if ((segs[0] === "in" || segs[0] === "company" || segs[0] === "school") && segs[1]) return segs[1];
+          return segs[0] || "LinkedIn";
+        }
+        if (/facebook\.com|fb\.com/i.test(host) || /facebook|fb\.com/i.test(full)) {
+          const reserved = new Set(["share", "sharer", "groups", "pages", "watch", "reel", "reels", "events", "marketplace"]);
+          if (segs[0] && !reserved.has(segs[0].toLowerCase())) return segs[0];
+          return segs[1] || "Facebook";
+        }
+        if (/tiktok\.com/i.test(host) || /tiktok/i.test(full)) {
+          return segs[0] ? segs[0].replace(/^@+/, "") : "TikTok";
+        }
+        return host || "Link";
       };
       const pills = [
         ...emails.map((em) => `<button type="button" class="sheet-mini-pill" data-copy-text="${escapeHtml(em)}" title="Copy ${escapeHtml(em)}">📋 ${escapeHtml(em)}</button>`),
-        ...urls.flatMap((u) => [
-          `<button type="button" class="sheet-mini-pill" data-open-url="${escapeHtml(u)}" title="Open ${escapeHtml(u)}">↗ ${urlLabel(u)}</button>`,
-          `<button type="button" class="sheet-mini-pill" data-copy-text="${escapeHtml(u)}" title="Copy ${escapeHtml(u)}">📋</button>`,
-        ]),
+        ...urls.map((u) => `<button type="button" class="sheet-mini-pill" data-open-url="${escapeHtml(u)}" title="Open ${escapeHtml(u)}">↗ ${escapeHtml(urlLabel(u))}</button>`),
       ];
       return `<div class="sheet-contact-actions">${pills.join("")}</div>`;
     };
@@ -2515,6 +2539,38 @@
   };
 
   window.handleActionResult = function (result) {
+    if (result.scope === "clipboard_read") {
+      const raw = String(result.text || "").trim();
+      if (!raw) return;
+      if (result.target === "url") {
+        const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+        let host = raw;
+        try {
+          host = new URL(target).hostname.toLowerCase().replace(/^www\./, "") || raw;
+        } catch (_e) {}
+        if (leadUrlInp) leadUrlInp.value = host;
+        if (leadBrandInp && !leadBrandInp.value.trim() && host) {
+          const part = host.split(".")[0] || "";
+          if (part) {
+            leadBrandInp.value = part.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          }
+        }
+        checkModalDuplicate();
+      } else if (result.target === "info") {
+        const cleaned = raw
+          .split(/\r?\n/)
+          .map((line) => line.trim().replace(/^https?:\/\//i, "").trim())
+          .filter(Boolean)
+          .join("\n");
+        const inp = document.getElementById("lead-info-input");
+        if (inp && cleaned) {
+          const cur = inp.value.trim();
+          inp.value = cur ? `${cur}\n${cleaned}` : cleaned;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+      return;
+    }
     if (result.scope === "modal") {
       if (result.ok) {
         closeModal();
@@ -3095,13 +3151,44 @@
   let leadModalDupLead = null;
   let leadModalChannels = ["Cold Call"];
 
+  const DESKTOP_CHANNEL_ICONS = {
+    "Cold Call": '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    "Instagram DM": '<svg class="social-icon social-icon-ig" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+    "Cold Email": '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>',
+    "LinkedIn": '<svg class="social-icon social-icon-li" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>',
+    "WhatsApp": '<svg class="social-icon social-icon-wa" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    "TikTok": '<svg class="social-icon social-icon-tt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+    "Facebook": '<svg class="social-icon social-icon-fb" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+    "Other": '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  };
+  const DESKTOP_EXTRA_PROBLEMS = ["No SMS", "Weak abandoned cart", "Double opt-in", "Landed in spam"];
+  const DESKTOP_STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+
   function updateModalChannelBtn() {
     const btn = document.getElementById("lead-modal-channel-btn");
+    const lbl = document.getElementById("lead-modal-channel-label");
     if (!btn) return;
-    const span = btn.querySelector("span");
     const txt = leadModalChannels.length === 1 ? leadModalChannels[0] : `${leadModalChannels.length} Channels (${leadModalChannels.join(", ")})`;
-    if (span) span.textContent = leadModalChannels.length === 1 ? leadModalChannels[0] : `${leadModalChannels.length} Channels`;
+    if (lbl) {
+      if (leadModalChannels.length === 1) {
+        const ch = leadModalChannels[0];
+        lbl.innerHTML = `<span class="lm-ch-opt-lbl">${DESKTOP_CHANNEL_ICONS[ch] || ""}<span>${escapeHtml(ch)}</span></span>`;
+      } else {
+        const icons = leadModalChannels.slice(0, 3).map((c) => DESKTOP_CHANNEL_ICONS[c] || "").join("");
+        lbl.innerHTML = `<span class="lm-ch-opt-lbl">${icons}<span>${leadModalChannels.length} Channels</span></span>`;
+      }
+    }
     btn.title = txt;
+  }
+
+  function updateModalStatusBtn(statusVal) {
+    const st = statusVal || "To Call";
+    const hidden = document.getElementById("lead-status-input");
+    const btn = document.getElementById("lead-modal-status-btn");
+    const lbl = document.getElementById("lead-modal-status-label");
+    if (hidden) hidden.value = st;
+    if (btn) btn.setAttribute("data-status", st);
+    if (lbl) lbl.textContent = st;
   }
 
   function detectChannelsFromContactInfo(raw) {
@@ -3207,9 +3294,125 @@
   if (leadBrandInp) leadBrandInp.addEventListener("input", checkModalDuplicate);
   if (leadUrlInp) leadUrlInp.addEventListener("input", checkModalDuplicate);
 
+  const leadInfoPasteBtn = document.getElementById("lead-info-paste-btn");
+  if (leadInfoPasteBtn) {
+    leadInfoPasteBtn.addEventListener("click", async () => {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app) {
+        postAction({ action: "clipboard_read", target: "info" });
+        return;
+      }
+      if (!navigator.clipboard || !navigator.clipboard.readText) return;
+      try {
+        const raw = (await navigator.clipboard.readText() || "").trim();
+        if (!raw) return;
+        const cleaned = raw.replace(/^https?:\/\//i, "").trim();
+        const inp = document.getElementById("lead-info-input");
+        if (!inp) return;
+        const cur = inp.value.trim();
+        inp.value = cur ? `${cur}\n${cleaned}` : cleaned;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      } catch (_e) {}
+    });
+  }
+
+  const modalStatusPopover = document.getElementById("app-status-popover");
+  const extraProbPopover = document.getElementById("app-extra-prob-popover");
+  document.addEventListener("mousedown", (e) => {
+    const statusDropBtn = e.target.closest("#lead-modal-status-btn");
+    if (statusDropBtn && modalStatusPopover) {
+      e.preventDefault();
+      if (!modalStatusPopover.classList.contains("hidden")) {
+        modalStatusPopover.classList.add("hidden");
+        return;
+      }
+      const curSt = (document.getElementById("lead-status-input") || {}).value || "To Call";
+      modalStatusPopover.innerHTML = DESKTOP_STATUSES.map((s) => {
+        const on = curSt === s;
+        return `<button type="button" class="sp-option ${on ? "active" : ""}" data-st="${escapeHtml(s)}" data-modal-st-opt="${escapeHtml(s)}">${on ? "✓ " : ""}${escapeHtml(s)}</button>`;
+      }).join("");
+      modalStatusPopover.classList.remove("hidden");
+      const r = statusDropBtn.getBoundingClientRect();
+      modalStatusPopover.style.minWidth = `${Math.max(160, r.width)}px`;
+      const popH = modalStatusPopover.offsetHeight || 260;
+      const top = r.bottom + popH + 8 > window.innerHeight ? Math.max(10, r.top - popH - 4) : r.bottom + 4;
+      const left = Math.min(window.innerWidth - 180, Math.max(8, r.left));
+      modalStatusPopover.style.top = `${top}px`;
+      modalStatusPopover.style.left = `${left}px`;
+      return;
+    }
+    if (modalStatusPopover && !modalStatusPopover.classList.contains("hidden") && !e.target.closest("#app-status-popover")) {
+      modalStatusPopover.classList.add("hidden");
+    }
+    const extraBtn = e.target.closest("#lead-modal-extra-prob-btn");
+    if (extraBtn && extraProbPopover) {
+      e.preventDefault();
+      if (!extraProbPopover.classList.contains("hidden")) {
+        extraProbPopover.classList.add("hidden");
+        return;
+      }
+      const inp = document.getElementById("lead-problem-input");
+      const curParts = (inp ? inp.value : "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+      extraProbPopover.innerHTML = DESKTOP_EXTRA_PROBLEMS.map((p) => {
+        const on = curParts.includes(p.toLowerCase());
+        return `<button type="button" class="sp-option ${on ? "active" : ""}" data-extra-prob-opt="${escapeHtml(p)}">${on ? "✓ " : ""}${escapeHtml(p)}</button>`;
+      }).join("");
+      extraProbPopover.classList.remove("hidden");
+      const r = extraBtn.getBoundingClientRect();
+      extraProbPopover.style.minWidth = "185px";
+      const popH = extraProbPopover.offsetHeight || 160;
+      const top = r.bottom + popH + 8 > window.innerHeight ? Math.max(10, r.top - popH - 4) : r.bottom + 4;
+      const left = Math.min(window.innerWidth - 200, Math.max(8, r.left));
+      extraProbPopover.style.top = `${top}px`;
+      extraProbPopover.style.left = `${left}px`;
+      return;
+    }
+    if (extraProbPopover && !extraProbPopover.classList.contains("hidden") && !e.target.closest("#app-extra-prob-popover")) {
+      extraProbPopover.classList.add("hidden");
+    }
+  });
+  if (modalStatusPopover) {
+    modalStatusPopover.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-modal-st-opt]");
+      if (!opt) return;
+      const nextSt = opt.getAttribute("data-modal-st-opt") || "To Call";
+      updateModalStatusBtn(nextSt);
+      const contactedInp = document.getElementById("lead-contacted-input");
+      if (contactedInp) {
+        if (nextSt !== "To Call" && !contactedInp.value.trim()) {
+          contactedInp.value = isoToDmy(localIsoDate(0));
+          leadModalAutoDate = true;
+        } else if (nextSt === "To Call" && leadModalAutoDate) {
+          contactedInp.value = "";
+          leadModalAutoDate = false;
+        }
+      }
+      modalStatusPopover.classList.add("hidden");
+    });
+  }
+  if (extraProbPopover) {
+    extraProbPopover.addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-extra-prob-opt]");
+      if (!opt) return;
+      const val = opt.getAttribute("data-extra-prob-opt") || "";
+      const inp = document.getElementById("lead-problem-input");
+      if (!inp) return;
+      const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
+      const idx = parts.findIndex((p) => p.toLowerCase() === val.toLowerCase());
+      if (idx >= 0) parts.splice(idx, 1);
+      else parts.push(val);
+      inp.value = parts.join(", ");
+      syncProblemChipStates();
+      extraProbPopover.classList.add("hidden");
+    });
+  }
+
   const leadUrlPasteBtn = document.getElementById("lead-url-paste-btn");
   if (leadUrlPasteBtn) {
     leadUrlPasteBtn.addEventListener("click", async () => {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app) {
+        postAction({ action: "clipboard_read", target: "url" });
+        return;
+      }
       if (!navigator.clipboard || !navigator.clipboard.readText) return;
       try {
         const raw = (await navigator.clipboard.readText() || "").trim();
@@ -3301,7 +3504,7 @@
     updateModalChannelBtn();
     document.getElementById("lead-info-input").value = lead ? lead.contact_info : "";
     document.getElementById("lead-country-input").value = lead ? lead.country : "";
-    document.getElementById("lead-status-input").value = lead ? (lead.status || "To Call") : "To Call";
+    updateModalStatusBtn(lead ? (lead.status || "To Call") : "To Call");
     document.getElementById("lead-contacted-input").value = lead ? isoToDmy(lead.date_contacted) : "";
     document.getElementById("lead-followup-input").value = lead ? isoToDmy(lead.follow_up_date) : "";
     document.getElementById("lead-value-input").value = lead && lead.deal_value ? lead.deal_value : "";
@@ -3309,6 +3512,10 @@
     document.getElementById("lead-problem-input").value = lead ? lead.problem_found : "";
     syncProblemChipStates();
     document.getElementById("lead-notes-input").value = lead ? lead.notes : "";
+    const moreDetails = document.getElementById("lead-more-details");
+    if (moreDetails) moreDetails.open = Boolean(lead);
+    const saveBtn = document.getElementById("save-lead-btn");
+    if (saveBtn) saveBtn.textContent = lead ? "Update Lead" : "Save Lead";
     renderLeadActivitySection(lead);
     const saveAnotherBtn = document.getElementById("save-and-another-lead-btn");
     if (saveAnotherBtn) saveAnotherBtn.classList.toggle("hidden", Boolean(lead));
@@ -3349,7 +3556,7 @@
         setTimeout(() => {
           const updatedLead = (currentLeadsDash && currentLeadsDash.leads || []).find((x) => x.id === lid);
           if (updatedLead) {
-            document.getElementById("lead-status-input").value = updatedLead.status || "Called";
+            updateModalStatusBtn(updatedLead.status || "Called");
             renderLeadActivitySection(updatedLead);
           }
         }, 80);
@@ -5788,7 +5995,7 @@
     }
     chPopover.innerHTML = allSheetChannels.map((c) => {
       const on = cur.includes(c);
-      return `<button type="button" class="sp-option ${on ? "active" : ""}" data-ch-opt="${escapeHtml(c)}">${on ? "✓ " : "  "}${escapeHtml(c)}</button>`;
+      return `<button type="button" class="sp-option ${on ? "active" : ""}" data-ch-opt="${escapeHtml(c)}"><span class="lm-ch-opt-lbl">${on ? "✓" : '<span style="display:inline-block;width:10px;"></span>'}${DESKTOP_CHANNEL_ICONS[c] || ""}<span>${escapeHtml(c)}</span></span></button>`;
     }).join("");
   }
 
