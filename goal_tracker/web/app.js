@@ -1596,7 +1596,7 @@
             <button type="button" class="lead-card-menu-btn" data-card-menu-id="${escapeHtml(l.id)}" title="More options">⋮</button>
           </div>
         </div>
-        ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name">👤 ${escapeHtml(formatContactNames(l.contact_name))}</div>` : ""}
+        ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(formatContactNames(l.contact_name))}</span></div>` : ""}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
           <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -3633,7 +3633,7 @@
           const lines = [
             `Brand: ${lead.brand_name || ""}`,
             lead.website_url ? `URL: ${lead.website_url}` : "",
-            lead.contact_name ? `Contact: ${lead.contact_name}` : "",
+            (lead.contact_name || lead.contact_info) ? `Contact: ${[lead.contact_name, lead.contact_info].filter(Boolean).join(" · ")}` : "",
             lead.problem_found ? `Problem Found: ${lead.problem_found}` : "",
             `Touches: ${lead.touch_count || 0}`,
             lead.notes ? `Notes: ${lead.notes}` : "",

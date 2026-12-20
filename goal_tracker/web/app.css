@@ -4002,6 +4002,9 @@ input[type="time"]:focus {
 }
 
 .lead-contact-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-primary);
