@@ -4001,6 +4001,13 @@ input[type="time"]:focus {
   color: var(--text-muted);
 }
 
+.lead-contact-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
 .lead-problem-cell,
 .lead-notes-cell {
   max-width: 190px;

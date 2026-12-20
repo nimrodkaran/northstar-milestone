@@ -90,6 +90,8 @@
       padding: 4px 10px;
       white-space: nowrap;
       flex-shrink: 0;
+      cursor: pointer;
+      touch-action: manipulation;
     }
     .stats-pill-sage {
       color: var(--sage);
@@ -925,6 +927,12 @@
       font-size: 0.8rem;
       color: var(--muted);
       word-break: break-word;
+    }
+    .lead-contact-name {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
     }
     .lead-sub-row {
       display: flex;
@@ -2012,7 +2020,7 @@
       <div style="display:flex; align-items:center; gap:5px;">
         <button id="btn-server-url" type="button" class="mini-btn hidden" style="padding:4px 8px; font-size:0.7rem;">Cloud</button>
         <button id="hdr-added-today" type="button" class="stats-pill stats-pill-sage" title="View leads added today">+0 Today</button>
-        <div id="hdr-stats" class="stats-pill">Call: 0 / 0</div>
+        <button id="hdr-stats" type="button" class="stats-pill" title="View To Call leads">Call: 0 / 0</button>
       </div>
     </div>
     <div class="tabs">
@@ -4646,7 +4654,7 @@
                   <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
                 </div>
               </div>
-              ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
+              ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -4802,7 +4810,7 @@
               <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
             </div>
           </div>
-          ${formatContactNames(l.contact_name) ? `<div class="lead-sub">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
+          ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name">👤 ${esc(formatContactNames(l.contact_name))}</div>` : ""}
           ${contactHtml}
           <div class="lead-badges">
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -5466,6 +5474,14 @@
 
     document.getElementById("hdr-added-today").addEventListener("click", () => {
       listStatusFilter = "__added_today__";
+      switchMobileTab("list");
+      renderKpis();
+      renderList();
+      fetchLeads();
+    });
+
+    document.getElementById("hdr-stats").addEventListener("click", () => {
+      listStatusFilter = "To Call";
       switchMobileTab("list");
       renderKpis();
       renderList();
