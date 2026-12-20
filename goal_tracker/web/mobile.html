@@ -79,6 +79,13 @@
     .sync-dot.live { background: var(--sage); }
     .sync-dot.busy { background: var(--gold); }
     .sync-dot.off { background: var(--red); }
+    .mini-btn.is-copied,
+    .sheet-edit-link.is-copied {
+      border-color: rgba(52, 211, 153, 0.55) !important;
+      background: rgba(52, 211, 153, 0.14) !important;
+      color: var(--sage) !important;
+      font-weight: 700;
+    }
     .stats-pill {
       font-family: ui-monospace, monospace;
       font-size: 0.74rem;
@@ -5068,7 +5075,7 @@
       const rowBtn = e.target.closest("[data-row-lead-id]");
       if (rowBtn) {
         const lead = (dashData.leads || []).find((l) => l.id === rowBtn.getAttribute("data-row-lead-id"));
-        if (lead) openRowMenu(lead);
+        if (lead) openRowMenu(lead, "card");
         return;
       }
       const decBtn = e.target.closest("[data-touch-dec-id]");
@@ -5084,7 +5091,17 @@
       const cBtn = e.target.closest("[data-copy-id]");
       if (cBtn) {
         const lead = (dashData.leads || []).find((l) => l.id === cBtn.getAttribute("data-copy-id"));
-        if (lead) await copyLeadSummary(lead);
+        if (lead) {
+          await copyLeadSummary(lead);
+          if (!cBtn.dataset.origLabel) cBtn.dataset.origLabel = cBtn.textContent;
+          cBtn.classList.add("is-copied");
+          cBtn.textContent = "✓ Copied";
+          clearTimeout(cBtn._copyTimer);
+          cBtn._copyTimer = setTimeout(() => {
+            cBtn.classList.remove("is-copied");
+            cBtn.textContent = cBtn.dataset.origLabel || "Copy";
+          }, 1500);
+        }
         return;
       }
       const eBtn = e.target.closest("[data-edit-id]");
@@ -5237,20 +5254,30 @@
     }
 
     let rowMenuLeadId = null;
+    let rowMenuMode = "sheet";
     let deleteConfirmArmed = false;
     const rowActionBackdrop = document.getElementById("row-action-backdrop");
+    const rowEditBtn = rowActionBackdrop.querySelector('[data-row-act="edit"]');
     const rowDeleteBtn = rowActionBackdrop.querySelector('[data-row-act="delete"]');
+    const sheetOnlyRowActs = ["called", "fu3", "duplicate", "insert_below"];
 
     function resetDeleteConfirm() {
       deleteConfirmArmed = false;
       if (rowDeleteBtn) {
-        rowDeleteBtn.textContent = "Delete Row";
+        rowDeleteBtn.textContent = rowMenuMode === "card" ? "Delete Lead" : "Delete Row";
         rowDeleteBtn.classList.remove("confirming");
       }
     }
-    function openRowMenu(lead) {
+    function openRowMenu(lead, mode = "sheet") {
       if (!lead) return;
       rowMenuLeadId = lead.id;
+      rowMenuMode = mode === "card" ? "card" : "sheet";
+      const isCard = rowMenuMode === "card";
+      if (rowEditBtn) rowEditBtn.textContent = isCard ? "Edit Lead" : "Edit Full Details";
+      sheetOnlyRowActs.forEach((act) => {
+        const el = rowActionBackdrop.querySelector(`[data-row-act="${act}"]`);
+        if (el) el.classList.toggle("hidden", isCard);
+      });
       resetDeleteConfirm();
       document.getElementById("row-action-title").textContent = `${lead.brand_name || "Lead"}`;
       rowActionBackdrop.classList.remove("hidden");
