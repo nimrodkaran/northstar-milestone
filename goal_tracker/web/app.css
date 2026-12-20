@@ -4354,6 +4354,8 @@ input[type="time"]:focus {
 
 .lead-card-editable.is-editing {
   cursor: default;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .lead-edit-hint {
@@ -4392,6 +4394,10 @@ input[type="time"]:focus {
   line-height: 1.35;
   resize: vertical;
   margin-top: 2px;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+  cursor: text;
 }
 
 .card-inline-textarea:focus {

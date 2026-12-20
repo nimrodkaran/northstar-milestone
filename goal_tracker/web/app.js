@@ -1321,6 +1321,8 @@
       const placeholder = field === "problem_found" ? "Click to add problem..." : "Click to add notes...";
       boxEl.dataset.editing = "1";
       boxEl.classList.add("is-editing");
+      boxEl.removeAttribute("role");
+      boxEl.removeAttribute("tabindex");
 
       const wrap = document.createElement("div");
       const ta = document.createElement("textarea");
@@ -1392,8 +1394,16 @@
       wrap.append(ta, chipsWrap, actions);
 
       valEl.replaceWith(wrap);
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
+      const stopTaPropagation = (ev) => ev.stopPropagation();
+      ta.addEventListener("pointerdown", stopTaPropagation);
+      ta.addEventListener("mousedown", stopTaPropagation);
+      ta.addEventListener("click", stopTaPropagation);
+      requestAnimationFrame(() => {
+        if (!settled) {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      });
 
       let settled = false;
       const finish = (save) => {
@@ -1406,6 +1416,8 @@
         nextSpan.textContent = nextDisplay || placeholder;
         boxEl.classList.toggle("is-empty", !nextDisplay);
         boxEl.classList.remove("is-editing");
+        boxEl.setAttribute("role", "button");
+        boxEl.setAttribute("tabindex", "0");
         delete boxEl.dataset.editing;
         wrap.replaceWith(nextSpan);
 
@@ -1425,6 +1437,7 @@
       cancelBtn.addEventListener("click", (ev) => { ev.stopPropagation(); finish(false); });
       saveBtn.addEventListener("click", (ev) => { ev.stopPropagation(); finish(true); });
       ta.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
         if (ev.key === "Escape") {
           ev.preventDefault();
           finish(false);
@@ -1433,7 +1446,13 @@
           finish(true);
         }
       });
-      ta.addEventListener("blur", () => finish(true));
+      ta.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (settled) return;
+          if (boxEl.contains(document.activeElement)) return;
+          finish(true);
+        }, 0);
+      });
     };
 
     const formatContactNames = (raw) => {
@@ -3529,6 +3548,9 @@
       }
       const cardEditBox = e.target.closest("[data-card-edit-id]");
       if (cardEditBox) {
+        if (cardEditBox.dataset.editing === "1" || e.target.closest(".card-inline-textarea, .card-inline-chips, .card-inline-actions")) {
+          return;
+        }
         openInlineCardBoxEditor(cardEditBox);
         return;
       }
@@ -3599,6 +3621,7 @@
       }
       const cardMenuBtn = e.target.closest("[data-card-menu-id]");
       if (cardMenuBtn && rowMenu) {
+        setRowMenuMode("card");
         rowMenuLeadId = cardMenuBtn.getAttribute("data-card-menu-id");
         rowMenu.classList.remove("hidden");
         const r = cardMenuBtn.getBoundingClientRect();
@@ -3836,10 +3859,25 @@
 
     const rowMenu = document.getElementById("sheet-row-menu");
     let rowMenuLeadId = null;
+    const setRowMenuMode = (mode) => {
+      if (!rowMenu) return;
+      const isCard = mode === "card";
+      const histBtn = rowMenu.querySelector('[data-row-act="history"]');
+      const editBtn = rowMenu.querySelector('[data-row-act="edit"]');
+      const delBtn = rowMenu.querySelector('[data-row-act="delete"]');
+      if (histBtn) histBtn.classList.toggle("hidden", !isCard);
+      if (editBtn) editBtn.textContent = isCard ? "Edit Lead" : "Edit Full Details";
+      if (delBtn) delBtn.textContent = isCard ? "Delete Lead" : "Delete Row";
+      ["log_call", "called", "fu3", "duplicate", "insert_below"].forEach((act) => {
+        const el = rowMenu.querySelector(`[data-row-act="${act}"]`);
+        if (el) el.classList.toggle("hidden", isCard);
+      });
+    };
     els.pageLeads.addEventListener("contextmenu", (e) => {
       const cell = e.target.closest(".sheet-rownum-cell[data-row-lead-id]");
       if (!cell || !rowMenu) return;
       e.preventDefault();
+      setRowMenuMode("sheet");
       rowMenuLeadId = cell.getAttribute("data-row-lead-id");
       rowMenu.classList.remove("hidden");
       const mw = 185;
@@ -3909,7 +3947,15 @@
         const lead = (currentLeadsDash.leads || []).find((x) => x.id === rowMenuLeadId);
         rowMenu.classList.add("hidden");
         if (!lead) return;
-        if (act === "log_call") {
+        if (act === "history") {
+          openLeadModal(lead);
+          setTimeout(() => {
+            const sec = document.getElementById("lead-activity-section");
+            if (sec && !sec.classList.contains("hidden")) {
+              sec.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }, 80);
+        } else if (act === "log_call") {
           openQuickCallModal(lead);
         } else if (act === "edit") {
           openLeadModal(lead);

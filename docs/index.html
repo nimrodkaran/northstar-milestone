@@ -84,7 +84,9 @@
       border-color: rgba(52, 211, 153, 0.55) !important;
       background: rgba(52, 211, 153, 0.14) !important;
       color: var(--sage) !important;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .stats-pill {
       font-family: ui-monospace, monospace;
@@ -5093,13 +5095,18 @@
         const lead = (dashData.leads || []).find((l) => l.id === cBtn.getAttribute("data-copy-id"));
         if (lead) {
           await copyLeadSummary(lead);
-          if (!cBtn.dataset.origLabel) cBtn.dataset.origLabel = cBtn.textContent;
+          if (!cBtn.dataset.origHtml) cBtn.dataset.origHtml = cBtn.innerHTML;
+          const rect = cBtn.getBoundingClientRect();
+          if (rect.width > 0) cBtn.style.width = `${rect.width}px`;
+          if (rect.height > 0) cBtn.style.height = `${rect.height}px`;
           cBtn.classList.add("is-copied");
-          cBtn.textContent = "✓ Copied";
+          cBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Copied"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
           clearTimeout(cBtn._copyTimer);
           cBtn._copyTimer = setTimeout(() => {
             cBtn.classList.remove("is-copied");
-            cBtn.textContent = cBtn.dataset.origLabel || "Copy";
+            cBtn.innerHTML = cBtn.dataset.origHtml || "Copy";
+            cBtn.style.width = "";
+            cBtn.style.height = "";
           }, 1500);
         }
         return;
