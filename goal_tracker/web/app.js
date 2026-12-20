@@ -1326,6 +1326,9 @@
           }
         }
       });
+      if (lead && lead.id) {
+        pills.push(`<button type="button" class="lead-card-contact-pill lead-card-contact-add" data-dc-edit-id="${escapeHtml(lead.id)}" title="Add or remove contact info" aria-label="Add or remove contact info">+</button>`);
+      }
       return pills.length ? `<div class="lead-card-contacts">${pills.join("")}</div>` : "";
     };
 
@@ -5958,6 +5961,170 @@
   });
 
   document.addEventListener("mousedown", (e) => {
+    const dcModal = document.getElementById("desktop-contact-modal");
+    const dcListEl = document.getElementById("dc-modal-list");
+    const dcInputEl = document.getElementById("dc-modal-input");
+    const dcTitleEl = document.getElementById("dc-modal-title");
+    let dcLeadId = null;
+    let dcEntries = [];
+
+    const cleanDcEntry = (raw) => String(raw || "").trim().replace(/^https?:\/\//i, "").trim();
+
+    const detectDcChannels = (infoText) => {
+      const info = String(infoText || "");
+      const found = new Set();
+      const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+      const urlRe = /(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|discord|twitter|youtube|telegram|wa)\.(?:com|am|me|gg|be)\/|t\.me\/|x\.com\/|youtu\.be\/)[^\s,;]+/gi;
+      if (emailRe.test(info)) found.add("Cold Email");
+      (info.match(urlRe) || []).forEach((rawU) => {
+        const u = rawU.toLowerCase();
+        if (u.includes("instagram.com") || u.includes("instagr.am")) found.add("Instagram DM");
+        else if (u.includes("linkedin.com")) found.add("LinkedIn");
+        else if (u.includes("wa.me/") || u.includes("whatsapp.com")) found.add("WhatsApp");
+        else if (u.includes("tiktok.com")) found.add("TikTok");
+        else if (u.includes("facebook.com") || u.includes("fb.com")) found.add("Facebook");
+      });
+      const stripped = info.replace(emailRe, " ").replace(urlRe, " ");
+      const phones = stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || [];
+      if (phones.some((p) => p.replace(/\D/g, "").length >= 7)) found.add("Cold Call");
+      return found;
+    };
+
+    const syncDcChannels = (prevInfo, nextInfo, currentChannels) => {
+      const prevSet = detectDcChannels(prevInfo);
+      const nextSet = detectDcChannels(nextInfo);
+      const base = Array.isArray(currentChannels) && currentChannels.length
+        ? currentChannels.map((c) => String(c || "").trim()).filter(Boolean)
+        : [];
+      const hasPhoneNow = nextSet.has("Cold Call");
+      let next = base.filter((ch) => {
+        if (!prevSet.has(ch) || nextSet.has(ch)) return true;
+        if (ch === "WhatsApp" && hasPhoneNow) return true;
+        return false;
+      });
+      nextSet.forEach((ch) => {
+        if (!next.includes(ch)) next.push(ch);
+      });
+      return next.length ? next : ["Cold Call"];
+    };
+
+    const renderDcList = () => {
+      if (!dcListEl) return;
+      if (!dcEntries.length) {
+        dcListEl.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:8px;">No contact info yet. Add one below.</div>`;
+        return;
+      }
+      dcListEl.innerHTML = dcEntries.map((entry, i) => `
+        <div class="dc-edit-row">
+          <span>${escapeHtml(entry)}</span>
+          <button type="button" class="dc-edit-del" data-dc-del-idx="${i}" title="Remove">×</button>
+        </div>`).join("");
+    };
+
+    const addDcEntry = () => {
+      if (!dcInputEl) return;
+      const cleaned = cleanDcEntry(dcInputEl.value);
+      if (!cleaned) return;
+      cleaned.split(/\r?\n/).map(cleanDcEntry).filter(Boolean).forEach((line) => {
+        if (!dcEntries.some((x) => x.toLowerCase() === line.toLowerCase())) dcEntries.push(line);
+      });
+      dcInputEl.value = "";
+      renderDcList();
+    };
+
+    const closeDcModal = () => {
+      if (dcModal) dcModal.classList.add("hidden");
+      dcLeadId = null;
+      dcEntries = [];
+    };
+
+    window._openDesktopContactModal = (lead) => {
+      if (!lead || !dcModal) return;
+      dcLeadId = lead.id;
+      dcEntries = String(lead.contact_info || "").split(/\r?\n/).map(cleanDcEntry).filter(Boolean);
+      if (dcTitleEl) dcTitleEl.textContent = `Contact Info · ${lead.brand_name || "Lead"}`;
+      if (dcInputEl) dcInputEl.value = "";
+      renderDcList();
+      dcModal.classList.remove("hidden");
+      setTimeout(() => dcInputEl && dcInputEl.focus(), 40);
+    };
+
+    if (dcModal && !dcModal.dataset.bound) {
+      dcModal.dataset.bound = "1";
+      dcListEl.addEventListener("click", (ev) => {
+        const del = ev.target.closest("[data-dc-del-idx]");
+        if (!del) return;
+        const i = Number(del.getAttribute("data-dc-del-idx"));
+        if (Number.isInteger(i) && i >= 0 && i < dcEntries.length) {
+          dcEntries.splice(i, 1);
+          renderDcList();
+        }
+      });
+      document.getElementById("dc-modal-add-btn").addEventListener("click", () => {
+        addDcEntry();
+        if (dcInputEl) dcInputEl.focus();
+      });
+      dcInputEl.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          addDcEntry();
+        } else if (ev.key === "Escape") {
+          ev.preventDefault();
+          closeDcModal();
+        }
+      });
+      dcInputEl.addEventListener("paste", (ev) => {
+        const pasted = (ev.clipboardData || window.clipboardData)?.getData("text") || "";
+        if (/^https?:\/\//i.test(pasted.trim())) {
+          ev.preventDefault();
+          const cleaned = cleanDcEntry(pasted);
+          const s = dcInputEl.selectionStart || 0;
+          const eIdx = dcInputEl.selectionEnd || 0;
+          dcInputEl.value = dcInputEl.value.slice(0, s) + cleaned + dcInputEl.value.slice(eIdx);
+        }
+      });
+      document.getElementById("dc-modal-close").addEventListener("click", closeDcModal);
+      document.getElementById("dc-modal-cancel").addEventListener("click", closeDcModal);
+      dcModal.addEventListener("click", (ev) => {
+        if (ev.target === dcModal) closeDcModal();
+      });
+      document.getElementById("dc-modal-save").addEventListener("click", () => {
+        if (!dcLeadId || !currentLeadsDash) return;
+        addDcEntry();
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === dcLeadId);
+        const lid = dcLeadId;
+        const nextInfo = dcEntries.join("\n");
+        closeDcModal();
+        if (!lead) return;
+        const prevInfo = String(lead.contact_info || "");
+        const prevChannels = Array.isArray(lead.channels) && lead.channels.length
+          ? lead.channels.map((c) => String(c || "").trim()).filter(Boolean)
+          : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
+        const nextChannels = syncDcChannels(prevInfo, nextInfo, prevChannels);
+        postAction({
+          action: "lead_update",
+          id: lid,
+          contact_info: nextInfo,
+          channels: nextChannels,
+          channel: nextChannels.join(", "),
+        });
+      });
+    }
+
+    if (!window._dcClickBound) {
+      window._dcClickBound = true;
+      document.addEventListener("click", (ev) => {
+        const dcBtn = ev.target.closest("[data-dc-edit-id]");
+        if (dcBtn && currentLeadsDash) {
+          ev.stopPropagation();
+          const lead = (currentLeadsDash.leads || []).find((x) => x.id === dcBtn.getAttribute("data-dc-edit-id"));
+          if (lead && typeof window._openDesktopContactModal === "function") {
+            window._openDesktopContactModal(lead);
+          }
+        }
+      });
+    }
+
     const cardStBtn = e.target.closest("[data-card-status-id]");
     if (cardStBtn && currentLeadsDash) {
       e.preventDefault();

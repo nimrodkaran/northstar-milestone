@@ -7053,3 +7053,59 @@ tr:hover .sheet-pin-btn,
   align-items: center;
   gap: 10px;
 }
+
+/* Desktop Card Contact Info + Button & Editor Modal */
+.lead-card-contact-add {
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  min-width: 28px;
+  justify-content: center;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lead-card-contact-add:hover {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.dc-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.dc-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-inset);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.dc-edit-del {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--red);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}

@@ -156,6 +156,41 @@ class TestSupabaseLeadsSync(unittest.TestCase):
             self.assertEqual(remote_rows, [])
             self.assertEqual(ctrl.leads_state.leads, [])
 
+    def test_pending_queue_persists_across_restart(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctrl = GoalController(storage=GoalStorage(root / "state.json"))
+            cfg_path = root / "supabase.json"
+            cfg_path.write_text(json.dumps({"url": "https://example.supabase.co", "key": "sb_test"}), encoding="utf-8")
+
+            # Instance 1 fails an upsert while offline.
+            sb1 = SupabaseLeadsSync(ctrl, config_path=cfg_path)
+            sb1._request = lambda method, path, payload=None, extra_headers=None: (0, None)  # type: ignore[method-assign]
+            res = ctrl.handle_bridge_action({"action": "lead_add", "brand_name": "Survives Restart"})
+            self.assertFalse(sb1.upsert_lead(res["lead"]))
+            self.assertTrue(sb1.pending_path.exists())
+
+            # Simulate app restart with a brand new SupabaseLeadsSync instance.
+            sb2 = SupabaseLeadsSync(ctrl, config_path=cfg_path)
+            self.assertEqual(sb2.get_status()["pending_count"], 1)
+
+            remote_rows: list[dict] = []
+
+            def fake_online(method, path_query, payload=None, extra_headers=None):
+                if method == "POST":
+                    remote_rows.append(dict(payload))
+                    return (201, None)
+                if method == "GET":
+                    return (200, list(remote_rows))
+                return (204, None)
+
+            sb2._request = fake_online  # type: ignore[method-assign]
+            self.assertTrue(sb2.pull_all())
+            self.assertEqual(sb2.get_status()["pending_count"], 0)
+            self.assertFalse(sb2.pending_path.exists())
+            self.assertEqual([r["brand_name"] for r in remote_rows], ["Survives Restart"])
+            self.assertEqual([l.brand_name for l in ctrl.leads_state.leads], ["Survives Restart"])
+
 
 if __name__ == "__main__":
     unittest.main()

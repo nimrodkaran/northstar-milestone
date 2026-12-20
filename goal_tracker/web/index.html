@@ -1595,6 +1595,27 @@
   <div id="app-status-popover" class="app-select-popover hidden" role="listbox"></div>
   <div id="app-extra-prob-popover" class="app-select-popover hidden" role="listbox"></div>
 
+  <!-- Quick Card Contact Info Editor Modal -->
+  <div id="desktop-contact-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dc-modal-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h2 id="dc-modal-title">Contact Info</h2>
+        <button id="dc-modal-close" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; padding:14px 16px;">
+        <div id="dc-modal-list" class="dc-edit-list"></div>
+        <div class="lm-inline-group">
+          <input id="dc-modal-input" class="text-input" type="text" placeholder="Phone, email, or social link..." autocomplete="off" />
+          <button id="dc-modal-add-btn" type="button" class="lm-inline-btn">Add</button>
+        </div>
+        <div class="modal-footer lm-footer">
+          <button id="dc-modal-cancel" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="dc-modal-save" class="btn btn-primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="sheet-expand-popover" class="sheet-expand-popover hidden" role="dialog" aria-label="Cell editor">
     <div class="sheet-expand-head">
       <span id="sheet-expand-title" class="sheet-expand-title">Notes</span>

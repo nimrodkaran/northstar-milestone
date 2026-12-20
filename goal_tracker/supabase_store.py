@@ -69,11 +69,13 @@ class SupabaseLeadsSync:
         self,
         controller: Any,
         config_path: Optional[Path] = None,
+        pending_path: Optional[Path] = None,
         on_local_updated: Optional[Callable[[], None]] = None,
         on_status_changed: Optional[Callable[[], None]] = None,
     ) -> None:
         self.controller = controller
         self.config_path = config_path or DEFAULT_SUPABASE_CONFIG_PATH
+        self.pending_path = pending_path or (self.config_path.parent / "supabase_pending.json")
         self.on_local_updated = on_local_updated
         self.on_status_changed = on_status_changed
         self._lock = threading.Lock()
@@ -82,11 +84,56 @@ class SupabaseLeadsSync:
         self._pending_upserts: dict[str, dict[str, Any]] = {}
         self._pending_deletes: set[str] = set()
         self._pending_rev: dict[str, int] = {}
+        self._load_pending()
         self._active_ops = 0
         self._last_status = "idle" if self.is_configured() else "unconfigured"
         self._last_synced_ms = 0
         self._last_synced_iso = ""
         self._last_error = ""
+
+    def _load_pending(self) -> None:
+        if not self.pending_path.exists():
+            return
+        try:
+            raw = json.loads(self.pending_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if not isinstance(raw, dict):
+            return
+        upserts = raw.get("upserts")
+        deletes = raw.get("deletes")
+        with self._pending_lock:
+            if isinstance(upserts, dict):
+                for lid, data in upserts.items():
+                    key = str(lid or "").strip()
+                    if key and isinstance(data, dict):
+                        self._pending_upserts[key] = dict(data)
+                        self._pending_rev[key] = 1
+            if isinstance(deletes, list):
+                for lid in deletes:
+                    key = str(lid or "").strip()
+                    if key:
+                        self._pending_upserts.pop(key, None)
+                        self._pending_deletes.add(key)
+                        self._pending_rev[key] = 1
+
+    def _save_pending_locked(self) -> None:
+        """Persist queued upserts/deletes to disk (caller must hold self._pending_lock)."""
+        try:
+            if not self._pending_upserts and not self._pending_deletes:
+                if self.pending_path.exists():
+                    self.pending_path.unlink()
+                return
+            self.pending_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "upserts": self._pending_upserts,
+                "deletes": sorted(self._pending_deletes),
+            }
+            tmp_path = self.pending_path.with_suffix(self.pending_path.suffix + ".tmp")
+            tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            tmp_path.replace(self.pending_path)
+        except Exception:
+            pass
 
     def _queue_upsert(self, lead_dict: dict[str, Any]) -> Optional[tuple[str, int]]:
         lead_id = str(lead_dict.get("id") or "").strip()
@@ -97,6 +144,7 @@ class SupabaseLeadsSync:
             self._pending_upserts[lead_id] = dict(lead_dict)
             rev = self._pending_rev.get(lead_id, 0) + 1
             self._pending_rev[lead_id] = rev
+            self._save_pending_locked()
             return lead_id, rev
 
     def _queue_delete(self, lead_id: str) -> Optional[tuple[str, int]]:
@@ -108,17 +156,20 @@ class SupabaseLeadsSync:
             self._pending_deletes.add(lid)
             rev = self._pending_rev.get(lid, 0) + 1
             self._pending_rev[lid] = rev
+            self._save_pending_locked()
             return lid, rev
 
     def _clear_pending_upsert(self, lead_id: str, rev: int) -> None:
         with self._pending_lock:
             if self._pending_rev.get(lead_id) == rev:
                 self._pending_upserts.pop(lead_id, None)
+                self._save_pending_locked()
 
     def _clear_pending_delete(self, lead_id: str, rev: int) -> None:
         with self._pending_lock:
             if self._pending_rev.get(lead_id) == rev:
                 self._pending_deletes.discard(lead_id)
+                self._save_pending_locked()
 
     def _pending_snapshot(self) -> tuple[list[tuple[str, int, dict[str, Any]]], list[tuple[str, int]]]:
         with self._pending_lock:
