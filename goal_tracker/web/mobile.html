@@ -4719,10 +4719,11 @@
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
         const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
-        const subParts = [];
-        if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
-        if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chHtml) subParts.push(chHtml);
+        const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
+        const metaParts = [];
+        if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
+        if (chHtml) metaParts.push(chHtml);
+        const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
         const contactHtml = buildContactLinks(l, false);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
@@ -4745,7 +4746,7 @@
                     <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                     ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
                   </div>
-                  ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
+                  ${siteRowHtml}${metaRowHtml}
                 </div>
                 <div class="lead-top-right">
                   <button type="button" class="card-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">
@@ -4881,10 +4882,11 @@
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
         const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
-        const subParts = [];
-        if (siteStr) subParts.push(`<a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)} ↗</a>`);
-        if (l.niche) subParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chHtml) subParts.push(chHtml);
+        const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
+        const metaParts = [];
+        if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
+        if (chHtml) metaParts.push(chHtml);
+        const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
         const contactHtml = buildContactLinks(l, false, true);
         const touches = Number(l.touch_count || 0);
         const staleDays = getStaleDays(l, today);
@@ -4900,7 +4902,7 @@
                 <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                 ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
               </div>
-              ${subParts.length ? `<div class="lead-sub-row">${subParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : ""}
+              ${siteRowHtml}${metaRowHtml}
             </div>
             <div class="lead-top-right">
               <button type="button" class="card-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">

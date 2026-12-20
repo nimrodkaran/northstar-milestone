@@ -17,9 +17,9 @@
   --sage-border: rgba(52, 211, 153, 0.28);
   --red: #f87171;
   --rank-color: #a3a19a;
-  --font-serif: "C059", "Liberation Serif", Georgia, serif;
-  --font-sans: "Nimbus Sans", "Cantarell", "DejaVu Sans", system-ui, sans-serif;
-  --font-mono: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Noto Sans", system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
 }
 
 * {
@@ -39,7 +39,7 @@ html, body {
   user-select: none;
 }
 
-input, button {
+input, button, select, textarea {
   font-family: inherit;
 }
 
@@ -4107,6 +4107,24 @@ input[type="time"]:focus {
   font-size: 0.96rem;
   color: var(--text-primary);
   word-break: break-word;
+  cursor: text;
+}
+
+input.lead-card-brand-input {
+  height: auto !important;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text-primary);
+  background: var(--bg-inset);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  padding: 2px 6px !important;
+  min-width: 140px;
+  max-width: 100%;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .lead-card-num {
@@ -4321,7 +4339,7 @@ input[type="time"]:focus {
 }
 
 .lead-card-problem {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-primary);
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -4332,7 +4350,7 @@ input[type="time"]:focus {
 }
 
 .lead-card-notes {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--border-hairline);
@@ -4390,7 +4408,7 @@ input[type="time"]:focus {
   background: var(--bg-inset);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   line-height: 1.35;
   resize: vertical;
   margin-top: 2px;
@@ -4584,6 +4602,7 @@ input[type="time"]:focus {
 /* Actual Excel / Spreadsheet Grid Styling */
 #leads-view-sheet {
   padding: 0;
+  background: #181816;
 }
 
 #leads-view-sheet .leads-table {
@@ -4594,9 +4613,9 @@ input[type="time"]:focus {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #14161b;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141412;
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.17);
   padding: 7px 8px;
   will-change: transform;
 }
@@ -4626,8 +4645,8 @@ input[type="time"]:focus {
 
 #leads-view-sheet .leads-table td {
   padding: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.07);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   height: 32px;
 }
 
@@ -4639,7 +4658,7 @@ input[type="time"]:focus {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted) !important;
-  background: #121419;
+  background: #121210;
   user-select: none;
 }
 
@@ -4787,7 +4806,7 @@ textarea:focus {
   position: sticky;
   left: 0;
   z-index: 3;
-  background: #121419;
+  background: #121210;
 }
 
 #leads-view-sheet .leads-table th:nth-child(2),
@@ -4797,7 +4816,7 @@ textarea:focus {
   z-index: 3;
   min-width: var(--brand-col-w, 185px);
   width: var(--brand-col-w, 185px);
-  background: #14161b;
+  background: #141412;
   border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -4914,11 +4933,11 @@ textarea:focus {
 }
 
 #leads-view-sheet .leads-table tbody tr.sheet-row-alt td:first-child {
-  background: #16181f;
+  background: #161614;
 }
 
 #leads-view-sheet .leads-table tbody tr.sheet-row-alt td:nth-child(2) {
-  background: #181b22;
+  background: #1a1a17;
 }
 
 #leads-view-sheet.sheet-compact .leads-table tbody tr:not(.sheet-spacer-row) {
@@ -6802,7 +6821,15 @@ tr:hover .sheet-pin-btn,
 .lm-status-btn[data-status="Didn't Connect"] { color: var(--text-muted); border-color: rgba(154, 151, 143, 0.35); background: rgba(154, 151, 143, 0.08); }
 .lm-status-btn[data-status="Lost"] { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
 
+#app-status-popover .sp-option,
+#app-select-popover .sp-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 #app-status-popover .sp-option { font-weight: 700; }
+.sp-check { font-weight: 700; min-width: 12px; text-align: right; }
 #app-status-popover .sp-option[data-st="Won"] { color: var(--sage); }
 #app-status-popover .sp-option[data-st="Booked"] { color: var(--gold); }
 #app-status-popover .sp-option[data-st="Replied"] { color: #60a5fa; }
@@ -6901,4 +6928,128 @@ tr:hover .sheet-pin-btn,
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Desktop CRM Focus Mode */
+#leads-view-focus {
+  padding: 18px 20px 22px;
+}
+
+.dfocus-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dfocus-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dfocus-top-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dfocus-count-pill {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.dfocus-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.dfocus-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--sage));
+  transition: width 0.2s ease;
+}
+
+.dfocus-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px 20px !important;
+  gap: 12px !important;
+  border-color: var(--border-strong) !important;
+}
+
+.dfocus-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.dfocus-act-btn {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.1s ease;
+}
+
+.dfocus-act-btn:hover {
+  filter: brightness(1.12);
+}
+
+.dfocus-act-btn:active {
+  transform: scale(0.98);
+}
+
+.dfocus-act-btn.muted {
+  border-color: rgba(154, 151, 143, 0.35);
+  background: rgba(154, 151, 143, 0.09);
+  color: var(--text-muted);
+}
+
+.dfocus-act-btn.blue {
+  border-color: rgba(96, 165, 250, 0.42);
+  background: rgba(96, 165, 250, 0.11);
+  color: #60a5fa;
+}
+
+.dfocus-act-btn.amber {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.dfocus-act-btn.red {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.11);
+  color: var(--red);
+}
+
+.dfocus-empty {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 36px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }

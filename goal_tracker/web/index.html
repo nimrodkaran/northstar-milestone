@@ -798,8 +798,8 @@
         <div class="leads-view-tabs" role="tablist">
           <button class="cd-tab-btn active" type="button" data-leads-view="sheet">Sheet View</button>
           <button class="cd-tab-btn" type="button" data-leads-view="tabs">Card View</button>
+          <button class="cd-tab-btn" type="button" data-leads-view="focus">Focus Mode</button>
           <button class="cd-tab-btn" type="button" data-leads-view="analytics">Analytics</button>
-          <button id="leads-density-btn" class="cd-tab-btn" type="button" title="Toggle row density (Comfortable / Compact)">Compact</button>
         </div>
 
         <div class="leads-filters">
@@ -863,6 +863,9 @@
         <div id="leads-status-pills" class="leads-status-pills"></div>
         <div id="leads-cards-grid" class="leads-cards-grid"></div>
       </section>
+
+      <!-- View 2b: Focus Mode (To Call & Due Follow-ups) -->
+      <section id="leads-view-focus" class="card leads-content-card hidden"></section>
 
       <!-- View 3: Follow-ups Queue -->
       <section id="leads-view-followups" class="card leads-content-card hidden">
