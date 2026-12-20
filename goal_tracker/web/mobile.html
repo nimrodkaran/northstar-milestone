@@ -1621,6 +1621,34 @@
     }
     .search-wrap input[type="search"] {
       padding-left: 36px;
+      padding-right: 34px;
+    }
+    .search-wrap input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+      display: none;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .search-clear-btn:active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
     }
     .search-results {
       display: flex;
@@ -2098,6 +2126,7 @@
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
                 <input id="add-edit-search" type="search" placeholder="Search existing lead to edit..." autocomplete="off" />
+                <button type="button" class="search-clear-btn hidden" data-clear-search="add-edit-search" aria-label="Clear search">×</button>
               </div>
               <div id="add-edit-results" class="search-results hidden"></div>
             </div>
@@ -2274,6 +2303,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
+            <button type="button" class="search-clear-btn hidden" data-clear-search="q-search" aria-label="Clear search">×</button>
           </div>
           <div id="q-search-results" class="search-results hidden"></div>
           <div id="list-filters-drawer" class="stack hidden" style="gap:7px;">
@@ -3469,6 +3499,7 @@
       document.getElementById("btn-submit").textContent = "Update Lead";
       document.getElementById("tab-add").textContent = "Edit Lead";
       document.getElementById("add-edit-search").value = "";
+      syncSearchClearBtns();
       document.getElementById("add-edit-results").classList.add("hidden");
       document.getElementById("tab-add").click();
       requestAnimationFrame(autoResizeAddTextareas);
@@ -3496,7 +3527,25 @@
       boxEl.classList.remove("hidden");
     }
 
+    function syncSearchClearBtns() {
+      document.querySelectorAll("[data-clear-search]").forEach((btn) => {
+        const inp = document.getElementById(btn.getAttribute("data-clear-search"));
+        btn.classList.toggle("hidden", !inp || !inp.value.length);
+      });
+    }
+    document.addEventListener("click", (e) => {
+      const clrBtn = e.target.closest("[data-clear-search]");
+      if (!clrBtn) return;
+      e.stopPropagation();
+      const inp = document.getElementById(clrBtn.getAttribute("data-clear-search"));
+      if (!inp) return;
+      inp.value = "";
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      syncSearchClearBtns();
+    });
+
     document.getElementById("add-edit-search").addEventListener("input", (e) => {
+      syncSearchClearBtns();
       renderQuickSearchHits(e.target.value, document.getElementById("add-edit-results"), "data-pick-id");
     });
 
@@ -3584,6 +3633,7 @@
     const qSearchEl = document.getElementById("q-search");
     const qSearchResultsEl = document.getElementById("q-search-results");
     qSearchEl.addEventListener("input", () => {
+      syncSearchClearBtns();
       renderQuickSearchHits(qSearchEl.value, qSearchResultsEl, "data-jump-id");
       renderList();
     });
@@ -3602,6 +3652,7 @@
       if (listViewMode === "focus") {
         focusLeadId = id;
         qSearchEl.value = "";
+        syncSearchClearBtns();
         renderList();
         return;
       }
