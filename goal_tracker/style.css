@@ -482,17 +482,17 @@ window.lead-hud list.lead-search-list row {
 
 /* Mobile-matched dark popovers, menus, calendar & status colors for floating widget */
 popover.lead-cal-pop {
-    background-color: #15161c;
-    border: 1px solid rgba(226, 180, 104, 0.35);
+    background-color: #1d1d1a;
+    border: 1px solid rgba(255, 255, 255, 0.17);
     border-radius: 12px;
     padding: 8px;
     color: #f5f4f0;
 }
 
 popover.lead-cal-pop calendar {
-    background-color: #15161c;
+    background-color: #1d1d1a;
     color: #f5f4f0;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 8px;
     padding: 4px;
 }
@@ -537,21 +537,21 @@ popover.lead-cal-pop button:hover {
 }
 
 menu.lead-dark-menu {
-    background-color: #181816;
-    border: 1px solid rgba(226, 180, 104, 0.35);
-    border-radius: 10px;
-    padding: 4px;
+    background-color: #1d1d1a;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 12px;
+    padding: 6px;
     color: #f5f4f0;
 }
 
 menu.lead-dark-menu menuitem {
-    border-radius: 6px;
-    padding: 5px 10px;
+    border-radius: 8px;
+    padding: 7px 10px;
     color: #f5f4f0;
 }
 
 menu.lead-dark-menu menuitem:hover {
-    background-color: rgba(226, 180, 104, 0.16);
+    background-color: rgba(255, 255, 255, 0.06);
     color: #e2b468;
 }
 

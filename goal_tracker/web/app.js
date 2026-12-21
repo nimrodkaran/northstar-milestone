@@ -6384,9 +6384,11 @@
       selectPopover &&
       !selectPopover.classList.contains("hidden") &&
       !e.target.closest("#app-select-popover") &&
-      !e.target.closest('[data-ro-edit="status"]')
+      !e.target.closest('[data-ro-edit="status"]') &&
+      !e.target.closest("[data-card-touch-id]")
     ) {
       selectPopover.classList.add("hidden");
+      delete selectPopover.dataset.touchLeadId;
       activeSelectEl = null;
       activeLeadStatusPick = null;
       activeLeadTouchPick = null;
