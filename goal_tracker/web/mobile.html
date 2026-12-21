@@ -962,6 +962,30 @@
       font-weight: 700;
       color: var(--text);
       letter-spacing: 0.01em;
+      cursor: text;
+    }
+    .lead-contact-name.is-empty {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--muted);
+      opacity: 0.78;
+    }
+    textarea.lead-contact-input {
+      width: 100%;
+      min-height: 30px !important;
+      height: 30px;
+      max-height: 96px;
+      font-family: inherit;
+      font-size: 0.82rem !important;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text);
+      background: var(--inset);
+      border: 1px solid var(--gold);
+      border-radius: 7px;
+      padding: 4px 8px !important;
+      resize: none;
+      outline: none;
     }
     .lead-sub-row {
       display: flex;
@@ -4761,7 +4785,7 @@
                   <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
                 </div>
               </div>
-              ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : ""}
+              ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(l.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(l.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -4917,7 +4941,7 @@
               <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
             </div>
           </div>
-          ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : ""}
+          ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(l.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(l.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
           ${contactHtml}
           <div class="lead-badges">
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -5203,6 +5227,63 @@
           const nextPinned = !Boolean(lead.pinned);
           await commitWithUndo(lead, { id: lid, pinned: nextPinned }, `${nextPinned ? "Pinned" : "Unpinned"} ${lead.brand_name || "lead"}`);
         }
+        return;
+      }
+      const cnameEl = e.target.closest("[data-edit-cname-id]");
+      if (cnameEl) {
+        e.stopPropagation();
+        if (cnameEl.dataset.editing === "1") return;
+        const lid = cnameEl.getAttribute("data-edit-cname-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (!lead) return;
+        const orig = String(lead.contact_name || "");
+        const ta = document.createElement("textarea");
+        ta.className = "lead-contact-input";
+        ta.rows = 1;
+        ta.value = orig;
+        ta.placeholder = "Contact name (Shift+Enter for another)...";
+        ta.setAttribute("data-editing", "1");
+        cnameEl.dataset.editing = "1";
+        cnameEl.replaceWith(ta);
+        const autoSize = () => {
+          ta.style.height = "auto";
+          ta.style.height = `${Math.min(96, Math.max(30, ta.scrollHeight))}px`;
+        };
+        autoSize();
+        ta.addEventListener("input", autoSize);
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+
+        let settled = false;
+        const finishCname = async (save) => {
+          if (settled) return;
+          settled = true;
+          const nextVal = ta.value.trim();
+          const finalVal = save ? nextVal : orig;
+          const formatted = formatContactNames(finalVal);
+          delete cnameEl.dataset.editing;
+          cnameEl.classList.toggle("is-empty", !formatted);
+          const span = cnameEl.querySelector("span");
+          if (span) span.textContent = formatted || "+ Add contact name";
+          ta.replaceWith(cnameEl);
+          if (save && nextVal !== orig.trim()) {
+            await commitWithUndo(lead, { id: lid, contact_name: nextVal }, nextVal ? `Updated contact (${lead.brand_name || "lead"})` : "Cleared contact name");
+          } else if (pendingListRenderAfterEdit) {
+            pendingListRenderAfterEdit = false;
+            renderList();
+          }
+        };
+        ta.addEventListener("click", (ev) => ev.stopPropagation());
+        ta.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            finishCname(true);
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            finishCname(false);
+          }
+        });
+        ta.addEventListener("blur", () => finishCname(true));
         return;
       }
       const brandSpan = e.target.closest("[data-edit-brand-id]");

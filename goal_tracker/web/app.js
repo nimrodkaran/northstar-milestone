@@ -1496,6 +1496,7 @@
         .filter(Boolean)
         .join(", ");
     };
+    window._formatContactNames = formatContactNames;
 
     const COUNTRY_META_MAP = {
       india: { tz: "Asia/Kolkata", flag: "🇮🇳" },
@@ -1647,7 +1648,7 @@
             <button type="button" class="lead-card-menu-btn" data-card-menu-id="${escapeHtml(l.id)}" title="More options">⋮</button>
           </div>
         </div>
-        ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(formatContactNames(l.contact_name))}</span></div>` : ""}
+        ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-card-cname-id="${escapeHtml(l.id)}" title="Click to edit contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-card-cname-id="${escapeHtml(l.id)}" title="Click to add contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>+ Add contact name</span></div>`}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
           <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
@@ -3969,6 +3970,66 @@
       }
       if (e.target.closest("#sheet-new-save-btn")) {
         submitSheetNewRow();
+        return;
+      }
+      const cnameEl = e.target.closest("[data-card-cname-id]");
+      if (cnameEl && currentLeadsDash) {
+        if (cnameEl.dataset.editing === "1") return;
+        const lid = cnameEl.getAttribute("data-card-cname-id");
+        const lead = (currentLeadsDash.leads || []).find((x) => x.id === lid);
+        if (!lead) return;
+        const orig = String(lead.contact_name || "");
+        const ta = document.createElement("textarea");
+        ta.className = "lead-contact-input";
+        ta.rows = 1;
+        ta.value = orig;
+        ta.placeholder = "Contact name (Shift+Enter for another)...";
+        ta.setAttribute("data-editing", "1");
+        cnameEl.dataset.editing = "1";
+        cnameEl.replaceWith(ta);
+        const autoSize = () => {
+          ta.style.height = "auto";
+          ta.style.height = `${Math.min(96, Math.max(30, ta.scrollHeight))}px`;
+        };
+        autoSize();
+        ta.addEventListener("input", autoSize);
+        requestAnimationFrame(() => {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        });
+        let settled = false;
+        const finishCname = (save) => {
+          if (settled) return;
+          settled = true;
+          const nextVal = ta.value.trim();
+          const finalVal = save ? nextVal : orig;
+          const formatted = window._formatContactNames ? window._formatContactNames(finalVal) : finalVal;
+          delete cnameEl.dataset.editing;
+          cnameEl.classList.toggle("is-empty", !formatted);
+          const span = cnameEl.querySelector("span");
+          if (span) span.textContent = formatted || "+ Add contact name";
+          ta.replaceWith(cnameEl);
+          if (save && nextVal !== orig.trim()) {
+            lead.contact_name = nextVal;
+            postAction({ action: "lead_update", id: lid, contact_name: nextVal });
+          } else if (pendingDesktopLeadsRender) {
+            const pending = pendingDesktopLeadsRender;
+            pendingDesktopLeadsRender = null;
+            renderLeads(pending);
+          }
+        };
+        ta.addEventListener("click", (ev) => ev.stopPropagation());
+        ta.addEventListener("keydown", (ev) => {
+          ev.stopPropagation();
+          if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            finishCname(true);
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            finishCname(false);
+          }
+        });
+        ta.addEventListener("blur", () => finishCname(true));
         return;
       }
       const cardBrandEl = e.target.closest("[data-card-brand-id]");
