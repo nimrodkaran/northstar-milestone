@@ -2981,7 +2981,12 @@
     function isEditingLeadInline() {
       if (document.querySelector('[data-editing="1"], .card-inline-textarea, .sheet-cell-ta, .sheet-num-input')) return true;
       const active = document.activeElement;
-      return Boolean(active && active.closest && active.closest("#lead-list, #lead-sheet, #lead-focus"));
+      return Boolean(
+        active &&
+        active.closest &&
+        active.closest("#lead-list, #lead-sheet, #lead-focus") &&
+        (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable)
+      );
     }
 
     function persistCachedDash() {
@@ -4724,7 +4729,7 @@
         if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
         if (chHtml) metaParts.push(chHtml);
         const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
-        const contactHtml = buildContactLinks(l, false);
+        const contactHtml = buildContactLinks(l, false, true);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
           <div class="focus-wrap">
@@ -5594,6 +5599,8 @@
         } else if (act === "lost") {
           await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Lost" }, `${curLead.brand_name} → Lost`);
         }
+        renderKpis();
+        renderList();
         return;
       }
       handleListActionClick(e);
