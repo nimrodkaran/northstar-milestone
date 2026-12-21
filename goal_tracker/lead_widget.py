@@ -40,6 +40,47 @@ EXTRA_PROBLEMS = (
 NICHE_PRESETS = ("Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances")
 
 
+CHANNEL_SVG_MAP: dict[str, str] = {
+    "Cold Call": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5f4f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    "Instagram DM": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+    "Cold Email": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"><path fill="#4285f4" d="M2 7.5V19a1.5 1.5 0 0 0 1.5 1.5H7V11L2 7.5z"/><path fill="#34a853" d="M22 7.5V19a1.5 1.5 0 0 1-1.5 1.5H17V11l5-3.5z"/><path fill="#fbbc04" d="M17 11V5.5l2.2-1.65A1.75 1.75 0 0 1 22 5.25V7.5L17 11z"/><path fill="#ea4335" d="M7 11V5.5L12 9.25 17 5.5V11l-5 3.75L7 11z"/><path fill="#c5221f" d="M2 5.25a1.75 1.75 0 0 1 2.8-1.4L7 5.5V11L2 7.5V5.25z"/></svg>',
+    "LinkedIn": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>',
+    "WhatsApp": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    "TikTok": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+    "Facebook": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+    "Other": '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a978f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+}
+
+
+class _WidgetCheckRow:
+    """Adapter exposing CheckMenuItem-like API with mobile-matched right-side checkmark."""
+
+    def __init__(self, btn: Gtk.Button, check_label: Gtk.Label, active: bool = False) -> None:
+        self.menu_item = btn
+        self.check_label = check_label
+        self._active = bool(active)
+        self._on_toggle: Optional[Callable[[Any], None]] = None
+        self.check_label.set_text("✓" if self._active else "")
+        self.menu_item.connect("clicked", self._handle_activate)
+
+    def _handle_activate(self, *_args) -> None:
+        self.set_active(not self._active)
+        if self._on_toggle is not None:
+            self._on_toggle(self)
+
+    def get_active(self) -> bool:
+        return self._active
+
+    def set_active(self, active: bool) -> None:
+        self._active = bool(active)
+        self.check_label.set_text("✓" if self._active else "")
+        ctx = self.menu_item.get_style_context()
+        if self._active:
+            ctx.add_class("active")
+        else:
+            ctx.remove_class("active")
+
+
 class FloatingLeadWindow(Gtk.Window):
     """Always-on-top compact floating window for adding leads while prospecting in a browser."""
 
@@ -204,14 +245,21 @@ class FloatingLeadWindow(Gtk.Window):
         self._info_buf.connect("changed", lambda *_: self._auto_detect_channels())
         niche_btn = Gtk.MenuButton(label="▾")
         niche_btn.set_tooltip_text("Pick a common niche")
-        niche_menu = Gtk.Menu()
-        niche_menu.get_style_context().add_class("lead-dark-menu")
+        niche_pop = Gtk.Popover.new(niche_btn)
+        niche_pop.set_position(Gtk.PositionType.BOTTOM)
+        niche_pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
+        niche_pop.get_style_context().add_class("lead-dark-pop")
+        niche_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._niche_checks: dict[str, Gtk.Label] = {}
         for n in NICHE_PRESETS:
-            item = Gtk.MenuItem(label=n)
-            item.connect("activate", lambda _w, val=n: self._niche.set_text(val))
-            niche_menu.append(item)
-        niche_menu.show_all()
-        niche_btn.set_popup(niche_menu)
+            item, chk = self._make_menu_row(n)
+            item.connect("clicked", lambda _w, val=n, p=niche_pop: (self._niche.set_text(val), p.popdown()))
+            niche_box.pack_start(item, False, False, 0)
+            self._niche_checks[n] = chk
+        niche_box.show_all()
+        niche_pop.add(niche_box)
+        niche_pop.connect("show", lambda *_: self._sync_niche_checks())
+        niche_btn.set_popover(niche_pop)
 
         niche_wrap = self._wrap_entry_placeholder(self._niche, "Niche")
         row2_sg = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
@@ -226,21 +274,24 @@ class FloatingLeadWindow(Gtk.Window):
         row2.pack_start(niche_btn, False, False, 0)
         self._body_box.pack_start(row2, False, False, 0)
 
-        # Row 3: Channels dropdown + Contacted Date + Today/Tomorrow
+        # Row 3: Channels dropdown (compact popover with SVG icons + right-side checkmarks) + Contacted Date + Today/Tomorrow
         self._channel_btn = Gtk.MenuButton(label="Cold Call ▾")
         self._channel_btn.set_tooltip_text("Select one or more outreach channels")
-        ch_menu = Gtk.Menu()
-        ch_menu.get_style_context().add_class("lead-dark-menu")
-        self._channel_items: dict[str, Gtk.CheckMenuItem] = {}
+        ch_pop = Gtk.Popover.new(self._channel_btn)
+        ch_pop.set_position(Gtk.PositionType.BOTTOM)
+        ch_pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
+        ch_pop.get_style_context().add_class("lead-dark-pop")
+        ch_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._channel_items: dict[str, _WidgetCheckRow] = {}
         for ch in LEAD_CHANNELS:
-            item = Gtk.CheckMenuItem(label=ch)
-            if ch == "Cold Call":
-                item.set_active(True)
-            item.connect("toggled", lambda *_: self._update_channel_btn_label())
-            ch_menu.append(item)
-            self._channel_items[ch] = item
-        ch_menu.show_all()
-        self._channel_btn.set_popup(ch_menu)
+            mi, chk = self._make_menu_row(ch, checked=(ch == "Cold Call"), svg=CHANNEL_SVG_MAP.get(ch))
+            row = _WidgetCheckRow(mi, chk, active=(ch == "Cold Call"))
+            row._on_toggle = lambda _r: self._update_channel_btn_label()
+            ch_box.pack_start(mi, False, False, 0)
+            self._channel_items[ch] = row
+        ch_box.show_all()
+        ch_pop.add(ch_box)
+        self._channel_btn.set_popover(ch_pop)
 
         date_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         self._date_contacted = self._make_entry("Contacted Date")
@@ -257,7 +308,7 @@ class FloatingLeadWindow(Gtk.Window):
         date_row.pack_start(tmrw_btn, False, False, 0)
         self._body_box.pack_start(date_row, False, False, 0)
 
-        # Row 4: Status (dark color-coded dropdown menu) + Quick notes
+        # Row 4: Status (dark color-coded dropdown menu with right-side checkmarks) + Quick notes
         self._status_value = LEAD_STATUSES[0]
         self._status = Gtk.MenuButton(label=f"{self._status_value} ▾")
         self._status.get_style_context().add_class("lead-status-btn")
@@ -271,16 +322,22 @@ class FloatingLeadWindow(Gtk.Window):
             "Didn't Connect": "st-didnt-connect",
             "Lost": "st-lost",
         }
-        status_menu = Gtk.Menu()
-        status_menu.get_style_context().add_class("lead-dark-menu")
+        status_pop = Gtk.Popover.new(self._status)
+        status_pop.set_position(Gtk.PositionType.BOTTOM)
+        status_pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
+        status_pop.get_style_context().add_class("lead-dark-pop")
+        status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._status_checks: dict[str, Gtk.Label] = {}
         for st in LEAD_STATUSES:
-            mi = Gtk.MenuItem(label=st)
+            mi, chk = self._make_menu_row(st, checked=(st == self._status_value))
             if st in st_cls_map:
                 mi.get_style_context().add_class(st_cls_map[st])
-            mi.connect("activate", lambda _w, val=st: self._set_status_value(val))
-            status_menu.append(mi)
-        status_menu.show_all()
-        self._status.set_popup(status_menu)
+            mi.connect("clicked", lambda _w, val=st, p=status_pop: (self._set_status_value(val), p.popdown()))
+            status_box.pack_start(mi, False, False, 0)
+            self._status_checks[st] = chk
+        status_box.show_all()
+        status_pop.add(status_box)
+        self._status.set_popover(status_pop)
         self._apply_status_style()
 
         self._notes = self._make_entry("Quick notes...")
@@ -337,16 +394,21 @@ class FloatingLeadWindow(Gtk.Window):
         self._more_prob_btn = Gtk.MenuButton(label=f"+{len(EXTRA_PROBLEMS)} ▾")
         self._more_prob_btn.get_style_context().add_class("lead-prob-chip")
         self._more_prob_btn.set_tooltip_text("More problem presets")
-        more_menu = Gtk.Menu()
-        more_menu.get_style_context().add_class("lead-dark-menu")
-        self._extra_prob_items: list[Gtk.CheckMenuItem] = []
+        more_pop = Gtk.Popover.new(self._more_prob_btn)
+        more_pop.set_position(Gtk.PositionType.BOTTOM)
+        more_pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
+        more_pop.get_style_context().add_class("lead-dark-pop")
+        more_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._extra_prob_items: list[_WidgetCheckRow] = []
         for full_text in EXTRA_PROBLEMS:
-            item = Gtk.CheckMenuItem(label=full_text)
-            item.connect("toggled", self._on_extra_problem_toggled, full_text)
-            more_menu.append(item)
-            self._extra_prob_items.append(item)
-        more_menu.show_all()
-        self._more_prob_btn.set_popup(more_menu)
+            mi, chk = self._make_menu_row(full_text)
+            row = _WidgetCheckRow(mi, chk, active=False)
+            row._on_toggle = lambda r, txt=full_text: self._on_extra_problem_toggled(r, txt)
+            more_box.pack_start(mi, False, False, 0)
+            self._extra_prob_items.append(row)
+        more_box.show_all()
+        more_pop.add(more_box)
+        self._more_prob_btn.set_popover(more_pop)
         self._prob_chips_box.pack_start(self._more_prob_btn, False, False, 0)
         self._body_box.pack_start(self._prob_chips_box, False, False, 0)
 
@@ -755,6 +817,8 @@ class FloatingLeadWindow(Gtk.Window):
         if event.button != 1:
             return False
         pop = Gtk.Popover.new(self._date_contacted)
+        pop.set_position(Gtk.PositionType.BOTTOM)
+        pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
         pop.get_style_context().add_class("lead-cal-pop")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
@@ -799,6 +863,40 @@ class FloatingLeadWindow(Gtk.Window):
         ready["ok"] = True
         return False
 
+    @staticmethod
+    def _make_menu_row(label_text: str, checked: bool = False, svg: Optional[str] = None) -> tuple[Gtk.Button, Gtk.Label]:
+        """Build a snug mobile-matched dropdown row: optional icon + label left, checkmark right."""
+        btn = Gtk.Button()
+        btn.set_relief(Gtk.ReliefStyle.NONE)
+        btn.get_style_context().add_class("lead-pop-row")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
+        if svg:
+            try:
+                from gi.repository import GdkPixbuf
+                loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+                loader.write(svg.encode("utf-8"))
+                loader.close()
+                pb = loader.get_pixbuf()
+                if pb is not None:
+                    img = Gtk.Image.new_from_pixbuf(pb)
+                    row.pack_start(img, False, False, 0)
+            except Exception:
+                pass
+        lbl = Gtk.Label(label=label_text)
+        lbl.set_halign(Gtk.Align.START)
+        chk = Gtk.Label(label="✓" if checked else "")
+        chk.set_halign(Gtk.Align.END)
+        chk.get_style_context().add_class("lead-menu-check")
+        row.pack_start(lbl, True, True, 0)
+        row.pack_end(chk, False, False, 0)
+        btn.add(row)
+        return btn, chk
+
+    def _sync_niche_checks(self) -> None:
+        cur = self._niche.get_text().strip().lower()
+        for name, chk in getattr(self, "_niche_checks", {}).items():
+            chk.set_text("✓" if name.lower() == cur else "")
+
     def _get_status_value(self) -> str:
         return getattr(self, "_status_value", LEAD_STATUSES[0]) or "To Call"
 
@@ -806,6 +904,8 @@ class FloatingLeadWindow(Gtk.Window):
         val = status if status in LEAD_STATUSES else LEAD_STATUSES[0]
         self._status_value = val
         self._status.set_label(f"{val} ▾")
+        for st, chk in getattr(self, "_status_checks", {}).items():
+            chk.set_text("✓" if st == val else "")
         self._apply_status_style()
         self._on_status_changed()
         if hasattr(self, "_quick_status_btns"):

@@ -378,9 +378,9 @@ window.lead-hud textview {
 
 window.lead-hud scrolledwindow.lead-inline-scroll,
 window.lead-hud scrolledwindow.lead-prob-scroll {
-    background-color: #1a1c23;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
+    background-color: #121210;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 9px;
     padding: 0;
     margin: 0;
 }
@@ -399,7 +399,7 @@ window.lead-hud textview.lead-inline-tv text {
 
 window.lead-hud label.lead-inline-ph {
     font-size: 11px;
-    color: rgba(243, 244, 246, 0.45);
+    color: rgba(154, 151, 143, 0.72);
 }
 
 window.lead-hud flowboxchild {
@@ -408,23 +408,23 @@ window.lead-hud flowboxchild {
 
 window.lead-hud .hud-frame,
 window.lead-hud.hud-composited .hud-frame {
-    background-color: #121318;
-    border: 1px solid rgba(226, 180, 104, 0.35);
-    border-radius: 12px;
-    padding: 8px 10px;
+    background-color: #181816;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 10px 12px;
 }
 
 window.lead-hud entry {
-    background-color: #1a1c23;
-    color: #f3f4f6;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
+    background-color: #121210;
+    color: #f5f4f0;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 9px;
 }
 
 window.lead-hud textview,
 window.lead-hud textview text {
     background-color: transparent;
-    color: #f3f4f6;
+    color: #f5f4f0;
     border: none;
 }
 
@@ -432,7 +432,7 @@ window.lead-hud entry:focus,
 window.lead-hud scrolledwindow.lead-inline-scroll:focus,
 window.lead-hud scrolledwindow.lead-prob-scroll:focus,
 window.lead-hud textview:focus {
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(226, 180, 104, 0.45);
     outline-color: transparent;
     box-shadow: none;
 }
@@ -440,11 +440,11 @@ window.lead-hud textview:focus {
 window.lead-hud button,
 window.lead-hud togglebutton,
 window.lead-hud combobox button {
-    background-color: #1a1c23;
+    background-color: #121210;
     background-image: none;
-    color: #d1d5db;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
+    color: #f5f4f0;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 9px;
 }
 
 window.lead-hud button:hover,
@@ -457,8 +457,8 @@ window.lead-hud togglebutton:checked,
 window.lead-hud togglebutton.lead-prob-chip:checked,
 window.lead-hud togglebutton.chip-active,
 window.lead-hud togglebutton.chip-active label {
-    background-color: rgba(226, 180, 104, 0.24);
-    border-color: #e2b468;
+    background-color: rgba(226, 180, 104, 0.16);
+    border-color: rgba(226, 180, 104, 0.45);
     color: #e2b468;
 }
 
@@ -466,14 +466,14 @@ window.lead-hud .lead-sec-lbl {
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #e2b468;
+    color: #9a978f;
     margin-top: 2px;
 }
 
 window.lead-hud list.lead-search-list {
-    background-color: #14151a;
-    border: 1px solid rgba(226, 180, 104, 0.25);
-    border-radius: 6px;
+    background-color: #1d1d1a;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 10px;
 }
 
 window.lead-hud list.lead-search-list row {
@@ -505,10 +505,10 @@ popover.lead-cal-pop calendar:selected {
 }
 
 popover.lead-cal-pop calendar.header {
-    background-color: #121318;
+    background-color: #181816;
     color: #e2b468;
     font-weight: 700;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 popover.lead-cal-pop calendar.button {
@@ -521,11 +521,11 @@ popover.lead-cal-pop calendar:indeterminate {
 }
 
 popover.lead-cal-pop button {
-    background-color: #1a1c23;
+    background-color: #121210;
     background-image: none;
     color: #f5f4f0;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 8px;
     padding: 3px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -536,18 +536,78 @@ popover.lead-cal-pop button:hover {
     color: #e2b468;
 }
 
+popover.lead-dark-pop {
+    background-color: #1d1d1a;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    border-radius: 10px;
+    padding: 4px;
+    color: #f5f4f0;
+}
+
+popover.lead-dark-pop button.lead-pop-row {
+    background: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 0;
+    color: #f5f4f0;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+popover.lead-dark-pop button.lead-pop-row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #e2b468;
+}
+
+popover.lead-dark-pop button.lead-pop-row.active,
+popover.lead-dark-pop button.lead-pop-row.active label {
+    font-weight: 700;
+}
+
+popover.lead-dark-pop button.lead-pop-row label.lead-menu-check {
+    color: #e2b468;
+    font-weight: 700;
+    font-size: 11px;
+    min-width: 11px;
+}
+
+popover.lead-dark-pop button.lead-pop-row.st-won, popover.lead-dark-pop button.lead-pop-row.st-won label { color: #34d399; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-booked, popover.lead-dark-pop button.lead-pop-row.st-booked label { color: #e2b468; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-replied, popover.lead-dark-pop button.lead-pop-row.st-replied label { color: #60a5fa; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-followup, popover.lead-dark-pop button.lead-pop-row.st-followup label { color: #fbbf24; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-called, popover.lead-dark-pop button.lead-pop-row.st-called label { color: #a78bfa; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-didnt-connect, popover.lead-dark-pop button.lead-pop-row.st-didnt-connect label { color: #9a978f; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-lost, popover.lead-dark-pop button.lead-pop-row.st-lost label { color: #f87171; font-weight: 700; }
+
 menu.lead-dark-menu {
     background-color: #1d1d1a;
     border: 1px solid rgba(255, 255, 255, 0.17);
-    border-radius: 12px;
-    padding: 6px;
+    border-radius: 10px;
+    padding: 4px;
     color: #f5f4f0;
 }
 
 menu.lead-dark-menu menuitem {
-    border-radius: 8px;
-    padding: 7px 10px;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 0;
     color: #f5f4f0;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+menu.lead-dark-menu menuitem label.lead-menu-check {
+    color: #e2b468;
+    font-weight: 700;
+    font-size: 11px;
+    min-width: 12px;
+}
+
+menu.lead-dark-menu menuitem.active,
+menu.lead-dark-menu menuitem.active label {
+    font-weight: 700;
 }
 
 menu.lead-dark-menu menuitem:hover {
