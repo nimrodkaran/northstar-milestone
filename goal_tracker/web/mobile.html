@@ -4606,7 +4606,7 @@
     }
 
     function getFocusQueue(allFiltered, today) {
-      if (focusShowAll || listStatusFilter || listNicheFilter || listChannelFilter || (document.getElementById("q-search").value || "").trim()) {
+      if (focusShowAll) {
         return sortFocusQueue(allFiltered);
       }
       const due = allFiltered.filter((l) => {
@@ -4691,7 +4691,7 @@
               <div class="focus-topbar">
                 <div style="display:flex; align-items:center; gap:6px;">
                   <span class="stats-pill">0 / 0</span>
-                  ${!hasFilters ? `<button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>` : ""}
+                  <button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4;">‹ Prev</button>
@@ -4736,7 +4736,7 @@
             <div class="focus-topbar">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="stats-pill">${idx + 1} / ${queue.length}</span>
-                ${!hasFilters ? `<button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>` : ""}
+                <button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
