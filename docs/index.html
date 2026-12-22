@@ -2448,6 +2448,35 @@
 
   <div id="bulk-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:96; min-width:168px;"></div>
 
+  <div id="cloud-auth-backdrop" class="row-sheet-backdrop hidden" style="z-index:110;">
+    <div class="row-sheet" style="max-width:380px; width:calc(100vw - 28px); margin:auto; gap:10px;">
+      <div class="row-sheet-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Cloud Sync Login</span>
+        <span id="cloud-auth-badge" style="font-size:0.68rem; font-weight:600; color:var(--muted);">Not signed in</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--muted);">
+          <span>Supabase Publishable / Anon Key</span>
+          <input id="cloud-auth-key" type="password" autocomplete="off" placeholder="sb_publishable_..." style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:#f4f4f1; font-size:0.84rem;" />
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--muted);">
+          <span>Email</span>
+          <input id="cloud-auth-email" type="email" autocomplete="username" placeholder="you@example.com" style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:#f4f4f1; font-size:0.84rem;" />
+        </label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--muted);">
+          <span>Password</span>
+          <input id="cloud-auth-password" type="password" autocomplete="current-password" placeholder="••••••••" style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:#f4f4f1; font-size:0.84rem;" />
+        </label>
+      </div>
+      <div id="cloud-auth-msg" style="font-size:0.75rem; min-height:1em; color:var(--muted);"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button id="btn-cloud-signout" type="button" class="mini-btn hidden" style="margin-right:auto; color:#fca5a5; border-color:rgba(248,113,113,0.4);">Sign Out</button>
+        <button id="btn-cloud-cancel" type="button" class="mini-btn">Close</button>
+        <button id="btn-cloud-signin" type="button" class="mini-btn active">Sign In &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
   <div id="card-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
@@ -2466,29 +2495,145 @@
   <script>
     const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
     const SB_KEY_STORAGE = "northstar_sb_key_v1";
+    const SB_SESSION_STORAGE = "northstar_sb_session_v1";
     const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
 
     function getSbKey() {
       return (localStorage.getItem(SB_KEY_STORAGE) || "").trim();
     }
+    function getSbSession() {
+      try {
+        const raw = localStorage.getItem(SB_SESSION_STORAGE);
+        const s = raw ? JSON.parse(raw) : null;
+        return (s && typeof s === "object") ? s : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function saveSbSession(s) {
+      try {
+        if (s && s.access_token) localStorage.setItem(SB_SESSION_STORAGE, JSON.stringify(s));
+        else localStorage.removeItem(SB_SESSION_STORAGE);
+      } catch (_e) {}
+    }
+    function clearSbSession() {
+      try { localStorage.removeItem(SB_SESSION_STORAGE); } catch (_e) {}
+    }
+    async function sbTokenRequest(grantType, body) {
+      const key = getSbKey();
+      if (!key) return null;
+      const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=${encodeURIComponent(grantType)}`, {
+        method: "POST",
+        headers: { "apikey": key, "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) return { _error: res.status };
+      const data = await res.json();
+      if (!data || !data.access_token) return null;
+      const expIn = Number(data.expires_in || 3600);
+      return {
+        access_token: String(data.access_token),
+        refresh_token: String(data.refresh_token || ""),
+        expires_at: Math.floor(Date.now() / 1000) + expIn,
+        email: String((data.user && data.user.email) || body.email || ""),
+      };
+    }
+    async function ensureSbToken(forceRefresh = false) {
+      const key = getSbKey();
+      if (!key) return "";
+      const s = getSbSession();
+      const now = Math.floor(Date.now() / 1000);
+      if (s && !forceRefresh && s.access_token && Number(s.expires_at || 0) > now + 60) {
+        return s.access_token;
+      }
+      if (s && s.refresh_token) {
+        const refreshed = await sbTokenRequest("refresh_token", { refresh_token: s.refresh_token });
+        if (refreshed && refreshed.access_token) {
+          saveSbSession(refreshed);
+          return refreshed.access_token;
+        }
+        if (refreshed && refreshed._error === 400) clearSbSession();
+      }
+      return (s && s.access_token && !forceRefresh) ? s.access_token : "";
+    }
     function apiUrl(path) {
       return path;
     }
-    function promptCloudKey() {
-      const cur = getSbKey();
-      const next = prompt("Paste your Supabase publishable/anon key (stored only on this phone):", cur);
-      if (next !== null) {
-        const trimmed = next.trim().replace(/^["']|["']$/g, "");
-        if (trimmed) {
-          localStorage.setItem(SB_KEY_STORAGE, trimmed);
-          document.getElementById("cloud-setup-banner").classList.add("hidden");
-          fetchLeads(true);
-          connectRealtime();
-        } else {
-          localStorage.removeItem(SB_KEY_STORAGE);
-          document.getElementById("cloud-setup-banner").classList.remove("hidden");
-        }
+    function openCloudAuthModal(hintMsg = "") {
+      const bd = document.getElementById("cloud-auth-backdrop");
+      const keyEl = document.getElementById("cloud-auth-key");
+      const emailEl = document.getElementById("cloud-auth-email");
+      const pwEl = document.getElementById("cloud-auth-password");
+      const msgEl = document.getElementById("cloud-auth-msg");
+      const badgeEl = document.getElementById("cloud-auth-badge");
+      const outBtn = document.getElementById("btn-cloud-signout");
+      if (!bd) return;
+      const s = getSbSession();
+      if (keyEl) keyEl.value = getSbKey();
+      if (emailEl) emailEl.value = (s && s.email) || "";
+      if (pwEl) pwEl.value = "";
+      if (msgEl) {
+        msgEl.textContent = hintMsg || (s && s.email ? `Signed in as ${s.email}` : "Enter your Supabase key and login to sync securely.");
+        msgEl.style.color = hintMsg ? "#fbbf24" : "var(--muted)";
       }
+      if (badgeEl) {
+        badgeEl.textContent = (s && s.access_token) ? "Signed in" : "Not signed in";
+        badgeEl.style.color = (s && s.access_token) ? "#34d399" : "var(--muted)";
+      }
+      if (outBtn) outBtn.classList.toggle("hidden", !(s && s.access_token));
+      bd.classList.remove("hidden");
+    }
+    function promptCloudKey() {
+      openCloudAuthModal();
+    }
+    const cloudBd = document.getElementById("cloud-auth-backdrop");
+    if (cloudBd) {
+      cloudBd.addEventListener("click", (e) => {
+        if (e.target === cloudBd) cloudBd.classList.add("hidden");
+      });
+      document.getElementById("btn-cloud-cancel").addEventListener("click", () => cloudBd.classList.add("hidden"));
+      document.getElementById("btn-cloud-signout").addEventListener("click", () => {
+        clearSbSession();
+        if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
+        openCloudAuthModal("Signed out. Sign in to sync again.");
+      });
+      document.getElementById("btn-cloud-signin").addEventListener("click", async () => {
+        const key = (document.getElementById("cloud-auth-key").value || "").trim().replace(/^["']|["']$/g, "");
+        const email = (document.getElementById("cloud-auth-email").value || "").trim();
+        const password = document.getElementById("cloud-auth-password").value || "";
+        const msgEl = document.getElementById("cloud-auth-msg");
+        if (!key) {
+          msgEl.textContent = "Please paste your Supabase publishable/anon key.";
+          msgEl.style.color = "#fca5a5";
+          return;
+        }
+        localStorage.setItem(SB_KEY_STORAGE, key);
+        if (!email || !password) {
+          msgEl.textContent = "Please enter both email and password.";
+          msgEl.style.color = "#fca5a5";
+          return;
+        }
+        msgEl.textContent = "Signing in...";
+        msgEl.style.color = "var(--muted)";
+        try {
+          const sess = await sbTokenRequest("password", { email, password });
+          if (!sess || !sess.access_token) {
+            msgEl.textContent = "Sign-in failed. Check email, password, and Supabase key.";
+            msgEl.style.color = "#fca5a5";
+            return;
+          }
+          saveSbSession(sess);
+          document.getElementById("cloud-setup-banner").classList.add("hidden");
+          cloudBd.classList.add("hidden");
+          showGlobalToast(`Signed in as ${sess.email}`, false);
+          await fetchLeads(true);
+          if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
+          connectRealtime();
+        } catch (_err) {
+          msgEl.textContent = "Network error while signing in.";
+          msgEl.style.color = "#fca5a5";
+        }
+      });
     }
     if (isHostedRemote) {
       const srvBtn = document.getElementById("btn-server-url");
@@ -3079,14 +3224,34 @@
       return row;
     }
 
-    function sbHeaders(extra = {}) {
+    function sbHeaders(extra = {}, tokenOverride = "") {
       const key = getSbKey();
+      const s = getSbSession();
+      const bearer = tokenOverride || (s && s.access_token) || key;
       return {
         "apikey": key,
-        "Authorization": `Bearer ${key}`,
+        "Authorization": `Bearer ${bearer}`,
         "Accept": "application/json",
         ...extra,
       };
+    }
+
+    async function sbFetch(url, options = {}) {
+      const tok = await ensureSbToken(false);
+      const res = await fetch(url, {
+        ...options,
+        headers: sbHeaders(options.headers || {}, tok),
+      });
+      if (res.status === 401 && getSbSession()) {
+        const refreshed = await ensureSbToken(true);
+        if (refreshed) {
+          return fetch(url, {
+            ...options,
+            headers: sbHeaders(options.headers || {}, refreshed),
+          });
+        }
+      }
+      return res;
     }
 
     let lastSyncedAt = 0;
@@ -3127,14 +3292,14 @@
       if (!getSbKey()) return false;
       syncStateKind = "busy";
       updateSyncLabel();
-      const res = await fetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`, {
-        headers: sbHeaders(),
-      });
+      const res = await sbFetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`);
       if (res && !res.ok) {
         syncStateKind = "off";
         updateSyncLabel();
-        if (showFeedback) {
-          showToast(`Supabase sync failed (${res.status}). Check key.`, false);
+        if (res.status === 401 && isHostedRemote) {
+          if (showFeedback) openCloudAuthModal("Session expired or RLS enabled. Please sign in.");
+        } else if (showFeedback) {
+          showToast(`Supabase sync failed (${res.status}). Check key/login.`, false);
           showGlobalToast(`Sync failed (${res.status})`, false);
         }
         return false;
@@ -3156,12 +3321,12 @@
 
     async function sbUpsertLead(lead) {
       if (!getSbKey()) return false;
-      const res = await fetch(`${SB_URL}/rest/v1/leads?on_conflict=id`, {
+      const res = await sbFetch(`${SB_URL}/rest/v1/leads?on_conflict=id`, {
         method: "POST",
-        headers: sbHeaders({
+        headers: {
           "Content-Type": "application/json",
           "Prefer": "resolution=merge-duplicates,return=minimal",
-        }),
+        },
         body: JSON.stringify(toDbRow(lead)),
       });
       return res.ok;
@@ -3173,12 +3338,12 @@
       DB_COLS.forEach((c) => {
         if (c !== "id" && fields[c] !== undefined) patch[c] = fields[c];
       });
-      const res = await fetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
+      const res = await sbFetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
         method: "PATCH",
-        headers: sbHeaders({
+        headers: {
           "Content-Type": "application/json",
           "Prefer": "return=minimal",
-        }),
+        },
         body: JSON.stringify(patch),
       });
       return res.ok;
@@ -3186,9 +3351,8 @@
 
     async function sbDeleteLead(id) {
       if (!getSbKey()) return false;
-      const res = await fetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
+      const res = await sbFetch(`${SB_URL}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
         method: "DELETE",
-        headers: sbHeaders(),
       });
       return res.ok;
     }
@@ -6495,10 +6659,13 @@
         const wsUrl = `${SB_URL.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(getSbKey())}&vsn=1.0.0`;
         rtSocket = new WebSocket(wsUrl);
         rtSocket.onopen = () => {
+          const s = getSbSession();
+          const joinPayload = { config: { postgres_changes: [{ event: "*", schema: "public", table: "leads" }] } };
+          if (s && s.access_token) joinPayload.access_token = s.access_token;
           rtSocket.send(JSON.stringify({
             topic: "realtime:public:leads",
             event: "phx_join",
-            payload: { config: { postgres_changes: [{ event: "*", schema: "public", table: "leads" }] } },
+            payload: joinPayload,
             ref: "1",
           }));
           if (rtHb) clearInterval(rtHb);

@@ -52,7 +52,13 @@ def load_supabase_config(config_path: Optional[Path] = None) -> Optional[dict[st
     key = str(data.get("key") or "").strip()
     if not url or not key:
         return None
-    return {"url": url, "key": key}
+    cfg: dict[str, str] = {"url": url, "key": key}
+    email = str(data.get("email") or "").strip()
+    password = str(data.get("password") or "")
+    if email and password:
+        cfg["email"] = email
+        cfg["password"] = password
+    return cfg
 
 
 def lead_to_db_row(lead_dict: dict[str, Any], fallback_sort: float = 0.0) -> dict[str, Any]:
@@ -76,9 +82,13 @@ class SupabaseLeadsSync:
         self.controller = controller
         self.config_path = config_path or DEFAULT_SUPABASE_CONFIG_PATH
         self.pending_path = pending_path or (self.config_path.parent / "supabase_pending.json")
+        self.session_path = self.config_path.parent / "supabase_session.json"
         self.on_local_updated = on_local_updated
         self.on_status_changed = on_status_changed
         self._lock = threading.Lock()
+        self._auth_lock = threading.Lock()
+        self._session: dict[str, Any] = {}
+        self._load_session()
         self._status_lock = threading.Lock()
         self._pending_lock = threading.Lock()
         self._pending_upserts: dict[str, dict[str, Any]] = {}
@@ -258,6 +268,82 @@ class SupabaseLeadsSync:
     def is_configured(self) -> bool:
         return load_supabase_config(self.config_path) is not None
 
+    def _load_session(self) -> None:
+        if not self.session_path.exists():
+            return
+        try:
+            raw = json.loads(self.session_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        if isinstance(raw, dict):
+            self._session = raw
+
+    def _save_session(self, session: dict[str, Any]) -> None:
+        self._session = dict(session)
+        try:
+            self.session_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self.session_path.with_suffix(self.session_path.suffix + ".tmp")
+            tmp_path.write_text(json.dumps(self._session, indent=2), encoding="utf-8")
+            try:
+                tmp_path.chmod(0o600)
+            except Exception:
+                pass
+            tmp_path.replace(self.session_path)
+        except Exception:
+            pass
+
+    def _auth_token_request(self, cfg: dict[str, str], grant_type: str, payload: dict[str, str]) -> Optional[dict[str, Any]]:
+        url = f"{cfg['url']}/auth/v1/token?grant_type={urllib.parse.quote(grant_type)}"
+        data = json.dumps(payload).encode("utf-8")
+        headers = {
+            "apikey": cfg["key"],
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        req = urllib.request.Request(url, data=data, method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read().decode("utf-8")
+                body = json.loads(raw) if raw else None
+        except Exception:
+            return None
+        if not isinstance(body, dict) or not body.get("access_token"):
+            return None
+        expires_in = int(body.get("expires_in") or 3600)
+        return {
+            "access_token": str(body["access_token"]),
+            "refresh_token": str(body.get("refresh_token") or ""),
+            "expires_at": int(time.time()) + expires_in,
+            "email": str((body.get("user") or {}).get("email") or cfg.get("email") or ""),
+        }
+
+    def _get_bearer_token(self, cfg: dict[str, str], force_refresh: bool = False) -> str:
+        """Return JWT access token when auth credentials are configured, else API key."""
+        has_creds = bool(cfg.get("email") and cfg.get("password"))
+        with self._auth_lock:
+            now = int(time.time())
+            tok = str(self._session.get("access_token") or "")
+            exp = int(self._session.get("expires_at") or 0)
+            ref = str(self._session.get("refresh_token") or "")
+            if not force_refresh and tok and exp > now + 60:
+                return tok
+            if ref:
+                refreshed = self._auth_token_request(cfg, "refresh_token", {"refresh_token": ref})
+                if refreshed:
+                    self._save_session(refreshed)
+                    return refreshed["access_token"]
+            if has_creds:
+                signed_in = self._auth_token_request(
+                    cfg,
+                    "password",
+                    {"email": cfg["email"], "password": cfg["password"]},
+                )
+                if signed_in:
+                    self._save_session(signed_in)
+                    return signed_in["access_token"]
+                return ""
+            return cfg["key"]
+
     def _request(
         self,
         method: str,
@@ -270,23 +356,30 @@ class SupabaseLeadsSync:
             return 0, None
         url = f"{cfg['url']}{path_query}"
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
-        headers = {
-            "apikey": cfg["key"],
-            "Authorization": f"Bearer {cfg['key']}",
-            "Accept": "application/json",
-            **({"Content-Type": "application/json"} if data is not None else {}),
-            **(extra_headers or {}),
-        }
-        req = urllib.request.Request(url, data=data, method=method, headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                raw = resp.read().decode("utf-8")
-                return resp.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as err:
-            raw = err.read().decode("utf-8", errors="ignore")
-            return err.code, raw
-        except Exception:
-            return 0, None
+        for attempt in range(2):
+            bearer = self._get_bearer_token(cfg, force_refresh=(attempt == 1))
+            if not bearer:
+                return 401, "Supabase auth failed"
+            headers = {
+                "apikey": cfg["key"],
+                "Authorization": f"Bearer {bearer}",
+                "Accept": "application/json",
+                **({"Content-Type": "application/json"} if data is not None else {}),
+                **(extra_headers or {}),
+            }
+            req = urllib.request.Request(url, data=data, method=method, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    raw = resp.read().decode("utf-8")
+                    return resp.status, (json.loads(raw) if raw else None)
+            except urllib.error.HTTPError as err:
+                if err.code == 401 and attempt == 0 and (cfg.get("email") or self._session.get("refresh_token")):
+                    continue
+                raw = err.read().decode("utf-8", errors="ignore")
+                return err.code, raw
+            except Exception:
+                return 0, None
+        return 401, "Supabase auth failed"
 
     def pull_all(self) -> bool:
         if not self.is_configured():
