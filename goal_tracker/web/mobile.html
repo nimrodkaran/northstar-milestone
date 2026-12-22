@@ -2456,10 +2456,6 @@
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <label style="display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--muted);">
-          <span>Supabase Publishable / Anon Key</span>
-          <input id="cloud-auth-key" type="password" autocomplete="off" placeholder="sb_publishable_..." style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:#f4f4f1; font-size:0.84rem;" />
-        </label>
-        <label style="display:flex; flex-direction:column; gap:4px; font-size:0.74rem; color:var(--muted);">
           <span>Email</span>
           <input id="cloud-auth-email" type="email" autocomplete="username" placeholder="you@example.com" style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:#f4f4f1; font-size:0.84rem;" />
         </label>
@@ -2494,12 +2490,13 @@
 
   <script>
     const SB_URL = "https://avyvdcggmhumnxxkhlla.supabase.co";
+    const SB_DEFAULT_KEY = "sb_publishable_re0Ykm9V43Sy8pMXNlTpqw_Zl3xng9w";
     const SB_KEY_STORAGE = "northstar_sb_key_v1";
     const SB_SESSION_STORAGE = "northstar_sb_session_v1";
     const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
 
     function getSbKey() {
-      return (localStorage.getItem(SB_KEY_STORAGE) || "").trim();
+      return (localStorage.getItem(SB_KEY_STORAGE) || "").trim() || SB_DEFAULT_KEY;
     }
     function getSbSession() {
       try {
@@ -2561,7 +2558,6 @@
     }
     function openCloudAuthModal(hintMsg = "") {
       const bd = document.getElementById("cloud-auth-backdrop");
-      const keyEl = document.getElementById("cloud-auth-key");
       const emailEl = document.getElementById("cloud-auth-email");
       const pwEl = document.getElementById("cloud-auth-password");
       const msgEl = document.getElementById("cloud-auth-msg");
@@ -2569,11 +2565,10 @@
       const outBtn = document.getElementById("btn-cloud-signout");
       if (!bd) return;
       const s = getSbSession();
-      if (keyEl) keyEl.value = getSbKey();
       if (emailEl) emailEl.value = (s && s.email) || "";
       if (pwEl) pwEl.value = "";
       if (msgEl) {
-        msgEl.textContent = hintMsg || (s && s.email ? `Signed in as ${s.email}` : "Enter your Supabase key and login to sync securely.");
+        msgEl.textContent = hintMsg || (s && s.email ? `Signed in as ${s.email}` : "Enter your email and password to sync securely.");
         msgEl.style.color = hintMsg ? "#fbbf24" : "var(--muted)";
       }
       if (badgeEl) {
@@ -2598,16 +2593,9 @@
         openCloudAuthModal("Signed out. Sign in to sync again.");
       });
       document.getElementById("btn-cloud-signin").addEventListener("click", async () => {
-        const key = (document.getElementById("cloud-auth-key").value || "").trim().replace(/^["']|["']$/g, "");
         const email = (document.getElementById("cloud-auth-email").value || "").trim();
         const password = document.getElementById("cloud-auth-password").value || "";
         const msgEl = document.getElementById("cloud-auth-msg");
-        if (!key) {
-          msgEl.textContent = "Please paste your Supabase publishable/anon key.";
-          msgEl.style.color = "#fca5a5";
-          return;
-        }
-        localStorage.setItem(SB_KEY_STORAGE, key);
         if (!email || !password) {
           msgEl.textContent = "Please enter both email and password.";
           msgEl.style.color = "#fca5a5";
@@ -2618,7 +2606,7 @@
         try {
           const sess = await sbTokenRequest("password", { email, password });
           if (!sess || !sess.access_token) {
-            msgEl.textContent = "Sign-in failed. Check email, password, and Supabase key.";
+            msgEl.textContent = "Sign-in failed. Check your email and password.";
             msgEl.style.color = "#fca5a5";
             return;
           }
@@ -2640,7 +2628,7 @@
       srvBtn.classList.remove("hidden");
       srvBtn.addEventListener("click", promptCloudKey);
       document.getElementById("btn-connect-cloud").addEventListener("click", promptCloudKey);
-      if (!getSbKey()) {
+      if (!getSbSession()) {
         document.getElementById("cloud-setup-banner").classList.remove("hidden");
       }
     }
