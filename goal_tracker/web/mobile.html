@@ -2104,9 +2104,175 @@
       cursor: pointer;
       z-index: 82;
     }
+    /* Full-Screen Auth Gate Login Page */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(226, 180, 104, 0.11), transparent 52%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      overflow-y: auto;
+    }
+    .auth-gate.hidden { display: none; }
+    .auth-gate-card {
+      width: 100%;
+      max-width: 370px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .auth-gate-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+    .auth-gate-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .auth-gate-title {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .auth-gate-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .auth-gate-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .auth-field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .auth-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .auth-input:focus {
+      border-color: var(--gold-border);
+      box-shadow: 0 0 0 3px rgba(226, 180, 104, 0.12);
+    }
+    .auth-pw-toggle {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .auth-pw-toggle:hover { color: var(--text); }
+    .auth-gate-err {
+      font-size: 0.78rem;
+      color: #fca5a5;
+      min-height: 1.1em;
+      text-align: center;
+    }
+    .auth-gate-submit {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold);
+      color: #14120e;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+    .auth-gate-submit:hover { filter: brightness(1.06); }
+    .auth-gate-submit:active { transform: scale(0.99); }
+    .auth-gate-submit:disabled { opacity: 0.6; cursor: wait; }
+    .auth-gate-foot {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body class="add-tab-active">
+  <div id="auth-gate" class="auth-gate hidden" role="dialog" aria-modal="true" aria-label="Sign in to Northstar CRM">
+    <div class="auth-gate-card">
+      <div class="auth-gate-brand">
+        <div class="auth-gate-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+          </svg>
+        </div>
+        <div class="auth-gate-title">Northstar CRM</div>
+        <div class="auth-gate-sub">Sign in to access your leads</div>
+      </div>
+      <form id="auth-gate-form" class="auth-gate-form" novalidate>
+        <div class="auth-field">
+          <label for="auth-gate-email">Email</label>
+          <input id="auth-gate-email" class="auth-input" type="email" autocomplete="username" placeholder="you@example.com" required />
+        </div>
+        <div class="auth-field">
+          <label for="auth-gate-password">Password</label>
+          <div class="auth-input-wrap">
+            <input id="auth-gate-password" class="auth-input" type="password" autocomplete="current-password" placeholder="Enter your password" style="padding-right:42px;" required />
+            <button id="auth-gate-pw-toggle" type="button" class="auth-pw-toggle" aria-label="Show password" title="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="auth-gate-err" class="auth-gate-err" role="alert"></div>
+        <button id="auth-gate-submit" type="submit" class="auth-gate-submit">Sign In</button>
+      </form>
+      <div class="auth-gate-foot">Protected by Supabase Auth &amp; Row-Level Security</div>
+    </div>
+  </div>
   <header>
     <div class="header-inner">
       <div>
@@ -2556,7 +2722,30 @@
     function apiUrl(path) {
       return path;
     }
+    function showAuthGate(hintMsg = "") {
+      const gate = document.getElementById("auth-gate");
+      const errEl = document.getElementById("auth-gate-err");
+      const emailEl = document.getElementById("auth-gate-email");
+      const pwEl = document.getElementById("auth-gate-password");
+      if (!gate) return;
+      const s = getSbSession();
+      if (emailEl && !emailEl.value && s && s.email) emailEl.value = s.email;
+      if (pwEl) pwEl.value = "";
+      if (errEl) errEl.textContent = hintMsg || "";
+      gate.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+    function hideAuthGate() {
+      const gate = document.getElementById("auth-gate");
+      if (!gate) return;
+      gate.classList.add("hidden");
+      document.body.style.overflow = "";
+    }
     function openCloudAuthModal(hintMsg = "") {
+      if (isHostedRemote && !getSbSession()) {
+        showAuthGate(hintMsg);
+        return;
+      }
       const bd = document.getElementById("cloud-auth-backdrop");
       const emailEl = document.getElementById("cloud-auth-email");
       const pwEl = document.getElementById("cloud-auth-password");
@@ -2581,6 +2770,52 @@
     function promptCloudKey() {
       openCloudAuthModal();
     }
+    const authGateForm = document.getElementById("auth-gate-form");
+    if (authGateForm) {
+      const pwToggle = document.getElementById("auth-gate-pw-toggle");
+      const pwInput = document.getElementById("auth-gate-password");
+      if (pwToggle && pwInput) {
+        pwToggle.addEventListener("click", () => {
+          const showing = pwInput.type === "text";
+          pwInput.type = showing ? "password" : "text";
+          pwToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+          pwToggle.setAttribute("title", showing ? "Show password" : "Hide password");
+        });
+      }
+      authGateForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = (document.getElementById("auth-gate-email").value || "").trim();
+        const password = document.getElementById("auth-gate-password").value || "";
+        const errEl = document.getElementById("auth-gate-err");
+        const subBtn = document.getElementById("auth-gate-submit");
+        if (!email || !password) {
+          errEl.textContent = "Please enter both email and password.";
+          return;
+        }
+        errEl.textContent = "";
+        subBtn.disabled = true;
+        subBtn.textContent = "Signing in...";
+        try {
+          const sess = await sbTokenRequest("password", { email, password });
+          if (!sess || !sess.access_token) {
+            errEl.textContent = "Invalid email or password.";
+            return;
+          }
+          saveSbSession(sess);
+          document.getElementById("cloud-setup-banner").classList.add("hidden");
+          hideAuthGate();
+          showGlobalToast(`Signed in as ${sess.email}`, false);
+          await fetchLeads(true);
+          if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
+          connectRealtime();
+        } catch (_err) {
+          errEl.textContent = "Network error. Please try again.";
+        } finally {
+          subBtn.disabled = false;
+          subBtn.textContent = "Sign In";
+        }
+      });
+    }
     const cloudBd = document.getElementById("cloud-auth-backdrop");
     if (cloudBd) {
       cloudBd.addEventListener("click", (e) => {
@@ -2590,7 +2825,9 @@
       document.getElementById("btn-cloud-signout").addEventListener("click", () => {
         clearSbSession();
         if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
-        openCloudAuthModal("Signed out. Sign in to sync again.");
+        cloudBd.classList.add("hidden");
+        if (isHostedRemote) showAuthGate("Signed out.");
+        else openCloudAuthModal("Signed out. Sign in to sync again.");
       });
       document.getElementById("btn-cloud-signin").addEventListener("click", async () => {
         const email = (document.getElementById("cloud-auth-email").value || "").trim();
@@ -2613,6 +2850,7 @@
           saveSbSession(sess);
           document.getElementById("cloud-setup-banner").classList.add("hidden");
           cloudBd.classList.add("hidden");
+          hideAuthGate();
           showGlobalToast(`Signed in as ${sess.email}`, false);
           await fetchLeads(true);
           if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
@@ -2629,7 +2867,7 @@
       srvBtn.addEventListener("click", promptCloudKey);
       document.getElementById("btn-connect-cloud").addEventListener("click", promptCloudKey);
       if (!getSbSession()) {
-        document.getElementById("cloud-setup-banner").classList.remove("hidden");
+        showAuthGate();
       }
     }
 
