@@ -4626,7 +4626,9 @@
         else if (l.status === "Follow-up" || dmyToIso(l.follow_up_date || "")) followUps.push(l);
         else rest.push(l);
       });
-      return [...toCall, ...followUps, ...rest];
+      const ordered = [...toCall, ...followUps, ...rest];
+      ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+      return ordered;
     }
 
     function getFocusQueue(allFiltered, today) {
@@ -4768,10 +4770,11 @@
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
-            <div class="lead-item ${addedToday ? "is-today" : ""}" style="padding:15px;">
+            <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" style="padding:15px;">
               <div class="lead-top">
                 <div class="lead-head">
                   <div class="lead-brand-row">
+                    <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
                     <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                     ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
                   </div>

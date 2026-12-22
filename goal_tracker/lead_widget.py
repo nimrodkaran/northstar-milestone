@@ -1289,12 +1289,31 @@ class FloatingLeadWindow(Gtk.Window):
         self._feedback.get_style_context().remove_class("hud-negative")
         self._feedback.set_text("")
 
+    def _clamp_to_workarea(self, x_val: int, y_val: int) -> tuple[int, int]:
+        display = Gdk.Display.get_default()
+        if display is None:
+            return x_val, y_val
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if monitor is None:
+            return x_val, y_val
+        workarea = monitor.get_workarea()
+        alloc_w = max(self.get_allocated_width(), 220)
+        alloc_h = max(self.get_allocated_height(), 48)
+        min_x = workarea.x
+        min_y = workarea.y
+        max_x = max(min_x, workarea.x + workarea.width - min(alloc_w, workarea.width))
+        max_y = max(min_y, workarea.y + workarea.height - min(alloc_h, workarea.height))
+        return max(min_x, min(max_x, int(x_val))), max(min_y, min(max_y, int(y_val)))
+
     def _ensure_position(self) -> None:
         if self._get_coords is not None:
             saved_x, saved_y = self._get_coords()
             if saved_x is not None and saved_y is not None:
-                self.move(saved_x, saved_y)
+                cx, cy = self._clamp_to_workarea(saved_x, saved_y)
+                self.move(cx, cy)
                 self._positioned = True
+                if (cx, cy) != (saved_x, saved_y) and self._on_move is not None:
+                    self._on_move(cx, cy)
                 return
         if self._positioned:
             return
@@ -1314,7 +1333,7 @@ class FloatingLeadWindow(Gtk.Window):
             return False
         if self._save_move_id is not None:
             GLib.source_remove(self._save_move_id)
-        x_val, y_val = int(event.x), int(event.y)
+        x_val, y_val = self._clamp_to_workarea(int(event.x), int(event.y))
         self._save_move_id = GLib.timeout_add(350, self._flush_move, x_val, y_val)
         return False
 

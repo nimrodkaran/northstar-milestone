@@ -829,6 +829,7 @@
             <option value="Won">Won</option>
             <option value="Lost">Lost</option>
           </select>
+          <button id="leads-select-btn" class="btn-mini leads-select-btn" type="button" aria-pressed="false" title="Select multiple leads">Select</button>
         </div>
       </section>
 
@@ -884,6 +885,20 @@
 
       <!-- View 6: Outreach Analytics & Conversion Funnel -->
       <section id="leads-view-analytics" class="card leads-content-card leads-analytics-card hidden"></section>
+
+      <!-- Desktop Floating Bulk Action Bar -->
+      <div id="desktop-bulk-bar" class="desktop-bulk-bar hidden" role="toolbar" aria-label="Bulk lead actions">
+        <div class="desktop-bulk-left">
+          <span id="desktop-bulk-count" class="desktop-bulk-count">0 selected</span>
+          <button id="desktop-bulk-all" type="button" class="btn-mini">All</button>
+        </div>
+        <div class="desktop-bulk-actions">
+          <button id="desktop-bulk-status" type="button" class="btn-mini" aria-expanded="false">Status ▾</button>
+          <button id="desktop-bulk-date" type="button" class="btn-mini">Date</button>
+          <button id="desktop-bulk-fu" type="button" class="btn-mini">FU</button>
+          <button id="desktop-bulk-done" type="button" class="btn-mini desktop-bulk-done">Done</button>
+        </div>
+      </div>
     </main>
 
     <!-- PAGE 3: NET WORTH TRACKER -->

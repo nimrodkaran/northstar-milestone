@@ -829,6 +829,62 @@
   let leadsStatusTab = "All";
   let leadsBucketFilter = "";
   let leadsSort = { field: "", dir: "asc" };
+  let leadsSelectMode = false;
+  let desktopSelectedLeadIds = new Set();
+
+  function updateDesktopBulkBar() {
+    const selBtn = document.getElementById("leads-select-btn");
+    const bar = document.getElementById("desktop-bulk-bar");
+    const cntEl = document.getElementById("desktop-bulk-count");
+    const canSelect = leadsActiveView === "sheet" || leadsActiveView === "tabs";
+    if (selBtn) {
+      selBtn.classList.toggle("hidden", !canSelect);
+      selBtn.classList.toggle("active", leadsSelectMode);
+      selBtn.setAttribute("aria-pressed", leadsSelectMode ? "true" : "false");
+      selBtn.textContent = leadsSelectMode ? "Cancel" : "Select";
+    }
+    if (!bar || !cntEl) return;
+    if (!leadsSelectMode || !canSelect) {
+      bar.classList.add("hidden");
+      return;
+    }
+    cntEl.textContent = `${desktopSelectedLeadIds.size} selected`;
+    bar.classList.remove("hidden");
+  }
+
+  function toggleDesktopLeadSelection(id) {
+    if (!id) return;
+    if (desktopSelectedLeadIds.has(id)) desktopSelectedLeadIds.delete(id);
+    else desktopSelectedLeadIds.add(id);
+    updateDesktopBulkBar();
+    renderLeads(currentLeadsDash);
+  }
+
+  function getSelectableDesktopLeadIds() {
+    const filtered = getFilteredLeads();
+    if (leadsActiveView === "tabs" && leadsStatusTab !== "All") {
+      return filtered.filter((l) => l.status === leadsStatusTab).map((l) => l.id);
+    }
+    return filtered.map((l) => l.id);
+  }
+
+  function applyDesktopBulkUpdate(patchFn, labelMsg) {
+    const ids = [...desktopSelectedLeadIds];
+    if (!ids.length) {
+      showToast("Select at least 1 lead first");
+      return;
+    }
+    const allLeads = (currentLeadsDash && currentLeadsDash.leads) || [];
+    ids.forEach((id) => {
+      const lead = allLeads.find((l) => l.id === id);
+      if (lead) postAction({ action: "lead_update", id, ...patchFn(lead) });
+    });
+    desktopSelectedLeadIds.clear();
+    leadsSelectMode = false;
+    updateDesktopBulkBar();
+    renderLeads(currentLeadsDash);
+    showToast(`${labelMsg} (${ids.length} lead${ids.length === 1 ? "" : "s"})`);
+  }
 
   function getFilteredLeads() {
     if (!currentLeadsDash || !currentLeadsDash.leads) return [];
@@ -1066,9 +1122,10 @@
         const dcTxt = isoToDmy(l.date_contacted || "");
         const fuTxt = isoToDmy(l.follow_up_date || "");
         const isDup = (brandCounts.get(String(l.brand_name || "").trim().toLowerCase()) || 0) > 1 || (normDom(l.website_url) && (domainCounts.get(normDom(l.website_url)) || 0) > 1);
+        const isSel = desktopSelectedLeadIds.has(l.id);
         return `
-          <tr class="${idx % 2 === 1 ? "sheet-row-alt" : ""}">
-            <td class="sheet-rownum-cell" data-row-lead-id="${escapeHtml(l.id)}" title="Right-click for row options">${idx + 1}</td>
+          <tr class="${idx % 2 === 1 ? "sheet-row-alt" : ""} ${isSel ? "is-selected" : ""}" data-sheet-row-id="${escapeHtml(l.id)}">
+            <td class="sheet-rownum-cell" data-row-lead-id="${escapeHtml(l.id)}" title="${leadsSelectMode ? "Click to select lead" : "Right-click for row options"}">${leadsSelectMode ? `<input type="checkbox" class="desktop-bulk-chk" data-desktop-select-id="${escapeHtml(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${escapeHtml(l.brand_name)}" />` : idx + 1}</td>
             <td>
               <div class="sheet-brand-row">
                 <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
@@ -1085,13 +1142,13 @@
             <td><button type="button" class="sheet-cell-input sheet-channel-btn" data-lead-ch-id="${escapeHtml(l.id)}" title="Click to toggle channels">${escapeHtml((l.channels && l.channels.length ? l.channels.join(", ") : l.channel) || "Cold Call")}</button></td>
             <td class="sheet-contact-td"><div class="sheet-ro-val sheet-ro-multi ${l.contact_info ? "" : "is-empty"}" data-ro-edit="contact_info" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.contact_info || "—")}</div><button type="button" class="sheet-expand-btn sheet-contact-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="contact_info" title="Expand Contact Info"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${renderContactActions(l.contact_info)}</td>
             <td><div class="sheet-ro-val ${l.niche ? "" : "is-empty"}" data-ro-edit="niche" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.niche || "—")}</div></td>
-            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.problem_found ? "" : "is-empty"}" data-ro-edit="problem_found" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.problem_found || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="problem_found" title="Expand Problem Found"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${l.problem_found ? `<button type="button" class="sheet-copy-prob-btn" data-copy-problem title="Copy problem"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ""}</td>
+            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.problem_found ? "" : "is-empty"}" data-ro-edit="problem_found" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.problem_found || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="problem_found" title="Expand Problem Found"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></td>
             <td><div class="sheet-ro-val ${dcTxt ? "" : "is-empty"}" data-ro-edit="date_contacted" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(dcTxt || "—")}</div></td>
             <td><div class="sheet-ro-val ${fuTxt ? fuCls : "is-empty"}" data-ro-edit="follow_up_date" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(fuTxt || "—")}</div></td>
             <td><div class="sheet-ro-val sheet-ro-status" data-ro-edit="status" data-lead-id="${escapeHtml(l.id)}" data-status="${escapeHtml(l.status)}">${escapeHtml(l.status)}</div></td>
             <td class="sheet-touch-td"><div class="sheet-touch-wrap"><span class="sheet-ro-val sheet-touch-ro ${(l.touch_count || 0) > 0 ? "has-touches" : ""}" data-ro-edit="touch_count" data-lead-id="${escapeHtml(l.id)}">${l.touch_count || 0}</span><button type="button" class="sheet-touch-plus" data-lead-log-touch="${escapeHtml(l.id)}" ${(l.touch_count || 0) >= 4 ? 'disabled title="Max 4 touches"' : 'title="Log +1 touch"'}>+</button></div></td>
             <td><div class="sheet-ro-val sheet-num ${l.deal_value > 0 ? "" : "is-empty"}" data-ro-edit="deal_value" data-lead-id="${escapeHtml(l.id)}">${l.deal_value > 0 ? Math.round(l.deal_value) : "0"}</div></td>
-            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.notes ? "" : "is-empty"}" data-ro-edit="notes" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.notes || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="notes" title="Expand Notes"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>${l.notes ? `<button type="button" class="sheet-copy-prob-btn" data-copy-problem title="Copy notes"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ""}</td>
+            <td class="sheet-problem-td"><div class="sheet-ro-val sheet-ro-multi ${l.notes ? "" : "is-empty"}" data-ro-edit="notes" data-lead-id="${escapeHtml(l.id)}">${escapeHtml(l.notes || "—")}</div><button type="button" class="sheet-expand-btn" data-expand-lead="${escapeHtml(l.id)}" data-expand-field="notes" title="Expand Notes"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button></td>
           </tr>`;
       };
 
@@ -1628,11 +1685,13 @@
       const touches = Number(l.touch_count || 0);
       const staleDays = getStaleDays(l, todayStr);
       const countryStr = l.country || inferCountryFromLead(l.contact_info, l.website_url);
+      const isSel = desktopSelectedLeadIds.has(l.id);
       return `
-      <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}">
+      <div class="lead-card ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-desktop-card-id="${escapeHtml(l.id)}">
         <div class="lead-card-top">
           <div class="lead-card-head">
             <div class="lead-card-title-row">
+              ${leadsSelectMode ? `<input type="checkbox" class="desktop-bulk-chk" data-desktop-select-id="${escapeHtml(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${escapeHtml(l.brand_name)}" />` : ""}
               ${cardNum > 0 ? `<span class="lead-card-num">#${cardNum}</span>` : ""}
               <button type="button" class="sheet-pin-btn ${l.pinned ? "pinned" : ""}" data-lead-pin="${escapeHtml(l.id)}" title="${l.pinned ? "Unpin lead" : "Pin priority lead"}">${l.pinned ? "★" : "☆"}</button>
               <div class="lead-card-title" data-card-brand-id="${escapeHtml(l.id)}" title="Click to edit brand name">${escapeHtml(l.brand_name)}</div>
@@ -1695,20 +1754,25 @@
     if (focusEl) {
       const todayIsoStr = dash.today_str || localIsoDate(0);
       const getFocusQueue = (list) => {
-        if (desktopFocusShowAll) return list;
-        const toCallList = [];
-        const fuList = [];
-        list.forEach((l) => {
-          if (l.status === "Won" || l.status === "Lost") return;
-          const dc = String(l.date_contacted || "").slice(0, 10);
-          const fu = String(l.follow_up_date || "").slice(0, 10);
-          if (l.status === "To Call" && (!dc || dc <= todayIsoStr)) {
-            toCallList.push(l);
-          } else if (fu && fu <= todayIsoStr) {
-            fuList.push(l);
-          }
-        });
-        return [...toCallList, ...fuList];
+        const ordered = desktopFocusShowAll
+          ? list.slice()
+          : (() => {
+              const toCallList = [];
+              const fuList = [];
+              list.forEach((l) => {
+                if (l.status === "Won" || l.status === "Lost") return;
+                const dc = String(l.date_contacted || "").slice(0, 10);
+                const fu = String(l.follow_up_date || "").slice(0, 10);
+                if (l.status === "To Call" && (!dc || dc <= todayIsoStr)) {
+                  toCallList.push(l);
+                } else if (fu && fu <= todayIsoStr) {
+                  fuList.push(l);
+                }
+              });
+              return [...toCallList, ...fuList];
+            })();
+        ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+        return ordered;
       };
       const baseList = getFilteredLeads();
       const queue = getFocusQueue(baseList);
@@ -1776,7 +1840,7 @@
           }
           const tStr = (currentLeadsDash && currentLeadsDash.today_str) || localIsoDate(0);
           const curBase = getFilteredLeads();
-          const qNow = desktopFocusShowAll ? curBase : (() => {
+          const qNow = (desktopFocusShowAll ? curBase.slice() : (() => {
             const tc = [];
             const fu = [];
             curBase.forEach((l) => {
@@ -1787,7 +1851,7 @@
               else if (f && f <= tStr) fu.push(l);
             });
             return [...tc, ...fu];
-          })();
+          })()).sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
           if (!qNow.length) return;
           let i = desktopFocusLeadId ? qNow.findIndex((x) => x.id === desktopFocusLeadId) : 0;
           if (i < 0) i = Math.max(0, Math.min(desktopFocusLastIdx, qNow.length - 1));
@@ -3831,8 +3895,152 @@
         const el = document.getElementById(`leads-view-${v}`);
         if (el) el.classList.toggle("hidden", v !== leadsActiveView);
       });
+      if (leadsActiveView !== "sheet" && leadsActiveView !== "tabs" && leadsSelectMode) {
+        leadsSelectMode = false;
+        desktopSelectedLeadIds.clear();
+      }
+      updateDesktopBulkBar();
     });
   });
+
+  // Desktop Select Leads & Bulk Action Bar bindings
+  const desktopSelectBtn = document.getElementById("leads-select-btn");
+  if (desktopSelectBtn) {
+    desktopSelectBtn.addEventListener("click", () => {
+      leadsSelectMode = !leadsSelectMode;
+      if (!leadsSelectMode) desktopSelectedLeadIds.clear();
+      updateDesktopBulkBar();
+      renderLeads(currentLeadsDash);
+    });
+  }
+  const desktopBulkAllBtn = document.getElementById("desktop-bulk-all");
+  if (desktopBulkAllBtn) {
+    desktopBulkAllBtn.addEventListener("click", () => {
+      const ids = getSelectableDesktopLeadIds();
+      const allSel = ids.length > 0 && ids.every((id) => desktopSelectedLeadIds.has(id));
+      if (allSel) desktopSelectedLeadIds.clear();
+      else ids.forEach((id) => desktopSelectedLeadIds.add(id));
+      updateDesktopBulkBar();
+      renderLeads(currentLeadsDash);
+    });
+  }
+  const desktopBulkDoneBtn = document.getElementById("desktop-bulk-done");
+  if (desktopBulkDoneBtn) {
+    desktopBulkDoneBtn.addEventListener("click", () => {
+      leadsSelectMode = false;
+      desktopSelectedLeadIds.clear();
+      updateDesktopBulkBar();
+      renderLeads(currentLeadsDash);
+    });
+  }
+  const desktopBulkStatusBtn = document.getElementById("desktop-bulk-status");
+  if (desktopBulkStatusBtn) {
+    desktopBulkStatusBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!desktopSelectedLeadIds.size) {
+        showToast("Select at least 1 lead first");
+        return;
+      }
+      if (!selectPopover) return;
+      if (!selectPopover.classList.contains("hidden") && activeLeadStatusPick && activeLeadStatusPick.anchorEl === desktopBulkStatusBtn) {
+        selectPopover.classList.add("hidden");
+        activeLeadStatusPick = null;
+        desktopBulkStatusBtn.setAttribute("aria-expanded", "false");
+        return;
+      }
+      activeSelectEl = null;
+      activeLeadTouchPick = null;
+      activeLeadStatusPick = {
+        leadId: "__bulk__",
+        anchorEl: desktopBulkStatusBtn,
+        onPick: (st) => {
+          desktopBulkStatusBtn.setAttribute("aria-expanded", "false");
+          applyDesktopBulkUpdate(() => ({ status: st }), `Status → ${st}`);
+        },
+      };
+      const statusList = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+      selectPopover.innerHTML = statusList.map((s) =>
+        `<button type="button" class="sp-option" data-sp-val="${escapeHtml(s)}" data-sp-status="${escapeHtml(s)}"><span>${escapeHtml(s)}</span></button>`
+      ).join("");
+      delete selectPopover.dataset.touchLeadId;
+      selectPopover.classList.remove("hidden");
+      selectPopover.style.minWidth = "168px";
+      const r = desktopBulkStatusBtn.getBoundingClientRect();
+      const popW = selectPopover.offsetWidth || 168;
+      const popH = selectPopover.offsetHeight || 260;
+      const left = Math.min(window.innerWidth - popW - 10, Math.max(10, r.left));
+      const top = Math.max(10, r.top - popH - 8);
+      selectPopover.style.left = `${left}px`;
+      selectPopover.style.top = `${top}px`;
+      desktopBulkStatusBtn.setAttribute("aria-expanded", "true");
+    });
+  }
+  const desktopBulkDateBtn = document.getElementById("desktop-bulk-date");
+  if (desktopBulkDateBtn) {
+    desktopBulkDateBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!desktopSelectedLeadIds.size) {
+        showToast("Select at least 1 lead first");
+        return;
+      }
+      if (!datePopover) return;
+      if (!datePopover.classList.contains("hidden") && activeCardDatePick && activeCardDatePick.anchorEl === desktopBulkDateBtn) {
+        datePopover.classList.add("hidden");
+        activeCardDatePick = null;
+        return;
+      }
+      activeDateInput = null;
+      const now = new Date();
+      pickerYear = now.getFullYear();
+      pickerMonth = now.getMonth();
+      activeCardDatePick = {
+        leadId: "__bulk__",
+        field: "date_contacted",
+        anchorEl: desktopBulkDateBtn,
+        valueIso: localIsoDate(0),
+        onPick: (pickedIso) => {
+          if (pickedIso) applyDesktopBulkUpdate(() => ({ date_contacted: pickedIso }), `Date → ${isoToDmy(pickedIso)}`);
+        },
+      };
+      renderDatePopover();
+      datePopover.classList.remove("hidden");
+      positionDatePopover(desktopBulkDateBtn);
+    });
+  }
+  const desktopBulkFuBtn = document.getElementById("desktop-bulk-fu");
+  if (desktopBulkFuBtn) {
+    desktopBulkFuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!desktopSelectedLeadIds.size) {
+        showToast("Select at least 1 lead first");
+        return;
+      }
+      if (!datePopover) return;
+      if (!datePopover.classList.contains("hidden") && activeCardDatePick && activeCardDatePick.anchorEl === desktopBulkFuBtn) {
+        datePopover.classList.add("hidden");
+        activeCardDatePick = null;
+        return;
+      }
+      activeDateInput = null;
+      const defIso = localIsoDate(3);
+      const parts = defIso.split("-").map(Number);
+      pickerYear = parts[0];
+      pickerMonth = parts[1] - 1;
+      activeCardDatePick = {
+        leadId: "__bulk__",
+        field: "follow_up_date",
+        anchorEl: desktopBulkFuBtn,
+        valueIso: defIso,
+        onPick: (pickedIso) => {
+          applyDesktopBulkUpdate(() => ({ follow_up_date: pickedIso }), pickedIso ? `FU → ${isoToDmy(pickedIso)}` : "Cleared FU");
+        },
+      };
+      renderDatePopover();
+      datePopover.classList.remove("hidden");
+      positionDatePopover(desktopBulkFuBtn);
+    });
+  }
+  updateDesktopBulkBar();
 
   ["leads-search-input", "leads-channel-filter", "leads-status-filter"].forEach((id) => {
     const el = document.getElementById(id);
@@ -3936,20 +4144,23 @@
         if (tabsEl) tabsEl.scrollTop = 0;
         return;
       }
-      const copyProbBtn = e.target.closest("[data-copy-problem]");
-      if (copyProbBtn) {
-        const td = copyProbBtn.closest("td");
-        const ta = td ? td.querySelector("textarea, [data-ro-edit]") : null;
-        const rawVal = ta ? (ta.value !== undefined ? ta.value : ta.textContent) : "";
-        const val = rawVal === "—" ? "" : rawVal;
-        if (val && navigator.clipboard) {
-          navigator.clipboard.writeText(val).then(() => {
-            const orig = copyProbBtn.innerHTML;
-            copyProbBtn.textContent = "✓";
-            setTimeout(() => { copyProbBtn.innerHTML = orig; }, 1000);
-          }).catch(() => {});
-        }
+      const desktopSelChk = e.target.closest("[data-desktop-select-id]");
+      if (desktopSelChk) {
+        e.stopPropagation();
+        toggleDesktopLeadSelection(desktopSelChk.getAttribute("data-desktop-select-id"));
         return;
+      }
+      if (leadsSelectMode && !e.target.closest("button, a, input, textarea, select")) {
+        const rowNumCell = e.target.closest(".sheet-rownum-cell[data-row-lead-id]");
+        if (rowNumCell) {
+          toggleDesktopLeadSelection(rowNumCell.getAttribute("data-row-lead-id"));
+          return;
+        }
+        const cardEl = e.target.closest(".lead-card[data-desktop-card-id]");
+        if (cardEl) {
+          toggleDesktopLeadSelection(cardEl.getAttribute("data-desktop-card-id"));
+          return;
+        }
       }
       const copyBtn = e.target.closest("[data-copy-text]");
       if (copyBtn) {
@@ -6298,7 +6509,7 @@
       }
       return;
     }
-    if (datePopover && !datePopover.classList.contains("hidden") && !e.target.closest("#app-date-popover")) {
+    if (datePopover && !datePopover.classList.contains("hidden") && !e.target.closest("#app-date-popover") && !e.target.closest("#desktop-bulk-date") && !e.target.closest("#desktop-bulk-fu")) {
       datePopover.classList.add("hidden");
       activeDateInput = null;
       activeCardDatePick = null;
@@ -6319,9 +6530,13 @@
       if (dayBtn && (activeDateInput || activeCardDatePick)) {
         const pickedIso = dayBtn.getAttribute("data-dp-date");
         if (activeCardDatePick) {
-          const { leadId, field } = activeCardDatePick;
+          const { leadId, field, onPick } = activeCardDatePick;
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
+          if (typeof onPick === "function") {
+            onPick(pickedIso);
+            return;
+          }
           postAction({ action: "lead_update", id: leadId, [field]: pickedIso });
           return;
         }
@@ -6336,9 +6551,13 @@
         const type = act.getAttribute("data-dp-action");
         const val = type === "today" ? localIsoDate(0) : "";
         if (activeCardDatePick) {
-          const { leadId, field } = activeCardDatePick;
+          const { leadId, field, onPick } = activeCardDatePick;
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
+          if (typeof onPick === "function") {
+            onPick(val);
+            return;
+          }
           postAction({ action: "lead_update", id: leadId, [field]: val });
           return;
         }
@@ -6446,10 +6665,13 @@
       !selectPopover.classList.contains("hidden") &&
       !e.target.closest("#app-select-popover") &&
       !e.target.closest('[data-ro-edit="status"]') &&
-      !e.target.closest("[data-card-touch-id]")
+      !e.target.closest("[data-card-touch-id]") &&
+      !e.target.closest("#desktop-bulk-status")
     ) {
       selectPopover.classList.add("hidden");
       delete selectPopover.dataset.touchLeadId;
+      const bStatusBtn = document.getElementById("desktop-bulk-status");
+      if (bStatusBtn) bStatusBtn.setAttribute("aria-expanded", "false");
       activeSelectEl = null;
       activeLeadStatusPick = null;
       activeLeadTouchPick = null;
@@ -6474,10 +6696,14 @@
         return;
       }
       if (activeLeadStatusPick) {
-        const lid = activeLeadStatusPick.leadId;
+        const { leadId, onPick } = activeLeadStatusPick;
         selectPopover.classList.add("hidden");
         activeLeadStatusPick = null;
-        postAction({ action: "lead_update", id: lid, status: val });
+        if (typeof onPick === "function") {
+          onPick(val);
+          return;
+        }
+        postAction({ action: "lead_update", id: leadId, status: val });
         return;
       }
       if (!activeSelectEl) return;
