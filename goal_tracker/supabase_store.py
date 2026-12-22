@@ -100,6 +100,8 @@ class SupabaseLeadsSync:
         self._last_synced_ms = 0
         self._last_synced_iso = ""
         self._last_error = ""
+        self._last_watermark = ""
+        self._last_full_pull_at = 0.0
 
     def _load_pending(self) -> None:
         if not self.pending_path.exists():
@@ -381,7 +383,15 @@ class SupabaseLeadsSync:
                 return 0, None
         return 401, "Supabase auth failed"
 
-    def pull_all(self) -> bool:
+    def _update_watermark(self, rows: list[dict[str, Any]]) -> None:
+        best = self._last_watermark
+        for r in rows:
+            ts = str(r.get("updated_at") or "").strip()
+            if ts and ts > best:
+                best = ts
+        self._last_watermark = best
+
+    def pull_all(self, force_full: bool = False) -> bool:
         if not self.is_configured():
             return False
         self._begin_sync()
@@ -390,25 +400,66 @@ class SupabaseLeadsSync:
         try:
             with self._lock:
                 flush_ok, flush_err = self._flush_pending_locked()
-                status, rows = self._request(
-                    "GET",
-                    "/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc",
+                now_mono = time.time()
+                do_delta = (
+                    not force_full
+                    and bool(self._last_watermark)
+                    and (now_mono - self._last_full_pull_at) < 900.0
                 )
-                if status != 200 or not isinstance(rows, list):
-                    err = f"HTTP {status}" if status else "Network error"
-                    return False
-                merged_rows = self._merge_pending_with_remote(rows)
-                local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
-                new_state = LeadsState.from_dict({"leads": merged_rows})
-                new_dicts = [l.to_dict() for l in new_state.leads]
-                if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
-                    self.controller.leads_state = new_state
-                    self.controller.leads_storage.save(self.controller.leads_state)
-                    if self.on_local_updated is not None:
-                        try:
-                            self.on_local_updated()
-                        except Exception:
-                            pass
+                if do_delta:
+                    q_wm = urllib.parse.quote(self._last_watermark, safe=":-.T+Z")
+                    status, delta_rows = self._request(
+                        "GET",
+                        f"/rest/v1/leads?select=*&updated_at=gt.{q_wm}&order=updated_at.asc",
+                    )
+                    if status != 200 or not isinstance(delta_rows, list):
+                        err = f"HTTP {status}" if status else "Network error"
+                        return False
+                    if delta_rows:
+                        self._update_watermark(delta_rows)
+                        by_id = {l.id: l.to_dict() for l in self.controller.leads_state.leads}
+                        for r in delta_rows:
+                            rid = str(r.get("id") or "")
+                            if rid:
+                                by_id[rid] = r
+                        merged_base = sorted(
+                            by_id.values(),
+                            key=lambda r: (float(r.get("sort_order") or 0.0), str(r.get("created_at") or "")),
+                        )
+                        merged_rows = self._merge_pending_with_remote(merged_base)
+                        local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
+                        new_state = LeadsState.from_dict({"leads": merged_rows})
+                        new_dicts = [l.to_dict() for l in new_state.leads]
+                        if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
+                            self.controller.leads_state = new_state
+                            self.controller.leads_storage.save(self.controller.leads_state)
+                            if self.on_local_updated is not None:
+                                try:
+                                    self.on_local_updated()
+                                except Exception:
+                                    pass
+                else:
+                    status, rows = self._request(
+                        "GET",
+                        "/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc",
+                    )
+                    if status != 200 or not isinstance(rows, list):
+                        err = f"HTTP {status}" if status else "Network error"
+                        return False
+                    self._last_full_pull_at = now_mono
+                    self._update_watermark(rows)
+                    merged_rows = self._merge_pending_with_remote(rows)
+                    local_dicts = [l.to_dict() for l in self.controller.leads_state.leads]
+                    new_state = LeadsState.from_dict({"leads": merged_rows})
+                    new_dicts = [l.to_dict() for l in new_state.leads]
+                    if json.dumps(local_dicts, sort_keys=True) != json.dumps(new_dicts, sort_keys=True):
+                        self.controller.leads_state = new_state
+                        self.controller.leads_storage.save(self.controller.leads_state)
+                        if self.on_local_updated is not None:
+                            try:
+                                self.on_local_updated()
+                            except Exception:
+                                pass
                 if not flush_ok:
                     ok = False
                     err = flush_err or "Pending upload failed"

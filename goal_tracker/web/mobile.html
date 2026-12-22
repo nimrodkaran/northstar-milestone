@@ -3288,11 +3288,29 @@
     });
     setInterval(updateSyncLabel, 5000);
 
+    let lastSbWatermark = "";
+    let lastSbFullPullAt = 0;
+
+    function updateSbWatermark(rows) {
+      let best = lastSbWatermark;
+      (rows || []).forEach((r) => {
+        const ts = String((r && r.updated_at) || "").trim();
+        if (ts && ts > best) best = ts;
+      });
+      lastSbWatermark = best;
+    }
+
     async function fetchCloudLeads(showFeedback = false) {
       if (!getSbKey()) return false;
       syncStateKind = "busy";
       updateSyncLabel();
-      const res = await sbFetch(`${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`);
+      const nowMs = Date.now();
+      const hasLocal = Array.isArray(dashData.leads) && dashData.leads.length > 0;
+      const doDelta = !showFeedback && hasLocal && Boolean(lastSbWatermark) && (nowMs - lastSbFullPullAt) < 900000;
+      const queryUrl = doDelta
+        ? `${SB_URL}/rest/v1/leads?select=*&updated_at=gt.${encodeURIComponent(lastSbWatermark)}&order=updated_at.asc`
+        : `${SB_URL}/rest/v1/leads?select=*&order=sort_order.asc,created_at.asc`;
+      const res = await sbFetch(queryUrl);
       if (res && !res.ok) {
         syncStateKind = "off";
         updateSyncLabel();
@@ -3306,8 +3324,26 @@
       }
       const rows = await res.json();
       if (Array.isArray(rows)) {
-        dashData = { leads: rows, today_str: todayIso() };
-        persistCachedDash();
+        if (doDelta) {
+          if (rows.length > 0) {
+            updateSbWatermark(rows);
+            const byId = new Map((dashData.leads || []).map((l) => [l.id, l]));
+            rows.forEach((r) => { if (r && r.id) byId.set(r.id, r); });
+            const merged = [...byId.values()].sort((a, b) => {
+              const sa = Number(a.sort_order || 0);
+              const sb = Number(b.sort_order || 0);
+              if (sa !== sb) return sa - sb;
+              return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+            });
+            dashData = { leads: merged, today_str: todayIso() };
+            persistCachedDash();
+          }
+        } else {
+          lastSbFullPullAt = nowMs;
+          updateSbWatermark(rows);
+          dashData = { leads: rows, today_str: todayIso() };
+          persistCachedDash();
+        }
         lastSyncedAt = Date.now();
         syncStateKind = "live";
         updateSyncLabel();
@@ -6709,7 +6745,7 @@
         if (isEditingLeadInline()) return;
         connectRealtime();
         fetchLeads(false);
-      }, 15000);
+      }, 300000);
     }
   </script>
 </body>

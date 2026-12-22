@@ -138,7 +138,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self._supabase_timer_id: Optional[int] = None
         if self.supabase_sync.is_configured():
             self.supabase_sync.pull_async()
-            self._supabase_timer_id = GLib.timeout_add_seconds(15, self._on_supabase_poll)
+            self._supabase_timer_id = GLib.timeout_add_seconds(60, self._on_supabase_poll)
         else:
             self.cloud_sync.sync_async()
 
@@ -253,10 +253,9 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self.tray.update(self.controller.to_web_payload())
         self.controller.check_and_send_nudge()
         sb = getattr(self, "supabase_sync", None)
-        if sb is not None and sb.is_configured():
-            sb.pull_async()
-        elif getattr(self, "cloud_sync", None) is not None:
-            self.cloud_sync.sync_async()
+        if sb is None or not sb.is_configured():
+            if getattr(self, "cloud_sync", None) is not None:
+                self.cloud_sync.sync_async()
         return True
 
     def _on_tray_toggle_autostart(self, enabled: bool) -> None:
