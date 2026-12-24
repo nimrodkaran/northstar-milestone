@@ -2911,8 +2911,9 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          const detail = data.error || data.message || data.msg || "";
           if (msgEl) {
-            msgEl.textContent = `Test failed (${res.status}). Deploy the send-push Edge Function first.`;
+            msgEl.textContent = detail ? `Test failed (${res.status}): ${detail}` : `Test failed (${res.status}).`;
             msgEl.style.color = "#fca5a5";
           }
         } else {
