@@ -38,12 +38,12 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const vapidPub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
-    const vapidPriv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
-    const vapidSub = Deno.env.get("VAPID_SUBJECT") ?? "mailto:nimrodkaran2@gmail.com";
-    const cronSecret = Deno.env.get("PUSH_CRON_SECRET") ?? "";
+    const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").trim();
+    const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+    const vapidPub = (Deno.env.get("VAPID_PUBLIC_KEY") ?? "").trim().replace(/^["']|["']$/g, "").replace(/=+$/g, "");
+    const vapidPriv = (Deno.env.get("VAPID_PRIVATE_KEY") ?? "").trim().replace(/^["']|["']$/g, "").replace(/=+$/g, "");
+    const vapidSub = (Deno.env.get("VAPID_SUBJECT") ?? "mailto:nimrodkaran2@gmail.com").trim();
+    const cronSecret = (Deno.env.get("PUSH_CRON_SECRET") ?? "").trim();
 
     if (!supabaseUrl || !serviceKey || !vapidPub || !vapidPriv) {
       return new Response(

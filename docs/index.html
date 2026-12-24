@@ -2539,6 +2539,68 @@
       <section id="view-analytics" class="hidden">
         <div id="analytics-body" class="ana-stack"></div>
       </section>
+
+      <section id="view-settings" class="hidden">
+        <div style="display:flex; flex-direction:column; gap:12px; padding-bottom:24px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 2px 2px;">
+            <div style="font-size:1.12rem; font-weight:800; color:var(--text); letter-spacing:-0.01em;">Settings</div>
+            <button id="btn-cloud-cancel" type="button" class="mini-btn" style="padding:5px 11px; font-size:0.74rem;">← Back</button>
+          </div>
+
+          <!-- Section 1: Account & Cloud Sync -->
+          <div class="card" style="display:flex; flex-direction:column; gap:12px; padding:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Account &amp; Sync</span>
+              <span id="cloud-auth-badge" style="font-size:0.7rem; font-weight:700; color:var(--muted);">Not signed in</span>
+            </div>
+            <div id="cloud-signedin-panel" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <span style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted);">Signed in as</span>
+                <div id="cloud-auth-email-display" style="font-size:0.9rem; font-weight:600; color:var(--text); word-break:break-all;"></div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button id="btn-settings-sync-now" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Sync Now</button>
+                <button id="btn-cloud-signout" type="button" class="mini-btn" style="padding:9px 14px; font-size:0.8rem; color:#fca5a5; border-color:rgba(248,113,113,0.4);">Sign Out</button>
+              </div>
+            </div>
+            <div id="cloud-signin-form" style="display:flex; flex-direction:column; gap:9px;">
+              <input id="cloud-auth-email" type="email" autocomplete="username" placeholder="Email" style="padding:10px 12px; border-radius:9px; border:1px solid var(--border-strong); background:var(--inset); color:var(--text); font-size:0.86rem;" />
+              <input id="cloud-auth-password" type="password" autocomplete="current-password" placeholder="Password" style="padding:10px 12px; border-radius:9px; border:1px solid var(--border-strong); background:var(--inset); color:var(--text); font-size:0.86rem;" />
+              <button id="btn-cloud-signin" type="button" class="mini-btn active" style="padding:10px 14px; font-size:0.82rem;">Sign In &amp; Connect</button>
+            </div>
+            <div id="cloud-auth-msg" style="font-size:0.75rem; color:var(--muted);"></div>
+          </div>
+
+          <!-- Section 2: Push Notifications -->
+          <div class="card" style="display:flex; flex-direction:column; gap:12px; padding:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Push Notifications</span>
+              <span id="push-status-badge" style="font-size:0.7rem; font-weight:700; color:var(--muted);">Off</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--muted); line-height:1.45;">Receive background reminders on this phone for due follow-ups &amp; To Call leads, even when the app is closed.</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-push-toggle" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Enable Notifications</button>
+              <button id="btn-push-test" type="button" class="mini-btn hidden" style="padding:9px 14px; font-size:0.8rem;">Send Test</button>
+            </div>
+            <div id="push-status-msg" style="font-size:0.76rem; color:var(--muted); min-height:0.9em; line-height:1.35;"></div>
+          </div>
+
+          <!-- Section 3: About / App Info -->
+          <div class="card" style="display:flex; flex-direction:column; gap:8px; padding:15px;">
+            <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">About</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+              <span>Version</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v125</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+              <span>Security</span>
+              <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -2613,56 +2675,6 @@
   </div>
 
   <div id="bulk-status-menu" class="dropdown-menu hidden" style="position:fixed; z-index:96; min-width:168px;"></div>
-
-  <div id="cloud-auth-backdrop" class="row-sheet-backdrop hidden" style="z-index:110; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,0.72); backdrop-filter:blur(3px);">
-    <div style="width:100%; max-width:390px; max-height:calc(100dvh - 36px); overflow-y:auto; background:#181816; border:1px solid var(--border-strong); border-radius:16px; padding:18px; box-shadow:0 22px 54px rgba(0,0,0,0.78); display:flex; flex-direction:column; gap:14px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border);">
-        <span style="color:var(--gold); font-weight:800; font-size:1rem;">Settings</span>
-        <button id="btn-cloud-cancel" type="button" class="mini-btn" style="padding:4px 9px; font-size:0.76rem;" aria-label="Close settings">✕</button>
-      </div>
-
-      <!-- Section 1: Account & Cloud Sync -->
-      <div style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; border:1px solid var(--border); background:#121210;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted);">Account &amp; Sync</span>
-          <span id="cloud-auth-badge" style="font-size:0.68rem; font-weight:700; color:var(--muted);">Not signed in</span>
-        </div>
-        <div id="cloud-signedin-panel" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-          <div id="cloud-auth-email-display" style="font-size:0.86rem; font-weight:600; color:var(--text); word-break:break-all;"></div>
-          <div style="display:flex; gap:8px;">
-            <button id="btn-settings-sync-now" type="button" class="mini-btn active" style="flex:1; padding:7px 10px; font-size:0.76rem;">Sync Now</button>
-            <button id="btn-cloud-signout" type="button" class="mini-btn" style="padding:7px 12px; font-size:0.76rem; color:#fca5a5; border-color:rgba(248,113,113,0.4);">Sign Out</button>
-          </div>
-        </div>
-        <div id="cloud-signin-form" style="display:flex; flex-direction:column; gap:8px;">
-          <input id="cloud-auth-email" type="email" autocomplete="username" placeholder="Email" style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#181816; color:#f4f4f1; font-size:0.84rem;" />
-          <input id="cloud-auth-password" type="password" autocomplete="current-password" placeholder="Password" style="padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:#181816; color:#f4f4f1; font-size:0.84rem;" />
-          <button id="btn-cloud-signin" type="button" class="mini-btn active" style="padding:8px 12px; font-size:0.78rem;">Sign In &amp; Connect</button>
-        </div>
-        <div id="cloud-auth-msg" style="font-size:0.73rem; color:var(--muted);"></div>
-      </div>
-
-      <!-- Section 2: Push Notifications -->
-      <div style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:12px; border:1px solid var(--border); background:#121210;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted);">Push Notifications</span>
-          <span id="push-status-badge" style="font-size:0.68rem; font-weight:700; color:var(--muted);">Off</span>
-        </div>
-        <div style="font-size:0.76rem; color:var(--muted); line-height:1.4;">Receive background reminders on this phone for due follow-ups &amp; To Call leads.</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="btn-push-toggle" type="button" class="mini-btn active" style="flex:1; padding:7px 10px; font-size:0.76rem;">Enable Notifications</button>
-          <button id="btn-push-test" type="button" class="mini-btn hidden" style="padding:7px 11px; font-size:0.76rem;">Send Test</button>
-        </div>
-        <div id="push-status-msg" style="font-size:0.73rem; color:var(--muted); min-height:0.9em;"></div>
-      </div>
-
-      <!-- Section 3: App Info -->
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 4px 0; font-size:0.72rem; color:var(--muted);">
-        <span>Northstar CRM Mobile</span>
-        <span>v123 · RLS Active</span>
-      </div>
-    </div>
-  </div>
 
   <div id="app-date-popover" class="app-date-popover hidden" role="dialog" aria-label="Choose date"></div>
   <div id="sheet-channel-menu" class="dropdown-menu hidden" style="position:fixed; z-index:95;"></div>
@@ -2929,12 +2941,8 @@
       }
     }
 
-    function openCloudAuthModal(hintMsg = "") {
-      if (isHostedRemote && !getSbSession()) {
-        showAuthGate(hintMsg);
-        return;
-      }
-      const bd = document.getElementById("cloud-auth-backdrop");
+    let lastNonSettingsTab = "list";
+    function refreshSettingsPageUI(hintMsg = "") {
       const emailEl = document.getElementById("cloud-auth-email");
       const emailDisp = document.getElementById("cloud-auth-email-display");
       const pwEl = document.getElementById("cloud-auth-password");
@@ -2942,7 +2950,6 @@
       const badgeEl = document.getElementById("cloud-auth-badge");
       const signedInPanel = document.getElementById("cloud-signedin-panel");
       const signInForm = document.getElementById("cloud-signin-form");
-      if (!bd) return;
       const s = getSbSession();
       const signedIn = Boolean(s && s.access_token);
       if (signedInPanel) signedInPanel.classList.toggle("hidden", !signedIn);
@@ -2960,10 +2967,24 @@
       }
       const pMsg = document.getElementById("push-status-msg");
       if (pMsg) { delete pMsg.dataset.sticky; pMsg.textContent = ""; }
-      bd.classList.remove("hidden");
       refreshPushStatusUI();
     }
+    function openCloudAuthModal(hintMsg = "") {
+      if (isHostedRemote && !getSbSession()) {
+        showAuthGate(hintMsg);
+        return;
+      }
+      if (typeof currentMobileTab !== "undefined" && currentMobileTab && currentMobileTab !== "settings") {
+        lastNonSettingsTab = currentMobileTab;
+      }
+      refreshSettingsPageUI(hintMsg);
+      if (typeof switchMobileTab === "function") switchMobileTab("settings");
+    }
     function promptCloudKey() {
+      if (typeof currentMobileTab !== "undefined" && currentMobileTab === "settings") {
+        switchMobileTab(lastNonSettingsTab || "list");
+        return;
+      }
       openCloudAuthModal();
     }
     const authGateForm = document.getElementById("auth-gate-form");
@@ -3012,41 +3033,44 @@
         }
       });
     }
-    const cloudBd = document.getElementById("cloud-auth-backdrop");
-    if (cloudBd) {
-      cloudBd.addEventListener("click", (e) => {
-        if (e.target === cloudBd) cloudBd.classList.add("hidden");
+    const settingsBackBtn = document.getElementById("btn-cloud-cancel");
+    if (settingsBackBtn) {
+      settingsBackBtn.addEventListener("click", () => {
+        if (typeof switchMobileTab === "function") switchMobileTab(lastNonSettingsTab || "list");
       });
-      document.getElementById("btn-cloud-cancel").addEventListener("click", () => cloudBd.classList.add("hidden"));
-      const syncNowSettingsBtn = document.getElementById("btn-settings-sync-now");
-      if (syncNowSettingsBtn) {
-        syncNowSettingsBtn.addEventListener("click", async () => {
-          cloudBd.classList.add("hidden");
-          if (getOfflineQueue().length) await syncOfflineQueue(false);
-          await fetchLeads(true);
-        });
-      }
-      const pushToggleBtn = document.getElementById("btn-push-toggle");
-      if (pushToggleBtn) {
-        pushToggleBtn.addEventListener("click", async () => {
-          const reg = await navigator.serviceWorker.ready;
-          const sub = await reg.pushManager.getSubscription();
-          if (sub) await unsubscribePushOnDevice();
-          else await subscribePushOnDevice();
-        });
-      }
-      const pushTestBtn = document.getElementById("btn-push-test");
-      if (pushTestBtn) {
-        pushTestBtn.addEventListener("click", sendTestPush);
-      }
-      document.getElementById("btn-cloud-signout").addEventListener("click", () => {
+    }
+    const syncNowSettingsBtn = document.getElementById("btn-settings-sync-now");
+    if (syncNowSettingsBtn) {
+      syncNowSettingsBtn.addEventListener("click", async () => {
+        if (getOfflineQueue().length) await syncOfflineQueue(false);
+        await fetchLeads(true);
+      });
+    }
+    const pushToggleBtn = document.getElementById("btn-push-toggle");
+    if (pushToggleBtn) {
+      pushToggleBtn.addEventListener("click", async () => {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) await unsubscribePushOnDevice();
+        else await subscribePushOnDevice();
+      });
+    }
+    const pushTestBtn = document.getElementById("btn-push-test");
+    if (pushTestBtn) {
+      pushTestBtn.addEventListener("click", sendTestPush);
+    }
+    const signOutBtn = document.getElementById("btn-cloud-signout");
+    if (signOutBtn) {
+      signOutBtn.addEventListener("click", () => {
         clearSbSession();
         if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
-        cloudBd.classList.add("hidden");
         if (isHostedRemote) showAuthGate("Signed out.");
-        else openCloudAuthModal("Signed out. Sign in to sync again.");
+        else refreshSettingsPageUI("Signed out. Sign in to sync again.");
       });
-      document.getElementById("btn-cloud-signin").addEventListener("click", async () => {
+    }
+    const signInSettingsBtn = document.getElementById("btn-cloud-signin");
+    if (signInSettingsBtn) {
+      signInSettingsBtn.addEventListener("click", async () => {
         const email = (document.getElementById("cloud-auth-email").value || "").trim();
         const password = document.getElementById("cloud-auth-password").value || "";
         const msgEl = document.getElementById("cloud-auth-msg");
@@ -3066,8 +3090,8 @@
           }
           saveSbSession(sess);
           document.getElementById("cloud-setup-banner").classList.add("hidden");
-          cloudBd.classList.add("hidden");
           hideAuthGate();
+          refreshSettingsPageUI();
           showGlobalToast(`Signed in as ${sess.email}`, false);
           await fetchLeads(true);
           if (rtSocket) { try { rtSocket.close(); } catch (_e) {} rtSocket = null; }
@@ -6461,7 +6485,7 @@
         tabScrollY[currentMobileTab] = window.scrollY || 0;
       }
       currentMobileTab = tab;
-      if (!(tab === "add" && editingLeadId)) {
+      if (tab !== "settings" && !(tab === "add" && editingLeadId)) {
         try { localStorage.setItem(MOBILE_TAB_KEY, tab); } catch (_e) {}
       }
       document.documentElement.classList.toggle("add-tab-active", tab === "add");
@@ -6469,9 +6493,13 @@
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
+      const settingsHdrBtn = document.getElementById("btn-server-url");
+      if (settingsHdrBtn) settingsHdrBtn.classList.toggle("active", tab === "settings");
       document.getElementById("view-add").classList.toggle("hidden", tab !== "add");
       document.getElementById("view-list").classList.toggle("hidden", tab !== "list");
       document.getElementById("view-analytics").classList.toggle("hidden", tab !== "analytics");
+      const viewSettingsEl = document.getElementById("view-settings");
+      if (viewSettingsEl) viewSettingsEl.classList.toggle("hidden", tab !== "settings");
       if (tab !== "list" && selectMode) {
         selectMode = false;
         selectedLeadIds.clear();
