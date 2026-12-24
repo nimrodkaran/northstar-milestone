@@ -2708,7 +2708,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v128</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v129</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6740,7 +6740,7 @@
         const hasTime = Boolean(m);
         const h24 = m ? Number(m[1]) : 11;
         const min = m ? Number(m[2]) : 0;
-        const ampm = h24 >= 12 ? "PM" : "AM";
+        const ampm = hasTime ? (h24 >= 12 ? "PM" : "AM") : "";
         const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
         const readout = hasTime ? formatTime12h(raw) : "No time set";
         const presets = [
@@ -6762,13 +6762,13 @@
           <div class="dp-time-controls">
             <div class="dp-time-group">
               <button type="button" class="dp-time-step" data-dp-tstep="h-1" aria-label="Decrease hour">−</button>
-              <span class="dp-time-num">${String(h12).padStart(2, "0")}</span>
+              <span class="dp-time-num">${hasTime ? String(h12).padStart(2, "0") : "--"}</span>
               <button type="button" class="dp-time-step" data-dp-tstep="h+1" aria-label="Increase hour">+</button>
             </div>
             <span style="color:var(--muted); font-weight:700;">:</span>
             <div class="dp-time-group">
               <button type="button" class="dp-time-step" data-dp-tstep="m-5" aria-label="Decrease minutes">−</button>
-              <span class="dp-time-num">${String(min).padStart(2, "0")}</span>
+              <span class="dp-time-num">${hasTime ? String(min).padStart(2, "0") : "--"}</span>
               <button type="button" class="dp-time-step" data-dp-tstep="m+5" aria-label="Increase minutes">+</button>
             </div>
             <div class="dp-time-ampm">
@@ -6891,7 +6891,7 @@
         }
         if (kind === "save-time") {
           const cb = datePopoverState.onSelect;
-          const tVal = datePopoverState.timeValue || "11:00";
+          const tVal = datePopoverState.timeValue || "";
           const curDate = dmyToIso(datePopoverState.valueIso || "") || todayIso();
           closeDatePopover();
           if (cb) await cb(curDate, tVal);

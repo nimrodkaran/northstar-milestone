@@ -6175,7 +6175,7 @@
       const hasTime = Boolean(m);
       const h24 = m ? Number(m[1]) : 11;
       const min = m ? Number(m[2]) : 0;
-      const ampm = h24 >= 12 ? "PM" : "AM";
+      const ampm = hasTime ? (h24 >= 12 ? "PM" : "AM") : "";
       const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
       const readout = hasTime ? formatTime12h(raw) : "No time set";
       const presets = [
@@ -6197,13 +6197,13 @@
         <div class="dp-time-controls">
           <div class="dp-time-group">
             <button type="button" class="dp-time-step" data-dp-tstep="h-1">−</button>
-            <span class="dp-time-num">${String(h12).padStart(2, "0")}</span>
+            <span class="dp-time-num">${hasTime ? String(h12).padStart(2, "0") : "--"}</span>
             <button type="button" class="dp-time-step" data-dp-tstep="h+1">+</button>
           </div>
           <span style="color:var(--text-muted); font-weight:700;">:</span>
           <div class="dp-time-group">
             <button type="button" class="dp-time-step" data-dp-tstep="m-5">−</button>
-            <span class="dp-time-num">${String(min).padStart(2, "0")}</span>
+            <span class="dp-time-num">${hasTime ? String(min).padStart(2, "0") : "--"}</span>
             <button type="button" class="dp-time-step" data-dp-tstep="m+5">+</button>
           </div>
           <div class="dp-time-ampm">
@@ -6657,7 +6657,7 @@
         }
         if (type === "save-time" && activeCardDatePick) {
           const { leadId, field, valueIso, timeValue } = activeCardDatePick;
-          const tVal = timeValue || "11:00";
+          const tVal = timeValue || "";
           const dVal = dmyToIso(valueIso || "") || localIsoDate(0);
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
