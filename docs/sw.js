@@ -1,4 +1,4 @@
-const CACHE_NAME = "northstar-crm-v122";
+const CACHE_NAME = "northstar-crm-v123";
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -15,6 +15,51 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("push", (event) => {
+  let data = { title: "Northstar CRM", body: "You have follow-ups waiting.", url: "./", tag: "northstar-digest" };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        data = { ...data, ...parsed };
+      }
+    }
+  } catch (_e) {
+    try {
+      const txt = event.data ? event.data.text() : "";
+      if (txt) data.body = txt;
+    } catch (_e2) {}
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Northstar CRM", {
+      body: data.body || "",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: data.tag || "northstar-digest",
+      renotify: true,
+      data: { url: data.url || "./" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        if ("focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });
 
 self.addEventListener("fetch", (event) => {
