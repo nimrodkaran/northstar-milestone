@@ -123,6 +123,7 @@
       gap: 5px;
       background: none;
       border: none;
+      white-space: nowrap;
       padding: 0;
       margin-top: 2px;
       color: var(--muted);
@@ -150,13 +151,13 @@
     }
     .stats-pill {
       font-family: ui-monospace, monospace;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 600;
       color: var(--text);
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border-strong);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 4px 8px;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
@@ -2791,7 +2792,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v130</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v131</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3964,7 +3965,7 @@
       const sec = Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000));
       const ago = sec < 5 ? "just now" : sec < 60 ? `${sec}s ago` : `${Math.floor(sec / 60)}m ago`;
       dot.className = "sync-dot live";
-      lbl.textContent = `Synced ${ago} · ↻`;
+      lbl.textContent = `${ago} · ↻`;
     }
 
     document.getElementById("btn-sync-status").addEventListener("click", async () => {
