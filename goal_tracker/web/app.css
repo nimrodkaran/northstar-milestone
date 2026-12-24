@@ -7237,3 +7237,114 @@ tr:hover .sheet-pin-btn,
 .sp-option[data-sp-status="Booked"] { color: var(--gold); }
 .sp-option[data-sp-status="Won"] { color: #34d399; }
 .sp-option[data-sp-status="Lost"] { color: #fca5a5; }
+
+/* Custom Dark/Gold Time Picker inside Desktop Date Popover */
+.dp-time-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 0 4px;
+  border-top: 1px solid var(--border-hairline);
+  margin-top: 7px;
+}
+.dp-time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dp-time-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.dp-time-readout {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.dp-time-presets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.dp-time-preset {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dp-time-preset.active {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.dp-time-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.dp-time-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.dp-time-step {
+  width: 22px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dp-time-step:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+.dp-time-num {
+  min-width: 22px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dp-time-ampm {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bg-inset);
+  margin-left: auto;
+}
+.dp-time-ap {
+  padding: 0 7px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dp-time-ap.active {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.dp-time-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

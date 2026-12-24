@@ -6169,6 +6169,54 @@
       cells += `<button type="button" class="${cls}" data-dp-date="${iso}">${d}</button>`;
     }
 
+    const buildDesktopTimePickerHtml = (hhmm) => {
+      const raw = String(hhmm || "").trim().slice(0, 5);
+      const m = raw.match(/^(\d{1,2}):(\d{2})$/);
+      const hasTime = Boolean(m);
+      const h24 = m ? Number(m[1]) : 11;
+      const min = m ? Number(m[2]) : 0;
+      const ampm = h24 >= 12 ? "PM" : "AM";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      const readout = hasTime ? formatTime12h(raw) : "No time set";
+      const presets = [
+        { lbl: "10 AM", val: "10:00" },
+        { lbl: "12 PM", val: "12:00" },
+        { lbl: "2 PM", val: "14:00" },
+        { lbl: "4 PM", val: "16:00" },
+        { lbl: "6 PM", val: "18:00" },
+      ];
+      return `
+      <div class="dp-time-box">
+        <div class="dp-time-head">
+          <span class="dp-time-lbl">Call Time</span>
+          <span class="dp-time-readout">${escapeHtml(readout)}</span>
+        </div>
+        <div class="dp-time-presets">
+          ${presets.map((p) => `<button type="button" class="dp-time-preset ${raw === p.val ? "active" : ""}" data-dp-time-preset="${p.val}">${p.lbl}</button>`).join("")}
+        </div>
+        <div class="dp-time-controls">
+          <div class="dp-time-group">
+            <button type="button" class="dp-time-step" data-dp-tstep="h-1">−</button>
+            <span class="dp-time-num">${String(h12).padStart(2, "0")}</span>
+            <button type="button" class="dp-time-step" data-dp-tstep="h+1">+</button>
+          </div>
+          <span style="color:var(--text-muted); font-weight:700;">:</span>
+          <div class="dp-time-group">
+            <button type="button" class="dp-time-step" data-dp-tstep="m-5">−</button>
+            <span class="dp-time-num">${String(min).padStart(2, "0")}</span>
+            <button type="button" class="dp-time-step" data-dp-tstep="m+5">+</button>
+          </div>
+          <div class="dp-time-ampm">
+            <button type="button" class="dp-time-ap ${ampm === "AM" ? "active" : ""}" data-dp-ap="AM">AM</button>
+            <button type="button" class="dp-time-ap ${ampm === "PM" ? "active" : ""}" data-dp-ap="PM">PM</button>
+          </div>
+        </div>
+        <div class="dp-time-actions">
+          ${hasTime ? `<button type="button" class="btn-mini" data-dp-action="clear-time" style="padding:2px 7px; font-size:0.68rem;">Clear Time</button>` : ""}
+          <button type="button" class="btn-mini active" data-dp-action="save-time" style="padding:2px 9px; font-size:0.68rem;">Save Time</button>
+        </div>
+      </div>`;
+    };
     datePopover.innerHTML = `
       <div class="dp-header">
         <button type="button" class="dp-nav" data-dp-nav="-1">‹</button>
@@ -6177,13 +6225,7 @@
       </div>
       <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
       <div class="dp-grid">${cells}</div>
-      ${activeCardDatePick && activeCardDatePick.showTime ? `
-      <div style="display:flex; align-items:center; gap:6px; padding:8px 0 4px; border-top:1px solid var(--border-hairline); margin-top:6px;">
-        <span style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap;">Time</span>
-        <input id="dp-desktop-time-input" type="time" value="${escapeHtml(activeCardDatePick.timeValue || "")}" style="flex:1; min-width:0; height:28px; padding:0 6px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg-inset); color:var(--text-primary); font-size:0.78rem;" />
-        <button type="button" class="btn-mini" data-dp-action="clear-time" style="padding:3px 6px;" title="Clear time">×</button>
-        <button type="button" class="btn-mini active" data-dp-action="save-time" style="padding:3px 8px;">Save</button>
-      </div>` : ""}
+      ${activeCardDatePick && activeCardDatePick.showTime ? buildDesktopTimePickerHtml(activeCardDatePick.timeValue) : ""}
       <div class="dp-footer">
         ${isFollowUp ? "<span></span>" : `<button type="button" class="btn-mini" data-dp-action="today">Today</button>`}
         <button type="button" class="btn-mini" data-dp-action="clear">Clear</button>
@@ -6550,13 +6592,44 @@
         renderDatePopover();
         return;
       }
+      const presetBtn = e.target.closest("[data-dp-time-preset]");
+      if (presetBtn && activeCardDatePick) {
+        activeCardDatePick.timeValue = presetBtn.getAttribute("data-dp-time-preset") || "";
+        renderDatePopover();
+        return;
+      }
+      const stepBtn = e.target.closest("[data-dp-tstep]");
+      if (stepBtn && activeCardDatePick) {
+        const cur = String(activeCardDatePick.timeValue || "11:00").match(/^(\d{1,2}):(\d{2})$/);
+        let h24 = cur ? Number(cur[1]) : 11;
+        let min = cur ? Number(cur[2]) : 0;
+        const cmd = stepBtn.getAttribute("data-dp-tstep");
+        if (cmd === "h+1") h24 = (h24 + 1) % 24;
+        else if (cmd === "h-1") h24 = (h24 + 23) % 24;
+        else if (cmd === "m+5") min = (Math.floor(min / 5) * 5 + 5) % 60;
+        else if (cmd === "m-5") min = (Math.floor(min / 5) * 5 + 55) % 60;
+        activeCardDatePick.timeValue = `${String(h24).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        renderDatePopover();
+        return;
+      }
+      const apBtn = e.target.closest("[data-dp-ap]");
+      if (apBtn && activeCardDatePick) {
+        const cur = String(activeCardDatePick.timeValue || "11:00").match(/^(\d{1,2}):(\d{2})$/);
+        let h24 = cur ? Number(cur[1]) : 11;
+        const min = cur ? Number(cur[2]) : 0;
+        const want = apBtn.getAttribute("data-dp-ap");
+        if (want === "PM" && h24 < 12) h24 += 12;
+        if (want === "AM" && h24 >= 12) h24 -= 12;
+        activeCardDatePick.timeValue = `${String(h24).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        renderDatePopover();
+        return;
+      }
       const dayBtn = e.target.closest("[data-dp-date]");
       if (dayBtn && (activeDateInput || activeCardDatePick)) {
         const pickedIso = dayBtn.getAttribute("data-dp-date");
         if (activeCardDatePick) {
           const { leadId, field, onPick, showTime, timeValue } = activeCardDatePick;
-          const tInp = datePopover.querySelector("#dp-desktop-time-input");
-          const tVal = tInp ? (tInp.value || "") : (timeValue || "");
+          const tVal = timeValue || "";
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
           if (typeof onPick === "function") {
@@ -6578,15 +6651,13 @@
       if (act && (activeDateInput || activeCardDatePick)) {
         const type = act.getAttribute("data-dp-action");
         if (type === "clear-time" && activeCardDatePick) {
-          const tInp = datePopover.querySelector("#dp-desktop-time-input");
-          if (tInp) tInp.value = "";
           activeCardDatePick.timeValue = "";
+          renderDatePopover();
           return;
         }
         if (type === "save-time" && activeCardDatePick) {
-          const { leadId, field, valueIso } = activeCardDatePick;
-          const tInp = datePopover.querySelector("#dp-desktop-time-input");
-          const tVal = tInp ? (tInp.value || "") : "";
+          const { leadId, field, valueIso, timeValue } = activeCardDatePick;
+          const tVal = timeValue || "11:00";
           const dVal = dmyToIso(valueIso || "") || localIsoDate(0);
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
