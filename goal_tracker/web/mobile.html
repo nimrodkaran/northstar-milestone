@@ -1145,18 +1145,19 @@
     .lead-badges {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
     .lead-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
+      gap: 3px;
+      padding: 3px 6px;
       border-radius: 7px;
       background: var(--inset);
       border: 1px solid var(--border);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--muted);
+      white-space: nowrap;
     }
     .lead-badge-btn {
       font-family: inherit;
@@ -1830,15 +1831,25 @@
     .contact-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       text-decoration: none;
-      border: 1px solid var(--gold-border);
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .contact-pill:active {
+      border-color: var(--gold-border);
       background: var(--gold-soft);
       color: var(--gold);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.75rem;
-      font-weight: 600;
+    }
+    .contact-pill-icon {
+      padding: 5px 8px;
+      min-width: 30px;
+      justify-content: center;
     }
     .contact-add-btn {
       border: 1px dashed var(--border-strong);
@@ -2798,7 +2809,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v135</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v136</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4984,7 +4995,7 @@
       if (!tz) return `${flag} ${c}`;
       try {
         const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
-        return `${flag} ${c} · ${tm}`;
+        return `${flag} ${tm}`;
       } catch (_e) {
         return `${flag} ${c}`;
       }
@@ -5136,11 +5147,15 @@
       const links = [];
       const seen = new Set();
       const seenWaDigits = new Set();
-      const pushLink = (href, label, external = false) => {
+      const pushLink = (href, label, external = false, extraCls = "", ariaLbl = "") => {
         if (!href || seen.has(href)) return;
         seen.add(href);
-        const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : "";
-        links.push(`<a class="contact-pill" href="${esc(href)}"${attrs}>${label}</a>`);
+        const attrs = [
+          external ? ' target="_blank" rel="noopener noreferrer"' : "",
+          ariaLbl ? ` aria-label="${esc(ariaLbl)}" title="${esc(ariaLbl)}"` : "",
+        ].join("");
+        const cls = extraCls ? `contact-pill ${extraCls}` : "contact-pill";
+        links.push(`<a class="${cls}" href="${esc(href)}"${attrs}>${label}</a>`);
       };
 
       const emails = info.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
@@ -5165,12 +5180,12 @@
         const cleanPh = ph.trim();
         const tel = cleanPh.replace(/[^\d+]/g, "");
         if (tel.replace(/\D/g, "").length >= 7) {
-          pushLink(`tel:${tel}`, `${SOCIAL_ICONS.call}<span>Call ${esc(cleanPh)}</span>`);
+          pushLink(`tel:${tel}`, `${SOCIAL_ICONS.call}<span>${esc(cleanPh)}</span>`, false, "", `Call ${cleanPh}`);
           if (waEnabled) {
             const waDigits = phoneToWaDigits(cleanPh, lead.country);
             if (waDigits && !seenWaDigits.has(waDigits)) {
               seenWaDigits.add(waDigits);
-              pushLink(`https://wa.me/${waDigits}`, `${SOCIAL_ICONS.wa}<span>${esc(cleanPh)}</span>`, true);
+              pushLink(`https://wa.me/${waDigits}`, SOCIAL_ICONS.wa, true, "contact-pill-icon", `WhatsApp ${cleanPh}`);
             }
           }
         }
