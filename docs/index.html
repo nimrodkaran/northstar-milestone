@@ -1890,6 +1890,28 @@
       color: var(--text);
       word-break: break-all;
     }
+    .contact-edit-wa-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #121210;
+      color: var(--muted);
+      opacity: 0.45;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .contact-edit-wa-btn.active {
+      opacity: 1;
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+    }
     .contact-edit-del {
       flex-shrink: 0;
       width: 28px;
@@ -2809,7 +2831,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v137</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v138</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5148,6 +5170,33 @@
       return next;
     }
 
+    const WA_NUMBERS_KEY = "northstar_wa_numbers_v1";
+    function getWaNumbersMap() {
+      try {
+        const raw = localStorage.getItem(WA_NUMBERS_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+    function getLeadWaDigitsSet(leadId) {
+      const map = getWaNumbersMap();
+      if (!Object.prototype.hasOwnProperty.call(map, leadId)) return null; // null = not customized (allow all)
+      return new Set(Array.isArray(map[leadId]) ? map[leadId] : []);
+    }
+    function saveLeadWaDigits(leadId, digitsList) {
+      const map = getWaNumbersMap();
+      map[leadId] = [...new Set((digitsList || []).filter(Boolean))];
+      try { localStorage.setItem(WA_NUMBERS_KEY, JSON.stringify(map)); } catch (_e) {}
+    }
+    function isPhoneEntry(entry) {
+      const s = String(entry || "").trim();
+      if (!s || /@|https?:|www\.|\.(?:com|in|co|me|net|org|io)/i.test(s)) return false;
+      const digits = s.replace(/\D/g, "");
+      return digits.length >= 7 && digits.length <= 15 && /^\+?[\d\s\-().]+$/.test(s);
+    }
+
     function buildContactLinks(lead, includeSite = true, showAddBtn = false) {
       const info = String(lead.contact_info || "");
       const links = [];
@@ -5182,6 +5231,7 @@
         .replace(urlRe, " ");
       const phones = stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || [];
       const waEnabled = hasWhatsAppChannel(lead);
+      const allowedWaSet = getLeadWaDigitsSet(lead.id);
       phones.forEach((ph) => {
         const cleanPh = ph.trim();
         const tel = cleanPh.replace(/[^\d+]/g, "");
@@ -5189,7 +5239,8 @@
           pushLink(`tel:${tel}`, `${SOCIAL_ICONS.call}<span>${esc(cleanPh)}</span>`, false, "", `Call ${cleanPh}`);
           if (waEnabled) {
             const waDigits = phoneToWaDigits(cleanPh, lead.country);
-            if (waDigits && !seenWaDigits.has(waDigits)) {
+            const allowThis = allowedWaSet === null ? true : allowedWaSet.has(waDigits);
+            if (waDigits && allowThis && !seenWaDigits.has(waDigits)) {
               seenWaDigits.add(waDigits);
               pushLink(`https://wa.me/${waDigits}`, SOCIAL_ICONS.wa, true, "contact-pill-icon", `WhatsApp ${cleanPh}`);
             }
@@ -5708,7 +5759,7 @@
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
-                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${Number(l.touch_count || 0)}</button>
                 ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
@@ -5864,7 +5915,7 @@
           ${contactHtml}
           <div class="lead-badges">
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
-            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${touches}</button>
             ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
@@ -7281,27 +7332,54 @@
         .trim();
     }
 
+    let contactEditWaDigits = new Set();
+    let contactEditWaTouched = false;
+    let contactEditLeadCountry = "";
+
     function renderContactEditList() {
       if (!contactEditListEl) return;
       if (!contactEditEntries.length) {
         contactEditListEl.innerHTML = `<div class="lead-sub" style="padding:8px 6px; text-align:center;">No contact info yet. Add one below.</div>`;
         return;
       }
-      contactEditListEl.innerHTML = contactEditEntries.map((entry, idx) => `
+      contactEditListEl.innerHTML = contactEditEntries.map((entry, idx) => {
+        const isPh = isPhoneEntry(entry);
+        const waDigits = isPh ? phoneToWaDigits(entry, contactEditLeadCountry) : "";
+        const waOn = Boolean(waDigits && contactEditWaDigits.has(waDigits));
+        const waBtn = waDigits
+          ? `<button type="button" class="contact-edit-wa-btn ${waOn ? "active" : ""}" data-contact-wa-digits="${esc(waDigits)}" aria-pressed="${waOn ? "true" : "false"}" title="${waOn ? "Show WhatsApp link (tap to turn off)" : "WhatsApp link hidden (tap to enable)"}">${SOCIAL_ICONS.wa}</button>`
+          : "";
+        return `
         <div class="contact-edit-row">
-          <span>${esc(entry)}</span>
+          <span style="flex:1; min-width:0; word-break:break-all;">${esc(entry)}</span>
+          ${waBtn}
           <button type="button" class="contact-edit-del" data-contact-del-idx="${idx}" aria-label="Remove contact entry" title="Remove">×</button>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
     }
 
     function openContactEditModal(lead) {
       if (!lead || !contactEditBackdrop) return;
       contactEditLeadId = lead.id;
+      contactEditLeadCountry = lead.country || "";
       contactEditEntries = String(lead.contact_info || "")
         .split(/\r?\n/)
         .map((line) => cleanContactEntry(line))
         .filter(Boolean);
+      const savedSet = getLeadWaDigitsSet(lead.id);
+      if (savedSet !== null) {
+        contactEditWaDigits = new Set(savedSet);
+        contactEditWaTouched = true;
+      } else {
+        contactEditWaDigits = new Set();
+        contactEditEntries.forEach((entry) => {
+          if (isPhoneEntry(entry)) {
+            const d = phoneToWaDigits(entry, contactEditLeadCountry);
+            if (d) contactEditWaDigits.add(d);
+          }
+        });
+        contactEditWaTouched = false;
+      }
       document.getElementById("contact-edit-title").textContent = `Contact Info · ${lead.brand_name || "Lead"}`;
       contactEditInputEl.value = "";
       renderContactEditList();
@@ -7313,6 +7391,9 @@
       if (contactEditBackdrop) contactEditBackdrop.classList.add("hidden");
       contactEditLeadId = null;
       contactEditEntries = [];
+      contactEditWaDigits = new Set();
+      contactEditWaTouched = false;
+      contactEditLeadCountry = "";
     }
 
     function addContactEditEntryFromInput() {
@@ -7322,6 +7403,10 @@
       lines.forEach((line) => {
         if (!contactEditEntries.some((x) => x.toLowerCase() === line.toLowerCase())) {
           contactEditEntries.push(line);
+          if (isPhoneEntry(line)) {
+            const d = phoneToWaDigits(line, contactEditLeadCountry);
+            if (d) contactEditWaDigits.add(d);
+          }
         }
       });
       contactEditInputEl.value = "";
@@ -7330,6 +7415,17 @@
     }
 
     contactEditListEl.addEventListener("click", (e) => {
+      const waBtn = e.target.closest("[data-contact-wa-digits]");
+      if (waBtn) {
+        const d = waBtn.getAttribute("data-contact-wa-digits");
+        if (d) {
+          contactEditWaTouched = true;
+          if (contactEditWaDigits.has(d)) contactEditWaDigits.delete(d);
+          else contactEditWaDigits.add(d);
+          renderContactEditList();
+        }
+        return;
+      }
       const delBtn = e.target.closest("[data-contact-del-idx]");
       if (!delBtn) return;
       const idx = Number(delBtn.getAttribute("data-contact-del-idx"));
@@ -7376,11 +7472,19 @@
       const lead = (dashData.leads || []).find((l) => l.id === contactEditLeadId);
       const lid = contactEditLeadId;
       const nextEntries = contactEditEntries.slice();
+      const waChanged = contactEditWaTouched;
+      const nextWaList = [...contactEditWaDigits];
       closeContactEditModal();
       if (!lead) return;
+      if (waChanged) {
+        saveLeadWaDigits(lid, nextWaList);
+      }
 
       const prevInfo = String(lead.contact_info || "");
       const nextInfo = nextEntries.join("\n");
+      if (waChanged && prevInfo === nextInfo) {
+        renderList();
+      }
       const prevChannels = Array.isArray(lead.channels) && lead.channels.length
         ? lead.channels.map((c) => String(c || "").trim()).filter(Boolean)
         : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
