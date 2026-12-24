@@ -28,6 +28,7 @@ LEAD_DB_COLUMNS = (
     "problem_found",
     "status",
     "follow_up_date",
+    "follow_up_time",
     "deal_value",
     "last_outcome",
     "notes",

@@ -2594,7 +2594,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v126</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v127</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -2687,6 +2687,15 @@
       <polyline points="18 15 12 9 6 15"></polyline>
     </svg>
   </button>
+  <div id="callback-reminder-bar" class="hidden" role="alert" style="position:fixed; top:12px; left:12px; right:12px; z-index:160; max-width:460px; margin:0 auto; background:#1d1d1a; border:1px solid var(--gold-border); border-radius:12px; padding:11px 13px; box-shadow:0 16px 38px rgba(0,0,0,0.68); display:flex; align-items:center; gap:10px;">
+    <div style="width:32px; height:32px; border-radius:9px; background:var(--gold-soft); border:1px solid var(--gold-border); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:0.95rem;">⏰</div>
+    <div style="flex:1; min-width:0;">
+      <div id="cb-rem-title" style="font-size:0.84rem; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Call back</div>
+      <div id="cb-rem-sub" style="font-size:0.73rem; color:var(--gold);"></div>
+    </div>
+    <button id="btn-cb-rem-view" type="button" class="mini-btn active" style="padding:5px 10px; font-size:0.73rem;">View</button>
+    <button id="btn-cb-rem-dismiss" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.73rem;">×</button>
+  </div>
   <div id="global-toast" class="global-toast hidden">
     <span id="global-toast-msg" class="global-toast-msg"></span>
     <button id="btn-global-undo" type="button" class="mini-btn hidden" style="border-color:var(--gold-border); color:var(--gold);">Undo</button>
@@ -3657,9 +3666,19 @@
     const DB_COLS = [
       "id", "brand_name", "contact_name", "website_url", "niche", "channel", "channels",
       "contact_info", "country", "date_contacted", "problem_found", "status",
-      "follow_up_date", "deal_value", "last_outcome", "notes", "pinned",
+      "follow_up_date", "follow_up_time", "deal_value", "last_outcome", "notes", "pinned",
       "touch_count", "activity_log", "sort_order", "created_at", "updated_at",
     ];
+
+    function formatTime12h(hhmm) {
+      const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return "";
+      const h = Number(m[1]);
+      const min = m[2];
+      const ampm = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${min} ${ampm}`;
+    }
 
     function genLeadId() {
       if (window.crypto && crypto.randomUUID) {
@@ -4009,6 +4028,7 @@
           problem_found: body.problem_found || "",
           status: st,
           follow_up_date: (st === "Won" || st === "Lost") ? "" : (body.follow_up_date || ""),
+          follow_up_time: (st === "Won" || st === "Lost") ? "" : String(body.follow_up_time || "").trim().slice(0, 5),
           deal_value: Number(body.deal_value || 0),
           last_outcome: body.last_outcome || "",
           notes: body.notes || "",
@@ -5461,7 +5481,7 @@
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
-                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${Number(l.touch_count || 0)}</button>
                 ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
@@ -5617,7 +5637,7 @@
           ${contactHtml}
           <div class="lead-badges">
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
-            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${fuLabel}` : "Set FU"}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${touches}</button>
             ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
@@ -5875,12 +5895,16 @@
           openDatePopover({
             anchorEl: cardFuBtn,
             valueIso: dmyToIso(lead.follow_up_date || ""),
+            timeValue: String(lead.follow_up_time || "").trim().slice(0, 5),
+            showTime: true,
             allowClear: true,
-            onSelect: async (pickedIso) => {
+            onSelect: async (pickedIso, pickedTime) => {
               const nextIso = pickedIso || "";
-              if (nextIso === dmyToIso(lead.follow_up_date || "")) return;
-              const msg = nextIso ? `FU → ${isoToDmy(nextIso)} (${lead.brand_name || "lead"})` : `Cleared FU (${lead.brand_name || "lead"})`;
-              await commitWithUndo(lead, { id: lid, follow_up_date: nextIso }, msg);
+              const nextTime = nextIso ? String(pickedTime || "").trim().slice(0, 5) : "";
+              if (nextIso === dmyToIso(lead.follow_up_date || "") && nextTime === String(lead.follow_up_time || "").trim().slice(0, 5)) return;
+              const timePart = nextTime ? ` · ${formatTime12h(nextTime)}` : "";
+              const msg = nextIso ? `FU → ${isoToDmy(nextIso)}${timePart} (${lead.brand_name || "lead"})` : `Cleared FU (${lead.brand_name || "lead"})`;
+              await commitWithUndo(lead, { id: lid, follow_up_date: nextIso, follow_up_time: nextTime }, msg);
             },
           });
         }
@@ -6604,6 +6628,13 @@
         </div>
         <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
         <div class="dp-grid">${cells}</div>
+        ${datePopoverState.showTime ? `
+        <div style="display:flex; align-items:center; gap:6px; padding:8px 0 4px; border-top:1px solid var(--border); margin-top:6px;">
+          <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">Time</span>
+          <input id="dp-time-input" type="time" value="${esc(datePopoverState.timeValue || "")}" style="flex:1; min-width:0; height:30px; padding:0 8px; border-radius:7px; border:1px solid var(--border-strong); background:#121210; color:var(--text); font-size:0.8rem;" />
+          <button type="button" class="mini-btn" data-dp-action="clear-time" style="padding:4px 7px; font-size:0.7rem;" title="Clear time">×</button>
+          <button type="button" class="mini-btn active" data-dp-action="save-time" style="padding:4px 8px; font-size:0.7rem;">Save</button>
+        </div>` : ""}
         <div class="dp-footer">
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
             ${datePopoverState.allowClear
@@ -6653,8 +6684,10 @@
       if (dayBtn && datePopoverState) {
         const cb = datePopoverState.onSelect;
         const val = dayBtn.getAttribute("data-dp-date");
+        const tInp = datePopoverEl.querySelector("#dp-time-input");
+        const tVal = tInp ? (tInp.value || "") : (datePopoverState.timeValue || "");
         closeDatePopover();
-        if (cb) await cb(val);
+        if (cb) await cb(val, tVal);
         return;
       }
       const act = e.target.closest("[data-dp-action]");
@@ -6664,7 +6697,24 @@
           closeDatePopover();
           return;
         }
+        if (kind === "clear-time") {
+          const tInp = datePopoverEl.querySelector("#dp-time-input");
+          if (tInp) tInp.value = "";
+          datePopoverState.timeValue = "";
+          return;
+        }
+        if (kind === "save-time") {
+          const cb = datePopoverState.onSelect;
+          const tInp = datePopoverEl.querySelector("#dp-time-input");
+          const tVal = tInp ? (tInp.value || "") : "";
+          const curDate = dmyToIso(datePopoverState.valueIso || "") || todayIso();
+          closeDatePopover();
+          if (cb) await cb(curDate, tVal);
+          return;
+        }
         const cb = datePopoverState.onSelect;
+        const tInp = datePopoverEl.querySelector("#dp-time-input");
+        const tVal = kind === "clear" ? "" : (tInp ? (tInp.value || "") : (datePopoverState.timeValue || ""));
         const val = kind === "today"
           ? todayIso()
           : (kind === "tomorrow" || kind === "plus1")
@@ -6675,7 +6725,7 @@
                 ? addDaysIso(7)
                 : "";
         closeDatePopover();
-        if (cb) await cb(val);
+        if (cb) await cb(val, tVal);
       }
     });
 
@@ -7203,9 +7253,101 @@
       } catch (_e) {}
     }
 
+    // In-app call-back reminder checker (runs every 30s while app is open)
+    const CB_REM_KEY = "northstar_dismissed_reminders_v1";
+    let activeReminderLeadId = "";
+
+    function getDismissedReminders() {
+      try {
+        const raw = localStorage.getItem(CB_REM_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function markReminderDismissed(key) {
+      const obj = getDismissedReminders();
+      obj[key] = 1;
+      // Keep only today's keys to avoid growing forever
+      const t = todayIso();
+      const cleaned = {};
+      Object.keys(obj).forEach((k) => {
+        if (k.startsWith(t + "|")) cleaned[k] = 1;
+      });
+      try { localStorage.setItem(CB_REM_KEY, JSON.stringify(cleaned)); } catch (_e) {}
+    }
+
+    function checkDueCallbackReminders() {
+      if (isHostedRemote && !getSbSession()) return;
+      const bar = document.getElementById("callback-reminder-bar");
+      const titleEl = document.getElementById("cb-rem-title");
+      const subEl = document.getElementById("cb-rem-sub");
+      if (!bar || !titleEl || !subEl) return;
+      const t = todayIso();
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const dismissed = getDismissedReminders();
+
+      const due = (dashData.leads || []).filter((l) => {
+        if (!l || l.status === "Won" || l.status === "Lost") return false;
+        const fu = dmyToIso(l.follow_up_date || "");
+        const ft = String(l.follow_up_time || "").trim().slice(0, 5);
+        if (fu !== t || !ft) return false;
+        const m = ft.match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return false;
+        const leadMins = Number(m[1]) * 60 + Number(m[2]);
+        const key = `${t}|${l.id}|${ft}`;
+        return nowMins >= leadMins && !dismissed[key];
+      });
+
+      if (!due.length) {
+        bar.classList.add("hidden");
+        activeReminderLeadId = "";
+        return;
+      }
+
+      const first = due[0];
+      const ft = String(first.follow_up_time || "").trim().slice(0, 5);
+      activeReminderLeadId = first.id;
+      bar.dataset.remKey = `${t}|${first.id}|${ft}`;
+      titleEl.textContent = `Call Back: ${first.brand_name || "Lead"}`;
+      subEl.textContent = `Scheduled for ${formatTime12h(ft)}${due.length > 1 ? ` · +${due.length - 1} more due` : ""}`;
+      bar.classList.remove("hidden");
+    }
+
+    const cbRemViewBtn = document.getElementById("btn-cb-rem-view");
+    const cbRemDismissBtn = document.getElementById("btn-cb-rem-dismiss");
+    if (cbRemDismissBtn) {
+      cbRemDismissBtn.addEventListener("click", () => {
+        const bar = document.getElementById("callback-reminder-bar");
+        if (bar && bar.dataset.remKey) markReminderDismissed(bar.dataset.remKey);
+        checkDueCallbackReminders();
+      });
+    }
+    if (cbRemViewBtn) {
+      cbRemViewBtn.addEventListener("click", () => {
+        const bar = document.getElementById("callback-reminder-bar");
+        const lid = activeReminderLeadId;
+        if (bar && bar.dataset.remKey) markReminderDismissed(bar.dataset.remKey);
+        if (bar) bar.classList.add("hidden");
+        if (lid) {
+          focusLeadId = lid;
+          listViewMode = "focus";
+          localStorage.setItem(VIEW_MODE_KEY, "focus");
+          updateViewToggleUI();
+          switchMobileTab("list");
+          renderList();
+        }
+      });
+    }
+    setInterval(checkDueCallbackReminders, 30000);
+
     fetchLeads().then(() => {
       if (getOfflineQueue().length) syncOfflineQueue(false);
       connectRealtime();
+      checkDueCallbackReminders();
     });
     if (isHostedRemote) {
       document.addEventListener("visibilitychange", () => {

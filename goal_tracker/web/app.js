@@ -832,6 +832,16 @@
   let leadsSelectMode = false;
   let desktopSelectedLeadIds = new Set();
 
+  function formatTime12h(hhmm) {
+    const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return "";
+    const h = Number(m[1]);
+    const min = m[2];
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${min} ${ampm}`;
+  }
+
   function updateDesktopBulkBar() {
     const selBtn = document.getElementById("leads-select-btn");
     const bar = document.getElementById("desktop-bulk-bar");
@@ -1711,7 +1721,7 @@
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
           <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
-          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${fuLbl}` : "Set FU"}</span></button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${escapeHtml(formatTime12h(l.follow_up_time))}` : ""}${fuLbl}` : "Set FU"}</span></button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
           <button type="button" class="lead-card-badge lead-card-badge-btn" data-card-touch-id="${escapeHtml(l.id)}">Touches: ${touches}</button>
           ${staleDays > 0 ? `<span class="lead-card-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
@@ -6167,6 +6177,13 @@
       </div>
       <div class="dp-weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
       <div class="dp-grid">${cells}</div>
+      ${activeCardDatePick && activeCardDatePick.showTime ? `
+      <div style="display:flex; align-items:center; gap:6px; padding:8px 0 4px; border-top:1px solid var(--border-hairline); margin-top:6px;">
+        <span style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap;">Time</span>
+        <input id="dp-desktop-time-input" type="time" value="${escapeHtml(activeCardDatePick.timeValue || "")}" style="flex:1; min-width:0; height:28px; padding:0 6px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg-inset); color:var(--text-primary); font-size:0.78rem;" />
+        <button type="button" class="btn-mini" data-dp-action="clear-time" style="padding:3px 6px;" title="Clear time">×</button>
+        <button type="button" class="btn-mini active" data-dp-action="save-time" style="padding:3px 8px;">Save</button>
+      </div>` : ""}
       <div class="dp-footer">
         ${isFollowUp ? "<span></span>" : `<button type="button" class="btn-mini" data-dp-action="today">Today</button>`}
         <button type="button" class="btn-mini" data-dp-action="clear">Clear</button>
@@ -6210,7 +6227,14 @@
     }
     activeDateInput = null;
     const curIso = dmyToIso(lead[field] || "");
-    activeCardDatePick = { leadId: lead.id, field, anchorEl, valueIso: curIso };
+    activeCardDatePick = {
+      leadId: lead.id,
+      field,
+      anchorEl,
+      valueIso: curIso,
+      showTime: field === "follow_up_date",
+      timeValue: field === "follow_up_date" ? String(lead.follow_up_time || "").trim().slice(0, 5) : "",
+    };
     const parts = curIso.split("-").map(Number);
     if (parts.length === 3 && parts[0] > 1900) {
       pickerYear = parts[0];
@@ -6530,14 +6554,18 @@
       if (dayBtn && (activeDateInput || activeCardDatePick)) {
         const pickedIso = dayBtn.getAttribute("data-dp-date");
         if (activeCardDatePick) {
-          const { leadId, field, onPick } = activeCardDatePick;
+          const { leadId, field, onPick, showTime, timeValue } = activeCardDatePick;
+          const tInp = datePopover.querySelector("#dp-desktop-time-input");
+          const tVal = tInp ? (tInp.value || "") : (timeValue || "");
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
           if (typeof onPick === "function") {
             onPick(pickedIso);
             return;
           }
-          postAction({ action: "lead_update", id: leadId, [field]: pickedIso });
+          const patch = { action: "lead_update", id: leadId, [field]: pickedIso };
+          if (showTime) patch.follow_up_time = tVal;
+          postAction(patch);
           return;
         }
         activeDateInput.value = activeDateInput.classList.contains("app-date-input") ? isoToDmy(pickedIso) : pickedIso;
@@ -6549,16 +6577,34 @@
       const act = e.target.closest("[data-dp-action]");
       if (act && (activeDateInput || activeCardDatePick)) {
         const type = act.getAttribute("data-dp-action");
+        if (type === "clear-time" && activeCardDatePick) {
+          const tInp = datePopover.querySelector("#dp-desktop-time-input");
+          if (tInp) tInp.value = "";
+          activeCardDatePick.timeValue = "";
+          return;
+        }
+        if (type === "save-time" && activeCardDatePick) {
+          const { leadId, field, valueIso } = activeCardDatePick;
+          const tInp = datePopover.querySelector("#dp-desktop-time-input");
+          const tVal = tInp ? (tInp.value || "") : "";
+          const dVal = dmyToIso(valueIso || "") || localIsoDate(0);
+          datePopover.classList.add("hidden");
+          activeCardDatePick = null;
+          postAction({ action: "lead_update", id: leadId, [field]: dVal, follow_up_time: tVal });
+          return;
+        }
         const val = type === "today" ? localIsoDate(0) : "";
         if (activeCardDatePick) {
-          const { leadId, field, onPick } = activeCardDatePick;
+          const { leadId, field, onPick, showTime } = activeCardDatePick;
           datePopover.classList.add("hidden");
           activeCardDatePick = null;
           if (typeof onPick === "function") {
             onPick(val);
             return;
           }
-          postAction({ action: "lead_update", id: leadId, [field]: val });
+          const patch = { action: "lead_update", id: leadId, [field]: val };
+          if (showTime && !val) patch.follow_up_time = "";
+          postAction(patch);
           return;
         }
         activeDateInput.value = (val && activeDateInput.classList.contains("app-date-input")) ? isoToDmy(val) : val;

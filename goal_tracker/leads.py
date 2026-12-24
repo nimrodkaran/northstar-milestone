@@ -55,6 +55,7 @@ class Lead:
     problem_found: str = ""
     status: str = "To Call"
     follow_up_date: str = ""
+    follow_up_time: str = ""
     deal_value: float = 0.0
     last_outcome: str = ""
     notes: str = ""
@@ -80,6 +81,7 @@ class Lead:
             "problem_found": self.problem_found,
             "status": self.status,
             "follow_up_date": self.follow_up_date,
+            "follow_up_time": self.follow_up_time,
             "deal_value": self.deal_value,
             "last_outcome": self.last_outcome,
             "notes": self.notes,
@@ -139,6 +141,7 @@ class Lead:
             problem_found=str(data.get("problem_found") or "").strip(),
             status=status,
             follow_up_date=str(data.get("follow_up_date") or "").strip(),
+            follow_up_time=str(data.get("follow_up_time") or "").strip()[:5],
             deal_value=deal_val,
             last_outcome=str(data.get("last_outcome") or "").strip(),
             notes=str(data.get("notes") or "").strip(),
@@ -277,6 +280,7 @@ class LeadsState:
                     updated.country = infer_country(updated.contact_info, updated.website_url)
                 if updated.status in ("Won", "Lost"):
                     updated.follow_up_date = ""
+                    updated.follow_up_time = ""
                 status_changed = updated.status != existing.status
                 if log_touch or status_changed:
                     if log_touch or updated.status != "To Call":

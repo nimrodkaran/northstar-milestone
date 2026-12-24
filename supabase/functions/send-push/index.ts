@@ -18,18 +18,41 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function todayIsoIST(): string {
-  // Format current date in Asia/Kolkata (YYYY-MM-DD)
+function nowMinutesIST(): { today: string; mins: number } {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   }).formatToParts(new Date());
   const y = parts.find((p) => p.type === "year")?.value ?? "";
   const m = parts.find((p) => p.type === "month")?.value ?? "";
   const d = parts.find((p) => p.type === "day")?.value ?? "";
-  return `${y}-${m}-${d}`;
+  const hh = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const mm = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return { today: `${y}-${m}-${d}`, mins: hh * 60 + mm };
+}
+
+function formatTime12h(hhmm: string): string {
+  const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return hhmm;
+  const h = Number(m[1]);
+  const min = m[2];
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${min} ${ampm}`;
+}
+
+function hhmmToMins(hhmm: string): number | null {
+  const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
 }
 
 Deno.serve(async (req: Request) => {
@@ -87,8 +110,45 @@ Deno.serve(async (req: Request) => {
     if (mode === "test") {
       title = title || "Northstar CRM";
       message = message || "Push notifications are working!";
+    } else if (mode === "reminders") {
+      const { today, mins: nowMins } = nowMinutesIST();
+      const windowMins = Math.max(1, Math.min(30, Number(body?.window_minutes || 5)));
+      const { data: leads, error: leadsErr } = await admin
+        .from("leads")
+        .select("id, brand_name, status, follow_up_date, follow_up_time");
+      if (leadsErr) throw leadsErr;
+
+      const dueNow: { brand: string; timeStr: string }[] = [];
+      for (const l of leads ?? []) {
+        const st = String(l.status || "");
+        if (st === "Won" || st === "Lost") continue;
+        const fu = String(l.follow_up_date || "").slice(0, 10);
+        const ft = String(l.follow_up_time || "").trim().slice(0, 5);
+        if (fu !== today || !ft) continue;
+        const leadMins = hhmmToMins(ft);
+        if (leadMins === null) continue;
+        const diff = nowMins - leadMins;
+        if (diff >= 0 && diff < windowMins) {
+          dueNow.push({ brand: String(l.brand_name || "Lead"), timeStr: formatTime12h(ft) });
+        }
+      }
+
+      if (!dueNow.length) {
+        return new Response(
+          JSON.stringify({ ok: true, skipped: true, reason: "No callbacks due in window" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+
+      if (dueNow.length === 1) {
+        title = `Call Back: ${dueNow[0].brand}`;
+        message = `Scheduled for ${dueNow[0].timeStr}. Tap to open Northstar CRM.`;
+      } else {
+        title = `${dueNow.length} Call-Backs Due Now`;
+        message = dueNow.map((x) => `${x.brand} (${x.timeStr})`).join(" · ");
+      }
     } else if (mode === "digest") {
-      const today = todayIsoIST();
+      const { today } = nowMinutesIST();
       const { data: leads, error: leadsErr } = await admin
         .from("leads")
         .select("status, follow_up_date, date_contacted");
