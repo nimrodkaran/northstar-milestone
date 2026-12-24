@@ -2809,7 +2809,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v136</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v137</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3428,6 +3428,12 @@
       d.setDate(d.getDate() + days);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
+    function isoToDmyShort(iso) {
+      const full = isoToDmy(iso);
+      const m = String(full || "").match(/^(\d{2}-\d{2}-)\d{2}(\d{2})$/);
+      return m ? `${m[1]}${m[2]}` : full;
+    }
+
     function isoToDmy(iso) {
       if (!iso) return "";
       const s = String(iso).trim();
@@ -5701,8 +5707,8 @@
               ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(l.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(l.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
               ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
               <div class="lead-badges">
-                <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
-                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
                 <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${Number(l.touch_count || 0)}</button>
                 ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
@@ -5857,8 +5863,8 @@
           ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(l.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(l.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
           ${contactHtml}
           <div class="lead-badges">
-            <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmy(dcIso)) : "Set Date"}</span></button>
-            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `FU: ${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
             <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false">Touches: ${touches}</button>
             ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
