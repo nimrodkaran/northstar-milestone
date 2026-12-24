@@ -38,9 +38,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(24, 24, 22, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(24, 24, 22, 0.98);
       border-bottom: 1px solid var(--border);
     }
     .header-inner {
@@ -224,6 +222,18 @@
       flex: 1;
       display: flex;
       flex-direction: column;
+    }
+    /* Instant off-screen card skipping + smooth native-feeling tab transition */
+    #lead-list .lead-item {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 210px;
+    }
+    @keyframes tabEnter {
+      from { opacity: 0.01; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    main > section:not(.hidden) {
+      animation: tabEnter 0.14s ease-out;
     }
     .hidden { display: none !important; }
     .stack {
@@ -2792,7 +2802,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v132</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v133</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6750,15 +6760,35 @@
     }
     window.addEventListener("scroll", updateScrollTopBtn, { passive: true });
 
+    let analyticsRenderedVersion = -1;
+    let leadsDataVersion = 0;
+    const origFetchLeads = fetchLeads;
+    fetchLeads = async function(showFeedback = false) {
+      const prevLen = (dashData.leads || []).length;
+      const prevSync = lastSyncedAt;
+      const res = await origFetchLeads(showFeedback);
+      if (lastSyncedAt !== prevSync || (dashData.leads || []).length !== prevLen) {
+        leadsDataVersion += 1;
+      }
+      return res;
+    };
     document.getElementById("tab-add").addEventListener("click", () => switchMobileTab("add"));
     document.getElementById("tab-list").addEventListener("click", () => {
       switchMobileTab("list");
-      fetchLeads();
+      // Only background-sync if last sync was > 60s ago; instant switch with cached DOM
+      if (Date.now() - lastSyncedAt > 60000 && !getOfflineQueue().length) {
+        fetchLeads(false);
+      }
     });
     document.getElementById("tab-analytics").addEventListener("click", () => {
       switchMobileTab("analytics");
-      renderAnalytics();
-      fetchLeads();
+      if (analyticsRenderedVersion !== leadsDataVersion || !document.getElementById("analytics-body").children.length) {
+        renderAnalytics();
+        analyticsRenderedVersion = leadsDataVersion;
+      }
+      if (Date.now() - lastSyncedAt > 60000 && !getOfflineQueue().length) {
+        fetchLeads(false);
+      }
     });
 
     function syncDateChips() {
