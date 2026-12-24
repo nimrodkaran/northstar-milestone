@@ -2792,7 +2792,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v131</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v132</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5643,6 +5643,7 @@
         if (chHtml) metaParts.push(chHtml);
         const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
         const contactHtml = buildContactLinks(l, false, true);
+        const isSel = selectedLeadIds.has(l.id);
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
           <div class="focus-wrap">
@@ -5657,10 +5658,11 @@
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
-            <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" style="padding:15px;">
+            <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-lead-id="${esc(l.id)}" style="padding:15px;">
               <div class="lead-top">
                 <div class="lead-head">
                   <div class="lead-brand-row">
+                    ${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${esc(l.brand_name)}" />` : ""}
                     <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
                     <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(l.brand_name)}</span>
                     ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
