@@ -2831,7 +2831,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v139</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v140</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7367,7 +7367,11 @@
         .map((line) => cleanContactEntry(line))
         .filter(Boolean);
       const savedSet = getLeadWaDigitsSet(lead.id);
-      if (savedSet !== null) {
+      const waChActive = hasWhatsAppChannel(lead);
+      if (!waChActive) {
+        contactEditWaDigits = new Set();
+        contactEditWaTouched = false;
+      } else if (savedSet !== null) {
         contactEditWaDigits = new Set(savedSet);
         contactEditWaTouched = true;
       } else {
@@ -7403,10 +7407,6 @@
       lines.forEach((line) => {
         if (!contactEditEntries.some((x) => x.toLowerCase() === line.toLowerCase())) {
           contactEditEntries.push(line);
-          if (isPhoneEntry(line)) {
-            const d = phoneToWaDigits(line, contactEditLeadCountry);
-            if (d) contactEditWaDigits.add(d);
-          }
         }
       });
       contactEditInputEl.value = "";
@@ -7482,19 +7482,35 @@
 
       const prevInfo = String(lead.contact_info || "");
       const nextInfo = nextEntries.join("\n");
-      if (waChanged && prevInfo === nextInfo) {
-        renderList();
-      }
       const prevChannels = Array.isArray(lead.channels) && lead.channels.length
         ? lead.channels.map((c) => String(c || "").trim()).filter(Boolean)
-        : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
-      const nextChannels = syncChannelsWithContactInfo(prevInfo, nextInfo, prevChannels);
-      const addedCh = nextChannels.filter((c) => !prevChannels.includes(c));
+        : String(lead.channel || "Cold Call").split(",").map((c) => c.trim()).filter(Boolean);
+      let nextChannels = prevChannels.slice();
+      if (waChanged) {
+        const hasWaUrl = /wa\.me\/|whatsapp\.com\//i.test(nextInfo);
+        if (nextWaList.length > 0 && !nextChannels.includes("WhatsApp")) {
+          nextChannels.push("WhatsApp");
+        } else if (nextWaList.length === 0 && !hasWaUrl && nextChannels.includes("WhatsApp")) {
+          nextChannels = nextChannels.filter((c) => c !== "WhatsApp");
+          if (!nextChannels.length) nextChannels = ["Cold Call"];
+        }
+      }
+      const channelsChanged = JSON.stringify(nextChannels) !== JSON.stringify(prevChannels);
+      if (waChanged && prevInfo === nextInfo && !channelsChanged) {
+        renderList();
+        return;
+      }
+      if (channelsChanged && prevInfo === nextInfo) {
+        await commitWithUndo(lead, { id: lid, channels: nextChannels, channel: nextChannels.join(", ") }, `Updated WhatsApp for ${lead.brand_name || "lead"}`);
+        return;
+      }
+      const syncedChannels = syncChannelsWithContactInfo(prevInfo, nextInfo, nextChannels);
+      const addedCh = syncedChannels.filter((c) => !prevChannels.includes(c));
       const patch = {
         id: lid,
         contact_info: nextInfo,
-        channels: nextChannels,
-        channel: nextChannels.join(", "),
+        channels: syncedChannels,
+        channel: syncedChannels.join(", "),
       };
       const label = addedCh.length
         ? `Updated contacts · Added ${addedCh.join(", ")}`
