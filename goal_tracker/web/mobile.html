@@ -2105,6 +2105,8 @@
       z-index: 82;
     }
     /* Full-Screen Auth Gate Login Page */
+    body.settings-tab-active header { display: none !important; }
+    body.settings-tab-active .wrap { padding-top: 14px; }
     .auth-gate {
       position: fixed;
       inset: 0;
@@ -2283,7 +2285,7 @@
         </button>
       </div>
       <div style="display:flex; align-items:center; gap:5px;">
-        <button id="btn-server-url" type="button" class="mini-btn hidden" style="padding:4px 8px; font-size:0.7rem; display:inline-flex; align-items:center; gap:4px;" aria-label="Settings"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
+        <button id="btn-server-url" type="button" class="mini-btn hidden" style="padding:5px 7px; display:inline-flex; align-items:center; justify-content:center;" aria-label="Settings" title="Settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <button id="hdr-added-today" type="button" class="stats-pill stats-pill-sage" title="View leads added today">+0 Today</button>
         <button id="hdr-stats" type="button" class="stats-pill" title="View To Call leads">Call: 0 / 0</button>
       </div>
@@ -2592,7 +2594,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v125</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v126</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6490,6 +6492,7 @@
       }
       document.documentElement.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("add-tab-active", tab === "add");
+      document.body.classList.toggle("settings-tab-active", tab === "settings");
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
