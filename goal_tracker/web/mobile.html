@@ -1214,7 +1214,7 @@
     }
     .lead-notes {
       font-size: 0.8rem;
-      color: var(--muted);
+      color: #d4d3cd;
       background: rgba(255, 255, 255, 0.02);
       border: 1px solid var(--border);
       border-radius: 9px;
@@ -1233,8 +1233,10 @@
       cursor: default;
     }
     .lead-edit-hint {
-      font-size: 0.68rem;
-      opacity: 0.5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.6;
       color: var(--gold);
     }
     .lead-box-val {
@@ -1275,8 +1277,9 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 8px;
-      padding-top: 6px;
+      gap: 6px;
+      padding-top: 2px;
+      margin-top: -2px;
       border-top: 1px solid var(--border);
     }
     .card-touch-ctrl {
@@ -1300,8 +1303,8 @@
       justify-content: flex-end;
     }
     .lead-footer .mini-btn {
-      padding: 6px 10px;
-      font-size: 0.76rem;
+      padding: 5px 10px;
+      font-size: 0.74rem;
     }
     .view-switch-row {
       display: flex;
@@ -2912,7 +2915,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v159</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v160</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5596,7 +5599,7 @@
     function renderEditableCardBox(lead, field, label, boxClass, placeholder) {
       const val = String((lead && lead[field]) || "");
       const hasVal = val.trim().length > 0;
-      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${esc(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint">✎</span></span><span class="lead-box-val">${hasVal ? esc(val) : esc(placeholder)}</span></div>`;
+      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${esc(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span></span><span class="lead-box-val">${hasVal ? esc(val) : esc(placeholder)}</span></div>`;
     }
 
     function openInlineCardBoxEditor(boxEl) {
