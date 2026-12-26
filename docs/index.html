@@ -2831,7 +2831,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v141</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v142</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5761,7 +5761,7 @@
                 <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
                 <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
                 ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-                <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false" aria-label="Touches: ${Number(l.touch_count || 0)}" title="Touches: ${Number(l.touch_count || 0)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>${Number(l.touch_count || 0)}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false" aria-label="Touches: ${Number(l.touch_count || 0)}" title="Touches: ${Number(l.touch_count || 0)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${Number(l.touch_count || 0)}</span></button>
                 ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
                 ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
               </div>
@@ -5917,7 +5917,7 @@
             <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
             <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
             ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-            <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false" aria-label="Touches: ${touches}" title="Touches: ${touches}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>${touches}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false" aria-label="Touches: ${touches}" title="Touches: ${touches}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${touches}</span></button>
             ${staleDays > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
             ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
           </div>
