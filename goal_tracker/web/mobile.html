@@ -2832,7 +2832,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v145</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v146</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5837,9 +5837,8 @@
                         ${cellDiv(l.id, "brand_name", l.brand_name, "brand-val")}
                       </div>
                       <div class="sheet-brand-meta">
-                        <span class="sheet-domain">${esc(l.website_url || "")}</span>
-                        ${l.website_url ? `<a class="sheet-edit-link" href="${esc(String(l.website_url).startsWith("http") ? l.website_url : "https://" + l.website_url)}" target="_blank" rel="noopener noreferrer" title="Open website">↗</a>` : ""}
-                        <button type="button" class="sheet-edit-link" data-copy-id="${esc(l.id)}" title="Copy summary">Copy</button>
+                        ${l.website_url ? `<a class="sheet-domain" href="${esc(String(l.website_url).startsWith("http") ? l.website_url : "https://" + l.website_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${esc(l.website_url)}</a>` : `<span class="sheet-domain"></span>`}
+                        <button type="button" class="sheet-edit-link" data-copy-id="${esc(l.id)}" aria-label="Copy summary" title="Copy summary" style="color:var(--muted); display:inline-flex; align-items:center; justify-content:center; padding:2px; background:none; border:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
                       </div>
                     </td>
                     <td>${cellDiv(l.id, "contact_name", l.contact_name)}</td>
