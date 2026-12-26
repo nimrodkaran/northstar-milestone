@@ -3848,7 +3848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v205</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v206</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10131,18 +10131,29 @@
             <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-s">${String(secs).padStart(2, "0")}</div><div class="os-cd-lbl">SEC</div></div>
           </div>
         </div>
-        <div class="os-card">
+        <div class="os-card" style="gap:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Target Progress</span>
-            <span style="font-size:0.78rem; font-weight:700; color:var(--sage);">${pct.toFixed(1)}%</span>
+            <span style="font-size:0.78rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${pct.toFixed(1)}%</span>
           </div>
-          <div style="font-size:1.7rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.02em;">${fmtUsd(earned)} <span style="font-size:0.82rem; font-weight:500; color:var(--muted);">of ${fmtUsd(targetAmt)}</span></div>
-          <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+            <div style="font-size:1.85rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.025em; line-height:1;">${fmtUsd(earned)}</div>
+            <div style="font-size:0.8rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums;">of ${fmtUsd(targetAmt)}</div>
+          </div>
+          <div class="os-bar-track" style="position:relative; height:6px; overflow:visible; background:rgba(255,255,255,0.065);">
+            <div class="os-bar-fill" style="width:${pct.toFixed(1)}%; height:100%; border-radius:999px; transition:width 0.25s ease;"></div>
+            ${targetAmt > 0 ? stones.map((st) => {
+              const p = Math.min(100, Math.max(0, (Number(st.amount || 0) / targetAmt) * 100));
+              if (p <= 1 || p >= 99) return "";
+              const hit = earned >= Number(st.amount || 0);
+              return `<span title="${esc(st.title || "")}" style="position:absolute; top:-2px; left:${p.toFixed(1)}%; width:2px; height:10px; border-radius:1px; background:${hit ? "var(--sage)" : "rgba(255,255,255,0.22)"}; transform:translateX(-1px);"></span>`;
+            }).join("") : ""}
+          </div>
           <div class="os-stat-rail">
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Remaining</div><div class="os-stat-val">${fmtUsd(remaining)}</div></div>
-            <div class="os-stat-rail-cell"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}/d</div></div>
-            <div class="os-stat-rail-cell"><div class="os-eyebrow">Weekly Pace</div><div class="os-stat-val">${fmtUsd(weekly)}/w</div></div>
-            <div class="os-stat-rail-cell"><div class="os-eyebrow">Monthly Pace</div><div class="os-stat-val">${fmtUsd(monthly)}/mo</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}<span style="font-size:0.72rem; font-weight:600; color:var(--muted);">/d</span></div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Weekly Pace</div><div class="os-stat-val">${fmtUsd(weekly)}<span style="font-size:0.72rem; font-weight:600; color:var(--muted);">/w</span></div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Monthly Pace</div><div class="os-stat-val">${fmtUsd(monthly)}<span style="font-size:0.72rem; font-weight:600; color:var(--muted);">/mo</span></div></div>
           </div>
         </div>
         <div class="os-card">
