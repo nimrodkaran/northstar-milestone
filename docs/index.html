@@ -3516,7 +3516,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v184</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v185</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9789,10 +9789,13 @@
         ${snaps.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(sn.net_worth)}</span></div>`).join("")}</div>` : ""}`;
     }
 
+    let focusMode = "focus"; // "focus" | "short" | "long"
     let focusPresetMin = 25;
     let focusRemainSec = 25 * 60;
     let focusRunning = false;
+    let focusEndAt = 0;
     let focusTickId = null;
+    let focusTaskLabel = "";
     function fmtMmSs(sec) {
       const s = Math.max(0, Math.floor(sec));
       return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -9806,15 +9809,51 @@
         return d === today ? sum + Number((s && s.minutes) || 0) : sum;
       }, 0);
     }
-    async function logFocusSession(mins) {
+    async function logFocusSession(mins, label = "") {
       if (!(mins > 0)) return;
       const base = osState.focus && typeof osState.focus === "object"
         ? JSON.parse(JSON.stringify(osState.focus))
         : { daily_goal_minutes: 120, sessions: [] };
       if (!Array.isArray(base.sessions)) base.sessions = [];
-      base.sessions.push({ date: todayIso(), minutes: mins, created_at: new Date().toISOString().slice(0, 19) });
+      const cleanLabel = String(label || focusTaskLabel || "").trim();
+      base.sessions.push({
+        id: `${Date.now()}`,
+        date: todayIso(),
+        minutes: mins,
+        label: cleanLabel,
+        created_at: new Date().toISOString().slice(0, 19),
+      });
       await pushOsModule("focus", base);
-      showGlobalToast(`Logged ${mins}m focus session`, false);
+      showGlobalToast(`Logged ${mins}m${cleanLabel ? ` · ${cleanLabel}` : ""}`, false);
+    }
+    function stopFocusInterval() {
+      focusRunning = false;
+      focusEndAt = 0;
+      if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+    }
+    function tickFocusTimer() {
+      if (!focusRunning || !focusEndAt) return;
+      focusRemainSec = Math.max(0, Math.ceil((focusEndAt - Date.now()) / 1000));
+      const cEl = document.getElementById("os-focus-clock");
+      const rEl = document.getElementById("os-focus-ring");
+      if (cEl) cEl.textContent = fmtMmSs(focusRemainSec);
+      if (rEl && focusPresetMin > 0) {
+        const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
+        rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
+      }
+      if (focusRemainSec <= 0) {
+        const doneMin = focusPresetMin;
+        const wasFocus = focusMode === "focus";
+        stopFocusInterval();
+        focusRemainSec = focusPresetMin * 60;
+        if (navigator.vibrate) try { navigator.vibrate([180, 80, 180]); } catch (_e) {}
+        if (wasFocus) {
+          logFocusSession(doneMin);
+        } else {
+          showGlobalToast("Break finished — ready to focus!", false);
+          renderFocusModule();
+        }
+      }
     }
     function renderFocusModule() {
       const el = document.getElementById("view-focus");
@@ -9826,36 +9865,65 @@
       const timerPct = focusPresetMin > 0 ? Math.min(100, ((focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) * 100) : 0;
       const ringCirc = 565.49; // 2 * pi * 90
       const ringOffset = ringCirc * (1 - timerPct / 100);
-      const recent = Array.isArray(f.sessions) ? f.sessions.slice(-5).reverse() : [];
+      const ringColor = focusMode === "focus" ? "#34d399" : "#60a5fa";
+      const allSessions = Array.isArray(f.sessions) ? f.sessions : [];
+      const recent = allSessions.map((s, idx) => ({ s, idx })).slice(-8).reverse();
       el.innerHTML = `
-        <div class="os-card" style="align-items:stretch; padding:16px 14px;">
-          <div class="os-seg">
-            ${[15, 25, 45, 60].map((m) => `<button type="button" class="${focusPresetMin === m ? "active" : ""}" data-os-fpreset="${m}">${m}m</button>`).join("")}
+        <div class="os-card" style="align-items:stretch; padding:14px;">
+          <div class="os-seg" style="grid-template-columns:repeat(3, 1fr);">
+            <button type="button" class="${focusMode === "focus" ? "active" : ""}" data-os-fmode="focus">Focus</button>
+            <button type="button" class="${focusMode === "short" ? "active" : ""}" data-os-fmode="short">Short Break</button>
+            <button type="button" class="${focusMode === "long" ? "active" : ""}" data-os-fmode="long">Long Break</button>
           </div>
           <div class="os-ring-wrap">
             <svg width="212" height="212" viewBox="0 0 212 212" style="transform:rotate(-90deg);">
               <circle cx="106" cy="106" r="90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
-              <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.35s ease;" />
+              <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="${ringColor}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.3s ease;" />
             </svg>
             <div class="os-ring-center">
-              <div class="os-ring-time" id="os-focus-clock">${fmtMmSs(focusRemainSec)}</div>
-              <div class="os-ring-sub">${focusRunning ? "Focus" : "Ready"}</div>
+              <div class="os-ring-time" id="os-focus-clock" style="cursor:pointer;" title="Tap to set custom minutes">${fmtMmSs(focusRemainSec)}</div>
+              <div class="os-ring-sub">${focusRunning ? (focusMode === "focus" ? "Focusing" : "Break") : "Tap to edit"}</div>
             </div>
           </div>
-          <div class="os-habit-btns" style="justify-content:center; gap:8px;">
-            <button type="button" id="os-focus-toggle" class="os-btn-solid" style="min-width:112px;">${focusRunning ? "Pause" : "Start"}</button>
+          <div class="os-habit-btns" style="justify-content:center; gap:6px; margin-bottom:2px;">
+            <button type="button" class="os-chip-btn" data-os-fstep="-5">−5m</button>
+            ${[15, 25, 45, 60].map((m) => `<button type="button" class="os-chip-btn ${focusMode === "focus" && focusPresetMin === m ? "is-sage" : ""}" data-os-fpreset="${m}">${m}m</button>`).join("")}
+            <button type="button" class="os-chip-btn" data-os-fstep="5">+5m</button>
+            <button type="button" class="os-chip-btn" id="os-focus-custom">Custom</button>
+          </div>
+          <input id="os-focus-label" class="os-input" type="text" placeholder="What are you focusing on? (optional)" value="${esc(focusTaskLabel)}" style="margin-top:4px; height:34px; text-align:center;" />
+          <div class="os-habit-btns" style="justify-content:center; gap:8px; margin-top:6px;">
+            <button type="button" id="os-focus-toggle" class="os-btn-solid" style="min-width:118px;">${focusRunning ? "Pause" : "Start"}</button>
             <button type="button" id="os-focus-reset" class="os-btn-ghost">Reset</button>
-            <button type="button" id="os-focus-log" class="os-btn-ghost">+${focusPresetMin}m</button>
+            ${focusMode === "focus" ? `<button type="button" id="os-focus-log" class="os-btn-ghost">Log</button>` : ""}
           </div>
         </div>
         <div class="os-card" style="gap:7px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Today's Goal</span>
-            <span style="font-size:0.82rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneMin} / ${goalMin} min</span>
+            <button type="button" id="os-focus-edit-goal" style="background:none; border:none; padding:0; font-size:0.82rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums; cursor:pointer;" title="Tap to edit daily goal">${doneMin} / ${goalMin} min ✎</button>
           </div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
         </div>
-        ${recent.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Recent Sessions</div>${recent.map((s) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(String(s.date || s.created_at || "").slice(0, 10))}</span><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${Number(s.minutes || 0)} min</span></div>`).join("")}</div>` : ""}`;
+        ${recent.length ? `
+        <div class="os-card" style="padding:13px 0 4px;">
+          <div class="os-eyebrow" style="padding:0 13px 6px;">Recent Sessions</div>
+          ${recent.map(({ s, idx }) => {
+            const dTxt = String(s.date || s.created_at || "").slice(0, 10);
+            const tTxt = String(s.created_at || "").length >= 16 ? String(s.created_at).slice(11, 16) : "";
+            const lbl = String(s.label || "").trim();
+            return `<div class="os-milestone-row">
+              <div style="min-width:0; flex:1;">
+                <div class="os-habit-name" style="font-size:0.82rem;">${esc(lbl || "Focus session")}</div>
+                <div class="os-habit-meta">${esc(dTxt)}${tTxt ? ` · ${esc(tTxt)}` : ""}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem;">${Number(s.minutes || 0)} min</span>
+                <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-fdel="${idx}" aria-label="Delete session">×</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>` : ""}`;
     }
 
     function renderActiveOsModule() {
@@ -9896,51 +9964,99 @@
       }
     });
 
+    document.getElementById("view-focus")?.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "os-focus-label") {
+        focusTaskLabel = e.target.value || "";
+      }
+    });
+
     document.getElementById("view-focus")?.addEventListener("click", async (e) => {
-      const pBtn = e.target.closest("[data-os-fpreset]");
-      if (pBtn) {
-        focusPresetMin = Number(pBtn.getAttribute("data-os-fpreset") || 25);
-        focusRunning = false;
-        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+      const mBtn = e.target.closest("[data-os-fmode]");
+      if (mBtn) {
+        focusMode = mBtn.getAttribute("data-os-fmode") || "focus";
+        stopFocusInterval();
+        focusPresetMin = focusMode === "short" ? 5 : focusMode === "long" ? 15 : 25;
         focusRemainSec = focusPresetMin * 60;
         renderFocusModule();
         return;
       }
+      const pBtn = e.target.closest("[data-os-fpreset]");
+      if (pBtn) {
+        focusMode = "focus";
+        focusPresetMin = Number(pBtn.getAttribute("data-os-fpreset") || 25);
+        stopFocusInterval();
+        focusRemainSec = focusPresetMin * 60;
+        renderFocusModule();
+        return;
+      }
+      const sBtn = e.target.closest("[data-os-fstep]");
+      if (sBtn) {
+        const delta = Number(sBtn.getAttribute("data-os-fstep") || 0);
+        stopFocusInterval();
+        focusPresetMin = Math.max(1, Math.min(180, focusPresetMin + delta));
+        focusRemainSec = focusPresetMin * 60;
+        renderFocusModule();
+        return;
+      }
+      if (e.target.closest("#os-focus-custom") || e.target.closest("#os-focus-clock")) {
+        const val = window.prompt("Custom timer duration (minutes, 1–180):", String(focusPresetMin));
+        if (val !== null) {
+          const n = Math.round(Number(val));
+          if (n >= 1 && n <= 180) {
+            stopFocusInterval();
+            focusPresetMin = n;
+            focusRemainSec = n * 60;
+            renderFocusModule();
+          }
+        }
+        return;
+      }
+      if (e.target.closest("#os-focus-edit-goal")) {
+        const curGoal = Number((osState.focus && osState.focus.daily_goal_minutes) || 120);
+        const val = window.prompt("Daily focus goal (minutes, 5–1440):", String(curGoal));
+        if (val !== null) {
+          const n = Math.round(Number(val));
+          if (n >= 5 && n <= 1440) {
+            const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+            next.daily_goal_minutes = n;
+            await pushOsModule("focus", next);
+          }
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-os-fdel]");
+      if (delBtn) {
+        const idx = Number(delBtn.getAttribute("data-os-fdel"));
+        const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+        if (Array.isArray(next.sessions) && idx >= 0 && idx < next.sessions.length) {
+          next.sessions.splice(idx, 1);
+          await pushOsModule("focus", next);
+          showGlobalToast("Session removed", false);
+        }
+        return;
+      }
       if (e.target.closest("#os-focus-reset")) {
-        focusRunning = false;
-        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+        stopFocusInterval();
         focusRemainSec = focusPresetMin * 60;
         renderFocusModule();
         return;
       }
       if (e.target.closest("#os-focus-log")) {
-        await logFocusSession(focusPresetMin);
+        const val = window.prompt("Minutes to log:", String(focusPresetMin));
+        if (val !== null) {
+          const n = Math.round(Number(val));
+          if (n > 0 && n <= 720) await logFocusSession(n);
+        }
         return;
       }
       if (e.target.closest("#os-focus-toggle")) {
-        focusRunning = !focusRunning;
         if (focusRunning) {
-          focusTickId = setInterval(() => {
-            if (!focusRunning) return;
-            focusRemainSec -= 1;
-            const cEl = document.getElementById("os-focus-clock");
-            const rEl = document.getElementById("os-focus-ring");
-            if (cEl) cEl.textContent = fmtMmSs(focusRemainSec);
-            if (rEl && focusPresetMin > 0) {
-              const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
-              rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
-            }
-            if (focusRemainSec <= 0) {
-              focusRunning = false;
-              clearInterval(focusTickId);
-              focusTickId = null;
-              focusRemainSec = focusPresetMin * 60;
-              logFocusSession(focusPresetMin);
-            }
-          }, 1000);
-        } else if (focusTickId) {
-          clearInterval(focusTickId);
-          focusTickId = null;
+          tickFocusTimer();
+          stopFocusInterval();
+        } else {
+          focusRunning = true;
+          focusEndAt = Date.now() + focusRemainSec * 1000;
+          focusTickId = setInterval(tickFocusTimer, 500);
         }
         renderFocusModule();
       }
