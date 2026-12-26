@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v193</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v194</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3905,6 +3905,46 @@
       <div id="os-pick-title" class="row-sheet-title">Select Category</div>
       <div id="os-pick-list" style="display:flex; flex-direction:column; gap:2px;"></div>
       <button type="button" id="os-pick-cancel" class="row-sheet-btn" style="color:var(--muted); text-align:center;">Cancel</button>
+    </div>
+  </div>
+  <div id="os-habit-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:360px;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div id="os-hb-title" class="os-num-title">New Habit</div>
+        <button type="button" id="os-hb-del" class="os-chip-btn hidden" style="height:26px; padding:0 9px; font-size:0.7rem; color:var(--red); border-color:rgba(248,113,113,0.35);">Delete</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input id="os-hb-name" class="os-input" type="text" placeholder="Habit name (e.g. Read 20 pages)" style="height:40px;" />
+        <div class="os-seg os-seg-2" id="os-hb-type-seg">
+          <button type="button" class="active" data-os-hb-type="check">Check</button>
+          <button type="button" data-os-hb-type="count">Count / Reps</button>
+        </div>
+        <div id="os-hb-count-row" class="hidden" style="display:grid; grid-template-columns:1fr 1.15fr; gap:8px;">
+          <input id="os-hb-target" class="os-input" type="number" inputmode="numeric" placeholder="Target (e.g. 20)" style="height:38px;" />
+          <input id="os-hb-unit" class="os-input" type="text" placeholder="Unit (e.g. Leads)" style="height:38px;" />
+        </div>
+        <div>
+          <div class="os-eyebrow" style="margin-bottom:5px; font-size:0.58rem;">Category</div>
+          <div class="os-hcat-pills" id="os-hb-cat-pills">
+            <button type="button" class="os-hcat-pill active" data-os-hb-cat="Work">Work</button>
+            <button type="button" class="os-hcat-pill" data-os-hb-cat="Health">Health</button>
+            <button type="button" class="os-hcat-pill" data-os-hb-cat="Focus">Focus</button>
+            <button type="button" class="os-hcat-pill" data-os-hb-cat="Other">Other</button>
+          </div>
+        </div>
+        <div>
+          <div class="os-eyebrow" style="margin-bottom:5px; font-size:0.58rem;">Schedule</div>
+          <div class="os-hcat-pills" id="os-hb-cad-pills">
+            <button type="button" class="os-hcat-pill active" data-os-hb-cad="daily">Daily</button>
+            <button type="button" class="os-hcat-pill" data-os-hb-cad="weekdays">Weekdays</button>
+            <button type="button" class="os-hcat-pill" data-os-hb-cad="weekends">Weekends</button>
+          </div>
+        </div>
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-hb-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-hb-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
     </div>
   </div>
   <div id="row-action-backdrop" class="row-sheet-backdrop hidden">
@@ -10131,13 +10171,22 @@
 
       let schedToday = 0;
       let doneToday = 0;
+      let partialSumToday = 0;
       let bestStreakAll = 0;
       activeList.forEach((h) => {
         const st = computeHabitStreaks(h, today);
         if (st.best > bestStreakAll) bestStreakAll = st.best;
         if (isHabitScheduledOn(h, today)) {
           schedToday += 1;
-          if (isHabitDoneOn(h, today)) doneToday += 1;
+          if (h.habit_type === "count") {
+            const target = Math.max(1, Number(h.target_count || 1));
+            const cur = Number(((h.daily_counts && h.daily_counts[today]) || 0));
+            partialSumToday += Math.min(1, Math.max(0, cur / target));
+            if (cur >= target) doneToday += 1;
+          } else {
+            const d = isHabitDoneOn(h, today);
+            if (d) { doneToday += 1; partialSumToday += 1; }
+          }
         }
       });
 
@@ -10200,7 +10249,7 @@
         if (!scheduled && !done && cur === 0) {
           return `
             <div class="os-hrow is-rest">
-              <div style="min-width:0; flex:1;">
+              <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
                 <div class="os-habit-name" style="font-size:0.86rem;">${esc(h.name || "Habit")}</div>
                 <div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>Rest day · ${esc(cadTxt)}${st.best > 0 ? ` · Best ${st.best}d` : ""}</span></div>
               </div>
@@ -10213,7 +10262,7 @@
         return isCount ? `
           <div class="os-hrow ${done ? "is-done" : ""}">
             <div class="os-habit-top" style="align-items:center; gap:10px;">
-              <div style="min-width:0; flex:1;">
+              <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
                 <div class="os-habit-name">${esc(h.name || "Habit")}</div>
                 ${metaRow}
               </div>
@@ -10228,7 +10277,7 @@
             </div>
           </div>` : `
           <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}">
-            <div style="min-width:0; flex:1;">
+            <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
               <div class="os-habit-name">${esc(h.name || "Habit")}</div>
               ${metaRow}
             </div>
@@ -10236,7 +10285,7 @@
           </div>`;
       }).join("");
 
-      const overallPct = schedToday ? Math.round((doneToday / schedToday) * 100) : 0;
+      const overallPct = schedToday ? Math.round((partialSumToday / schedToday) * 100) : 0;
 
       // 16-week heatmap (Mon..Sun rows, 16 week columns ending on current week)
       const todayDate = parseIsoLocal(today);
@@ -10290,11 +10339,14 @@
 
       el.innerHTML = `
         <div class="os-card" style="gap:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="os-eyebrow">Today's Check-In</span>
-            <span style="font-size:0.84rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} · ${overallPct}%</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:0.8rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday}/${schedToday} · ${overallPct}%</span>
+              <button type="button" id="os-hb-add-btn" class="os-chip-btn" style="height:24px; padding:0 9px; font-size:0.68rem;">+ New</button>
+            </div>
           </div>
-          <div class="os-bar-track"><div class="os-bar-fill" style="width:${overallPct}%;"></div></div>
+          <div class="os-bar-track"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
           ${cats.length > 2 ? `<div class="os-hcat-pills">${cats.map((c) => `<button type="button" class="os-hcat-pill${habitFilterCat === c ? " active" : ""}" data-os-hcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
         </div>
         <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits in this category.</div>`}</div>
@@ -11051,8 +11103,137 @@
       showGlobalToast(`Added ${fmtUsd(amt)}`, false);
     });
 
+    let editingHabitId = null;
+    let hbFormType = "check";
+    let hbFormCat = "Work";
+    let hbFormCad = "daily";
+
+    function syncHabitModalUi() {
+      const countRow = document.getElementById("os-hb-count-row");
+      if (countRow) countRow.classList.toggle("hidden", hbFormType !== "count");
+      if (countRow && hbFormType === "count") countRow.style.display = "grid";
+      document.querySelectorAll("#os-hb-type-seg [data-os-hb-type]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-os-hb-type") === hbFormType);
+      });
+      document.querySelectorAll("#os-hb-cat-pills [data-os-hb-cat]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-os-hb-cat") === hbFormCat);
+      });
+      document.querySelectorAll("#os-hb-cad-pills [data-os-hb-cad]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-os-hb-cad") === hbFormCad);
+      });
+    }
+
+    function openHabitFormModal(habitObj) {
+      const bd = document.getElementById("os-habit-backdrop");
+      const titleEl = document.getElementById("os-hb-title");
+      const delBtn = document.getElementById("os-hb-del");
+      const nameEl = document.getElementById("os-hb-name");
+      const targetEl = document.getElementById("os-hb-target");
+      const unitEl = document.getElementById("os-hb-unit");
+      if (!bd || !nameEl) return;
+      if (habitObj) {
+        editingHabitId = habitObj.id;
+        if (titleEl) titleEl.textContent = "Edit Habit";
+        if (delBtn) delBtn.classList.remove("hidden");
+        nameEl.value = habitObj.name || "";
+        hbFormType = habitObj.habit_type === "count" ? "count" : "check";
+        hbFormCat = habitObj.category || "Work";
+        hbFormCad = String(habitObj.cadence || "daily").toLowerCase();
+        if (targetEl) targetEl.value = String(habitObj.target_count || 10);
+        if (unitEl) unitEl.value = habitObj.unit || "";
+      } else {
+        editingHabitId = null;
+        if (titleEl) titleEl.textContent = "New Habit";
+        if (delBtn) delBtn.classList.add("hidden");
+        nameEl.value = "";
+        hbFormType = "check";
+        hbFormCat = "Work";
+        hbFormCad = "daily";
+        if (targetEl) targetEl.value = "10";
+        if (unitEl) unitEl.value = "";
+      }
+      syncHabitModalUi();
+      bd.classList.remove("hidden");
+      setTimeout(() => nameEl.focus(), 40);
+    }
+
+    function closeHabitFormModal() {
+      const bd = document.getElementById("os-habit-backdrop");
+      if (bd) bd.classList.add("hidden");
+      editingHabitId = null;
+    }
+
+    document.getElementById("os-hb-cancel")?.addEventListener("click", closeHabitFormModal);
+    document.getElementById("os-habit-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-habit-backdrop") closeHabitFormModal();
+      const tBtn = e.target.closest("[data-os-hb-type]");
+      if (tBtn) { hbFormType = tBtn.getAttribute("data-os-hb-type") || "check"; syncHabitModalUi(); return; }
+      const cBtn = e.target.closest("[data-os-hb-cat]");
+      if (cBtn) { hbFormCat = cBtn.getAttribute("data-os-hb-cat") || "Work"; syncHabitModalUi(); return; }
+      const dBtn = e.target.closest("[data-os-hb-cad]");
+      if (dBtn) { hbFormCad = dBtn.getAttribute("data-os-hb-cad") || "daily"; syncHabitModalUi(); return; }
+    });
+    document.getElementById("os-hb-del")?.addEventListener("click", async () => {
+      if (!editingHabitId || !osState.habits || !Array.isArray(osState.habits.habits)) return;
+      const next = JSON.parse(JSON.stringify(osState.habits));
+      const idx = next.habits.findIndex((x) => x.id === editingHabitId);
+      if (idx >= 0) {
+        next.habits.splice(idx, 1);
+        closeHabitFormModal();
+        await pushOsModule("habits", next);
+        showGlobalToast("Habit deleted", false);
+      }
+    });
+    document.getElementById("os-hb-save")?.addEventListener("click", async () => {
+      const name = String(((document.getElementById("os-hb-name") || {}).value) || "").trim();
+      if (!name) return;
+      const targetRaw = Number(((document.getElementById("os-hb-target") || {}).value) || 1);
+      const targetCount = hbFormType === "count" ? Math.max(1, Math.round(targetRaw || 1)) : 1;
+      const unit = hbFormType === "count" ? String(((document.getElementById("os-hb-unit") || {}).value) || "").trim() : "";
+      const next = osState.habits && Array.isArray(osState.habits.habits)
+        ? JSON.parse(JSON.stringify(osState.habits))
+        : { habits: [] };
+      if (editingHabitId) {
+        const h = next.habits.find((x) => x.id === editingHabitId);
+        if (h) {
+          h.name = name;
+          h.habit_type = hbFormType;
+          h.category = hbFormCat;
+          h.cadence = hbFormCad;
+          h.target_count = targetCount;
+          h.unit = unit;
+        }
+      } else {
+        next.habits.push({
+          id: `h_${Date.now()}`,
+          name,
+          habit_type: hbFormType,
+          category: hbFormCat,
+          cadence: hbFormCad,
+          target_count: targetCount,
+          unit,
+          completed_dates: [],
+          daily_counts: {},
+        });
+      }
+      closeHabitFormModal();
+      await pushOsModule("habits", next);
+      showGlobalToast(editingHabitId ? "Habit updated" : "Habit added", false);
+    });
+
     document.getElementById("view-habits")?.addEventListener("click", async (e) => {
+      if (e.target.closest("#os-hb-add-btn")) {
+        openHabitFormModal(null);
+        return;
+      }
       if (!osState.habits || !Array.isArray(osState.habits.habits)) return;
+      const editBtn = e.target.closest("[data-os-hedit]");
+      if (editBtn) {
+        const hid = editBtn.getAttribute("data-os-hedit");
+        const h = osState.habits.habits.find((x) => x.id === hid);
+        if (h) openHabitFormModal(h);
+        return;
+      }
       const catBtn = e.target.closest("[data-os-hcat]");
       if (catBtn) {
         habitFilterCat = catBtn.getAttribute("data-os-hcat") || "All";
