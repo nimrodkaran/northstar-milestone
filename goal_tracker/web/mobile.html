@@ -223,10 +223,14 @@
       display: flex;
       flex-direction: column;
     }
-    /* Instant off-screen card skipping + smooth native-feeling tab transition */
+    /* Instant off-screen card & sheet row skipping + smooth tab transition */
     #lead-list .lead-item {
       content-visibility: auto;
       contain-intrinsic-size: auto 210px;
+    }
+    #lead-sheet tbody tr {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 56px;
     }
     @keyframes tabEnter {
       from { opacity: 0.01; transform: translateY(4px); }
@@ -2869,7 +2873,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v153</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v154</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5945,7 +5949,7 @@
 
     function renderList() {
       const { ordered, allFiltered, today, q } = getOrderedFilteredLeads();
-      const leads = listViewMode === "sheet" ? ordered.slice(0, sheetLimit) : ordered;
+      const leads = ordered;
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length}`;
 
@@ -6163,8 +6167,7 @@
                   </tr>`;
               }).join("")}
             </tbody>
-          </table>
-          ${remaining > 0 ? `<button id="btn-sheet-more" type="button" class="sheet-more-btn">Load 30 more (${remaining} remaining)</button>` : ""}`;
+          </table>`;
         return;
       }
 
