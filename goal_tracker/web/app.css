@@ -575,8 +575,12 @@ h1 {
 }
 
 .time-tile-accent {
-  border-color: var(--gold-border);
-  background: linear-gradient(180deg, rgba(226, 180, 104, 0.06), var(--bg-inset));
+  border-color: var(--border-hairline);
+  background: var(--bg-inset);
+}
+
+.time-tile-accent .time-value {
+  color: var(--gold);
 }
 
 .time-value {
@@ -798,17 +802,26 @@ h1 {
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.kpi-card {
+  gap: 0;
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
   border-radius: 10px;
-  padding: 12px 13px;
+  overflow: hidden;
+}
+
+.kpi-card {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--border-hairline);
+  border-radius: 0;
+  padding: 10px 13px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+}
+
+.kpi-card:last-child {
+  border-right: 0;
 }
 
 .kpi-label {
@@ -1100,12 +1113,13 @@ input:focus {
 }
 
 .btn-primary {
-  background: #f5f4f0;
-  color: #111110;
+  background: var(--gold);
+  color: #141310;
+  font-weight: 800;
 }
 
 .btn-primary:hover {
-  filter: brightness(0.92);
+  filter: brightness(1.06);
 }
 
 .btn-secondary {
@@ -3729,13 +3743,43 @@ input[type="time"]:focus {
 .cd-tab-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-inset);
+  margin-bottom: 12px;
 }
 
 .cd-tab-bar .cd-tab-btn {
   flex: 1 1 auto;
   padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.cd-tab-bar .cd-tab-btn.active {
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+#page-countdown .left-column,
+#page-countdown .right-column {
+  gap: 12px;
+}
+
+#page-countdown .card {
+  padding: 14px 16px;
+}
+
+#page-countdown .progress-card {
+  gap: 10px;
+}
+
+#page-countdown .milestone-bar {
+  margin-top: 2px;
 }
 
 .cd-tab-btn {
