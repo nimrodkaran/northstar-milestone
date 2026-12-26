@@ -2912,7 +2912,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v157</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v158</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6024,7 +6024,10 @@
               <div class="focus-topbar">
                 <div style="display:flex; align-items:center; gap:6px;">
                   <span class="stats-pill">0 / 0</span>
-                  <button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>
+                  <div class="view-toggle" role="group" aria-label="Focus queue scope" style="height:28px;">
+                    <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 9px; font-size:0.7rem;">Due</button>
+                    <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
+                  </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4;">‹ Prev</button>
@@ -6115,7 +6118,10 @@
             <div class="focus-topbar">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="stats-pill">${idx + 1} / ${queue.length}</span>
-                <button id="btn-focus-scope" type="button" class="mini-btn ${focusShowAll ? "" : "active"}">${focusShowAll ? "All Leads" : "Due & To Call"}</button>
+                <div class="view-toggle" role="group" aria-label="Focus queue scope" style="height:28px;">
+                  <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 9px; font-size:0.7rem;">Due</button>
+                  <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
+                </div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
@@ -6962,11 +6968,14 @@
 
     document.getElementById("lead-list").addEventListener("click", handleListActionClick);
     document.getElementById("lead-focus").addEventListener("click", async (e) => {
-      if (e.target && (e.target.id === "btn-focus-scope" || e.target.id === "btn-focus-browse-all")) {
-        focusShowAll = e.target.id === "btn-focus-browse-all" ? true : !focusShowAll;
-        focusLeadId = null;
-        focusLastIdx = 0;
-        renderList();
+      if (e.target && (e.target.id === "btn-focus-due" || e.target.id === "btn-focus-all" || e.target.id === "btn-focus-browse-all")) {
+        const nextShowAll = e.target.id !== "btn-focus-due";
+        if (nextShowAll !== focusShowAll || e.target.id === "btn-focus-browse-all") {
+          focusShowAll = nextShowAll;
+          focusLeadId = null;
+          focusLastIdx = 0;
+          renderList();
+        }
         return;
       }
       const { ordered, today } = getOrderedFilteredLeads();
