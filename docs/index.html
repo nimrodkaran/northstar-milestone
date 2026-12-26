@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v199</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v200</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3956,6 +3956,35 @@
       <div class="os-num-actions">
         <button type="button" id="os-cf-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-cf-ok" class="os-num-btn" style="border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.16); color:#fca5a5; cursor:pointer;">Clear All</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-goal-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:360px;">
+      <div class="os-num-head">
+        <div class="os-num-title">Edit Goal</div>
+        <div class="os-num-sub">Update your target and deadline</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <div class="os-eyebrow" style="margin-bottom:4px; font-size:0.56rem;">Goal Title</div>
+          <input id="os-gl-title" class="os-input" type="text" placeholder="e.g. Road to a Million" style="height:40px;" />
+        </div>
+        <div>
+          <div class="os-eyebrow" style="margin-bottom:4px; font-size:0.56rem;">Target Amount</div>
+          <div class="os-num-field" style="height:44px;">
+            <span class="os-num-affix">$</span>
+            <input id="os-gl-amt" class="os-num-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" style="font-size:1.1rem;" />
+          </div>
+        </div>
+        <div>
+          <div class="os-eyebrow" style="margin-bottom:4px; font-size:0.56rem;">Target Date</div>
+          <input id="os-gl-date" class="os-input" type="date" style="height:40px; color-scheme:dark;" />
+        </div>
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-gl-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-gl-save" class="os-btn-solid os-num-btn">Save</button>
       </div>
     </div>
   </div>
@@ -10048,11 +10077,14 @@
       let nextMarked = false;
       el.innerHTML = `
         <div class="os-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="os-eyebrow">Time Remaining</span>
-            <span class="os-eyebrow">${esc(tDate)}</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="os-eyebrow" style="cursor:pointer;" data-os-gedit="1">${esc(tDate)}</span>
+              <button type="button" class="os-chip-btn" data-os-gedit="1" style="height:24px; padding:0 9px; font-size:0.68rem;">Edit</button>
+            </div>
           </div>
-          <div style="font-size:1.12rem; font-weight:800; color:var(--text); letter-spacing:-0.015em;">${esc(g.title || "Goal")}</div>
+          <div style="font-size:1.12rem; font-weight:800; color:var(--text); letter-spacing:-0.015em; cursor:pointer;" data-os-gedit="1">${esc(g.title || "Goal")}</div>
           <div class="os-cd-grid">
             <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-d">${days}</div><div class="os-cd-lbl">DAYS</div></div>
             <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-h">${String(hrs).padStart(2, "0")}</div><div class="os-cd-lbl">HRS</div></div>
@@ -11250,7 +11282,39 @@
       if (cb) await cb();
     });
 
+    document.getElementById("os-gl-cancel")?.addEventListener("click", () => {
+      document.getElementById("os-goal-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-goal-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-goal-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("os-gl-save")?.addEventListener("click", async () => {
+      const title = String(((document.getElementById("os-gl-title") || {}).value) || "").trim();
+      const targetAmt = parseCommaNum(((document.getElementById("os-gl-amt") || {}).value) || 0);
+      const targetDate = String(((document.getElementById("os-gl-date") || {}).value) || "").trim();
+      if (!title || !(targetAmt > 0) || !targetDate) return;
+      const next = osState.goal ? JSON.parse(JSON.stringify(osState.goal)) : { entries: [], stepping_stones: [] };
+      next.title = title;
+      next.target_amount = targetAmt;
+      next.target_date = targetDate;
+      document.getElementById("os-goal-backdrop")?.classList.add("hidden");
+      await pushOsModule("goal", next);
+      showGlobalToast("Goal updated", false);
+    });
+
     document.getElementById("view-goal")?.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-os-gedit]")) {
+        const g = osState.goal || {};
+        const tEl = document.getElementById("os-gl-title");
+        const aEl = document.getElementById("os-gl-amt");
+        const dEl = document.getElementById("os-gl-date");
+        if (tEl) tEl.value = g.title || "";
+        if (aEl) aEl.value = fmtCommaInput(String(g.target_amount || ""));
+        if (dEl) dEl.value = g.target_date || "";
+        document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
+        setTimeout(() => { if (tEl) tEl.focus(); }, 40);
+        return;
+      }
       const gTab = e.target.closest("[data-os-gtab]");
       if (gTab) {
         goalDetailTab = gTab.getAttribute("data-os-gtab") || "roadmap";
