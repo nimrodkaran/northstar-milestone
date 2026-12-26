@@ -3848,12 +3848,13 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v208</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v209</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
+            <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
             <button id="btn-settings-backup-json" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Download Backup (JSON)</button>
             <button id="btn-settings-clear-cache" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Clear Cache &amp; Reload</button>
           </div>
@@ -3990,6 +3991,83 @@
         <button type="button" id="os-gl-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-gl-save" class="os-btn-solid os-num-btn">Save</button>
       </div>
+    </div>
+  </div>
+  <button type="button" id="os-focus-live-pill" class="hidden" style="position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:66; height:32px; padding:0 13px; border-radius:999px; border:1px solid rgba(52,211,153,0.45); background:rgba(20,20,18,0.96); color:var(--sage); font-size:0.76rem; font-weight:800; font-variant-numeric:tabular-nums; box-shadow:0 10px 26px rgba(0,0,0,0.55); display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
+    <span style="width:7px; height:7px; border-radius:999px; background:var(--sage);"></span>
+    <span id="os-focus-live-txt">Focus · 25:00</span>
+  </button>
+  <div id="os-stones-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:360px; max-height:86vh; overflow-y:auto;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div class="os-num-title">Stepping Stones</div>
+        <button type="button" id="os-st-close" class="dial-handoff-close" aria-label="Close">×</button>
+      </div>
+      <div id="os-st-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div id="os-st-form-lbl" class="os-eyebrow" style="font-size:0.56rem;">Add Stone</div>
+        <input id="os-st-title" class="os-input" type="text" placeholder="e.g. $100K Milestone" style="height:38px;" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <input id="os-st-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="height:38px;" />
+          <button type="button" id="os-st-date-btn" class="os-input" style="height:38px; padding:0 10px; font-size:0.78rem; color:var(--text); text-align:left; cursor:pointer;"><span id="os-st-date-lbl">Target Date</span></button>
+        </div>
+        <div class="os-num-actions">
+          <button type="button" id="os-st-reset" class="os-btn-ghost os-num-btn">Clear</button>
+          <button type="button" id="os-st-save" class="os-btn-solid os-num-btn">Add Stone</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="os-hcal-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:348px; gap:11px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div>
+          <div id="os-hcal-title" class="os-num-title">Habit Calendar</div>
+          <div id="os-hcal-sub" class="os-num-sub"></div>
+        </div>
+        <button type="button" id="os-hcal-close" class="dial-handoff-close" aria-label="Close">×</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="os-chip-btn" id="os-hcal-prev" style="height:28px; width:28px; padding:0;">‹</button>
+        <div id="os-hcal-month" style="font-size:0.86rem; font-weight:800; color:var(--text);"></div>
+        <button type="button" class="os-chip-btn" id="os-hcal-next" style="height:28px; width:28px; padding:0;">›</button>
+      </div>
+      <div id="os-hcal-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;"></div>
+      <div style="font-size:0.68rem; color:var(--muted); text-align:center;">Tap any past or today date to toggle completion</div>
+    </div>
+  </div>
+  <div id="os-nw-edit-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:350px;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div id="os-nwe-title" class="os-num-title">Edit Entry</div>
+        <button type="button" id="os-nwe-del" class="os-chip-btn" style="height:26px; padding:0 9px; font-size:0.7rem; color:#fca5a5; border-color:rgba(248,113,113,0.32);">Delete</button>
+      </div>
+      <input id="os-nwe-name" class="os-input" type="text" placeholder="Name" style="height:40px;" />
+      <button type="button" id="os-nwe-cat-btn" class="os-input" style="height:40px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.86rem; color:var(--text);">
+        <span id="os-nwe-cat-lbl">Other</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="os-num-field" style="height:44px;">
+        <span class="os-num-affix">$</span>
+        <input id="os-nwe-amt" class="os-num-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" style="font-size:1.1rem;" />
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-nwe-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-nwe-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-recap-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:356px; gap:12px;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="os-num-title">Weekly OS Recap</div>
+          <div class="os-num-sub">Last 7 days across all dashboards</div>
+        </div>
+        <button type="button" id="os-recap-close" class="dial-handoff-close" aria-label="Close">×</button>
+      </div>
+      <div id="os-recap-body" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <button type="button" id="os-recap-ok" class="os-btn-solid os-num-btn">Done</button>
     </div>
   </div>
   <div id="os-date-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:175;">
@@ -8405,6 +8483,7 @@
       }
       requestAnimationFrame(() => window.scrollTo(0, tabScrollY[tab] || 0));
       updateScrollTopBtn();
+      if (typeof updateFocusLivePill === "function") updateFocusLivePill();
       pushNavState(tab, listViewMode);
     }
 
@@ -10201,6 +10280,10 @@
               const nsDays = Number.isNaN(nsMs) ? 0 : Math.max(1, Math.ceil((nsMs - Date.now()) / 86400000));
               const nsPace = nsDays > 0 ? nsRem / nsDays : 0;
               bannerHtml = `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 6px;">
+                  <span class="os-eyebrow" style="font-size:0.58rem;">Stepping-Stone Roadmap</span>
+                  <button type="button" class="os-chip-btn" id="os-st-open-btn" style="height:24px; padding:0 9px; font-size:0.68rem;">Manage</button>
+                </div>
                 <div style="margin:0 13px 10px; padding:12px 13px; border-radius:12px; background:#121210; border:1px solid rgba(255,255,255,0.09); display:flex; flex-direction:column; gap:8px;">
                   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                     <div>
@@ -10531,7 +10614,7 @@
           const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
           return `<button type="button" class="${cls}" data-os-hwk="${esc(h.id)}|${iso}" aria-label="${esc(h.name || "Habit")} ${iso}">${done ? "✓" : (!sched ? "–" : "")}</button>`;
         }).join("");
-        return `<div class="os-wk-row"><div class="os-wk-name">${esc(h.name || "Habit")}</div>${cells}</div>`;
+        return `<div class="os-wk-row"><button type="button" class="os-wk-name" data-os-hcal="${esc(h.id)}" style="background:none; border:none; padding:0; text-align:left; cursor:pointer;">${esc(h.name || "Habit")}</button>${cells}</div>`;
       }).join("");
 
       el.innerHTML = `
@@ -10657,8 +10740,8 @@
             <button type="button" id="os-nw-add-btn" class="os-btn-solid" style="height:38px; flex-shrink:0;">+ Add ${nwAddType === "liability" ? "Liability" : "Asset"}</button>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets · ${fmtUsd(totA)}</div>${assets.map((a, i) => `<div class="os-milestone-row"><div><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc(a.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities · ${fmtUsd(totL)}</div>${liabs.map((l, i) => `<div class="os-milestone-row"><div><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc(l.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
+        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets · ${fmtUsd(totA)}</div>${assets.map((a, i) => `<div class="os-milestone-row" data-os-nw-edit="assets:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc(a.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities · ${fmtUsd(totL)}</div>${liabs.map((l, i) => `<div class="os-milestone-row" data-os-nw-edit="liabilities:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc(l.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
         ${(Object.keys(assetCats).length || Object.keys(liabCats).length) ? `
         <div class="os-card" style="gap:8px;">
           <div class="os-eyebrow">Category Breakdown</div>
@@ -10672,6 +10755,39 @@
             <span class="os-eyebrow">Monthly Snapshots</span>
             <button type="button" id="os-nw-snap-btn" class="os-chip-btn" style="height:26px; padding:0 10px; font-size:0.68rem;">${hasCurSnap ? "Update" : "+ Record"} ${esc(fmtMoLbl(curMoKey))}</button>
           </div>
+          ${(() => {
+            if (!sortedSnaps.length) return "";
+            const pts = sortedSnaps.slice(-12);
+            const W = 310, H = 104, PL = 10, PR = 10, PT = 12, PB = 20;
+            const vals = pts.flatMap((s) => [Number(s.net_worth || 0), Number(s.total_assets || 0), Number(s.total_liabilities || 0)]);
+            const minV = Math.min(0, ...vals);
+            const maxV = Math.max(100, ...vals);
+            const span = Math.max(1, maxV - minV);
+            const xAt = (i) => pts.length === 1 ? W / 2 : PL + (i / (pts.length - 1)) * (W - PL - PR);
+            const yAt = (v) => PT + (1 - (v - minV) / span) * (H - PT - PB);
+            const lineFor = (k) => pts.map((s, i) => `${xAt(i).toFixed(1)},${yAt(Number(s[k] || 0)).toFixed(1)}`).join(" ");
+            const dots = (k, col) => pts.map((s, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(Number(s[k] || 0)).toFixed(1)}" r="2.6" fill="${col}"/>`).join("");
+            const xLbls = pts.length === 1
+              ? `<text x="${(W / 2).toFixed(1)}" y="${H - 4}" fill="#8e8d87" font-size="9" text-anchor="middle">${esc(fmtMoLbl(pts[0].month_key || ""))}</text>`
+              : `<text x="${PL}" y="${H - 4}" fill="#8e8d87" font-size="9">${esc(fmtMoLbl(pts[0].month_key || ""))}</text><text x="${W - PR}" y="${H - 4}" fill="#8e8d87" font-size="9" text-anchor="end">${esc(fmtMoLbl(pts[pts.length - 1].month_key || ""))}</text>`;
+            return `<div style="margin:0 13px 8px; padding:8px 8px 6px; border-radius:10px; background:#121210; border:1px solid rgba(255,255,255,0.06);">
+              <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+                <line x1="${PL}" y1="${yAt(0).toFixed(1)}" x2="${W - PR}" y2="${yAt(0).toFixed(1)}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3 3"/>
+                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(52,211,153,0.7)" stroke-width="1.6" points="${lineFor("total_assets")}"/>` : ""}
+                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="1.4" points="${lineFor("total_liabilities")}"/>` : ""}
+                ${pts.length > 1 ? `<polyline fill="none" stroke="#f5f4f0" stroke-width="2" points="${lineFor("net_worth")}"/>` : ""}
+                ${dots("total_assets", "#34d399")}
+                ${dots("total_liabilities", "#f87171")}
+                ${dots("net_worth", "#f5f4f0")}
+                ${xLbls}
+              </svg>
+              <div style="display:flex; gap:10px; font-size:0.62rem; color:var(--muted); margin-top:2px; padding-left:2px;">
+                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#f5f4f0;"></span>Net Worth</span>
+                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#34d399;"></span>Assets</span>
+                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#f87171;"></span>Debt</span>
+              </div>
+            </div>`;
+          })()}
           ${sortedSnaps.length ? sortedSnaps.slice(-6).reverse().map((sn) => {
             const realIdx = snaps.indexOf(sn);
             return `<div class="os-milestone-row" style="padding:10px 13px;"><div><div class="os-habit-name">${esc(fmtMoLbl(sn.month_key || sn.snapshot_date || ""))}</div><div class="os-habit-meta">Assets ${fmtUsd(sn.total_assets)} · Debt ${fmtUsd(sn.total_liabilities)}</div></div><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; font-size:0.9rem;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" data-os-nw-del="snapshots:${realIdx}" aria-label="Delete snapshot" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>` : ""}</div></div>`;
@@ -10956,10 +11072,43 @@
       await pushOsModule("focus", base);
       showGlobalToast(`Logged ${fmtDurationShort(mins)} · ${cleanCat}`, false);
     }
+    function playFocusChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.58);
+        });
+      } catch (_e) {}
+    }
+    function updateFocusLivePill() {
+      const pill = document.getElementById("os-focus-live-pill");
+      const txt = document.getElementById("os-focus-live-txt");
+      if (!pill || !txt) return;
+      const show = focusRunning && currentMobileTab !== "focus" && currentMobileTab !== "settings" && currentMobileTab !== "lead_detail";
+      pill.classList.toggle("hidden", !show);
+      if (show) {
+        const sec = focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec;
+        txt.textContent = `Focus · ${fmtClockSmart(sec)}`;
+      }
+    }
     function stopFocusInterval() {
       focusRunning = false;
       focusAnchorMs = 0;
       if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+      updateFocusLivePill();
     }
     function tickFocusTimer() {
       if (!focusRunning || !focusAnchorMs) return;
@@ -10972,6 +11121,7 @@
           const p = (focusElapsedSec % 3600) / 3600;
           rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
         }
+        updateFocusLivePill();
         return;
       }
       focusRemainSec = Math.max(0, Math.ceil((focusAnchorMs - Date.now()) / 1000));
@@ -10980,11 +11130,13 @@
         const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
         rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
       }
+      updateFocusLivePill();
       if (focusRemainSec <= 0) {
         const doneMin = focusPresetMin;
         stopFocusInterval();
         focusRemainSec = focusPresetMin * 60;
         if (navigator.vibrate) try { navigator.vibrate([180, 80, 180]); } catch (_e) {}
+        playFocusChime();
         logFocusSession(doneMin);
       }
     }
@@ -10997,6 +11149,7 @@
       }
       if (focusTickId) clearInterval(focusTickId);
       focusTickId = setInterval(tickFocusTimer, 500);
+      updateFocusLivePill();
     }
     function renderFocusModule() {
       const el = document.getElementById("view-focus");
@@ -11163,6 +11316,13 @@
           next[bucket].splice(idx, 1);
           await pushOsModule("net_worth", next);
         }
+        return;
+      }
+      const editRow = e.target.closest("[data-os-nw-edit]");
+      if (editRow) {
+        const [bucket, idxStr] = String(editRow.getAttribute("data-os-nw-edit") || "").split(":");
+        const idx = Number(idxStr);
+        if (typeof openNwEditModal === "function") openNwEditModal(bucket, idx);
         return;
       }
       if (e.target.closest("#os-nw-add-btn")) {
@@ -11484,6 +11644,10 @@
     });
 
     document.getElementById("view-goal")?.addEventListener("click", async (e) => {
+      if (e.target.closest("#os-st-open-btn")) {
+        if (typeof openStonesModal === "function") openStonesModal();
+        return;
+      }
       if (e.target.closest("[data-os-gedit]")) {
         const g = osState.goal || {};
         const tEl = document.getElementById("os-gl-title");
@@ -11671,6 +11835,12 @@
     });
 
     document.getElementById("view-habits")?.addEventListener("click", async (e) => {
+      const hcalBtn = e.target.closest("[data-os-hcal]");
+      if (hcalBtn) {
+        const hid = hcalBtn.getAttribute("data-os-hcal");
+        if (hid && typeof openHabitCalModal === "function") openHabitCalModal(hid);
+        return;
+      }
       if (e.target.closest("#os-hb-add-btn")) {
         openHabitFormModal(null);
         return;
@@ -11760,6 +11930,284 @@
         else h.completed_dates.push(today);
       }
       await pushOsModule("habits", next);
+    });
+
+    // --- Active Focus Pill click ---
+    document.getElementById("os-focus-live-pill")?.addEventListener("click", () => {
+      switchMobileTab("focus");
+    });
+
+    // --- Goal Stepping Stones Modal ---
+    let stEditIdx = -1;
+    let stFormDate = "";
+    function renderStonesModalList() {
+      const listEl = document.getElementById("os-st-list");
+      if (!listEl) return;
+      const stones = (osState.goal && Array.isArray(osState.goal.stepping_stones)) ? osState.goal.stepping_stones : [];
+      listEl.innerHTML = stones.length ? stones.map((st, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:#121210; border:1px solid rgba(255,255,255,0.07);">
+          <div style="min-width:0; flex:1; cursor:pointer;" data-os-st-edit="${i}">
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(st.title || "")}</div>
+            <div style="font-size:0.68rem; color:var(--muted);">${fmtUsd(st.amount)} · ${esc(st.target_date || "No date")}</div>
+          </div>
+          <button type="button" data-os-st-del="${i}" aria-label="Delete stone" style="width:26px; height:26px; border-radius:7px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); cursor:pointer;">×</button>
+        </div>`).join("") : `<div style="font-size:0.76rem; color:var(--muted); padding:4px 0;">No stepping stones yet.</div>`;
+    }
+    function resetStoneForm() {
+      stEditIdx = -1;
+      stFormDate = "";
+      const lbl = document.getElementById("os-st-form-lbl");
+      const saveBtn = document.getElementById("os-st-save");
+      const tEl = document.getElementById("os-st-title");
+      const aEl = document.getElementById("os-st-amt");
+      const dLbl = document.getElementById("os-st-date-lbl");
+      if (lbl) lbl.textContent = "Add Stone";
+      if (saveBtn) saveBtn.textContent = "Add Stone";
+      if (tEl) tEl.value = "";
+      if (aEl) aEl.value = "";
+      if (dLbl) dLbl.textContent = "Target Date";
+    }
+    function openStonesModal() {
+      resetStoneForm();
+      renderStonesModalList();
+      document.getElementById("os-stones-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("os-st-close")?.addEventListener("click", () => {
+      document.getElementById("os-stones-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-st-reset")?.addEventListener("click", resetStoneForm);
+    document.getElementById("os-st-date-btn")?.addEventListener("click", () => {
+      openOsDateModal(stFormDate || todayIso(), (iso) => {
+        stFormDate = iso;
+        const dLbl = document.getElementById("os-st-date-lbl");
+        if (dLbl) dLbl.textContent = iso;
+      });
+    });
+    document.getElementById("os-st-save")?.addEventListener("click", async () => {
+      const title = String(((document.getElementById("os-st-title") || {}).value) || "").trim();
+      const amount = parseCommaNum(((document.getElementById("os-st-amt") || {}).value) || 0);
+      if (!title || !(amount > 0)) return;
+      const next = osState.goal ? JSON.parse(JSON.stringify(osState.goal)) : { entries: [], stepping_stones: [] };
+      if (!Array.isArray(next.stepping_stones)) next.stepping_stones = [];
+      const item = { title, amount, target_date: stFormDate || "" };
+      if (stEditIdx >= 0 && stEditIdx < next.stepping_stones.length) next.stepping_stones[stEditIdx] = item;
+      else next.stepping_stones.push(item);
+      next.stepping_stones.sort((a, b) => Number(a.amount || 0) - Number(b.amount || 0));
+      resetStoneForm();
+      await pushOsModule("goal", next);
+      renderStonesModalList();
+      showGlobalToast("Stepping stones saved", false);
+    });
+    document.getElementById("os-stones-backdrop")?.addEventListener("click", async (e) => {
+      if (e.target && e.target.id === "os-stones-backdrop") { e.target.classList.add("hidden"); return; }
+      const editEl = e.target.closest("[data-os-st-edit]");
+      if (editEl) {
+        const idx = Number(editEl.getAttribute("data-os-st-edit"));
+        const stones = (osState.goal && Array.isArray(osState.goal.stepping_stones)) ? osState.goal.stepping_stones : [];
+        const st = stones[idx];
+        if (!st) return;
+        stEditIdx = idx;
+        stFormDate = st.target_date || "";
+        const lbl = document.getElementById("os-st-form-lbl");
+        const saveBtn = document.getElementById("os-st-save");
+        const tEl = document.getElementById("os-st-title");
+        const aEl = document.getElementById("os-st-amt");
+        const dLbl = document.getElementById("os-st-date-lbl");
+        if (lbl) lbl.textContent = "Edit Stone";
+        if (saveBtn) saveBtn.textContent = "Update";
+        if (tEl) tEl.value = st.title || "";
+        if (aEl) aEl.value = fmtCommaInput(String(st.amount || ""));
+        if (dLbl) dLbl.textContent = stFormDate || "Target Date";
+        return;
+      }
+      const delEl = e.target.closest("[data-os-st-del]");
+      if (delEl && osState.goal && Array.isArray(osState.goal.stepping_stones)) {
+        const idx = Number(delEl.getAttribute("data-os-st-del"));
+        const next = JSON.parse(JSON.stringify(osState.goal));
+        next.stepping_stones.splice(idx, 1);
+        resetStoneForm();
+        await pushOsModule("goal", next);
+        renderStonesModalList();
+      }
+    });
+
+    // --- Habit Monthly Calendar Modal ---
+    let hcalHabitId = null;
+    let hcalY = new Date().getFullYear();
+    let hcalM = new Date().getMonth();
+    function renderHabitCalGrid() {
+      const h = osState.habits && Array.isArray(osState.habits.habits)
+        ? osState.habits.habits.find((x) => x.id === hcalHabitId) : null;
+      if (!h) return;
+      const tEl = document.getElementById("os-hcal-title");
+      const sEl = document.getElementById("os-hcal-sub");
+      const mEl = document.getElementById("os-hcal-month");
+      const gEl = document.getElementById("os-hcal-grid");
+      if (!gEl) return;
+      const today = todayIso();
+      const st = computeHabitStreaks(h, today);
+      if (tEl) tEl.textContent = h.name || "Habit Calendar";
+      if (mEl) mEl.textContent = new Date(hcalY, hcalM, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const firstDow = new Date(hcalY, hcalM, 1).getDay();
+      const daysInMo = new Date(hcalY, hcalM + 1, 0).getDate();
+      let sched = 0, doneCnt = 0;
+      let html = ["S", "M", "T", "W", "T", "F", "S"].map((d) => `<div style="font-size:0.64rem; font-weight:700; color:var(--muted); padding:2px 0;">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div></div>`;
+      for (let day = 1; day <= daysInMo; day++) {
+        const iso = `${hcalY}-${String(hcalM + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const isFuture = iso > today;
+        const isDone = isHabitDoneOn(h, iso);
+        const isSched = isHabitScheduledOn(h, iso);
+        if (!isFuture && isSched) { sched += 1; if (isDone) doneCnt += 1; }
+        const bg = isDone ? "background:var(--sage); color:#0b1912; font-weight:800;" : "background:rgba(255,255,255,0.03); color:#cfcec8; font-weight:600;";
+        const ring = iso === today ? "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.7);" : "";
+        html += `<button type="button" data-os-hcal-day="${iso}" ${isFuture ? "disabled" : ""} style="height:32px; width:32px; margin:0 auto; border-radius:8px; border:none; font-size:0.78rem; font-variant-numeric:tabular-nums; cursor:${isFuture ? "default" : "pointer"}; opacity:${isFuture ? "0.25" : (!isSched && !isDone ? "0.5" : "1")}; ${bg} ${ring}">${day}</button>`;
+      }
+      gEl.innerHTML = html;
+      const moPct = sched ? Math.round((doneCnt / sched) * 100) : 0;
+      if (sEl) sEl.textContent = `${st.cur}d streak · Best ${st.best}d · ${moPct}% this month`;
+    }
+    function openHabitCalModal(hid) {
+      hcalHabitId = hid;
+      const d = new Date();
+      hcalY = d.getFullYear();
+      hcalM = d.getMonth();
+      renderHabitCalGrid();
+      document.getElementById("os-hcal-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("os-hcal-close")?.addEventListener("click", () => {
+      document.getElementById("os-hcal-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-hcal-prev")?.addEventListener("click", () => {
+      hcalM -= 1; if (hcalM < 0) { hcalM = 11; hcalY -= 1; } renderHabitCalGrid();
+    });
+    document.getElementById("os-hcal-next")?.addEventListener("click", () => {
+      hcalM += 1; if (hcalM > 11) { hcalM = 0; hcalY += 1; } renderHabitCalGrid();
+    });
+    document.getElementById("os-hcal-backdrop")?.addEventListener("click", async (e) => {
+      if (e.target && e.target.id === "os-hcal-backdrop") { e.target.classList.add("hidden"); return; }
+      const dBtn = e.target.closest("[data-os-hcal-day]");
+      if (!dBtn || !hcalHabitId || !osState.habits) return;
+      const iso = dBtn.getAttribute("data-os-hcal-day");
+      if (!iso) return;
+      const next = JSON.parse(JSON.stringify(osState.habits));
+      const h = next.habits.find((x) => x.id === hcalHabitId);
+      if (!h) return;
+      if (h.habit_type === "count") {
+        const target = Math.max(1, Number(h.target_count || 1));
+        h.daily_counts = h.daily_counts || {};
+        h.daily_counts[iso] = Number(h.daily_counts[iso] || 0) >= target ? 0 : target;
+      } else {
+        h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+        const i = h.completed_dates.indexOf(iso);
+        if (i >= 0) h.completed_dates.splice(i, 1);
+        else h.completed_dates.push(iso);
+      }
+      await pushOsModule("habits", next);
+      renderHabitCalGrid();
+    });
+
+    // --- Net Worth Edit Entry Modal ---
+    let nweBucket = "assets";
+    let nweIdx = -1;
+    let nweCat = "Other";
+    function openNwEditModal(bucket, idx) {
+      const nw = osState.net_worth || {};
+      const item = Array.isArray(nw[bucket]) ? nw[bucket][idx] : null;
+      if (!item) return;
+      nweBucket = bucket;
+      nweIdx = idx;
+      nweCat = item.category || "Other";
+      const tEl = document.getElementById("os-nwe-title");
+      const nEl = document.getElementById("os-nwe-name");
+      const cLbl = document.getElementById("os-nwe-cat-lbl");
+      const aEl = document.getElementById("os-nwe-amt");
+      if (tEl) tEl.textContent = bucket === "liabilities" ? "Edit Liability" : "Edit Asset";
+      if (nEl) nEl.value = item.name || "";
+      if (cLbl) cLbl.textContent = nweCat;
+      if (aEl) aEl.value = fmtCommaInput(String(item.amount || ""));
+      document.getElementById("os-nw-edit-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("os-nwe-cat-btn")?.addEventListener("click", (e) => {
+      const cats = nweBucket === "liabilities" ? NW_LIAB_CATS : NW_ASSET_CATS;
+      openOsPickModal(e.currentTarget, cats, nweCat, (val) => {
+        nweCat = val || "Other";
+        const cLbl = document.getElementById("os-nwe-cat-lbl");
+        if (cLbl) cLbl.textContent = nweCat;
+      });
+    });
+    document.getElementById("os-nwe-cancel")?.addEventListener("click", () => {
+      document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-nw-edit-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-nw-edit-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("os-nwe-del")?.addEventListener("click", async () => {
+      if (!osState.net_worth || !Array.isArray(osState.net_worth[nweBucket])) return;
+      const next = JSON.parse(JSON.stringify(osState.net_worth));
+      if (nweIdx >= 0 && nweIdx < next[nweBucket].length) {
+        next[nweBucket].splice(nweIdx, 1);
+        document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
+        await pushOsModule("net_worth", next);
+        showGlobalToast("Entry deleted", false);
+      }
+    });
+    document.getElementById("os-nwe-save")?.addEventListener("click", async () => {
+      const name = String(((document.getElementById("os-nwe-name") || {}).value) || "").trim();
+      const amount = parseCommaNum(((document.getElementById("os-nwe-amt") || {}).value) || 0);
+      if (!name || !(amount > 0) || !osState.net_worth) return;
+      const next = JSON.parse(JSON.stringify(osState.net_worth));
+      if (Array.isArray(next[nweBucket]) && nweIdx >= 0 && nweIdx < next[nweBucket].length) {
+        next[nweBucket][nweIdx] = { ...next[nweBucket][nweIdx], name, category: nweCat, amount };
+        document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
+        await pushOsModule("net_worth", next);
+        showGlobalToast("Entry updated", false);
+      }
+    });
+
+    // --- Weekly OS Recap Modal ---
+    function openWeeklyOsRecap() {
+      const body = document.getElementById("os-recap-body");
+      if (!body) return;
+      const today = todayIso();
+      const cutoff7 = shiftIsoDays(today, -6);
+      const goalEntries = (osState.goal && Array.isArray(osState.goal.entries)) ? osState.goal.entries : [];
+      const inc7 = goalEntries.filter((e) => String(e.created_at || "").slice(0, 10) >= cutoff7).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const fst = getFocusStats();
+      const hList = (osState.habits && Array.isArray(osState.habits.habits)) ? osState.habits.habits.filter((h) => h && !h.archived) : [];
+      let hNum = 0, hDen = 0;
+      for (let i = 0; i < 7; i++) {
+        const iso = shiftIsoDays(today, -i);
+        hList.forEach((h) => {
+          if (!isHabitScheduledOn(h, iso)) return;
+          hDen += 1;
+          if (isHabitDoneOn(h, iso)) hNum += 1;
+        });
+      }
+      const hRate = hDen ? Math.round((hNum / hDen) * 100) : 0;
+      const nw = osState.net_worth || {};
+      const totA = (nw.assets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totL = (nw.liabilities || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const net = totA - totL;
+      body.innerHTML = `
+        <div class="os-stat-rail">
+          <div class="os-stat-rail-cell"><div class="os-eyebrow">Income (7D)</div><div class="os-stat-val" style="color:var(--sage);">${fmtUsd(inc7)}</div></div>
+          <div class="os-stat-rail-cell"><div class="os-eyebrow">Focus (7D)</div><div class="os-stat-val">${fmtDurationShort(fst.weekMin)}</div></div>
+          <div class="os-stat-rail-cell"><div class="os-eyebrow">Habit Rate</div><div class="os-stat-val">${hRate}%</div></div>
+          <div class="os-stat-rail-cell"><div class="os-eyebrow">Net Worth</div><div class="os-stat-val">${fmtUsd(net)}</div></div>
+        </div>
+        <div style="font-size:0.74rem; color:var(--muted); text-align:center;">${hNum}/${hDen} scheduled habits done · ${fst.sessionsCount} focus sessions logged</div>`;
+      document.getElementById("os-recap-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("btn-settings-weekly-recap")?.addEventListener("click", openWeeklyOsRecap);
+    document.getElementById("os-recap-close")?.addEventListener("click", () => {
+      document.getElementById("os-recap-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-recap-ok")?.addEventListener("click", () => {
+      document.getElementById("os-recap-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-recap-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-recap-backdrop") e.target.classList.add("hidden");
     });
 
     if (!osCountdownTimer) {
