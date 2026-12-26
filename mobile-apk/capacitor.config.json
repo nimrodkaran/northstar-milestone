@@ -4,7 +4,11 @@
   "webDir": "../docs",
   "backgroundColor": "#111110",
   "server": {
-    "androidScheme": "https"
+    "url": "https://nimrodkaran.github.io/northstar-milestone/",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "nimrodkaran.github.io"
+    ]
   },
   "android": {
     "backgroundColor": "#111110",
