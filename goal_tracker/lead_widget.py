@@ -846,11 +846,10 @@ class FloatingLeadWindow(Gtk.Window):
         win.set_app_paintable(True)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.get_style_context().add_class("lead-cal-pop")
-        box.set_margin_top(10)
-        box.set_margin_bottom(10)
-        box.set_margin_start(10)
-        box.set_margin_end(10)
+        box.set_margin_top(4)
+        box.set_margin_bottom(4)
+        box.set_margin_start(4)
+        box.set_margin_end(4)
         chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         for lbl, delta in (("Today", 0), ("Tomorrow", 1)):
             cb = Gtk.Button(label=lbl)

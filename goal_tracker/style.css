@@ -481,7 +481,8 @@ window.lead-hud list.lead-search-list row {
 }
 
 /* Mobile-matched dark popovers, menus, calendar & status colors for floating widget */
-popover.lead-cal-pop {
+popover.lead-cal-pop,
+window.lead-cal-pop {
     background-color: #1d1d1a;
     border: 1px solid rgba(255, 255, 255, 0.17);
     border-radius: 12px;
@@ -489,7 +490,8 @@ popover.lead-cal-pop {
     color: #f5f4f0;
 }
 
-popover.lead-cal-pop calendar {
+popover.lead-cal-pop calendar,
+window.lead-cal-pop calendar {
     background-color: #1d1d1a;
     color: #f5f4f0;
     border: 1px solid rgba(255, 255, 255, 0.09);
@@ -497,30 +499,35 @@ popover.lead-cal-pop calendar {
     padding: 4px;
 }
 
-popover.lead-cal-pop calendar:selected {
+popover.lead-cal-pop calendar:selected,
+window.lead-cal-pop calendar:selected {
     background-color: #e2b468;
     color: #141310;
     font-weight: 700;
     border-radius: 6px;
 }
 
-popover.lead-cal-pop calendar.header {
+popover.lead-cal-pop calendar.header,
+window.lead-cal-pop calendar.header {
     background-color: #181816;
     color: #e2b468;
     font-weight: 700;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-popover.lead-cal-pop calendar.button {
+popover.lead-cal-pop calendar.button,
+window.lead-cal-pop calendar.button {
     color: #e2b468;
     background: transparent;
 }
 
-popover.lead-cal-pop calendar:indeterminate {
+popover.lead-cal-pop calendar:indeterminate,
+window.lead-cal-pop calendar:indeterminate {
     color: rgba(154, 151, 143, 0.45);
 }
 
-popover.lead-cal-pop button {
+popover.lead-cal-pop button,
+window.lead-cal-pop button {
     background-color: #121210;
     background-image: none;
     color: #f5f4f0;
@@ -531,7 +538,8 @@ popover.lead-cal-pop button {
     font-weight: 600;
 }
 
-popover.lead-cal-pop button:hover {
+popover.lead-cal-pop button:hover,
+window.lead-cal-pop button:hover {
     border-color: rgba(226, 180, 104, 0.5);
     color: #e2b468;
 }
