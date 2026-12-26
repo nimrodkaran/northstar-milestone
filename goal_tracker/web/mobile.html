@@ -3155,7 +3155,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v177</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v178</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8898,19 +8898,19 @@
       const contactHtml = buildContactLinks(lead, false, true);
       bodyEl.innerHTML = `
         <div class="lead-item ${lead.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" data-lead-id="${esc(lead.id)}">
-          <div class="lead-head">
-            <div style="min-width:0; flex:1;">
+          <div class="lead-top">
+            <div class="lead-head">
               <div class="lead-brand-row">
                 <span class="lead-num">#${cardNum}</span>
-                <button type="button" class="lead-pin-btn ${lead.pinned ? "pinned" : ""}" data-pin-id="${esc(lead.id)}" aria-label="${lead.pinned ? "Unpin" : "Pin"}">${lead.pinned ? "★" : "☆"}</button>
-                <div class="lead-brand">${esc(lead.brand_name || "Lead")}</div>
+                <button type="button" class="pin-btn ${lead.pinned ? "pinned" : ""}" data-pin-id="${esc(lead.id)}" aria-label="${lead.pinned ? "Unpin lead" : "Pin lead"}">${lead.pinned ? "★" : "☆"}</button>
+                <span class="lead-brand" data-edit-brand-id="${esc(lead.id)}" title="Tap to edit brand name">${esc(lead.brand_name || "Lead")}</span>
               </div>
               ${siteRowHtml}${metaRowHtml}
             </div>
-            <div class="lead-head-right">
+            <div class="lead-top-right">
               <button type="button" class="card-status-btn" data-card-status-id="${esc(lead.id)}" data-status="${esc(lead.status)}" aria-expanded="false">
                 <span>${esc(lead.status)}</span>
-                <span style="opacity:0.75; font-size:0.68rem;">▾</span>
+                <span style="opacity:0.75; font-size:0.72rem;">▾</span>
               </button>
               <button type="button" class="card-menu-btn" data-row-lead-id="${esc(lead.id)}" aria-label="More row options">⋮</button>
             </div>
