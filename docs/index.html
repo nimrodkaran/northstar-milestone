@@ -362,6 +362,172 @@
       gap: 8px;
       padding-top: 4px;
     }
+    .os-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 65;
+      background: #141412;
+      border-top: 1px solid var(--border);
+      padding: 5px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .os-nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .os-nav-btn.active {
+      color: var(--text);
+      background: rgba(245, 244, 240, 0.08);
+      border-color: rgba(245, 244, 240, 0.16);
+    }
+    body.os-nav-visible .wrap,
+    body.os-nav-visible main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+    body.os-module-active header .tabs-outer { display: none !important; }
+    body.settings-tab-active .os-bottom-nav,
+    body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
+    body.sheet-mode-active .os-bottom-nav { display: flex; }
+    body.sheet-mode-active .sheet-wrap { margin-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+    .os-page {
+      padding: 6px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: tabEnter 0.14s ease;
+    }
+    .os-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .os-eyebrow {
+      font-family: ui-monospace, monospace;
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .os-cd-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .os-cd-tile {
+      background: #121210;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 4px;
+      text-align: center;
+    }
+    .os-cd-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1.1;
+    }
+    .os-cd-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 0.56rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .os-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .os-stat-box {
+      background: #121210;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .os-stat-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .os-bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #121210;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .os-bar-fill {
+      height: 100%;
+      background: var(--sage);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .os-habit-row {
+      background: #121210;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .os-habit-row.is-done {
+      border-color: rgba(52, 211, 153, 0.42);
+      background: rgba(52, 211, 153, 0.06);
+    }
+    .os-habit-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .os-habit-name { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .os-habit-meta { font-size: 0.68rem; color: var(--muted); }
+    .os-habit-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .os-chip-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .os-chip-btn.is-sage {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--sage);
+    }
+    .os-empty-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 14px 8px;
+      line-height: 1.45;
+    }
     .ptr-indicator {
       height: 0;
       opacity: 0;
@@ -3094,6 +3260,9 @@
         </div>
         <div id="lead-detail-body"></div>
       </section>
+      <section id="view-goal" class="os-page hidden"></section>
+      <section id="view-habits" class="os-page hidden"></section>
+      <section id="view-networth" class="os-page hidden"></section>
       <section id="view-analytics" class="hidden">
         <div id="analytics-body" class="ana-stack"></div>
       </section>
@@ -3166,7 +3335,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v181</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v182</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3179,6 +3348,25 @@
       </section>
     </main>
   </div>
+
+  <nav id="os-bottom-nav" class="os-bottom-nav" aria-label="Northstar OS">
+    <button type="button" class="os-nav-btn active" data-os-nav="crm">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>CRM</span>
+    </button>
+    <button type="button" class="os-nav-btn" data-os-nav="goal">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Goal</span>
+    </button>
+    <button type="button" class="os-nav-btn" data-os-nav="habits">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Habits</span>
+    </button>
+    <button type="button" class="os-nav-btn" data-os-nav="networth">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Net Worth</span>
+    </button>
+  </nav>
 
   <div id="row-action-backdrop" class="row-sheet-backdrop hidden">
     <div class="row-sheet-menu" role="menu">
@@ -7517,6 +7705,13 @@
       document.body.classList.toggle("list-tab-active", tab === "list");
       document.body.classList.toggle("settings-tab-active", tab === "settings");
       document.body.classList.toggle("lead-detail-tab-active", tab === "lead-detail");
+      const isOsMod = tab === "goal" || tab === "habits" || tab === "networth";
+      document.body.classList.toggle("os-module-active", isOsMod);
+      document.body.classList.add("os-nav-visible");
+      document.querySelectorAll("[data-os-nav]").forEach((b) => {
+        const navKey = b.getAttribute("data-os-nav");
+        b.classList.toggle("active", isOsMod ? navKey === tab : navKey === "crm");
+      });
       if (typeof syncSheetModeClass === "function") syncSheetModeClass();
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
@@ -7535,6 +7730,12 @@
       if (viewSettingsEl) viewSettingsEl.classList.toggle("hidden", tab !== "settings");
       const viewLeadDetailEl = document.getElementById("view-lead-detail");
       if (viewLeadDetailEl) viewLeadDetailEl.classList.toggle("hidden", tab !== "lead-detail");
+      const vg = document.getElementById("view-goal");
+      if (vg) vg.classList.toggle("hidden", tab !== "goal");
+      const vh = document.getElementById("view-habits");
+      if (vh) vh.classList.toggle("hidden", tab !== "habits");
+      const vn = document.getElementById("view-networth");
+      if (vn) vn.classList.toggle("hidden", tab !== "networth");
       if (tab !== "list" && selectMode) {
         selectMode = false;
         selectedLeadIds.clear();
@@ -9136,6 +9337,330 @@
     }
     initNativeFcmPush();
     setTimeout(initNativeFcmPush, 2000);
+
+    // =========================================================
+    // Northstar OS Mobile Dashboards (Goal, Habits, Net Worth)
+    // Ultra-light delta sync via public.northstar_state (~5 KB total)
+    // =========================================================
+    const OS_CACHE_KEY = "northstar_os_state_v1";
+    const OS_WM_KEY = "northstar_os_watermark_v1";
+    let osState = { goal: null, net_worth: null, habits: null, focus: null };
+    let osLastPullAt = 0;
+    let osCountdownTimer = null;
+
+    try {
+      const cached = JSON.parse(localStorage.getItem(OS_CACHE_KEY) || "{}");
+      if (cached && typeof cached === "object") osState = { ...osState, ...cached };
+    } catch (_e) {}
+
+    function saveOsCache() {
+      try { localStorage.setItem(OS_CACHE_KEY, JSON.stringify(osState)); } catch (_e) {}
+    }
+
+    async function pullOsState(force = false) {
+      if (!isHostedRemote) return;
+      const now = Date.now();
+      if (!force && now - osLastPullAt < 60000) return;
+      const s = getSbSession();
+      if (!s || !s.access_token) return;
+      osLastPullAt = now;
+      try {
+        const wm = localStorage.getItem(OS_WM_KEY) || "";
+        const q = wm
+          ? `?select=module,payload,updated_at&updated_at=gt.${encodeURIComponent(wm)}`
+          : "?select=module,payload,updated_at";
+        const res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
+          headers: { apikey: getSbKey(), Authorization: `Bearer ${s.access_token}` },
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !rows.length) return;
+        let bestWm = wm;
+        for (const r of rows) {
+          if (r && r.module && r.payload && typeof r.payload === "object") {
+            osState[r.module] = r.payload;
+          }
+          if (r && r.updated_at && String(r.updated_at) > bestWm) bestWm = String(r.updated_at);
+        }
+        saveOsCache();
+        if (bestWm) try { localStorage.setItem(OS_WM_KEY, bestWm); } catch (_e) {}
+        renderActiveOsModule();
+      } catch (_e) {}
+    }
+
+    async function pushOsModule(mod, payload) {
+      osState[mod] = payload;
+      saveOsCache();
+      renderActiveOsModule();
+      if (!isHostedRemote) return;
+      const s = getSbSession();
+      if (!s || !s.access_token || !s.user || !s.user.id) return;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
+          method: "POST",
+          headers: {
+            apikey: getSbKey(),
+            Authorization: `Bearer ${s.access_token}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation",
+          },
+          body: JSON.stringify({ user_id: s.user.id, module: mod, payload }),
+        });
+        if (res.ok) {
+          const rows = await res.json().catch(() => []);
+          if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
+            try { localStorage.setItem(OS_WM_KEY, String(rows[0].updated_at)); } catch (_e) {}
+          }
+        }
+      } catch (_e) {}
+    }
+
+    function fmtUsd(n) {
+      const v = Number(n || 0);
+      return "$" + Math.round(v).toLocaleString();
+    }
+
+    function renderGoalModule() {
+      const el = document.getElementById("view-goal");
+      if (!el) return;
+      const g = osState.goal;
+      if (!g) {
+        el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Goal Countdown</div><div class="os-empty-hint">No goal synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
+        return;
+      }
+      const targetAmt = Number(g.target_amount || 0);
+      const entries = Array.isArray(g.entries) ? g.entries : [];
+      const earned = entries.reduce((sum, e) => sum + Number((e && e.amount) || 0), 0);
+      const remaining = Math.max(0, targetAmt - earned);
+      const pct = targetAmt > 0 ? Math.min(100, (earned / targetAmt) * 100) : 0;
+      const tDate = String(g.target_date || "");
+      const targetMs = tDate ? Date.parse(`${tDate}T23:59:59`) : NaN;
+      const diffMs = Number.isNaN(targetMs) ? 0 : Math.max(0, targetMs - Date.now());
+      const days = Math.floor(diffMs / 86400000);
+      const hrs = Math.floor((diffMs % 86400000) / 3600000);
+      const mins = Math.floor((diffMs % 3600000) / 60000);
+      const secs = Math.floor((diffMs % 60000) / 1000);
+      const dLeft = Math.max(1, Math.ceil(diffMs / 86400000));
+      const daily = remaining / dLeft;
+      const stones = Array.isArray(g.stepping_stones) ? g.stepping_stones : [];
+
+      el.innerHTML = `
+        <div class="os-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="os-eyebrow">Time Remaining</span>
+            <span class="os-eyebrow">${esc(tDate)}</span>
+          </div>
+          <div style="font-size:1.1rem; font-weight:800; color:var(--text);">${esc(g.title || "Goal")}</div>
+          <div class="os-cd-grid">
+            <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-d">${days}</div><div class="os-cd-lbl">DAYS</div></div>
+            <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-h">${String(hrs).padStart(2, "0")}</div><div class="os-cd-lbl">HRS</div></div>
+            <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-m">${String(mins).padStart(2, "0")}</div><div class="os-cd-lbl">MIN</div></div>
+            <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-s">${String(secs).padStart(2, "0")}</div><div class="os-cd-lbl">SEC</div></div>
+          </div>
+        </div>
+        <div class="os-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="os-eyebrow">Progress</span>
+            <span style="font-size:0.78rem; font-weight:700; color:var(--sage);">${pct.toFixed(1)}%</span>
+          </div>
+          <div style="font-size:1.55rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(earned)} <span style="font-size:0.82rem; font-weight:500; color:var(--muted);">of ${fmtUsd(targetAmt)}</span></div>
+          <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+          <div class="os-stat-grid">
+            <div class="os-stat-box"><div class="os-eyebrow">Remaining</div><div class="os-stat-val">${fmtUsd(remaining)}</div></div>
+            <div class="os-stat-box"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}/d</div></div>
+          </div>
+        </div>
+        <div class="os-card">
+          <div class="os-eyebrow">Quick Log Income</div>
+          <div class="os-habit-btns">
+            <input id="os-inc-amt" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; min-width:100px; height:34px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:var(--text); padding:0 10px; font-size:0.84rem;" />
+            <button type="button" class="os-chip-btn is-sage" id="os-inc-add" style="height:34px; padding:0 12px;">+ Add</button>
+          </div>
+          <div class="os-habit-btns">
+            <button type="button" class="os-chip-btn" data-os-quick-inc="1000">+$1K</button>
+            <button type="button" class="os-chip-btn" data-os-quick-inc="5000">+$5K</button>
+            <button type="button" class="os-chip-btn" data-os-quick-inc="10000">+$10K</button>
+          </div>
+        </div>
+        ${stones.length ? `
+        <div class="os-card">
+          <div class="os-eyebrow">Milestones</div>
+          ${stones.map((st) => {
+            const amt = Number(st.amount || 0);
+            const reached = earned >= amt && amt > 0;
+            return `<div class="os-habit-row ${reached ? "is-done" : ""}"><div class="os-habit-top"><span class="os-habit-name">${esc(st.title || "")}</span><span style="font-size:0.78rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--muted)"};">${fmtUsd(amt)}</span></div><div class="os-habit-meta">${esc(st.target_date || "")}${reached ? " · Reached" : ""}</div></div>`;
+          }).join("")}
+        </div>` : ""}`;
+    }
+
+    function renderHabitsModule() {
+      const el = document.getElementById("view-habits");
+      if (!el) return;
+      const hObj = osState.habits;
+      const list = hObj && Array.isArray(hObj.habits) ? hObj.habits : null;
+      if (!list) {
+        el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Habits</div><div class="os-empty-hint">No habits synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
+        return;
+      }
+      const today = todayIso();
+      let doneCnt = 0;
+      const rowsHtml = list.map((h) => {
+        const isCount = h.habit_type === "count";
+        const target = Math.max(1, Number(h.target_count || 1));
+        const dCounts = h.daily_counts && typeof h.daily_counts === "object" ? h.daily_counts : {};
+        const cDates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+        const cur = isCount ? Number(dCounts[today] || 0) : (cDates.includes(today) ? 1 : 0);
+        const done = isCount ? cur >= target : cur > 0;
+        if (done) doneCnt += 1;
+        const pct = Math.min(100, (cur / target) * 100);
+        return `
+          <div class="os-habit-row ${done ? "is-done" : ""}">
+            <div class="os-habit-top">
+              <div>
+                <div class="os-habit-name">${esc(h.name || "Habit")}</div>
+                <div class="os-habit-meta">${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}</div>
+              </div>
+              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${isCount ? `${cur} / ${target}` : (done ? "Done ✓" : "Todo")}</span>
+            </div>
+            ${isCount ? `
+              <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%;"></div></div>
+              <div class="os-habit-btns">
+                <button type="button" class="os-chip-btn" data-os-hdec="${esc(h.id)}">−</button>
+                <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
+                <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="5">+5</button>
+                <button type="button" class="os-chip-btn is-sage" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
+              </div>` : `
+              <div class="os-habit-btns">
+                <button type="button" class="os-chip-btn ${done ? "is-sage" : ""}" data-os-htog="${esc(h.id)}">${done ? "Completed ✓" : "Mark Done"}</button>
+              </div>`}
+          </div>`;
+      }).join("");
+      const overallPct = list.length ? Math.round((doneCnt / list.length) * 100) : 0;
+      el.innerHTML = `
+        <div class="os-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="os-eyebrow">Today's Check-in</span>
+            <span style="font-size:0.8rem; font-weight:700; color:var(--sage);">${doneCnt} / ${list.length} · ${overallPct}%</span>
+          </div>
+          <div class="os-bar-track"><div class="os-bar-fill" style="width:${overallPct}%;"></div></div>
+        </div>
+        <div class="os-card">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
+    }
+
+    function renderNetWorthModule() {
+      const el = document.getElementById("view-networth");
+      if (!el) return;
+      const nw = osState.net_worth;
+      if (!nw) {
+        el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Net Worth</div><div class="os-empty-hint">No net worth data synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
+        return;
+      }
+      const assets = Array.isArray(nw.assets) ? nw.assets : [];
+      const liabs = Array.isArray(nw.liabilities) ? nw.liabilities : [];
+      const snaps = Array.isArray(nw.snapshots) ? nw.snapshots : [];
+      const totA = assets.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const totL = liabs.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const net = totA - totL;
+      el.innerHTML = `
+        <div class="os-card">
+          <div class="os-eyebrow">Current Net Worth</div>
+          <div style="font-size:1.75rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div>
+          <div class="os-stat-grid">
+            <div class="os-stat-box"><div class="os-eyebrow">Assets</div><div class="os-stat-val" style="color:var(--sage);">${fmtUsd(totA)}</div></div>
+            <div class="os-stat-box"><div class="os-eyebrow">Liabilities</div><div class="os-stat-val" style="color:var(--red);">${fmtUsd(totL)}</div></div>
+          </div>
+        </div>
+        ${assets.length ? `<div class="os-card"><div class="os-eyebrow">Assets</div>${assets.map((a) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(a.name || "Asset")}</span><span style="font-weight:700; color:var(--sage);">${fmtUsd(a.amount)}</span></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card"><div class="os-eyebrow">Liabilities</div>${liabs.map((l) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(l.name || "Liability")}</span><span style="font-weight:700; color:var(--red);">${fmtUsd(l.amount)}</span></div></div>`).join("")}</div>` : ""}
+        ${snaps.length ? `<div class="os-card"><div class="os-eyebrow">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text);">${fmtUsd(sn.net_worth)}</span></div></div>`).join("")}</div>` : ""}`;
+    }
+
+    function renderActiveOsModule() {
+      if (currentMobileTab === "goal") renderGoalModule();
+      else if (currentMobileTab === "habits") renderHabitsModule();
+      else if (currentMobileTab === "networth") renderNetWorthModule();
+    }
+
+    document.getElementById("os-bottom-nav")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-os-nav]");
+      if (!btn) return;
+      const target = btn.getAttribute("data-os-nav");
+      if (target === "crm") {
+        switchMobileTab(lastNonSettingsTab && ["add", "list", "analytics"].includes(lastNonSettingsTab) ? lastNonSettingsTab : "list");
+        renderList();
+      } else {
+        if (currentMobileTab && ["add", "list", "analytics"].includes(currentMobileTab)) {
+          lastNonSettingsTab = currentMobileTab;
+        }
+        switchMobileTab(target);
+        renderActiveOsModule();
+        pullOsState(false);
+      }
+    });
+
+    document.getElementById("view-goal")?.addEventListener("click", async (e) => {
+      const qBtn = e.target.closest("[data-os-quick-inc]");
+      const addBtn = e.target.closest("#os-inc-add");
+      let amt = 0;
+      if (qBtn) amt = Number(qBtn.getAttribute("data-os-quick-inc") || 0);
+      else if (addBtn) {
+        const inp = document.getElementById("os-inc-amt");
+        amt = Number((inp && inp.value) || 0);
+        if (inp) inp.value = "";
+      } else return;
+      if (!osState.goal || !(amt > 0)) return;
+      const next = JSON.parse(JSON.stringify(osState.goal));
+      if (!Array.isArray(next.entries)) next.entries = [];
+      next.entries.push({ amount: amt, note: "Logged from phone", created_at: new Date().toISOString().slice(0, 19) });
+      await pushOsModule("goal", next);
+      showGlobalToast(`Added ${fmtUsd(amt)}`, false);
+    });
+
+    document.getElementById("view-habits")?.addEventListener("click", async (e) => {
+      if (!osState.habits || !Array.isArray(osState.habits.habits)) return;
+      const decBtn = e.target.closest("[data-os-hdec]");
+      const addBtn = e.target.closest("[data-os-hadd]");
+      const togBtn = e.target.closest("[data-os-htog]");
+      if (!decBtn && !addBtn && !togBtn) return;
+      const next = JSON.parse(JSON.stringify(osState.habits));
+      const today = todayIso();
+      const hid = (decBtn && decBtn.getAttribute("data-os-hdec"))
+        || (addBtn && addBtn.getAttribute("data-os-hadd"))
+        || (togBtn && togBtn.getAttribute("data-os-htog"));
+      const h = next.habits.find((x) => x.id === hid);
+      if (!h) return;
+      if (decBtn) {
+        h.daily_counts = h.daily_counts || {};
+        h.daily_counts[today] = Math.max(0, Number(h.daily_counts[today] || 0) - 1);
+      } else if (addBtn) {
+        const step = Number(addBtn.getAttribute("data-os-hstep") || 1);
+        h.daily_counts = h.daily_counts || {};
+        h.daily_counts[today] = Math.max(0, Number(h.daily_counts[today] || 0) + step);
+      } else if (togBtn) {
+        h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+        const i = h.completed_dates.indexOf(today);
+        if (i >= 0) h.completed_dates.splice(i, 1);
+        else h.completed_dates.push(today);
+      }
+      await pushOsModule("habits", next);
+    });
+
+    if (!osCountdownTimer) {
+      osCountdownTimer = setInterval(() => {
+        if (currentMobileTab !== "goal" || !osState.goal || !osState.goal.target_date) return;
+        const targetMs = Date.parse(`${osState.goal.target_date}T23:59:59`);
+        if (Number.isNaN(targetMs)) return;
+        const diffMs = Math.max(0, targetMs - Date.now());
+        const dEl = document.getElementById("os-cd-d");
+        const hEl = document.getElementById("os-cd-h");
+        const mEl = document.getElementById("os-cd-m");
+        const sEl = document.getElementById("os-cd-s");
+        if (dEl) dEl.textContent = String(Math.floor(diffMs / 86400000));
+        if (hEl) hEl.textContent = String(Math.floor((diffMs % 86400000) / 3600000)).padStart(2, "0");
+        if (mEl) mEl.textContent = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, "0");
+        if (sEl) sEl.textContent = String(Math.floor((diffMs % 60000) / 1000)).padStart(2, "0");
+      }, 1000);
+    }
 
     // In-app call-back reminder checker (runs every 30s while app is open)
     const CB_REM_KEY = "northstar_dismissed_reminders_v1";

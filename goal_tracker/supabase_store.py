@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -103,6 +104,9 @@ class SupabaseLeadsSync:
         self._last_error = ""
         self._last_watermark = ""
         self._last_full_pull_at = 0.0
+        self._state_watermark = ""
+        self._state_hashes: dict[str, str] = {}
+        self._state_sync_busy = False
 
     def _load_pending(self) -> None:
         if not self.pending_path.exists():
@@ -642,6 +646,144 @@ class SupabaseLeadsSync:
             daemon=True,
             name="sb-upsert",
         ).start()
+
+    def _state_file_map(self) -> dict[str, Path]:
+        base = Path.home() / ".local" / "share" / "goal-countdown-app"
+        return {
+            "goal": base / "data.json",
+            "net_worth": base / "net_worth.json",
+            "habits": base / "habits.json",
+            "focus": base / "focus.json",
+        }
+
+    def _get_user_id_from_session(self, cfg: dict[str, str]) -> str:
+        user = self._session.get("user") if isinstance(self._session, dict) else None
+        if isinstance(user, dict) and user.get("id"):
+            return str(user["id"])
+        bearer = self._get_bearer_token(cfg)
+        if not bearer:
+            return ""
+        parts = bearer.split(".")
+        if len(parts) < 2:
+            return ""
+        try:
+            import base64
+            pad = parts[1] + "=" * (-len(parts[1]) % 4)
+            claims = json.loads(base64.urlsafe_b64decode(pad.encode("utf-8")).decode("utf-8"))
+            return str(claims.get("sub") or "")
+        except Exception:
+            return ""
+
+    def sync_modules_once(self) -> bool:
+        if not self.is_configured() or self._state_sync_busy:
+            return False
+        self._state_sync_busy = True
+        changed_local = False
+        try:
+            cfg = load_supabase_config(self.config_path)
+            if not cfg:
+                return False
+            uid = self._get_user_id_from_session(cfg)
+            if not uid:
+                return False
+
+            # 1. Delta pull changed modules only (returns [] ~2 bytes when nothing changed)
+            if self._state_watermark:
+                q_wm = urllib.parse.quote(self._state_watermark, safe=":-.T+Z")
+                st, rows = self._request(
+                    "GET",
+                    f"/rest/v1/northstar_state?select=module,payload,updated_at&updated_at=gt.{q_wm}",
+                )
+            else:
+                st, rows = self._request(
+                    "GET",
+                    "/rest/v1/northstar_state?select=module,payload,updated_at",
+                )
+            if st == 404:
+                return False  # Table not created yet — silent no-op
+            file_map = self._state_file_map()
+            remote_mods: set[str] = set()
+            if 200 <= st < 300 and isinstance(rows, list):
+                for row in rows:
+                    mod = str(row.get("module") or "").strip()
+                    ts = str(row.get("updated_at") or "").strip()
+                    if ts and ts > self._state_watermark:
+                        self._state_watermark = ts
+                    if mod not in file_map or not isinstance(row.get("payload"), dict):
+                        continue
+                    remote_mods.add(mod)
+                    raw_remote = json.dumps(row["payload"], indent=2, sort_keys=False)
+                    h_remote = hashlib.sha256(
+                        json.dumps(row["payload"], sort_keys=True, separators=(",", ":")).encode("utf-8")
+                    ).hexdigest()
+                    path = file_map[mod]
+                    if self._state_hashes.get(mod) and self._state_hashes.get(mod) != h_remote:
+                        # Remote updated by phone — write locally & trigger UI refresh
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(raw_remote, encoding="utf-8")
+                        self._state_hashes[mod] = h_remote
+                        changed_local = True
+                    elif not self._state_hashes.get(mod):
+                        # First sync: record hash so we only push when local actually differs
+                        if path.exists():
+                            try:
+                                loc_obj = json.loads(path.read_text(encoding="utf-8"))
+                                h_local = hashlib.sha256(
+                                    json.dumps(loc_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                                ).hexdigest()
+                                self._state_hashes[mod] = h_remote
+                                if h_local == h_remote:
+                                    continue
+                                # Prefer local desktop copy on initial bootstrap only if phone copy is empty
+                                if not loc_obj or (mod == "goal" and not loc_obj.get("entries") and row["payload"].get("entries")):
+                                    path.write_text(raw_remote, encoding="utf-8")
+                                    changed_local = True
+                            except Exception:
+                                self._state_hashes[mod] = h_remote
+                        else:
+                            self._state_hashes[mod] = h_remote
+
+            # 2. Push ONLY modules whose local SHA-256 hash changed since last sync
+            for mod, path in file_map.items():
+                if not path.exists():
+                    continue
+                try:
+                    loc_obj = json.loads(path.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                if not isinstance(loc_obj, dict):
+                    continue
+                h_local = hashlib.sha256(
+                    json.dumps(loc_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
+                if self._state_hashes.get(mod) == h_local:
+                    continue
+                pst, pres = self._request(
+                    "POST",
+                    "/rest/v1/northstar_state?on_conflict=user_id,module",
+                    {
+                        "user_id": uid,
+                        "module": mod,
+                        "payload": loc_obj,
+                    },
+                    extra_headers={"Prefer": "resolution=merge-duplicates,return=representation"},
+                )
+                if 200 <= pst < 300:
+                    self._state_hashes[mod] = h_local
+                    if isinstance(pres, list) and pres:
+                        ts = str(pres[0].get("updated_at") or "").strip()
+                        if ts and ts > self._state_watermark:
+                            self._state_watermark = ts
+            if changed_local and self.on_local_updated:
+                self.on_local_updated()
+            return True
+        finally:
+            self._state_sync_busy = False
+
+    def sync_modules_async(self) -> None:
+        if not self.is_configured():
+            return
+        threading.Thread(target=self.sync_modules_once, daemon=True, name="sb-state-sync").start()
 
     def push_delete_async(self, lead_id: str) -> None:
         if not self.is_configured():

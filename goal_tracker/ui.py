@@ -140,6 +140,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self._supabase_timer_id: Optional[int] = None
         if self.supabase_sync.is_configured():
             self.supabase_sync.pull_async()
+            self.supabase_sync.sync_modules_async()
             self._supabase_timer_id = GLib.timeout_add_seconds(60, self._on_supabase_poll)
         else:
             self.cloud_sync.sync_async()
@@ -236,6 +237,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
     def _on_supabase_poll(self) -> bool:
         if getattr(self, "supabase_sync", None) is not None and self.supabase_sync.is_configured():
             self.supabase_sync.pull_async()
+            self.supabase_sync.sync_modules_async()
         return True
 
     def _sync_lead_action(self, result: dict) -> None:
