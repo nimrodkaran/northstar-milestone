@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v198</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v199</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3944,6 +3944,18 @@
       <div class="os-num-actions">
         <button type="button" id="os-hb-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-hb-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-confirm-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:320px; gap:14px;">
+      <div class="os-num-head">
+        <div id="os-cf-title" class="os-num-title">Confirm</div>
+        <div id="os-cf-sub" class="os-num-sub"></div>
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-cf-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-cf-ok" class="os-num-btn" style="border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.16); color:#fca5a5; cursor:pointer;">Clear All</button>
       </div>
     </div>
   </div>
@@ -10095,9 +10107,9 @@
 
           const tabBar = `
             <div class="os-seg" style="grid-template-columns:repeat(3,1fr);">
-              <button type="button" class="${goalDetailTab === "roadmap" ? "active" : ""}" data-os-gtab="roadmap">Roadmap <span style="opacity:0.6; font-weight:600;">${stonesDone}/${stones.length}</span></button>
-              <button type="button" class="${goalDetailTab === "milestones" ? "active" : ""}" data-os-gtab="milestones">Milestones <span style="opacity:0.6; font-weight:600;">${badgesDone}/${badgeDefs.length}</span></button>
-              <button type="button" class="${goalDetailTab === "history" ? "active" : ""}" data-os-gtab="history">History <span style="opacity:0.6; font-weight:600;">${entries.length}</span></button>
+              <button type="button" class="${goalDetailTab === "roadmap" ? "active" : ""}" data-os-gtab="roadmap" style="font-size:0.76rem; gap:4px; display:inline-flex; align-items:center; justify-content:center;">Roadmap <span style="font-size:0.64rem; opacity:0.65; font-variant-numeric:tabular-nums;">${stonesDone}/${stones.length}</span></button>
+              <button type="button" class="${goalDetailTab === "milestones" ? "active" : ""}" data-os-gtab="milestones" style="font-size:0.76rem; gap:4px; display:inline-flex; align-items:center; justify-content:center;">Milestones <span style="font-size:0.64rem; opacity:0.65; font-variant-numeric:tabular-nums;">${badgesDone}/${badgeDefs.length}</span></button>
+              <button type="button" class="${goalDetailTab === "history" ? "active" : ""}" data-os-gtab="history" style="font-size:0.76rem; gap:4px; display:inline-flex; align-items:center; justify-content:center;">History <span style="font-size:0.64rem; opacity:0.65; font-variant-numeric:tabular-nums;">${entries.length}</span></button>
             </div>`;
 
           let paneHtml = "";
@@ -10111,56 +10123,83 @@
               const nsDays = Number.isNaN(nsMs) ? 0 : Math.max(1, Math.ceil((nsMs - Date.now()) / 86400000));
               const nsPace = nsDays > 0 ? nsRem / nsDays : 0;
               bannerHtml = `
-                <div style="margin:0 13px 8px; padding:11px 12px; border-radius:11px; background:#121210; border:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:7px;">
+                <div style="margin:0 13px 10px; padding:12px 13px; border-radius:12px; background:#121210; border:1px solid rgba(255,255,255,0.09); display:flex; flex-direction:column; gap:8px;">
                   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                     <div>
-                      <div class="os-eyebrow" style="font-size:0.54rem;">Next Milestone</div>
-                      <div style="font-size:0.9rem; font-weight:800; color:var(--text); margin-top:1px;">${esc(nextStone.title || "")}</div>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="os-eyebrow" style="font-size:0.55rem;">Next Milestone</span>
+                        ${nsDays > 0 ? `<span style="font-size:0.62rem; font-weight:700; color:#fbbf24; background:rgba(251,191,36,0.12); border:1px solid rgba(251,191,36,0.28); padding:1px 6px; border-radius:999px; font-variant-numeric:tabular-nums;">${nsDays}d left</span>` : ""}
+                      </div>
+                      <div style="font-size:0.94rem; font-weight:800; color:var(--text); margin-top:3px;">${esc(nextStone.title || "")}</div>
                     </div>
                     <div style="text-align:right;">
-                      <div style="font-size:0.92rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(nsAmt)}</div>
-                      <div style="font-size:0.68rem; color:var(--muted);">${esc(nextStone.target_date || "—")}</div>
+                      <div style="font-size:0.96rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(nsAmt)}</div>
+                      <div style="font-size:0.68rem; color:var(--muted); margin-top:1px;">${nsPct.toFixed(1)}% · ${esc(nextStone.target_date || "—")}</div>
                     </div>
                   </div>
-                  <div class="os-bar-track" style="height:4px;"><div class="os-bar-fill" style="width:${nsPct.toFixed(1)}%;"></div></div>
+                  <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.07);"><div class="os-bar-fill" style="width:${nsPct.toFixed(1)}%; transition:width 0.25s ease;"></div></div>
                   <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--muted); font-variant-numeric:tabular-nums;">
                     <span>${fmtUsd(nsRem)} left</span>
-                    <span>${nsPace > 0 ? `${fmtUsd(nsPace)}/day` : "Reached"}</span>
+                    <span>${nsPace > 0 ? `${fmtUsd(nsPace)}/day pace` : "Reached"}</span>
                   </div>
                 </div>`;
             }
-            const stonesHtml = stones.length ? stones.map((st) => {
+            const stonesHtml = stones.length ? stones.map((st, idx) => {
               const amt = Number(st.amount || 0);
               const reached = earned >= amt && amt > 0;
               const isNext = !reached && !nextMarked;
               if (isNext) nextMarked = true;
-              return `<div class="os-milestone-row" style="${reached ? "background:rgba(52,211,153,0.05);" : ""}"><div><div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div><div class="os-habit-meta">${esc(st.target_date || "")}</div></div><span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span></div>`;
+              const isLast = idx === stones.length - 1;
+              const dotBg = reached ? "var(--sage)" : (isNext ? "#fbbf24" : "#181816");
+              const dotBorder = reached ? "var(--sage)" : (isNext ? "#fbbf24" : "rgba(255,255,255,0.25)");
+              const dotGlow = isNext ? "box-shadow:0 0 0 4px rgba(251,191,36,0.14);" : "";
+              return `<div style="display:flex; gap:11px; padding:0 14px; align-items:stretch;">
+                <div style="width:18px; display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
+                  <div style="width:12px; height:12px; border-radius:999px; background:${dotBg}; border:1.5px solid ${dotBorder}; margin-top:14px; display:flex; align-items:center; justify-content:center; font-size:0.55rem; font-weight:900; color:#0b1912; ${dotGlow}">${reached ? "✓" : ""}</div>
+                  ${!isLast ? `<div style="width:1.5px; flex:1; background:${reached ? "rgba(52,211,153,0.45)" : "rgba(255,255,255,0.09)"}; margin-top:3px;"></div>` : ""}
+                </div>
+                <div style="flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 12px; border-bottom:${isLast ? "none" : "1px solid rgba(255,255,255,0.05)"};">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name" style="font-size:0.86rem;">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div>
+                    <div class="os-habit-meta" style="margin-top:1px;">${esc(st.target_date || "")}</div>
+                  </div>
+                  <span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span>
+                </div>
+              </div>`;
             }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No stepping stones set yet.</div>`;
             paneHtml = `${bannerHtml}<div>${stonesHtml}</div>`;
           } else if (goalDetailTab === "milestones") {
             paneHtml = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 13px 10px;">
-              ${badgeDefs.map((b) => `
-                <div style="padding:10px 11px; border-radius:10px; border:1px solid ${b.unlocked ? "rgba(52,211,153,0.38)" : "rgba(255,255,255,0.07)"}; background:${b.unlocked ? "rgba(52,211,153,0.08)" : "#121210"};">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
+              ${badgeDefs.map((b, i) => {
+                const bpct = b.need > 0 ? Math.min(100, (earned / b.need) * 100) : 0;
+                return `
+                <div style="padding:11px 12px; border-radius:11px; border:1px solid ${b.unlocked ? "rgba(52,211,153,0.36)" : "rgba(255,255,255,0.075)"}; background:${b.unlocked ? "rgba(52,211,153,0.08)" : "#121210"}; display:flex; flex-direction:column; gap:5px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
                     <span style="font-size:0.8rem; font-weight:800; color:${b.unlocked ? "var(--sage)" : "var(--text)"};">${esc(b.title)}</span>
-                    ${b.unlocked ? `<span style="color:var(--sage); font-size:0.75rem; font-weight:800;">✓</span>` : ""}
+                    ${b.unlocked ? `<span style="color:var(--sage); font-size:0.75rem; font-weight:900;">✓</span>` : `<span style="font-size:0.62rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums;">${String(i + 1).padStart(2, "0")}</span>`}
                   </div>
-                  <div style="font-size:0.72rem; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums;">${b.need ? fmtUsd(b.need) : b.label}</div>
-                </div>`).join("")}
+                  <div style="font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;">${b.need ? fmtUsd(b.need) : b.label}</div>
+                  <div class="os-bar-track" style="height:3px; background:rgba(255,255,255,0.06); margin-top:2px;"><div class="os-bar-fill" style="width:${bpct.toFixed(0)}%;"></div></div>
+                </div>`;
+              }).join("")}
             </div>`;
           } else {
-            const histHdr = `<div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 6px;">
-              <span class="os-eyebrow">Income Log</span>
-              ${entries.length ? `<div style="display:flex; gap:6px;"><button type="button" class="os-chip-btn" id="os-inc-undo" style="height:24px; padding:0 8px; font-size:0.68rem;">Undo Last</button><button type="button" class="os-chip-btn" id="os-inc-clear" style="height:24px; padding:0 8px; font-size:0.68rem; color:var(--red);">Clear All</button></div>` : ""}
+            const totalLogged = entries.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+            const histHdr = `<div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 6px; gap:8px;">
+              <div>
+                <div class="os-eyebrow">Income Log</div>
+                ${entries.length ? `<div style="font-size:0.7rem; color:var(--muted); margin-top:1px; font-variant-numeric:tabular-nums;">${fmtUsd(totalLogged)} total · ${entries.length} ${entries.length === 1 ? "entry" : "entries"}</div>` : ""}
+              </div>
+              ${entries.length ? `<div style="display:flex; gap:6px;"><button type="button" class="os-chip-btn" id="os-inc-undo" style="height:26px; padding:0 9px; font-size:0.68rem;">Undo Last</button><button type="button" class="os-chip-btn" id="os-inc-clear" style="height:26px; padding:0 9px; font-size:0.68rem; color:#fca5a5; border-color:rgba(248,113,113,0.3);">Clear All</button></div>` : ""}
             </div>`;
             const rev = entries.map((en, idx) => ({ en, idx })).reverse();
             const histRows = rev.length ? rev.map(({ en, idx }) => `
-              <div class="os-milestone-row">
+              <div class="os-milestone-row" style="padding:10px 13px;">
                 <div style="min-width:0; flex:1;">
-                  <div class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums;">+${fmtUsd(en.amount)}</div>
-                  <div class="os-habit-meta">${esc(en.note || "Income")} · ${esc(String(en.created_at || "").slice(0, 10))}</div>
+                  <div class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.88rem;">+${fmtUsd(en.amount)}</div>
+                  <div class="os-habit-meta" style="margin-top:1px;">${esc(en.note || "Income")} · ${esc(String(en.created_at || "").slice(0, 10))}</div>
                 </div>
-                <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-inc-del="${idx}" aria-label="Delete entry">×</button>
+                <button type="button" data-os-inc-del="${idx}" aria-label="Delete entry" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>
               </div>`).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No entries yet. Log income above to start tracking.</div>`;
             paneHtml = `${histHdr}<div>${histRows}</div>`;
           }
@@ -11194,6 +11233,23 @@
       }
     });
 
+    document.getElementById("os-cf-cancel")?.addEventListener("click", () => {
+      document.getElementById("os-confirm-backdrop")?.classList.add("hidden");
+      window.__osConfirmCb = null;
+    });
+    document.getElementById("os-confirm-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-confirm-backdrop") {
+        e.target.classList.add("hidden");
+        window.__osConfirmCb = null;
+      }
+    });
+    document.getElementById("os-cf-ok")?.addEventListener("click", async () => {
+      const cb = window.__osConfirmCb;
+      window.__osConfirmCb = null;
+      document.getElementById("os-confirm-backdrop")?.classList.add("hidden");
+      if (cb) await cb();
+    });
+
     document.getElementById("view-goal")?.addEventListener("click", async (e) => {
       const gTab = e.target.closest("[data-os-gtab]");
       if (gTab) {
@@ -11209,11 +11265,18 @@
         return;
       }
       if (e.target.closest("#os-inc-clear") && osState.goal && Array.isArray(osState.goal.entries) && osState.goal.entries.length) {
-        if (!confirm("Clear all logged income entries?")) return;
-        const next = JSON.parse(JSON.stringify(osState.goal));
-        next.entries = [];
-        await pushOsModule("goal", next);
-        showGlobalToast("Cleared income log", false);
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        if (tEl) tEl.textContent = "Clear Income Log?";
+        if (sEl) sEl.textContent = `This will remove all ${osState.goal.entries.length} logged entries from your goal history.`;
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          const next = JSON.parse(JSON.stringify(osState.goal));
+          next.entries = [];
+          await pushOsModule("goal", next);
+          showGlobalToast("Cleared income log", false);
+        };
         return;
       }
       const incDel = e.target.closest("[data-os-inc-del]");
