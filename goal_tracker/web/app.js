@@ -2787,6 +2787,25 @@
   };
 
   window.handleActionResult = function (result) {
+    if (result.scope === "lead_send_phone") {
+      const btn = result.lead_id
+        ? document.querySelector(`[data-lead-send-phone="${CSS.escape(result.lead_id)}"]`)
+        : null;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = result.ok ? "Sent ✓" : "Failed";
+        btn.style.color = result.ok ? "#34d399" : "#f87171";
+        setTimeout(() => {
+          btn.textContent = "To Phone";
+          btn.style.color = "";
+        }, 2500);
+      }
+      if (result.message && typeof showFeedback === "function") {
+        showFeedback(result.message, !result.ok);
+      }
+      return;
+    }
+
     if (result.scope === "clipboard_read") {
       const raw = String(result.text || "").trim();
       if (!raw) return;
@@ -4351,6 +4370,9 @@
       }
       const sendPhoneBtn = e.target.closest("[data-lead-send-phone]");
       if (sendPhoneBtn) {
+        if (sendPhoneBtn.disabled) return;
+        sendPhoneBtn.disabled = true;
+        sendPhoneBtn.textContent = "Sending…";
         postAction({ action: "lead_send_phone", id: sendPhoneBtn.getAttribute("data-lead-send-phone") });
         return;
       }

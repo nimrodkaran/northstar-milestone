@@ -452,10 +452,10 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             lead = next((x for x in self.controller.leads_state.leads if x.id == lead_id), None)
             sb = getattr(self, "supabase_sync", None)
             if lead is None:
-                self._emit_action_result({"ok": False, "scope": "lead_inline", "message": "Lead not found."})
+                self._emit_action_result({"ok": False, "scope": "lead_send_phone", "lead_id": lead_id, "message": "Lead not found."})
                 return
             if sb is None or not sb.is_configured():
-                self._emit_action_result({"ok": False, "scope": "lead_inline", "message": "Supabase sync not configured."})
+                self._emit_action_result({"ok": False, "scope": "lead_send_phone", "lead_id": lead_id, "message": "Supabase sync not configured."})
                 return
             contact = str(lead.contact_info or "").strip()
             brand = str(lead.brand_name or "Lead").strip()
@@ -465,7 +465,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
 
             def _send_worker() -> None:
                 ok, msg = sb.send_phone_push(title=title, body=body, url="./")
-                GLib.idle_add(self._emit_action_result, {"ok": ok, "scope": "lead_inline", "message": msg})
+                GLib.idle_add(self._emit_action_result, {"ok": ok, "scope": "lead_send_phone", "lead_id": lead_id, "message": msg})
 
             threading.Thread(target=_send_worker, daemon=True, name="sb-send-phone").start()
             return
