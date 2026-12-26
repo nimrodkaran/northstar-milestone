@@ -2232,6 +2232,133 @@
       font-weight: 700;
       width: 100%;
     }
+    .os-hcat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .os-hcat-pill {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .os-hcat-pill.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.36);
+      color: var(--text);
+    }
+    .os-rest-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      margin-left: 4px;
+    }
+    .os-hstreak {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .os-hm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .os-hm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+    .os-hm-legend { display: inline-flex; align-items: center; gap: 3px; }
+    .os-hm-grid {
+      display: grid;
+      grid-template-columns: 14px repeat(16, 1fr);
+      gap: 3px;
+      align-items: center;
+    }
+    .os-hm-dow { font-size: 0.56rem; color: var(--muted); text-align: center; }
+    .os-hm-cell {
+      aspect-ratio: 1;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .os-hm-cell.l1 { background: rgba(45, 212, 191, 0.25); }
+    .os-hm-cell.l2 { background: rgba(45, 212, 191, 0.48); }
+    .os-hm-cell.l3 { background: rgba(45, 212, 191, 0.72); }
+    .os-hm-cell.l4 { background: rgba(45, 212, 191, 0.96); }
+    .os-hm-cell.is-today { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+    .os-hm-cell.is-future { opacity: 0.22; }
+    .os-wk-table { display: flex; flex-direction: column; gap: 1px; }
+    .os-wk-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(7, 26px);
+      gap: 4px;
+      align-items: center;
+      padding: 7px 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .os-wk-row.is-head {
+      border-top: none;
+      padding-top: 2px;
+      padding-bottom: 6px;
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .os-wk-name {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+    .os-wk-day { display: flex; flex-direction: column; line-height: 1.1; }
+    .os-wk-day.is-today { color: var(--text); font-weight: 800; }
+    .os-wk-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      color: transparent;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .os-wk-box.is-done {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #0b0b0a;
+    }
+    .os-wk-box.is-today:not(.is-done) {
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+    .os-wk-box.is-rest {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.12);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .os-wk-box.is-future { opacity: 0.3; pointer-events: none; }
     .row-sheet-backdrop {
       position: fixed;
       inset: 0;
@@ -3626,7 +3753,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v190</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v191</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9832,6 +9959,68 @@
         </div>` : ""}`;
     }
 
+    let habitFilterCat = "All";
+    function parseIsoLocal(iso) {
+      const [y, m, d] = String(iso || "").split("-").map(Number);
+      return new Date(y || 2026, (m || 1) - 1, d || 1);
+    }
+    function toIsoLocal(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+    function shiftIsoDays(iso, delta) {
+      const d = parseIsoLocal(iso);
+      d.setDate(d.getDate() + delta);
+      return toIsoLocal(d);
+    }
+    function isHabitScheduledOn(h, iso) {
+      const cad = String((h && h.cadence) || "daily").toLowerCase();
+      const dow = parseIsoLocal(iso).getDay(); // 0=Sun..6=Sat
+      if (cad === "weekdays") return dow >= 1 && dow <= 5;
+      if (cad === "weekends") return dow === 0 || dow === 6;
+      return true;
+    }
+    function isHabitDoneOn(h, iso) {
+      if (!h) return false;
+      if (h.habit_type === "count") {
+        const target = Math.max(1, Number(h.target_count || 1));
+        const dc = h.daily_counts && typeof h.daily_counts === "object" ? h.daily_counts : {};
+        return Number(dc[iso] || 0) >= target;
+      }
+      const cd = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+      return cd.includes(iso);
+    }
+    function computeHabitStreaks(h, todayIsoStr) {
+      let cur = 0;
+      let cursor = todayIsoStr;
+      for (let i = 0; i < 365; i++) {
+        if (!isHabitScheduledOn(h, cursor)) {
+          cursor = shiftIsoDays(cursor, -1);
+          continue;
+        }
+        if (isHabitDoneOn(h, cursor)) {
+          cur += 1;
+          cursor = shiftIsoDays(cursor, -1);
+        } else if (i === 0) {
+          cursor = shiftIsoDays(cursor, -1);
+        } else {
+          break;
+        }
+      }
+      let best = cur;
+      let run = 0;
+      for (let i = 364; i >= 0; i--) {
+        const iso = shiftIsoDays(todayIsoStr, -i);
+        if (!isHabitScheduledOn(h, iso)) continue;
+        if (isHabitDoneOn(h, iso)) {
+          run += 1;
+          if (run > best) best = run;
+        } else {
+          run = 0;
+        }
+      }
+      return { cur, best };
+    }
+
     function renderHabitsModule() {
       const el = document.getElementById("view-habits");
       if (!el) return;
@@ -9841,25 +10030,73 @@
         el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Habits</div><div class="os-empty-hint">No habits synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
         return;
       }
+      const activeList = list.filter((h) => h && !h.archived);
       const today = todayIso();
-      let doneCnt = 0;
-      const rowsHtml = list.map((h) => {
+      const cats = ["All"];
+      activeList.forEach((h) => {
+        const c = String(h.category || "").trim();
+        if (c && !cats.includes(c)) cats.push(c);
+      });
+      if (!cats.includes(habitFilterCat)) habitFilterCat = "All";
+
+      let schedToday = 0;
+      let doneToday = 0;
+      let bestStreakAll = 0;
+      activeList.forEach((h) => {
+        const st = computeHabitStreaks(h, today);
+        if (st.best > bestStreakAll) bestStreakAll = st.best;
+        if (isHabitScheduledOn(h, today)) {
+          schedToday += 1;
+          if (isHabitDoneOn(h, today)) doneToday += 1;
+        }
+      });
+
+      let rate7Num = 0;
+      let rate7Den = 0;
+      for (let i = 0; i < 7; i++) {
+        const iso = shiftIsoDays(today, -i);
+        activeList.forEach((h) => {
+          if (!isHabitScheduledOn(h, iso)) return;
+          rate7Den += 1;
+          if (isHabitDoneOn(h, iso)) rate7Num += 1;
+        });
+      }
+      const rate7Pct = rate7Den ? Math.round((rate7Num / rate7Den) * 100) : 0;
+
+      let checkins30 = 0;
+      for (let i = 0; i < 30; i++) {
+        const iso = shiftIsoDays(today, -i);
+        activeList.forEach((h) => {
+          if (isHabitDoneOn(h, iso)) checkins30 += 1;
+        });
+      }
+
+      const filtered = habitFilterCat === "All"
+        ? activeList
+        : activeList.filter((h) => String(h.category || "").trim() === habitFilterCat);
+
+      const rowsHtml = filtered.map((h) => {
         const isCount = h.habit_type === "count";
         const target = Math.max(1, Number(h.target_count || 1));
+        const unitTxt = h.unit ? ` ${esc(h.unit)}` : "";
         const dCounts = h.daily_counts && typeof h.daily_counts === "object" ? h.daily_counts : {};
         const cDates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
         const cur = isCount ? Number(dCounts[today] || 0) : (cDates.includes(today) ? 1 : 0);
         const done = isCount ? cur >= target : cur > 0;
-        if (done) doneCnt += 1;
+        const scheduled = isHabitScheduledOn(h, today);
         const pct = Math.min(100, (cur / target) * 100);
+        const st = computeHabitStreaks(h, today);
+        const metaTxt = `${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}`;
+        const restBadge = !scheduled ? `<span class="os-rest-pill">Rest day</span>` : "";
+        const streakHtml = `<span class="os-hstreak">${st.cur}d · Best ${st.best}d</span>`;
         return isCount ? `
-          <div class="os-hrow ${done ? "is-done" : ""}">
+          <div class="os-hrow ${done ? "is-done" : ""}" style="${!scheduled ? "opacity:0.65;" : ""}">
             <div class="os-habit-top">
-              <div>
-                <div class="os-habit-name">${esc(h.name || "Habit")}</div>
-                <div class="os-habit-meta">${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}</div>
+              <div style="min-width:0;">
+                <div class="os-habit-name">${esc(h.name || "Habit")}${restBadge}</div>
+                <div class="os-habit-meta">${metaTxt} · ${streakHtml}</div>
               </div>
-              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${cur} <span style="color:var(--muted); font-weight:500;">/ ${target}</span></span>
+              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums; white-space:nowrap;">${cur} <span style="color:var(--muted); font-weight:500;">/ ${target}${unitTxt}</span></span>
             </div>
             <div class="os-bar-track" style="height:5px;"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%;"></div></div>
             <div class="os-habit-btns">
@@ -9869,24 +10106,100 @@
               <button type="button" class="os-chip-btn is-sage" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
             </div>
           </div>` : `
-          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}">
+          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}" style="${!scheduled ? "opacity:0.65;" : ""}">
             <div style="min-width:0; flex:1;">
-              <div class="os-habit-name">${esc(h.name || "Habit")}</div>
-              <div class="os-habit-meta">${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}</div>
+              <div class="os-habit-name">${esc(h.name || "Habit")}${restBadge}</div>
+              <div class="os-habit-meta">${metaTxt} · ${streakHtml}</div>
             </div>
             <button type="button" class="os-check-circle ${done ? "is-done" : ""}" data-os-htog="${esc(h.id)}" aria-label="${done ? "Undo" : "Mark done"}">✓</button>
           </div>`;
       }).join("");
-      const overallPct = list.length ? Math.round((doneCnt / list.length) * 100) : 0;
+
+      const overallPct = schedToday ? Math.round((doneToday / schedToday) * 100) : 0;
+
+      // 16-week heatmap (Mon..Sun rows, 16 week columns ending on current week)
+      const todayDate = parseIsoLocal(today);
+      const todayDowMon0 = (todayDate.getDay() + 6) % 7;
+      const thisMondayIso = shiftIsoDays(today, -todayDowMon0);
+      const hmStartIso = shiftIsoDays(thisMondayIso, -15 * 7);
+      const dowLabels = ["M", "", "W", "", "F", "", "S"];
+      let hmCellsHtml = "";
+      for (let row = 0; row < 7; row++) {
+        hmCellsHtml += `<div class="os-hm-dow">${dowLabels[row]}</div>`;
+        for (let col = 0; col < 16; col++) {
+          const iso = shiftIsoDays(hmStartIso, col * 7 + row);
+          const isFuture = iso > today;
+          const isToday = iso === today;
+          let lv = "";
+          if (!isFuture && activeList.length) {
+            let sDen = 0;
+            let sDone = 0;
+            activeList.forEach((h) => {
+              if (!isHabitScheduledOn(h, iso)) return;
+              sDen += 1;
+              if (isHabitDoneOn(h, iso)) sDone += 1;
+            });
+            if (sDen > 0 && sDone > 0) {
+              const r = sDone / sDen;
+              lv = r >= 0.99 ? "l4" : r >= 0.66 ? "l3" : r >= 0.33 ? "l2" : "l1";
+            }
+          }
+          hmCellsHtml += `<div class="os-hm-cell ${lv}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}" title="${iso}"></div>`;
+        }
+      }
+
+      // 7-day checklist (current week Mon..Sun)
+      const wkDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const wkIsos = Array.from({ length: 7 }, (_, i) => shiftIsoDays(thisMondayIso, i));
+      const wkHeadHtml = `<div class="os-wk-row is-head"><div style="text-align:left; font-size:0.62rem; font-weight:700; letter-spacing:0.06em;">HABIT</div>${wkIsos.map((iso, i) => {
+        const dNum = parseIsoLocal(iso).getDate();
+        return `<div class="os-wk-day${iso === today ? " is-today" : ""}"><span>${wkDays[i]}</span><span>${dNum}</span></div>`;
+      }).join("")}</div>`;
+      const wkRowsHtml = activeList.map((h) => {
+        const cells = wkIsos.map((iso) => {
+          const done = isHabitDoneOn(h, iso);
+          const sched = isHabitScheduledOn(h, iso);
+          const isToday = iso === today;
+          const isFuture = iso > today;
+          const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
+          return `<button type="button" class="${cls}" data-os-hwk="${esc(h.id)}|${iso}" aria-label="${esc(h.name || "Habit")} ${iso}">${done ? "✓" : (!sched ? "–" : "")}</button>`;
+        }).join("");
+        return `<div class="os-wk-row"><div class="os-wk-name">${esc(h.name || "Habit")}</div>${cells}</div>`;
+      }).join("");
+
       el.innerHTML = `
-        <div class="os-card" style="gap:7px;">
+        <div class="os-card" style="gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="os-eyebrow">Today's Consistency</span>
-            <span style="font-size:0.84rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneCnt} / ${list.length} · ${overallPct}%</span>
+            <span class="os-eyebrow">Today's Check-In</span>
+            <span style="font-size:0.84rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} · ${overallPct}%</span>
           </div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${overallPct}%;"></div></div>
+          ${cats.length > 2 ? `<div class="os-hcat-pills">${cats.map((c) => `<button type="button" class="os-hcat-pill${habitFilterCat === c ? " active" : ""}" data-os-hcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
         </div>
-        <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
+        <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits in this category.</div>`}</div>
+        <div class="os-card" style="gap:10px;">
+          <div class="os-eyebrow">Consistency Overview</div>
+          <div class="os-stat-rail" style="grid-template-columns:repeat(3,1fr);">
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Best Streak</div><div class="os-stat-val">${bestStreakAll}d</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">7-Day Rate</div><div class="os-stat-val">${rate7Pct}%</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">30D Check-Ins</div><div class="os-stat-val">${checkins30}</div></div>
+          </div>
+          <div class="os-hm-wrap">
+            <div class="os-hm-top">
+              <span class="os-eyebrow" style="font-size:0.58rem;">16-Week Heatmap</span>
+              <span class="os-hm-legend">Less <span class="os-hm-cell" style="width:8px;height:8px;"></span><span class="os-hm-cell l1" style="width:8px;height:8px;"></span><span class="os-hm-cell l2" style="width:8px;height:8px;"></span><span class="os-hm-cell l3" style="width:8px;height:8px;"></span><span class="os-hm-cell l4" style="width:8px;height:8px;"></span> More</span>
+            </div>
+            <div class="os-hm-grid">${hmCellsHtml}</div>
+          </div>
+        </div>
+        ${activeList.length ? `
+        <div class="os-card" style="padding:13px 0 6px; gap:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 4px;">
+            <span class="os-eyebrow">7-Day Checklist</span>
+            <span style="font-size:0.65rem; color:var(--muted);">Tap day to toggle</span>
+          </div>
+          <div class="os-wk-table">${wkHeadHtml}${wkRowsHtml}</div>
+        </div>` : ""}`;
     }
 
     const NW_ASSET_CATS = ["Cash", "Bank", "Investments", "Equity", "Other"];
@@ -10619,6 +10932,33 @@
 
     document.getElementById("view-habits")?.addEventListener("click", async (e) => {
       if (!osState.habits || !Array.isArray(osState.habits.habits)) return;
+      const catBtn = e.target.closest("[data-os-hcat]");
+      if (catBtn) {
+        habitFilterCat = catBtn.getAttribute("data-os-hcat") || "All";
+        renderHabitsModule();
+        return;
+      }
+      const wkBtn = e.target.closest("[data-os-hwk]");
+      if (wkBtn) {
+        const [hid, iso] = String(wkBtn.getAttribute("data-os-hwk") || "").split("|");
+        if (!hid || !iso) return;
+        const next = JSON.parse(JSON.stringify(osState.habits));
+        const h = next.habits.find((x) => x.id === hid);
+        if (!h) return;
+        if (h.habit_type === "count") {
+          const target = Math.max(1, Number(h.target_count || 1));
+          h.daily_counts = h.daily_counts || {};
+          const curVal = Number(h.daily_counts[iso] || 0);
+          h.daily_counts[iso] = curVal >= target ? 0 : target;
+        } else {
+          h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+          const i = h.completed_dates.indexOf(iso);
+          if (i >= 0) h.completed_dates.splice(i, 1);
+          else h.completed_dates.push(iso);
+        }
+        await pushOsModule("habits", next);
+        return;
+      }
       const decBtn = e.target.closest("[data-os-hdec]");
       const addBtn = e.target.closest("[data-os-hadd]");
       const togBtn = e.target.closest("[data-os-htog]");
