@@ -3862,7 +3862,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v213</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v214</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10647,18 +10647,20 @@
       }).join("");
 
       el.innerHTML = `
-        <div class="os-card" style="gap:10px; padding:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-            <span class="os-eyebrow">Today's Check-In</span>
-            <span style="font-size:0.86rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} <span style="color:var(--muted); font-weight:600; font-size:0.74rem;">· ${overallPct}%</span></span>
+        <div class="os-card" style="padding:0; gap:0; overflow:hidden;">
+          <div style="padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; border-bottom:1px solid rgba(255,255,255,0.065);">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+              <span class="os-eyebrow">Today's Check-In</span>
+              <span style="font-size:0.86rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} <span style="color:var(--muted); font-weight:600; font-size:0.74rem;">· ${overallPct}%</span></span>
+            </div>
+            <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div class="os-hcat-pills" style="margin-top:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;">${cats.map((c) => `<button type="button" class="os-hcat-pill${habitFilterCat === c ? " active" : ""}" data-os-hcat="${esc(c)}" style="border-color:transparent; background:${habitFilterCat === c ? "rgba(255,255,255,0.12)" : "transparent"}; padding:0 9px;">${esc(c)}</button>`).join("")}</div>
+              <button type="button" id="os-hb-add-btn" class="os-chip-btn" style="height:26px; padding:0 10px; font-size:0.72rem; font-weight:700; flex-shrink:0; border-radius:999px; background:#f5f4f0; color:#11110f; border-color:#f5f4f0;">+ New</button>
+            </div>
           </div>
-          <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <div class="os-hcat-pills" style="margin-top:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;">${cats.map((c) => `<button type="button" class="os-hcat-pill${habitFilterCat === c ? " active" : ""}" data-os-hcat="${esc(c)}" style="border-color:transparent; background:${habitFilterCat === c ? "rgba(255,255,255,0.12)" : "transparent"}; padding:0 9px;">${esc(c)}</button>`).join("")}</div>
-            <button type="button" id="os-hb-add-btn" class="os-chip-btn" style="height:26px; padding:0 10px; font-size:0.72rem; font-weight:700; flex-shrink:0; border-radius:999px; background:#f5f4f0; color:#11110f; border-color:#f5f4f0;">+ New</button>
-          </div>
+          <div class="os-habit-list" style="border:none; border-radius:0; background:transparent;">${rowsHtml || `<div class="os-empty-hint" style="padding:14px;">No active habits in this category.</div>`}</div>
         </div>
-        <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits in this category.</div>`}</div>
         <div class="os-card" style="gap:10px;">
           <div class="os-eyebrow">Consistency Overview</div>
           <div class="os-stat-rail is-3">
