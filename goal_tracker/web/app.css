@@ -8,9 +8,9 @@
   --text-primary: #f5f4f0;
   --text-secondary: #a3a19a;
   --text-muted: #6e6c66;
-  --gold: #22d3ee;
-  --gold-soft: rgba(34, 211, 238, 0.12);
-  --gold-border: rgba(34, 211, 238, 0.30);
+  --gold: #f5f4f0;
+  --gold-soft: rgba(245, 244, 240, 0.11);
+  --gold-border: rgba(245, 244, 240, 0.26);
   --sage: #34d399;
   --sage-deep: #10b981;
   --sage-soft: rgba(52, 211, 153, 0.11);
@@ -63,7 +63,7 @@ input[type="number"]::-webkit-outer-spin-button {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(65% 45% at 22% 0%, rgba(34, 211, 238, 0.06), transparent 68%),
+    radial-gradient(65% 45% at 22% 0%, rgba(245, 244, 240, 0.06), transparent 68%),
     radial-gradient(55% 45% at 85% 0%, rgba(52, 211, 153, 0.05), transparent 68%);
   z-index: 0;
 }
@@ -1199,7 +1199,7 @@ input:focus {
 .badge-card.unlocked {
   opacity: 1;
   border-color: var(--gold-border);
-  background: linear-gradient(180deg, rgba(34, 211, 238, 0.08), var(--bg-inset));
+  background: linear-gradient(180deg, rgba(245, 244, 240, 0.08), var(--bg-inset));
 }
 
 .badge-icon {
@@ -1675,12 +1675,12 @@ input:focus {
 
 .header-actions > .btn:last-child {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
   color: var(--gold);
 }
 
 .header-actions > .btn:last-child:hover {
-  background: rgba(34, 211, 238, 0.2);
+  background: rgba(245, 244, 240, 0.2);
 }
 
 .nav-tab.active svg {
@@ -1861,8 +1861,8 @@ input:focus {
 }
 
 .habit-order-btn:hover:not(:disabled) {
-  background: rgba(34, 211, 238, 0.14);
-  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(245, 244, 240, 0.14);
+  border-color: rgba(245, 244, 240, 0.45);
   color: var(--accent-gold);
 }
 
@@ -2719,7 +2719,7 @@ input[type="time"]:focus {
 
 .recap-verdict.mixed {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.06);
+  background: rgba(245, 244, 240, 0.06);
 }
 
 .recap-verdict.needs_lift {
@@ -2911,7 +2911,7 @@ input[type="time"]:focus {
 }
 
 .cal-day-btn.today {
-  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(245, 244, 240, 0.55);
 }
 
 .cal-day-btn.selected {
@@ -3052,7 +3052,7 @@ input[type="time"]:focus {
   gap: 12px;
   padding: 11px 14px;
   border-radius: 12px;
-  background: rgba(34, 211, 238, 0.1);
+  background: rgba(245, 244, 240, 0.1);
   border: 1px solid var(--gold-border);
   font-size: 0.8rem;
   color: var(--text-primary);
@@ -3391,7 +3391,7 @@ input[type="time"]:focus {
 .focus-mode-pills .btn-mini.active,
 .focus-presets-row .btn-mini.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.16);
+  background: rgba(245, 244, 240, 0.16);
   color: var(--gold);
 }
 
@@ -3544,7 +3544,7 @@ input[type="time"]:focus {
   width: 440px;
   height: 440px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.1) 0%, rgba(52, 211, 153, 0.04) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(245, 244, 240, 0.1) 0%, rgba(52, 211, 153, 0.04) 45%, transparent 72%);
   pointer-events: none;
 }
 
@@ -3579,7 +3579,7 @@ input[type="time"]:focus {
   stroke-dasharray: 1231.50;
   stroke-dashoffset: 1231.50;
   transition: stroke-dashoffset 0.35s ease;
-  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.38));
+  filter: drop-shadow(0 0 12px rgba(245, 244, 240, 0.38));
 }
 
 .focus-ring-center {
@@ -3840,7 +3840,7 @@ input[type="time"]:focus {
 
 .cd-tab-btn.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
   color: var(--gold);
 }
 
@@ -3907,7 +3907,7 @@ input[type="time"]:focus {
 }
 
 .leads-kpi-card.active-kpi {
-  background: rgba(34, 211, 238, 0.1) !important;
+  background: rgba(245, 244, 240, 0.1) !important;
   box-shadow: inset 0 -2px 0 var(--gold) !important;
 }
 
@@ -4141,7 +4141,7 @@ textarea.lead-contact-input {
 
 .leads-status-pills .btn-mini.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.16);
+  background: rgba(245, 244, 240, 0.16);
   color: var(--gold);
 }
 
@@ -4297,7 +4297,7 @@ input.lead-card-brand-input {
 }
 
 .lead-card-status-btn[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); font-weight: 700; }
-.lead-card-status-btn[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(34, 211, 238, 0.14); font-weight: 700; }
+.lead-card-status-btn[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(245, 244, 240, 0.14); font-weight: 700; }
 .lead-card-status-btn[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
 .lead-card-status-btn[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
 .lead-card-status-btn[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
@@ -4334,7 +4334,7 @@ input.lead-card-brand-input {
   align-items: center;
   gap: 4px;
   border: 1px solid var(--gold-border);
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
   color: var(--gold);
   border-radius: 7px;
   padding: 3px 8px;
@@ -4405,7 +4405,7 @@ input.lead-card-brand-input {
 .lead-card-badge.is-today {
   color: var(--gold);
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
 }
 
 .lead-card-badge.is-deal {
@@ -4639,7 +4639,7 @@ input.lead-card-brand-input {
 
 /* Editable Spreadsheet Cells */
 .leads-new-row td {
-  background: rgba(34, 211, 238, 0.04);
+  background: rgba(245, 244, 240, 0.04);
   border-bottom: 1px solid var(--gold-border) !important;
 }
 
@@ -4766,7 +4766,7 @@ input.lead-card-brand-input {
 #leads-view-sheet .sheet-cell-input:focus,
 #leads-view-sheet .sheet-cell-select:focus {
   box-shadow: inset 0 0 0 1.5px var(--gold);
-  background: rgba(34, 211, 238, 0.06);
+  background: rgba(245, 244, 240, 0.06);
 }
 
 #leads-view-sheet .sheet-url {
@@ -5140,7 +5140,7 @@ textarea:focus {
 }
 
 .dp-day.selected {
-  background: rgba(34, 211, 238, 0.2);
+  background: rgba(245, 244, 240, 0.2);
   border-color: var(--gold-border);
   color: var(--gold);
   font-weight: 700;
@@ -5160,7 +5160,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .lead-status-pill[data-status="Won"] { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.1); }
-.lead-status-pill[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(34, 211, 238, 0.14); }
+.lead-status-pill[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(245, 244, 240, 0.14); }
 .lead-status-pill[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.35); background: rgba(96, 165, 250, 0.1); }
 .lead-status-pill[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.1); }
 .lead-status-pill[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.1); }
@@ -5234,7 +5234,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .habits-matrix-table th.today-col {
   color: var(--gold);
-  background: rgba(34, 211, 238, 0.06);
+  background: rgba(245, 244, 240, 0.06);
   border-radius: 6px 6px 0 0;
 }
 
@@ -5310,7 +5310,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .lead-problem-chip.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.16);
+  background: rgba(245, 244, 240, 0.16);
   color: var(--gold);
 }
 
@@ -5514,7 +5514,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .habit-cat-pill.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.16);
+  background: rgba(245, 244, 240, 0.16);
   color: var(--gold);
 }
 
@@ -5535,7 +5535,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .sheet-rownum-cell[data-row-lead-id]:hover {
-  background: rgba(34, 211, 238, 0.14);
+  background: rgba(245, 244, 240, 0.14);
   color: var(--gold) !important;
 }
 
@@ -5659,7 +5659,7 @@ select option {
 }
 
 .sp-option.active {
-  background: rgba(34, 211, 238, 0.14);
+  background: rgba(245, 244, 240, 0.14);
   color: var(--gold);
   font-weight: 700;
 }
@@ -5765,7 +5765,7 @@ select option {
 
 .lead-channel-chip.active {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.16);
+  background: rgba(245, 244, 240, 0.16);
   color: var(--gold);
 }
 
@@ -5823,7 +5823,7 @@ select option {
 
 .sheet-touch-plus:hover:not(:disabled) {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.14);
+  background: rgba(245, 244, 240, 0.14);
   color: var(--gold);
 }
 
@@ -5857,7 +5857,7 @@ select option {
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--gold);
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
   border: 1px solid var(--gold-border);
   border-radius: 999px;
   padding: 1px 8px;
@@ -6185,7 +6185,7 @@ select option {
 
 .cmd-palette-item.selected,
 .cmd-palette-item:hover {
-  background: rgba(34, 211, 238, 0.12);
+  background: rgba(245, 244, 240, 0.12);
   border-color: var(--gold-border);
 }
 
@@ -6202,8 +6202,8 @@ select option {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--gold);
-  background: rgba(34, 211, 238, 0.1);
-  border: 1px solid rgba(34, 211, 238, 0.22);
+  background: rgba(245, 244, 240, 0.1);
+  border: 1px solid rgba(245, 244, 240, 0.22);
   border-radius: 5px;
   padding: 1px 6px;
   flex-shrink: 0;
@@ -6553,7 +6553,7 @@ tr:hover .sheet-pin-btn,
 
 .ana-hero-card.gold {
   border-color: var(--gold-border);
-  background: linear-gradient(180deg, rgba(34, 211, 238, 0.1), var(--bg-inset));
+  background: linear-gradient(180deg, rgba(245, 244, 240, 0.1), var(--bg-inset));
 }
 
 .ana-hero-card.sage {
@@ -6740,7 +6740,7 @@ tr:hover .sheet-pin-btn,
 
 .ana-row-card:hover:not(.no-click) {
   border-color: var(--gold-border);
-  background: rgba(34, 211, 238, 0.06);
+  background: rgba(245, 244, 240, 0.06);
 }
 
 .ana-row-card.no-click {
@@ -6847,7 +6847,7 @@ tr:hover .sheet-pin-btn,
 }
 
 .lm-inline-btn:hover {
-  background: rgba(34, 211, 238, 0.22);
+  background: rgba(245, 244, 240, 0.22);
 }
 
 .lm-contact-area {
@@ -7248,7 +7248,7 @@ tr:hover .sheet-pin-btn,
 }
 
 .leads-table tbody tr.is-selected td {
-  background: rgba(34, 211, 238, 0.1) !important;
+  background: rgba(245, 244, 240, 0.1) !important;
 }
 
 .leads-table tbody tr.is-selected td.sheet-rownum-cell {
@@ -7257,8 +7257,8 @@ tr:hover .sheet-pin-btn,
 
 .lead-card.is-selected {
   border-color: var(--gold-border) !important;
-  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25);
-  background: linear-gradient(180deg, rgba(34, 211, 238, 0.08), var(--bg-card));
+  box-shadow: 0 0 0 1px rgba(245, 244, 240, 0.25);
+  background: linear-gradient(180deg, rgba(245, 244, 240, 0.08), var(--bg-card));
 }
 
 .desktop-bulk-bar {
