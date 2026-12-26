@@ -4297,7 +4297,7 @@ input.lead-card-brand-input {
 }
 
 .lead-card-status-btn[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); font-weight: 700; }
-.lead-card-status-btn[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(245, 244, 240, 0.14); font-weight: 700; }
+.lead-card-status-btn[data-status="Booked"] { color: #f59e0b; border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.12); font-weight: 700; }
 .lead-card-status-btn[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
 .lead-card-status-btn[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
 .lead-card-status-btn[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
@@ -4916,7 +4916,7 @@ textarea:focus {
 }
 
 .sheet-cell-select[data-status="Won"] { color: #34d399; font-weight: 700; }
-.sheet-cell-select[data-status="Booked"] { color: var(--gold); font-weight: 700; }
+.sheet-cell-select[data-status="Booked"] { color: #f59e0b; font-weight: 700; }
 .sheet-cell-select[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
 .sheet-cell-select[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
 .sheet-cell-select[data-status="Called"] { color: #a78bfa; }
@@ -4975,7 +4975,7 @@ textarea:focus {
 }
 
 .sheet-ro-status[data-status="Won"] { color: #34d399; font-weight: 700; }
-.sheet-ro-status[data-status="Booked"] { color: var(--gold); font-weight: 700; }
+.sheet-ro-status[data-status="Booked"] { color: #f59e0b; font-weight: 700; }
 .sheet-ro-status[data-status="Replied"] { color: #60a5fa; font-weight: 600; }
 .sheet-ro-status[data-status="Follow-up"] { color: #fbbf24; font-weight: 600; }
 .sheet-ro-status[data-status="Called"] { color: #a78bfa; }
@@ -5160,7 +5160,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .lead-status-pill[data-status="Won"] { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.1); }
-.lead-status-pill[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: rgba(245, 244, 240, 0.14); }
+.lead-status-pill[data-status="Booked"] { color: #f59e0b; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
 .lead-status-pill[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.35); background: rgba(96, 165, 250, 0.1); }
 .lead-status-pill[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.1); }
 .lead-status-pill[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.1); }
@@ -6920,7 +6920,7 @@ tr:hover .sheet-pin-btn,
 }
 
 .lm-status-btn[data-status="Won"] { color: var(--sage); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); }
-.lm-status-btn[data-status="Booked"] { color: var(--gold); border-color: var(--gold-border); background: var(--gold-soft); }
+.lm-status-btn[data-status="Booked"] { color: #f59e0b; border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.12); }
 .lm-status-btn[data-status="Replied"] { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); background: rgba(96, 165, 250, 0.1); }
 .lm-status-btn[data-status="Follow-up"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
 .lm-status-btn[data-status="Called"] { color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); background: rgba(167, 139, 250, 0.1); }
@@ -6937,7 +6937,7 @@ tr:hover .sheet-pin-btn,
 #app-status-popover .sp-option { font-weight: 700; }
 .sp-check { font-weight: 700; min-width: 12px; text-align: right; }
 #app-status-popover .sp-option[data-st="Won"] { color: var(--sage); }
-#app-status-popover .sp-option[data-st="Booked"] { color: var(--gold); }
+#app-status-popover .sp-option[data-st="Booked"] { color: #f59e0b; }
 #app-status-popover .sp-option[data-st="Replied"] { color: #60a5fa; }
 #app-status-popover .sp-option[data-st="Follow-up"] { color: #fbbf24; }
 #app-status-popover .sp-option[data-st="Called"] { color: #a78bfa; }
@@ -7312,7 +7312,7 @@ tr:hover .sheet-pin-btn,
 .sp-option[data-sp-status="Didn't Connect"] { color: var(--text-muted); }
 .sp-option[data-sp-status="Follow-up"] { color: #fbbf24; }
 .sp-option[data-sp-status="Replied"] { color: #60a5fa; }
-.sp-option[data-sp-status="Booked"] { color: var(--gold); }
+.sp-option[data-sp-status="Booked"] { color: #f59e0b; }
 .sp-option[data-sp-status="Won"] { color: #34d399; }
 .sp-option[data-sp-status="Lost"] { color: #fca5a5; }
 
