@@ -2831,7 +2831,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v142</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v143</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5710,7 +5710,7 @@
           ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
           : "");
         const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
-        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
+        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
         const chHtml = formatChannelsSubHtml(l);
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
@@ -5876,7 +5876,7 @@
           ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
           : "");
         const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
-        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : fuBucket === "today" ? " (Today)" : "";
+        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
         const chHtml = formatChannelsSubHtml(l);
         const dealVal = Number(l.deal_value || 0);
         const siteStr = String(l.website_url || "").trim();
