@@ -1265,9 +1265,15 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 5px;
-      margin-top: 3px;
+      margin-top: 2px;
       font-size: 0.77rem;
       color: var(--muted);
+    }
+    .lead-item > .lead-sub-row {
+      margin-top: -2px;
+    }
+    .lead-item > .lead-contact-name {
+      margin-top: -2px;
     }
     .lead-site-link {
       color: var(--gold);
@@ -1370,6 +1376,11 @@
       color: var(--gold);
       border-color: var(--gold-border);
       background: var(--gold-soft);
+    }
+    .lead-badge.is-upcoming {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.34);
+      background: rgba(251, 191, 36, 0.08);
     }
     .lead-badge.is-deal {
       color: var(--sage);
@@ -3007,7 +3018,7 @@
 
       <section id="view-list" class="hidden">
         <div id="kpi-strip" class="kpi-strip"></div>
-        <div class="card" style="gap:8px; padding:10px;">
+        <div class="stack" style="gap:8px; margin-top:2px;">
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -3155,7 +3166,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v179</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v180</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5273,7 +5284,7 @@
       if (!el) return;
       const k = computeKpis();
       const primary = [
-        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "kpi-gold", color: "#a78bfa" },
+        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "", color: "#a78bfa" },
         { key: "__added_today__", label: "ADDED TODAY", val: `+${k.addedToday}`, cls: "kpi-green", color: "var(--sage)" },
         { key: "To Call", label: "TO CALL", val: `${k.toCallToday}/${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
         { key: "Follow-up", label: "FOLLOW UP", val: `${k.dueToday}/${k.counts["Follow-up"]}`, cls: "kpi-amber", color: "#fbbf24" },
@@ -6358,7 +6369,7 @@
           const fuBucket = cardLead.follow_up_bucket || (fuIso && cardLead.status !== "Won" && cardLead.status !== "Lost"
             ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
             : "");
-          const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+          const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : fuBucket === "upcoming" ? "is-upcoming" : "";
           const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
           const chHtml = formatChannelsSubHtml(cardLead);
           const dealVal = Number(cardLead.deal_value || 0);
@@ -6537,7 +6548,7 @@
         const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
           ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
           : "");
-        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : fuBucket === "upcoming" ? "is-upcoming" : "";
         const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
         const chHtml = formatChannelsSubHtml(l);
         const dealVal = Number(l.deal_value || 0);
@@ -8886,7 +8897,7 @@
       const fuBucket = lead.follow_up_bucket || (fuIso && lead.status !== "Won" && lead.status !== "Lost"
         ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
         : "");
-      const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+      const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : fuBucket === "upcoming" ? "is-upcoming" : "";
       const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
       const chHtml = formatChannelsSubHtml(lead);
       const dealVal = Number(lead.deal_value || 0);
