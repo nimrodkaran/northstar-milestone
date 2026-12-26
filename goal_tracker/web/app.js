@@ -2795,13 +2795,12 @@
         btn.disabled = false;
         btn.textContent = result.ok ? "Sent ✓" : "Failed";
         btn.style.color = result.ok ? "#34d399" : "#f87171";
+        btn.title = result.message || "Send call-back notification to phone";
         setTimeout(() => {
           btn.textContent = "To Phone";
           btn.style.color = "";
+          btn.title = "Send call-back notification to phone";
         }, 2500);
-      }
-      if (result.message && typeof showFeedback === "function") {
-        showFeedback(result.message, !result.ok);
       }
       return;
     }
