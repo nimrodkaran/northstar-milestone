@@ -2122,6 +2122,116 @@
       cursor: text;
     }
     .sheet-touch-num:active { background: var(--gold-soft); }
+    .os-num-card {
+      width: 100%;
+      max-width: 350px;
+      background: #161614;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+    .os-num-head { display: flex; flex-direction: column; gap: 3px; }
+    .os-num-title { font-size: 1.02rem; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+    .os-num-sub { font-size: 0.76rem; color: var(--muted); }
+    .os-num-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 54px;
+      padding: 0 12px;
+      background: #0e0e0d;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .os-num-field:focus-within {
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+    }
+    .os-num-affix {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .os-num-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+    .os-num-input::selection { background: rgba(255, 255, 255, 0.22); color: #fff; }
+    .os-num-clear {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .os-num-clear:active { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+    .os-num-preview {
+      font-size: 0.74rem;
+      color: var(--muted);
+      min-height: 16px;
+      margin-top: -6px;
+      padding-left: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .os-num-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .os-num-preset-btn {
+      flex: 1 0 auto;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cfcec8;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .os-num-preset-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.38);
+      color: #fff;
+    }
+    .os-num-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .os-num-btn {
+      height: 42px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      width: 100%;
+    }
     .row-sheet-backdrop {
       position: fixed;
       inset: 0;
@@ -3516,7 +3626,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v189</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v190</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3554,15 +3664,22 @@
   </nav>
 
   <div id="os-num-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="notif-lead-card" style="max-width:340px; padding:16px; gap:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div id="os-num-title" style="font-size:0.95rem; font-weight:800; color:var(--text);">Set Minutes</div>
-        <button type="button" id="os-num-close" class="dial-handoff-close" aria-label="Close">×</button>
+    <div class="os-num-card">
+      <div class="os-num-head">
+        <div id="os-num-title" class="os-num-title">Set Value</div>
+        <div id="os-num-sub" class="os-num-sub"></div>
       </div>
-      <input id="os-num-input" class="os-input" type="number" inputmode="numeric" style="height:40px; font-size:1rem; font-weight:700;" />
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" id="os-num-cancel" class="os-btn-ghost">Cancel</button>
-        <button type="button" id="os-num-ok" class="os-btn-solid">Save</button>
+      <div class="os-num-field">
+        <span id="os-num-prefix" class="os-num-affix hidden">$</span>
+        <input id="os-num-input" class="os-num-input" type="number" inputmode="numeric" />
+        <span id="os-num-suffix" class="os-num-affix hidden">min</span>
+        <button type="button" id="os-num-clear" class="os-num-clear" aria-label="Clear">×</button>
+      </div>
+      <div id="os-num-preview" class="os-num-preview"></div>
+      <div id="os-num-presets" class="os-num-presets hidden"></div>
+      <div class="os-num-actions">
+        <button type="button" id="os-num-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-num-ok" class="os-btn-solid os-num-btn">Save</button>
       </div>
     </div>
   </div>
@@ -9890,13 +10007,74 @@
     let focusTaskLabel = "";
     let focusCategory = "Work";
     let osNumModalCb = null;
+    let osNumModalOpts = {};
 
-    function openOsNumModal(title, initialVal, minVal, maxVal, cb) {
+    function updateOsNumPreview() {
+      const inp = document.getElementById("os-num-input");
+      const prev = document.getElementById("os-num-preview");
+      const clr = document.getElementById("os-num-clear");
+      const presetsEl = document.getElementById("os-num-presets");
+      if (!inp) return;
+      const raw = String(inp.value || "").trim();
+      const num = Number(raw);
+      if (clr) clr.style.visibility = raw ? "visible" : "hidden";
+      if (prev) {
+        if (!raw || !Number.isFinite(num)) {
+          prev.textContent = osNumModalOpts.rangeText || "";
+        } else if (osNumModalOpts.prefix === "$") {
+          prev.textContent = `Target: $${Math.round(num).toLocaleString("en-US")}`;
+        } else if (osNumModalOpts.suffix === "min") {
+          const m = Math.round(num);
+          prev.textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim() : `${m} minutes`;
+        } else {
+          prev.textContent = osNumModalOpts.rangeText || "";
+        }
+      }
+      if (presetsEl) {
+        presetsEl.querySelectorAll("[data-os-num-preset]").forEach((b) => {
+          b.classList.toggle("active", raw !== "" && Number(b.getAttribute("data-os-num-preset")) === Math.round(num));
+        });
+      }
+    }
+
+    function openOsNumModal(title, initialVal, minVal, maxVal, cb, opts) {
       const bd = document.getElementById("os-num-backdrop");
       const tEl = document.getElementById("os-num-title");
+      const subEl = document.getElementById("os-num-sub");
+      const preEl = document.getElementById("os-num-prefix");
+      const sufEl = document.getElementById("os-num-suffix");
+      const presetsEl = document.getElementById("os-num-presets");
       const inp = document.getElementById("os-num-input");
       if (!bd || !inp) return;
+      const o = opts || {};
+      osNumModalOpts = {
+        prefix: o.prefix || "",
+        suffix: o.suffix || "",
+        rangeText: o.hint || "",
+      };
       if (tEl) tEl.textContent = title;
+      if (subEl) {
+        subEl.textContent = o.subtitle || "";
+        subEl.style.display = o.subtitle ? "block" : "none";
+      }
+      if (preEl) {
+        preEl.textContent = o.prefix || "";
+        preEl.classList.toggle("hidden", !o.prefix);
+      }
+      if (sufEl) {
+        sufEl.textContent = o.suffix || "";
+        sufEl.classList.toggle("hidden", !o.suffix);
+      }
+      if (presetsEl) {
+        const list = Array.isArray(o.presets) ? o.presets : [];
+        if (list.length) {
+          presetsEl.innerHTML = list.map((p) => `<button type="button" class="os-num-preset-btn" data-os-num-preset="${p.value}">${esc(p.label)}</button>`).join("");
+          presetsEl.classList.remove("hidden");
+        } else {
+          presetsEl.innerHTML = "";
+          presetsEl.classList.add("hidden");
+        }
+      }
       inp.min = String(minVal);
       inp.max = String(maxVal);
       inp.value = String(initialVal);
@@ -9904,6 +10082,7 @@
         const n = Math.round(Number(raw));
         if (Number.isFinite(n) && n >= minVal && n <= maxVal) cb(n);
       };
+      updateOsNumPreview();
       bd.classList.remove("hidden");
       setTimeout(() => { inp.focus(); inp.select(); }, 40);
     }
@@ -9912,8 +10091,20 @@
       if (bd) bd.classList.add("hidden");
       osNumModalCb = null;
     }
-    document.getElementById("os-num-close")?.addEventListener("click", closeOsNumModal);
     document.getElementById("os-num-cancel")?.addEventListener("click", closeOsNumModal);
+    document.getElementById("os-num-clear")?.addEventListener("click", () => {
+      const inp = document.getElementById("os-num-input");
+      if (inp) { inp.value = ""; inp.focus(); updateOsNumPreview(); }
+    });
+    document.getElementById("os-num-presets")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-os-num-preset]");
+      if (!btn) return;
+      const inp = document.getElementById("os-num-input");
+      if (inp) {
+        inp.value = btn.getAttribute("data-os-num-preset") || "";
+        updateOsNumPreview();
+      }
+    });
     document.getElementById("os-num-backdrop")?.addEventListener("click", (e) => {
       if (e.target && e.target.id === "os-num-backdrop") closeOsNumModal();
     });
@@ -9924,6 +10115,7 @@
       closeOsNumModal();
       if (cb) cb(v);
     });
+    document.getElementById("os-num-input")?.addEventListener("input", updateOsNumPreview);
     document.getElementById("os-num-input")?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -10188,10 +10380,20 @@
       }
       if (e.target.closest("#os-nw-set-goal")) {
         const cur = Number((osState.net_worth && osState.net_worth.goal_target) || (osState.goal && osState.goal.target_amount) || 0);
-        openOsNumModal("Net Worth Goal ($)", cur, 100, 1000000000, async (n) => {
+        openOsNumModal("Net Worth Goal", cur, 100, 1000000000, async (n) => {
           const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
           next.goal_target = n;
           await pushOsModule("net_worth", next);
+        }, {
+          subtitle: "Target wealth milestone",
+          prefix: "$",
+          presets: [
+            { label: "$100K", value: 100000 },
+            { label: "$250K", value: 250000 },
+            { label: "$500K", value: 500000 },
+            { label: "$1M", value: 1000000 },
+            { label: "$5M", value: 5000000 },
+          ],
         });
         return;
       }
@@ -10293,20 +10495,40 @@
         return;
       }
       if (e.target.closest("#os-focus-clock") && focusKind === "timer") {
-        openOsNumModal("Custom Timer (minutes)", focusPresetMin, 1, 360, (n) => {
+        openOsNumModal("Custom Timer", focusPresetMin, 1, 360, (n) => {
           stopFocusInterval();
           focusPresetMin = n;
           focusRemainSec = n * 60;
           renderFocusModule();
+        }, {
+          subtitle: "Minutes per focus session",
+          suffix: "min",
+          presets: [
+            { label: "15m", value: 15 },
+            { label: "25m", value: 25 },
+            { label: "45m", value: 45 },
+            { label: "60m", value: 60 },
+            { label: "90m", value: 90 },
+          ],
         });
         return;
       }
       if (e.target.closest("#os-focus-edit-goal")) {
         const curGoal = Number((osState.focus && osState.focus.daily_goal_minutes) || 120);
-        openOsNumModal("Daily Focus Goal (minutes)", curGoal, 5, 1440, async (n) => {
+        openOsNumModal("Daily Focus Goal", curGoal, 5, 1440, async (n) => {
           const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
           next.daily_goal_minutes = n;
           await pushOsModule("focus", next);
+        }, {
+          subtitle: "Daily deep-work target",
+          suffix: "min",
+          presets: [
+            { label: "1h", value: 60 },
+            { label: "1.5h", value: 90 },
+            { label: "2h", value: 120 },
+            { label: "3h", value: 180 },
+            { label: "4h", value: 240 },
+          ],
         });
         return;
       }
@@ -10332,11 +10554,20 @@
         const elapsedMin = focusKind === "stopwatch"
           ? Math.max(1, Math.round(focusElapsedSec / 60))
           : Math.max(1, Math.round((focusPresetMin * 60 - focusRemainSec) / 60) || focusPresetMin);
-        openOsNumModal("Log Focus Session (minutes)", elapsedMin, 1, 720, async (n) => {
+        openOsNumModal("Log Focus Session", elapsedMin, 1, 720, async (n) => {
           stopFocusInterval();
           focusRemainSec = focusPresetMin * 60;
           focusElapsedSec = 0;
           await logFocusSession(n);
+        }, {
+          subtitle: "Adjust duration before saving",
+          suffix: "min",
+          presets: [
+            { label: "15m", value: 15 },
+            { label: "25m", value: 25 },
+            { label: "45m", value: 45 },
+            { label: "60m", value: 60 },
+          ],
         });
         return;
       }
