@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v196</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v197</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3888,7 +3888,7 @@
       </div>
       <div class="os-num-field">
         <span id="os-num-prefix" class="os-num-affix hidden">$</span>
-        <input id="os-num-input" class="os-num-input" type="number" inputmode="numeric" />
+        <input id="os-num-input" class="os-num-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" />
         <span id="os-num-suffix" class="os-num-affix hidden">min</span>
         <button type="button" id="os-num-clear" class="os-num-clear" aria-label="Clear">×</button>
       </div>
@@ -3920,7 +3920,7 @@
           <button type="button" data-os-hb-type="count">Count / Reps</button>
         </div>
         <div id="os-hb-count-row" class="hidden" style="display:grid; grid-template-columns:1fr 1.15fr; gap:8px;">
-          <input id="os-hb-target" class="os-input" type="number" inputmode="numeric" placeholder="Target (e.g. 20)" style="height:38px;" />
+          <input id="os-hb-target" class="os-input" type="text" inputmode="numeric" data-comma-num="1" autocomplete="off" placeholder="Target (e.g. 20)" style="height:38px;" />
           <input id="os-hb-unit" class="os-input" type="text" placeholder="Unit (e.g. Leads)" style="height:38px;" />
         </div>
         <div>
@@ -10064,7 +10064,7 @@
         <div class="os-card">
           <div class="os-eyebrow">Record Progress</div>
           <div class="os-habit-btns">
-            <input id="os-inc-amt" class="os-input" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; height:36px;" />
+            <input id="os-inc-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="flex:1; height:36px;" />
             <button type="button" class="os-btn-solid" id="os-inc-add">+ Add Income</button>
           </div>
           <div class="os-habit-btns">
@@ -10451,7 +10451,7 @@
             </button>
           </div>
           <div class="os-habit-btns" style="gap:6px;">
-            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; height:36px;" />
+            <input id="os-nw-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="flex:1; height:36px;" />
             <button type="button" id="os-nw-add-btn" class="os-btn-solid">+ Add ${nwAddType === "liability" ? "Liability" : "Asset"}</button>
           </div>
         </div>
@@ -10492,6 +10492,35 @@
     let focusTickId = null;
     let focusTaskLabel = "";
     let focusCategory = "Work";
+    function parseCommaNum(v) {
+      return Number(String(v || "").replace(/,/g, "").trim());
+    }
+    function fmtCommaInput(v) {
+      const clean = String(v || "").replace(/[^\d.]/g, "");
+      if (!clean) return "";
+      const parts = clean.split(".");
+      const intPart = parts[0].replace(/^0+(?=\d)/, "");
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return parts.length > 1 ? `${formattedInt}.${parts[1].slice(0, 2)}` : formattedInt;
+    }
+    document.addEventListener("input", (e) => {
+      const inp = e.target;
+      if (!inp || !inp.hasAttribute || !inp.hasAttribute("data-comma-num")) return;
+      const raw = String(inp.value || "");
+      const caret = typeof inp.selectionStart === "number" ? inp.selectionStart : raw.length;
+      const digitsBefore = raw.slice(0, caret).replace(/[^\d.]/g, "").length;
+      const formatted = fmtCommaInput(raw);
+      if (formatted === raw) return;
+      inp.value = formatted;
+      let pos = 0;
+      let seen = 0;
+      while (pos < formatted.length && seen < digitsBefore) {
+        if (/[\d.]/.test(formatted[pos])) seen += 1;
+        pos += 1;
+      }
+      try { inp.setSelectionRange(pos, pos); } catch (_err) {}
+    }, true);
+
     let osNumModalCb = null;
     let osNumModalOpts = {};
 
@@ -10501,7 +10530,7 @@
       const clr = document.getElementById("os-num-clear");
       const presetsEl = document.getElementById("os-num-presets");
       if (!inp) return;
-      const raw = String(inp.value || "").trim();
+      const raw = String(inp.value || "").replace(/,/g, "").trim();
       const num = Number(raw);
       if (clr) clr.style.visibility = raw ? "visible" : "hidden";
       if (prev) {
@@ -10563,9 +10592,9 @@
       }
       inp.min = String(minVal);
       inp.max = String(maxVal);
-      inp.value = String(initialVal);
+      inp.value = fmtCommaInput(String(initialVal));
       osNumModalCb = (raw) => {
-        const n = Math.round(Number(raw));
+        const n = Math.round(parseCommaNum(raw));
         if (Number.isFinite(n) && n >= minVal && n <= maxVal) cb(n);
       };
       updateOsNumPreview();
@@ -10587,7 +10616,7 @@
       if (!btn) return;
       const inp = document.getElementById("os-num-input");
       if (inp) {
-        inp.value = btn.getAttribute("data-os-num-preset") || "";
+        inp.value = fmtCommaInput(btn.getAttribute("data-os-num-preset") || "");
         updateOsNumPreview();
       }
     });
@@ -10912,7 +10941,7 @@
       if (e.target.closest("#os-nw-add-btn")) {
         const name = ((document.getElementById("os-nw-name") || {}).value || "").trim();
         const cat = String(nwAddCat || "Other").trim();
-        const amt = Number((document.getElementById("os-nw-amt") || {}).value || 0);
+        const amt = parseCommaNum((document.getElementById("os-nw-amt") || {}).value || 0);
         if (!name || !(amt > 0)) return;
         const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
         const key = nwAddType === "liability" ? "liabilities" : "assets";
@@ -11092,7 +11121,7 @@
       if (qBtn) amt = Number(qBtn.getAttribute("data-os-quick-inc") || 0);
       else if (addBtn) {
         const inp = document.getElementById("os-inc-amt");
-        amt = Number((inp && inp.value) || 0);
+        amt = parseCommaNum((inp && inp.value) || 0);
         if (inp) inp.value = "";
       } else return;
       if (!osState.goal || !(amt > 0)) return;
@@ -11139,7 +11168,7 @@
         hbFormType = habitObj.habit_type === "count" ? "count" : "check";
         hbFormCat = habitObj.category || "Work";
         hbFormCad = String(habitObj.cadence || "daily").toLowerCase();
-        if (targetEl) targetEl.value = String(habitObj.target_count || 10);
+        if (targetEl) targetEl.value = fmtCommaInput(String(habitObj.target_count || 10));
         if (unitEl) unitEl.value = habitObj.unit || "";
       } else {
         editingHabitId = null;
@@ -11187,7 +11216,7 @@
     document.getElementById("os-hb-save")?.addEventListener("click", async () => {
       const name = String(((document.getElementById("os-hb-name") || {}).value) || "").trim();
       if (!name) return;
-      const targetRaw = Number(((document.getElementById("os-hb-target") || {}).value) || 1);
+      const targetRaw = parseCommaNum(((document.getElementById("os-hb-target") || {}).value) || 1);
       const targetCount = hbFormType === "count" ? Math.max(1, Math.round(targetRaw || 1)) : 1;
       const unit = hbFormType === "count" ? String(((document.getElementById("os-hb-unit") || {}).value) || "").trim() : "";
       const next = osState.habits && Array.isArray(osState.habits.habits)
