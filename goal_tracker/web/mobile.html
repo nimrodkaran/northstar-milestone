@@ -3862,7 +3862,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v214</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v215</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10523,7 +10523,7 @@
         return "";
       };
 
-      const rowsHtml = filtered.map((h) => {
+      const rowsHtml = filtered.map((h, idx) => {
         const isCount = h.habit_type === "count";
         const target = Math.max(1, Number(h.target_count || 1));
         const unitTxt = h.unit ? ` ${esc(h.unit)}` : "";
@@ -10538,7 +10538,7 @@
         const catTxt = String(h.category || "").trim();
         const bestTxt = st.cur === 0 && st.best > 0 ? ` · Best ${st.best}d` : "";
         const liveStreak = st.cur > 0 ? `<span class="os-hstreak-pill">${st.cur}d</span>` : "";
-        const dragGrip = `<span class="os-hdrag-handle" data-os-hdrag="${esc(h.id)}" aria-label="Drag to reorder"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span>`;
+        const dragGrip = `<span class="os-hdrag-handle" data-os-hdrag="${esc(h.id)}" aria-label="Drag to reorder"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span><span class="os-hnum" style="min-width:16px; font-size:0.72rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; flex-shrink:0;">${idx + 1}</span>`;
         const metaRow = `<div class="os-hmeta-row"><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${liveStreak}</div>`;
 
         if (!scheduled && !done && cur === 0) {
@@ -12305,6 +12305,12 @@
         row.classList.add("is-dragging");
         if (navigator.vibrate) try { navigator.vibrate(14); } catch (_e) {}
       }
+      function renumberVisibleRows() {
+        if (!dragList) return;
+        dragList.querySelectorAll(".os-hrow[data-os-hid] .os-hnum").forEach((el, i) => {
+          el.textContent = String(i + 1);
+        });
+      }
       function moveDrag(clientY) {
         if (!dragRow || !dragList) return;
         const dy = clientY - dragStartY;
@@ -12319,14 +12325,15 @@
           const dMid = dr.top + dr.height / 2;
           if (dMid < mid && sib.compareDocumentPosition(dragRow) & Node.DOCUMENT_POSITION_FOLLOWING) {
             dragList.insertBefore(dragRow, sib);
-            dragStartY += r.top - dr.top + (dragRow.getBoundingClientRect().top - r.top);
             dragStartY = clientY;
             dragRow.style.transform = `translateY(0px) scale(1.015)`;
+            renumberVisibleRows();
             break;
           } else if (dMid > mid && sib.compareDocumentPosition(dragRow) & Node.DOCUMENT_POSITION_PRECEDING) {
             dragList.insertBefore(dragRow, sib.nextSibling);
             dragStartY = clientY;
             dragRow.style.transform = `translateY(0px) scale(1.015)`;
+            renumberVisibleRows();
             break;
           }
         }
