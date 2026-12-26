@@ -3848,7 +3848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v210</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v211</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3886,7 +3886,7 @@
     </button>
   </nav>
 
-  <div id="os-num-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="os-num-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:185;">
     <div class="os-num-card">
       <div class="os-num-head">
         <div id="os-num-title" class="os-num-title">Set Value</div>
@@ -4033,7 +4033,7 @@
         <button type="button" class="os-chip-btn" id="os-hcal-next" style="height:28px; width:28px; padding:0;">›</button>
       </div>
       <div id="os-hcal-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;"></div>
-      <div style="font-size:0.68rem; color:var(--muted); text-align:center;">Tap any past or today date to toggle completion</div>
+      <div id="os-hcal-hint" style="font-size:0.68rem; color:var(--muted); text-align:center;">Tap any past or today date to toggle completion</div>
     </div>
   </div>
   <div id="os-nw-edit-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
@@ -12081,6 +12081,8 @@
       gEl.innerHTML = html;
       const moPct = sched ? Math.round((doneCnt / sched) * 100) : 0;
       if (sEl) sEl.textContent = `${st.cur}d streak · Best ${st.best}d · ${moPct}% this month`;
+      const hintEl = document.getElementById("os-hcal-hint");
+      if (hintEl) hintEl.textContent = h.habit_type === "count" ? "Tap any past or today date to log count" : "Tap any past or today date to toggle completion";
     }
     function openHabitCalModal(hid) {
       hcalHabitId = hid;
