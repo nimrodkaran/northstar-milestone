@@ -3872,7 +3872,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v220</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v221</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4016,6 +4016,10 @@
         <button type="button" id="os-gl-save" class="os-btn-solid os-num-btn">Save</button>
       </div>
     </div>
+  </div>
+  <div id="os-undo-toast" class="hidden" role="status" style="position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:165; height:38px; padding:0 8px 0 14px; border-radius:999px; border:1px solid rgba(255,255,255,0.14); background:#1d1d1a; color:var(--text); font-size:0.78rem; font-weight:600; box-shadow:0 12px 28px rgba(0,0,0,0.62); display:inline-flex; align-items:center; gap:10px; max-width:92vw;">
+    <span id="os-undo-msg" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Updated</span>
+    <button type="button" id="os-undo-btn" style="height:26px; padding:0 11px; border-radius:999px; border:none; background:#f5f4f0; color:#11110f; font-size:0.74rem; font-weight:800; cursor:pointer; flex-shrink:0;">Undo</button>
   </div>
   <button type="button" id="os-focus-live-pill" class="hidden" style="position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:66; height:32px; padding:0 13px; border-radius:999px; border:1px solid rgba(52,211,153,0.45); background:rgba(20,20,18,0.96); color:var(--sage); font-size:0.76rem; font-weight:800; font-variant-numeric:tabular-nums; box-shadow:0 10px 26px rgba(0,0,0,0.55); display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
     <span style="width:7px; height:7px; border-radius:999px; background:var(--sage);"></span>
@@ -11896,15 +11900,44 @@
       const dBtn = e.target.closest("[data-os-hb-cad]");
       if (dBtn) { hbFormCad = dBtn.getAttribute("data-os-hb-cad") || "daily"; syncHabitModalUi(); return; }
     });
+    let osUndoSnap = null;
+    let osUndoTimer = null;
+    function showHabitUndoToast(msg, prevHabits) {
+      const el = document.getElementById("os-undo-toast");
+      const mEl = document.getElementById("os-undo-msg");
+      if (!el || !mEl || !prevHabits) return;
+      osUndoSnap = prevHabits;
+      mEl.textContent = msg;
+      el.classList.remove("hidden");
+      if (osUndoTimer) clearTimeout(osUndoTimer);
+      osUndoTimer = setTimeout(() => {
+        el.classList.add("hidden");
+        osUndoSnap = null;
+        osUndoTimer = null;
+      }, 5000);
+    }
+    document.getElementById("os-undo-btn")?.addEventListener("click", async () => {
+      const snap = osUndoSnap;
+      osUndoSnap = null;
+      if (osUndoTimer) { clearTimeout(osUndoTimer); osUndoTimer = null; }
+      document.getElementById("os-undo-toast")?.classList.add("hidden");
+      if (snap) {
+        await pushOsModule("habits", snap);
+        showGlobalToast("Undone", false);
+      }
+    });
+
     document.getElementById("os-hb-del")?.addEventListener("click", async () => {
       if (!editingHabitId || !osState.habits || !Array.isArray(osState.habits.habits)) return;
+      const prevSnap = JSON.parse(JSON.stringify(osState.habits));
       const next = JSON.parse(JSON.stringify(osState.habits));
       const idx = next.habits.findIndex((x) => x.id === editingHabitId);
       if (idx >= 0) {
+        const delName = next.habits[idx].name || "Habit";
         next.habits.splice(idx, 1);
         closeHabitFormModal();
         await pushOsModule("habits", next);
-        showGlobalToast("Habit deleted", false);
+        showHabitUndoToast(`Deleted ${delName}`, prevSnap);
       }
     });
     document.getElementById("os-hb-save")?.addEventListener("click", async () => {
@@ -12034,6 +12067,7 @@
       const addBtn = e.target.closest("[data-os-hadd]");
       const togBtn = e.target.closest("[data-os-htog]");
       if (!decBtn && !addBtn && !togBtn) return;
+      const prevToggleSnap = JSON.parse(JSON.stringify(osState.habits));
       const next = JSON.parse(JSON.stringify(osState.habits));
       const today = todayIso();
       const hid = (decBtn && decBtn.getAttribute("data-os-hdec"))
@@ -12041,6 +12075,7 @@
         || (togBtn && togBtn.getAttribute("data-os-htog"));
       const h = next.habits.find((x) => x.id === hid);
       if (!h) return;
+      let toastMsg = `Updated ${h.name || "Habit"}`;
       if (decBtn) {
         h.daily_counts = h.daily_counts || {};
         h.daily_counts[today] = Math.max(0, Number(h.daily_counts[today] || 0) - 1);
@@ -12048,13 +12083,15 @@
         const step = Number(addBtn.getAttribute("data-os-hstep") || 1);
         h.daily_counts = h.daily_counts || {};
         h.daily_counts[today] = Math.max(0, Number(h.daily_counts[today] || 0) + step);
+        toastMsg = `+${step} ${h.name || "Habit"}`;
       } else if (togBtn) {
         h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
         const i = h.completed_dates.indexOf(today);
-        if (i >= 0) h.completed_dates.splice(i, 1);
-        else h.completed_dates.push(today);
+        if (i >= 0) { h.completed_dates.splice(i, 1); toastMsg = `Unchecked ${h.name || "Habit"}`; }
+        else { h.completed_dates.push(today); toastMsg = `Completed ${h.name || "Habit"}`; }
       }
       await pushOsModule("habits", next);
+      showHabitUndoToast(toastMsg, prevToggleSnap);
     });
 
     // --- Active Focus Pill click ---
