@@ -250,6 +250,7 @@
       background: #181816;
       border: 1px solid rgba(52, 211, 153, 0.45);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
     }
     .dial-handoff-meta { min-width: 0; flex: 1; }
     .dial-handoff-title {
@@ -3118,7 +3119,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v174</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v175</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8853,7 +8854,7 @@
           <button type="button" class="dial-handoff-close" data-notif-lead-close="1" aria-label="Close">×</button>
         </div>
         ${cname ? `<div style="font-size:0.84rem; font-weight:600; color:var(--text);">👤 ${esc(cname)}</div>` : ""}
-        ${renderContactLinks(lead.contact_info, lead, false, false)}
+        ${buildContactLinks(lead, false, false)}
         ${lead.problem_found ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Problem Found</div><div class="notif-lead-val" style="color:var(--text);">${esc(lead.problem_found)}</div></div>` : ""}
         ${lead.notes ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Notes</div><div class="notif-lead-val">${esc(lead.notes)}</div></div>` : ""}
         <div class="notif-lead-foot">
