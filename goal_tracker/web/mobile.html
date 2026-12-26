@@ -233,6 +233,65 @@
     .tab-btn.active {
       color: var(--gold);
     }
+    .dial-handoff-banner {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      max-width: 536px;
+      margin: 0 auto;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: #181816;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .dial-handoff-meta { min-width: 0; flex: 1; }
+    .dial-handoff-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dial-handoff-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      margin-top: 1px;
+    }
+    .dial-handoff-call {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #34d399;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .dial-handoff-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #121210;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .ptr-indicator {
       height: 0;
       opacity: 0;
@@ -2631,6 +2690,14 @@
       <div class="auth-gate-foot">Protected by Supabase Auth &amp; Row-Level Security</div>
     </div>
   </div>
+  <div id="dial-handoff-banner" class="dial-handoff-banner hidden" role="alert">
+    <div class="dial-handoff-meta">
+      <div id="dial-handoff-title" class="dial-handoff-title">Call Lead</div>
+      <div id="dial-handoff-sub" class="dial-handoff-sub"></div>
+    </div>
+    <a id="dial-handoff-call" class="dial-handoff-call" href="#">Call</a>
+    <button id="dial-handoff-close" type="button" class="dial-handoff-close" aria-label="Dismiss">×</button>
+  </div>
   <header>
     <div class="header-inner">
       <div class="brand-lockup">
@@ -2979,7 +3046,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v170</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v171</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8625,6 +8692,14 @@
             payload: joinPayload,
             ref: "1",
           }));
+          const dialJoin = { config: { broadcast: { self: false } } };
+          if (s && s.access_token) dialJoin.access_token = s.access_token;
+          rtSocket.send(JSON.stringify({
+            topic: "realtime:northstar-dial",
+            event: "phx_join",
+            payload: dialJoin,
+            ref: "2",
+          }));
           if (rtHb) clearInterval(rtHb);
           rtHb = setInterval(() => {
             if (rtSocket && rtSocket.readyState === WebSocket.OPEN) {
@@ -8641,6 +8716,9 @@
                 if (isEditingLeadInline()) return;
                 if (!getOfflineQueue().length) fetchLeads(false);
               }, 250);
+            } else if (msg && msg.event === "broadcast" && msg.payload && msg.payload.event === "dial_handoff") {
+              const p = msg.payload.payload || {};
+              showDialHandoffBanner(p);
             }
           } catch (_e) {}
         };
@@ -8648,6 +8726,49 @@
           if (rtHb) { clearInterval(rtHb); rtHb = null; }
         };
       } catch (_e) {}
+    }
+
+    function showDialHandoffBanner(p) {
+      const banner = document.getElementById("dial-handoff-banner");
+      const titleEl = document.getElementById("dial-handoff-title");
+      const subEl = document.getElementById("dial-handoff-sub");
+      const callEl = document.getElementById("dial-handoff-call");
+      const title = String((p && p.title) || "Call Lead").trim();
+      const phone = String((p && p.phone) || "").trim();
+      const body = String((p && p.body) || phone || "Sent from desktop").trim();
+      const tel = phone.replace(/[^\d+]/g, "");
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = body;
+      if (callEl) {
+        if (tel.replace(/\D/g, "").length >= 7) {
+          callEl.href = `tel:${tel}`;
+          callEl.classList.remove("hidden");
+        } else {
+          callEl.classList.add("hidden");
+        }
+      }
+      if (banner) banner.classList.remove("hidden");
+      try {
+        const cap = window.Capacitor;
+        const ln = cap && cap.Plugins && cap.Plugins.LocalNotifications;
+        if (ln && typeof ln.schedule === "function") {
+          ln.schedule({
+            notifications: [{
+              id: Math.floor(Date.now() % 2000000000),
+              title,
+              body,
+              schedule: { at: new Date(Date.now() + 250) },
+            }],
+          }).catch(() => {});
+        }
+      } catch (_e) {}
+    }
+    const dialCloseBtn = document.getElementById("dial-handoff-close");
+    if (dialCloseBtn) {
+      dialCloseBtn.addEventListener("click", () => {
+        const banner = document.getElementById("dial-handoff-banner");
+        if (banner) banner.classList.add("hidden");
+      });
     }
 
     // In-app call-back reminder checker (runs every 30s while app is open)

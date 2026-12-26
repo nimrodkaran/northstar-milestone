@@ -652,9 +652,43 @@ class SupabaseLeadsSync:
         lid, rev = queued
         threading.Thread(target=self._delete_queued, args=(lid, rev), daemon=True, name="sb-delete").start()
 
-    def send_phone_push(self, title: str, body: str, url: str = "./") -> tuple[bool, str]:
+    def send_phone_push(
+        self,
+        title: str,
+        body: str,
+        url: str = "./",
+        lead_id: str = "",
+        brand: str = "",
+        name: str = "",
+        phone: str = "",
+    ) -> tuple[bool, str]:
         if not self.is_configured():
             return False, "Supabase sync is not configured."
+        bc_ok = False
+        bc_status, _bc_data = self._request(
+            "POST",
+            "/realtime/v1/api/broadcast",
+            {
+                "messages": [
+                    {
+                        "topic": "northstar-dial",
+                        "event": "dial_handoff",
+                        "payload": {
+                            "lead_id": str(lead_id or ""),
+                            "brand": str(brand or "").strip(),
+                            "name": str(name or "").strip(),
+                            "phone": str(phone or "").strip(),
+                            "title": str(title or "Northstar CRM").strip(),
+                            "body": str(body or "").strip(),
+                            "ts": int(time.time() * 1000),
+                        },
+                    }
+                ]
+            },
+        )
+        if 200 <= bc_status < 300:
+            bc_ok = True
+
         status, data = self._request(
             "POST",
             "/functions/v1/send-push",
@@ -665,17 +699,16 @@ class SupabaseLeadsSync:
                 "url": str(url or "./").strip(),
             },
         )
-        if 200 <= status < 300:
-            sent = 0
-            if isinstance(data, dict):
-                try:
-                    sent = int(data.get("sent", 0) or 0)
-                except (TypeError, ValueError):
-                    sent = 0
-            if sent > 0:
-                return True, "Sent to phone!"
-            return False, "No active Web Push subscription found on phone."
+        wp_sent = 0
+        if 200 <= status < 300 and isinstance(data, dict):
+            try:
+                wp_sent = int(data.get("sent", 0) or 0)
+            except (TypeError, ValueError):
+                wp_sent = 0
+
+        if bc_ok or wp_sent > 0:
+            return True, "Sent to phone!"
         detail = str(data or "").strip()
         if len(detail) > 120:
             detail = detail[:120] + "…"
-        return False, f"Push failed ({status}): {detail or 'Check send-push function'}"
+        return False, f"Push failed ({status or bc_status}): {detail or 'Check Supabase connection'}"

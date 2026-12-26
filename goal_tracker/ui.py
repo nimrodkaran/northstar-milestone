@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from pathlib import Path
 from typing import Optional
@@ -460,11 +461,21 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             contact = str(lead.contact_info or "").strip()
             brand = str(lead.brand_name or "Lead").strip()
             name = str(lead.contact_name or "").strip()
+            m_phone = re.search(r"\+?\d[\d\s\-().]{6,}\d", contact)
+            phone = m_phone.group(0).strip() if m_phone else ""
             title = f"Call {brand}" + (f" · {name}" if name else "")
-            body = contact if contact else "Tap to open Northstar CRM."
+            body = phone if phone else (contact if contact else "Tap to open Northstar CRM.")
 
             def _send_worker() -> None:
-                ok, msg = sb.send_phone_push(title=title, body=body, url="./")
+                ok, msg = sb.send_phone_push(
+                    title=title,
+                    body=body,
+                    url="./",
+                    lead_id=lead_id,
+                    brand=brand,
+                    name=name,
+                    phone=phone,
+                )
                 GLib.idle_add(self._emit_action_result, {"ok": ok, "scope": "lead_send_phone", "lead_id": lead_id, "message": msg})
 
             threading.Thread(target=_send_worker, daemon=True, name="sb-send-phone").start()
