@@ -1334,11 +1334,13 @@
     }
     .sheet-wrap {
       margin-top: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      overflow-x: auto;
+      overflow: auto;
+      max-height: calc(100dvh - 205px);
+      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
     .sheet-table {
@@ -1347,6 +1349,12 @@
       border-collapse: separate;
       border-spacing: 0;
       font-size: 0.78rem;
+    }
+    .sheet-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      box-shadow: 0 1px 0 var(--border-strong);
     }
     .sheet-table th {
       background: #141412;
@@ -2873,7 +2881,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v154</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v155</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
