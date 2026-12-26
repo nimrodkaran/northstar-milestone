@@ -370,10 +370,10 @@
       z-index: 65;
       background: #141412;
       border-top: 1px solid var(--border);
-      padding: 5px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
     }
     .os-nav-btn {
       border: 1px solid transparent;
@@ -398,6 +398,7 @@
     body.os-nav-visible .wrap,
     body.os-nav-visible main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     body.os-module-active header .tabs-outer { display: none !important; }
+    body.os-module-active header .header-stats { display: none !important; }
     body.settings-tab-active .os-bottom-nav,
     body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
     body.sheet-mode-active .os-bottom-nav { display: flex; }
@@ -486,11 +487,31 @@
     .os-habit-row {
       background: #121210;
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px 11px;
+      border-radius: 10px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 5px;
+    }
+    .os-focus-clock {
+      font-size: 3.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      color: var(--text);
+      line-height: 1.05;
+      padding: 12px 0 6px;
+    }
+    .os-input {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #121210;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 0.82rem;
+      min-width: 0;
     }
     .os-habit-row.is-done {
       border-color: rgba(52, 211, 153, 0.42);
@@ -2985,7 +3006,7 @@
           </svg>
         </div>
         <div style="min-width:0;">
-          <div class="brand-title">Northstar <span class="brand-title-sub">CRM</span></div>
+          <div class="brand-title">Northstar <span id="brand-title-sub" class="brand-title-sub">CRM</span></div>
           <button id="btn-sync-status" type="button" class="sync-status-btn">
             <span id="sync-dot" class="sync-dot"></span>
             <span id="sync-label">Tap to refresh</span>
@@ -3263,6 +3284,7 @@
       <section id="view-goal" class="os-page hidden"></section>
       <section id="view-habits" class="os-page hidden"></section>
       <section id="view-networth" class="os-page hidden"></section>
+      <section id="view-focus" class="os-page hidden"></section>
       <section id="view-analytics" class="hidden">
         <div id="analytics-body" class="ana-stack"></div>
       </section>
@@ -3335,7 +3357,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v182</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v183</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3365,6 +3387,10 @@
     <button type="button" class="os-nav-btn" data-os-nav="networth">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       <span>Net Worth</span>
+    </button>
+    <button type="button" class="os-nav-btn" data-os-nav="focus">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+      <span>Focus</span>
     </button>
   </nav>
 
@@ -7705,9 +7731,14 @@
       document.body.classList.toggle("list-tab-active", tab === "list");
       document.body.classList.toggle("settings-tab-active", tab === "settings");
       document.body.classList.toggle("lead-detail-tab-active", tab === "lead-detail");
-      const isOsMod = tab === "goal" || tab === "habits" || tab === "networth";
+      const isOsMod = tab === "goal" || tab === "habits" || tab === "networth" || tab === "focus";
       document.body.classList.toggle("os-module-active", isOsMod);
       document.body.classList.add("os-nav-visible");
+      const brandSubEl = document.getElementById("brand-title-sub");
+      if (brandSubEl) {
+        const subMap = { goal: "Goal", habits: "Habits", networth: "Net Worth", focus: "Focus" };
+        brandSubEl.textContent = subMap[tab] || "CRM";
+      }
       document.querySelectorAll("[data-os-nav]").forEach((b) => {
         const navKey = b.getAttribute("data-os-nav");
         b.classList.toggle("active", isOsMod ? navKey === tab : navKey === "crm");
@@ -7736,6 +7767,8 @@
       if (vh) vh.classList.toggle("hidden", tab !== "habits");
       const vn = document.getElementById("view-networth");
       if (vn) vn.classList.toggle("hidden", tab !== "networth");
+      const vf = document.getElementById("view-focus");
+      if (vf) vf.classList.toggle("hidden", tab !== "focus");
       if (tab !== "list" && selectMode) {
         selectMode = false;
         selectedLeadIds.clear();
@@ -9442,6 +9475,8 @@
       const secs = Math.floor((diffMs % 60000) / 1000);
       const dLeft = Math.max(1, Math.ceil(diffMs / 86400000));
       const daily = remaining / dLeft;
+      const weekly = daily * 7;
+      const monthly = daily * 30.4375;
       const stones = Array.isArray(g.stepping_stones) ? g.stepping_stones : [];
 
       el.innerHTML = `
@@ -9468,6 +9503,8 @@
           <div class="os-stat-grid">
             <div class="os-stat-box"><div class="os-eyebrow">Remaining</div><div class="os-stat-val">${fmtUsd(remaining)}</div></div>
             <div class="os-stat-box"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}/d</div></div>
+            <div class="os-stat-box"><div class="os-eyebrow">Weekly Pace</div><div class="os-stat-val">${fmtUsd(weekly)}/w</div></div>
+            <div class="os-stat-box"><div class="os-eyebrow">Monthly Pace</div><div class="os-stat-val">${fmtUsd(monthly)}/mo</div></div>
           </div>
         </div>
         <div class="os-card">
@@ -9547,14 +9584,11 @@
         <div class="os-card">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
     }
 
+    let nwAddType = "asset";
     function renderNetWorthModule() {
       const el = document.getElementById("view-networth");
       if (!el) return;
-      const nw = osState.net_worth;
-      if (!nw) {
-        el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Net Worth</div><div class="os-empty-hint">No net worth data synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
-        return;
-      }
+      const nw = osState.net_worth || { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
       const assets = Array.isArray(nw.assets) ? nw.assets : [];
       const liabs = Array.isArray(nw.liabilities) ? nw.liabilities : [];
       const snaps = Array.isArray(nw.snapshots) ? nw.snapshots : [];
@@ -9570,16 +9604,172 @@
             <div class="os-stat-box"><div class="os-eyebrow">Liabilities</div><div class="os-stat-val" style="color:var(--red);">${fmtUsd(totL)}</div></div>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card"><div class="os-eyebrow">Assets</div>${assets.map((a) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(a.name || "Asset")}</span><span style="font-weight:700; color:var(--sage);">${fmtUsd(a.amount)}</span></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card"><div class="os-eyebrow">Liabilities</div>${liabs.map((l) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(l.name || "Liability")}</span><span style="font-weight:700; color:var(--red);">${fmtUsd(l.amount)}</span></div></div>`).join("")}</div>` : ""}
+        <div class="os-card">
+          <div class="os-eyebrow">Add Entry</div>
+          <div class="os-habit-btns">
+            <button type="button" class="os-chip-btn ${nwAddType === "asset" ? "is-sage" : ""}" data-os-nw-type="asset">Asset</button>
+            <button type="button" class="os-chip-btn" style="${nwAddType === "liability" ? "border-color:rgba(248,113,113,0.45); background:rgba(248,113,113,0.14); color:var(--red);" : ""}" data-os-nw-type="liability">Liability</button>
+          </div>
+          <div class="os-habit-btns">
+            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.4;" />
+            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="$" style="flex:0.8;" />
+            <button type="button" id="os-nw-add-btn" class="os-chip-btn is-sage" style="height:34px; padding:0 12px;">Add</button>
+          </div>
+        </div>
+        ${assets.length ? `<div class="os-card"><div class="os-eyebrow">Assets</div>${assets.map((a, i) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(a.name || "Asset")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage);">${fmtUsd(a.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="assets:${i}">×</button></div></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card"><div class="os-eyebrow">Liabilities</div>${liabs.map((l, i) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(l.name || "Liability")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red);">${fmtUsd(l.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="liabilities:${i}">×</button></div></div></div>`).join("")}</div>` : ""}
         ${snaps.length ? `<div class="os-card"><div class="os-eyebrow">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text);">${fmtUsd(sn.net_worth)}</span></div></div>`).join("")}</div>` : ""}`;
+    }
+
+    let focusPresetMin = 25;
+    let focusRemainSec = 25 * 60;
+    let focusRunning = false;
+    let focusTickId = null;
+    function fmtMmSs(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+    function getTodayFocusMinutes() {
+      const f = osState.focus || { daily_goal_minutes: 120, sessions: [] };
+      const today = todayIso();
+      const sessions = Array.isArray(f.sessions) ? f.sessions : [];
+      return sessions.reduce((sum, s) => {
+        const d = String((s && (s.date || s.created_at || ""))).slice(0, 10);
+        return d === today ? sum + Number((s && s.minutes) || 0) : sum;
+      }, 0);
+    }
+    async function logFocusSession(mins) {
+      if (!(mins > 0)) return;
+      const base = osState.focus && typeof osState.focus === "object"
+        ? JSON.parse(JSON.stringify(osState.focus))
+        : { daily_goal_minutes: 120, sessions: [] };
+      if (!Array.isArray(base.sessions)) base.sessions = [];
+      base.sessions.push({ date: todayIso(), minutes: mins, created_at: new Date().toISOString().slice(0, 19) });
+      await pushOsModule("focus", base);
+      showGlobalToast(`Logged ${mins}m focus session`, false);
+    }
+    function renderFocusModule() {
+      const el = document.getElementById("view-focus");
+      if (!el) return;
+      const f = osState.focus || { daily_goal_minutes: 120, sessions: [] };
+      const goalMin = Math.max(5, Number(f.daily_goal_minutes || 120));
+      const doneMin = getTodayFocusMinutes();
+      const pct = Math.min(100, (doneMin / goalMin) * 100);
+      const timerPct = focusPresetMin > 0 ? Math.min(100, ((focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) * 100) : 0;
+      const recent = Array.isArray(f.sessions) ? f.sessions.slice(-5).reverse() : [];
+      el.innerHTML = `
+        <div class="os-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="os-eyebrow">Focus Timer</span>
+            <span class="os-eyebrow">${focusRunning ? "Running" : "Ready"}</span>
+          </div>
+          <div class="os-focus-clock" id="os-focus-clock">${fmtMmSs(focusRemainSec)}</div>
+          <div class="os-bar-track"><div class="os-bar-fill" id="os-focus-bar" style="width:${timerPct.toFixed(1)}%;"></div></div>
+          <div class="os-habit-btns" style="justify-content:center; margin-top:2px;">
+            ${[15, 25, 45, 60].map((m) => `<button type="button" class="os-chip-btn ${focusPresetMin === m ? "is-sage" : ""}" data-os-fpreset="${m}">${m}m</button>`).join("")}
+          </div>
+          <div class="os-habit-btns" style="justify-content:center; margin-top:4px;">
+            <button type="button" id="os-focus-toggle" class="os-chip-btn is-sage" style="height:36px; padding:0 18px;">${focusRunning ? "Pause" : "Start"}</button>
+            <button type="button" id="os-focus-reset" class="os-chip-btn" style="height:36px; padding:0 14px;">Reset</button>
+            <button type="button" id="os-focus-log" class="os-chip-btn" style="height:36px; padding:0 14px;">Log +${focusPresetMin}m</button>
+          </div>
+        </div>
+        <div class="os-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="os-eyebrow">Today's Goal</span>
+            <span style="font-size:0.8rem; font-weight:700; color:var(--sage);">${doneMin} / ${goalMin} min</span>
+          </div>
+          <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+        </div>
+        ${recent.length ? `<div class="os-card"><div class="os-eyebrow">Recent Sessions</div>${recent.map((s) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(String(s.date || s.created_at || "").slice(0, 10))}</span><span style="font-weight:700; color:var(--sage);">${Number(s.minutes || 0)} min</span></div></div>`).join("")}</div>` : ""}`;
     }
 
     function renderActiveOsModule() {
       if (currentMobileTab === "goal") renderGoalModule();
       else if (currentMobileTab === "habits") renderHabitsModule();
       else if (currentMobileTab === "networth") renderNetWorthModule();
+      else if (currentMobileTab === "focus") renderFocusModule();
     }
+
+    document.getElementById("view-networth")?.addEventListener("click", async (e) => {
+      const tBtn = e.target.closest("[data-os-nw-type]");
+      if (tBtn) {
+        nwAddType = tBtn.getAttribute("data-os-nw-type") || "asset";
+        renderNetWorthModule();
+        return;
+      }
+      const delBtn = e.target.closest("[data-os-nw-del]");
+      if (delBtn) {
+        const [bucket, idxStr] = String(delBtn.getAttribute("data-os-nw-del") || "").split(":");
+        const idx = Number(idxStr);
+        const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
+        if (Array.isArray(next[bucket]) && idx >= 0 && idx < next[bucket].length) {
+          next[bucket].splice(idx, 1);
+          await pushOsModule("net_worth", next);
+        }
+        return;
+      }
+      if (e.target.closest("#os-nw-add-btn")) {
+        const name = ((document.getElementById("os-nw-name") || {}).value || "").trim();
+        const amt = Number((document.getElementById("os-nw-amt") || {}).value || 0);
+        if (!name || !(amt > 0)) return;
+        const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
+        const key = nwAddType === "liability" ? "liabilities" : "assets";
+        if (!Array.isArray(next[key])) next[key] = [];
+        next[key].push({ id: `${Date.now()}`, name, amount: amt });
+        await pushOsModule("net_worth", next);
+        showGlobalToast(`Added ${name}`, false);
+      }
+    });
+
+    document.getElementById("view-focus")?.addEventListener("click", async (e) => {
+      const pBtn = e.target.closest("[data-os-fpreset]");
+      if (pBtn) {
+        focusPresetMin = Number(pBtn.getAttribute("data-os-fpreset") || 25);
+        focusRunning = false;
+        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+        focusRemainSec = focusPresetMin * 60;
+        renderFocusModule();
+        return;
+      }
+      if (e.target.closest("#os-focus-reset")) {
+        focusRunning = false;
+        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+        focusRemainSec = focusPresetMin * 60;
+        renderFocusModule();
+        return;
+      }
+      if (e.target.closest("#os-focus-log")) {
+        await logFocusSession(focusPresetMin);
+        return;
+      }
+      if (e.target.closest("#os-focus-toggle")) {
+        focusRunning = !focusRunning;
+        if (focusRunning) {
+          focusTickId = setInterval(() => {
+            if (!focusRunning) return;
+            focusRemainSec -= 1;
+            const cEl = document.getElementById("os-focus-clock");
+            const bEl = document.getElementById("os-focus-bar");
+            if (cEl) cEl.textContent = fmtMmSs(focusRemainSec);
+            if (bEl && focusPresetMin > 0) {
+              bEl.style.width = `${Math.min(100, ((focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) * 100).toFixed(1)}%`;
+            }
+            if (focusRemainSec <= 0) {
+              focusRunning = false;
+              clearInterval(focusTickId);
+              focusTickId = null;
+              focusRemainSec = focusPresetMin * 60;
+              logFocusSession(focusPresetMin);
+            }
+          }, 1000);
+        } else if (focusTickId) {
+          clearInterval(focusTickId);
+          focusTickId = null;
+        }
+        renderFocusModule();
+      }
+    });
 
     document.getElementById("os-bottom-nav")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-os-nav]");
