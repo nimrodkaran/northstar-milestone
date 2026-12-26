@@ -295,7 +295,7 @@ window.hud-window.hud-composited .hud-frame {
     font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
     font-size: 12px;
     font-weight: 700;
-    color: #e2b468;
+    color: #22d3ee;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
@@ -328,10 +328,10 @@ window.hud-window.hud-composited .hud-frame {
     font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-size: 10px;
     font-weight: 600;
-    color: #e2b468;
+    color: #22d3ee;
     padding: 1px 6px;
     border-radius: 999px;
-    background-color: rgba(226, 180, 104, 0.14);
+    background-color: rgba(34, 211, 238, 0.14);
 }
 
 .hud-tocall {
@@ -432,7 +432,7 @@ window.lead-hud entry:focus,
 window.lead-hud scrolledwindow.lead-inline-scroll:focus,
 window.lead-hud scrolledwindow.lead-prob-scroll:focus,
 window.lead-hud textview:focus {
-    border-color: rgba(226, 180, 104, 0.45);
+    border-color: rgba(34, 211, 238, 0.45);
     outline-color: transparent;
     box-shadow: none;
 }
@@ -449,17 +449,17 @@ window.lead-hud combobox button {
 
 window.lead-hud button:hover,
 window.lead-hud togglebutton:hover {
-    border-color: rgba(226, 180, 104, 0.45);
-    color: #e2b468;
+    border-color: rgba(34, 211, 238, 0.45);
+    color: #22d3ee;
 }
 
 window.lead-hud togglebutton:checked,
 window.lead-hud togglebutton.lead-prob-chip:checked,
 window.lead-hud togglebutton.chip-active,
 window.lead-hud togglebutton.chip-active label {
-    background-color: rgba(226, 180, 104, 0.16);
-    border-color: rgba(226, 180, 104, 0.45);
-    color: #e2b468;
+    background-color: rgba(34, 211, 238, 0.16);
+    border-color: rgba(34, 211, 238, 0.45);
+    color: #22d3ee;
 }
 
 window.lead-hud .lead-sec-lbl {
@@ -501,7 +501,7 @@ window.lead-cal-pop calendar {
 
 popover.lead-cal-pop calendar:selected,
 window.lead-cal-pop calendar:selected {
-    background-color: #e2b468;
+    background-color: #22d3ee;
     color: #141310;
     font-weight: 700;
     border-radius: 6px;
@@ -510,14 +510,14 @@ window.lead-cal-pop calendar:selected {
 popover.lead-cal-pop calendar.header,
 window.lead-cal-pop calendar.header {
     background-color: #181816;
-    color: #e2b468;
+    color: #22d3ee;
     font-weight: 700;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 popover.lead-cal-pop calendar.button,
 window.lead-cal-pop calendar.button {
-    color: #e2b468;
+    color: #22d3ee;
     background: transparent;
 }
 
@@ -540,8 +540,8 @@ window.lead-cal-pop button {
 
 popover.lead-cal-pop button:hover,
 window.lead-cal-pop button:hover {
-    border-color: rgba(226, 180, 104, 0.5);
-    color: #e2b468;
+    border-color: rgba(34, 211, 238, 0.5);
+    color: #22d3ee;
 }
 
 popover.lead-dark-pop {
@@ -566,7 +566,7 @@ popover.lead-dark-pop button.lead-pop-row {
 
 popover.lead-dark-pop button.lead-pop-row:hover {
     background-color: rgba(255, 255, 255, 0.06);
-    color: #e2b468;
+    color: #22d3ee;
 }
 
 popover.lead-dark-pop button.lead-pop-row.active,
@@ -575,14 +575,14 @@ popover.lead-dark-pop button.lead-pop-row.active label {
 }
 
 popover.lead-dark-pop button.lead-pop-row label.lead-menu-check {
-    color: #e2b468;
+    color: #22d3ee;
     font-weight: 700;
     font-size: 11px;
     min-width: 11px;
 }
 
 popover.lead-dark-pop button.lead-pop-row.st-won, popover.lead-dark-pop button.lead-pop-row.st-won label { color: #34d399; font-weight: 700; }
-popover.lead-dark-pop button.lead-pop-row.st-booked, popover.lead-dark-pop button.lead-pop-row.st-booked label { color: #e2b468; font-weight: 700; }
+popover.lead-dark-pop button.lead-pop-row.st-booked, popover.lead-dark-pop button.lead-pop-row.st-booked label { color: #fbbf24; font-weight: 700; }
 popover.lead-dark-pop button.lead-pop-row.st-replied, popover.lead-dark-pop button.lead-pop-row.st-replied label { color: #60a5fa; font-weight: 700; }
 popover.lead-dark-pop button.lead-pop-row.st-followup, popover.lead-dark-pop button.lead-pop-row.st-followup label { color: #fbbf24; font-weight: 700; }
 popover.lead-dark-pop button.lead-pop-row.st-called, popover.lead-dark-pop button.lead-pop-row.st-called label { color: #a78bfa; font-weight: 700; }
@@ -607,7 +607,7 @@ menu.lead-dark-menu menuitem {
 }
 
 menu.lead-dark-menu menuitem label.lead-menu-check {
-    color: #e2b468;
+    color: #22d3ee;
     font-weight: 700;
     font-size: 11px;
     min-width: 12px;
@@ -620,11 +620,11 @@ menu.lead-dark-menu menuitem.active label {
 
 menu.lead-dark-menu menuitem:hover {
     background-color: rgba(255, 255, 255, 0.06);
-    color: #e2b468;
+    color: #22d3ee;
 }
 
 menu.lead-dark-menu menuitem.st-won, menu.lead-dark-menu menuitem.st-won label { color: #34d399; font-weight: 700; }
-menu.lead-dark-menu menuitem.st-booked, menu.lead-dark-menu menuitem.st-booked label { color: #e2b468; font-weight: 700; }
+menu.lead-dark-menu menuitem.st-booked, menu.lead-dark-menu menuitem.st-booked label { color: #fbbf24; font-weight: 700; }
 menu.lead-dark-menu menuitem.st-replied, menu.lead-dark-menu menuitem.st-replied label { color: #60a5fa; font-weight: 700; }
 menu.lead-dark-menu menuitem.st-followup, menu.lead-dark-menu menuitem.st-followup label { color: #fbbf24; font-weight: 700; }
 menu.lead-dark-menu menuitem.st-called, menu.lead-dark-menu menuitem.st-called label { color: #a78bfa; font-weight: 700; }
@@ -632,7 +632,7 @@ menu.lead-dark-menu menuitem.st-didnt-connect, menu.lead-dark-menu menuitem.st-d
 menu.lead-dark-menu menuitem.st-lost, menu.lead-dark-menu menuitem.st-lost label { color: #f87171; font-weight: 700; }
 
 window.lead-hud button.lead-status-btn.st-won, window.lead-hud combobox.st-won button { color: #34d399; border-color: rgba(52, 211, 153, 0.45); background-color: rgba(52, 211, 153, 0.1); font-weight: 700; }
-window.lead-hud button.lead-status-btn.st-booked, window.lead-hud combobox.st-booked button { color: #e2b468; border-color: rgba(226, 180, 104, 0.45); background-color: rgba(226, 180, 104, 0.14); font-weight: 700; }
+window.lead-hud button.lead-status-btn.st-booked, window.lead-hud combobox.st-booked button { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); background-color: rgba(251, 191, 36, 0.14); font-weight: 700; }
 window.lead-hud button.lead-status-btn.st-replied, window.lead-hud combobox.st-replied button { color: #60a5fa; border-color: rgba(96, 165, 250, 0.45); background-color: rgba(96, 165, 250, 0.1); font-weight: 700; }
 window.lead-hud button.lead-status-btn.st-followup, window.lead-hud combobox.st-followup button { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); background-color: rgba(251, 191, 36, 0.1); font-weight: 700; }
 window.lead-hud button.lead-status-btn.st-called, window.lead-hud combobox.st-called button { color: #a78bfa; border-color: rgba(167, 139, 250, 0.45); background-color: rgba(167, 139, 250, 0.1); font-weight: 700; }
@@ -642,7 +642,7 @@ window.lead-hud button.lead-status-btn { font-weight: 700; }
 
 window.lead-hud list.lead-search-list row:hover,
 window.lead-hud list.lead-search-list row:selected {
-    background-color: rgba(226, 180, 104, 0.16);
+    background-color: rgba(34, 211, 238, 0.16);
 }
 
 window.lead-hud .lead-search-brand {
@@ -657,15 +657,15 @@ window.lead-hud .lead-search-meta {
 }
 
 window.lead-hud .lead-search-status {
-    color: #e2b468;
+    color: #22d3ee;
     font-size: 10px;
     font-weight: 600;
 }
 
 window.lead-hud button.lead-save-btn {
-    background-color: #e2b468;
+    background-color: #22d3ee;
     color: #121318;
-    border-color: #e2b468;
+    border-color: #22d3ee;
     font-weight: 700;
     padding: 4px 12px;
 }
