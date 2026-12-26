@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v201</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v202</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3979,12 +3979,46 @@
         </div>
         <div>
           <div class="os-eyebrow" style="margin-bottom:4px; font-size:0.56rem;">Target Date</div>
-          <input id="os-gl-date" class="os-input" type="date" style="height:40px; color-scheme:dark;" />
+          <button type="button" id="os-gl-date-btn" class="os-input" style="width:100%; height:40px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.88rem; font-weight:600; color:var(--text);">
+            <span id="os-gl-date-lbl">—</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
         </div>
       </div>
       <div class="os-num-actions">
         <button type="button" id="os-gl-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-gl-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-date-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:175;">
+    <div class="os-num-card" style="max-width:340px; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <div class="os-eyebrow" style="font-size:0.55rem;">Target Deadline</div>
+          <div id="os-dp-preview" style="font-size:1.15rem; font-weight:800; color:var(--text); margin-top:2px;">—</div>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="os-chip-btn" id="os-dp-prev-y" style="height:28px; width:28px; padding:0;" aria-label="Previous year">«</button>
+          <button type="button" class="os-chip-btn" id="os-dp-next-y" style="height:28px; width:28px; padding:0;" aria-label="Next year">»</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="os-chip-btn" id="os-dp-prev-m" style="height:30px; width:30px; padding:0;" aria-label="Previous month">‹</button>
+        <div id="os-dp-month" style="font-size:0.88rem; font-weight:800; color:var(--text);"></div>
+        <button type="button" class="os-chip-btn" id="os-dp-next-m" style="height:30px; width:30px; padding:0;" aria-label="Next month">›</button>
+      </div>
+      <div id="os-dp-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:5px;">
+        <button type="button" class="os-num-preset-btn" data-os-dp-q="30" style="height:28px; font-size:0.7rem;">+30d</button>
+        <button type="button" class="os-num-preset-btn" data-os-dp-q="90" style="height:28px; font-size:0.7rem;">+90d</button>
+        <button type="button" class="os-num-preset-btn" data-os-dp-q="180" style="height:28px; font-size:0.7rem;">+6mo</button>
+        <button type="button" class="os-num-preset-btn" data-os-dp-q="365" style="height:28px; font-size:0.7rem;">+1yr</button>
+        <button type="button" class="os-num-preset-btn" data-os-dp-q="eoy" style="height:28px; font-size:0.7rem;">End of Yr</button>
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-dp-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-dp-ok" class="os-btn-solid os-num-btn">Set Date</button>
       </div>
     </div>
   </div>
@@ -11282,6 +11316,111 @@
       if (cb) await cb();
     });
 
+    let goalEditDateIso = "";
+    let osDpViewY = 2027;
+    let osDpViewM = 8;
+    let osDpSelIso = "";
+    let osDpCb = null;
+
+    function fmtPrettyIso(iso) {
+      if (!iso) return "Select date";
+      const d = parseIsoLocal(iso);
+      return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    }
+    function renderOsDateGrid() {
+      const mEl = document.getElementById("os-dp-month");
+      const pEl = document.getElementById("os-dp-preview");
+      const gEl = document.getElementById("os-dp-grid");
+      if (!gEl) return;
+      const monthDt = new Date(osDpViewY, osDpViewM, 1);
+      if (mEl) mEl.textContent = monthDt.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      if (pEl) pEl.textContent = fmtPrettyIso(osDpSelIso);
+      const firstDow = monthDt.getDay();
+      const daysInMo = new Date(osDpViewY, osDpViewM + 1, 0).getDate();
+      const today = todayIso();
+      let html = ["S", "M", "T", "W", "T", "F", "S"].map((d) => `<div style="font-size:0.65rem; font-weight:700; color:var(--muted); padding:2px 0 4px;">${d}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div></div>`;
+      for (let day = 1; day <= daysInMo; day++) {
+        const iso = `${osDpViewY}-${String(osDpViewM + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const isSel = iso === osDpSelIso;
+        const isToday = iso === today;
+        const style = isSel
+          ? "background:#f5f4f0; color:#11110f; font-weight:800;"
+          : isToday
+            ? "background:transparent; color:var(--text); font-weight:700; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.35);"
+            : "background:transparent; color:#d8d7d1; font-weight:600;";
+        html += `<button type="button" data-os-dp-day="${iso}" style="height:34px; width:34px; margin:0 auto; border-radius:999px; border:none; cursor:pointer; font-size:0.8rem; font-variant-numeric:tabular-nums; ${style}">${day}</button>`;
+      }
+      gEl.innerHTML = html;
+    }
+    function openOsDateModal(initialIso, cb) {
+      const base = initialIso ? parseIsoLocal(initialIso) : new Date();
+      osDpViewY = base.getFullYear();
+      osDpViewM = base.getMonth();
+      osDpSelIso = toIsoLocal(base);
+      osDpCb = cb;
+      renderOsDateGrid();
+      document.getElementById("os-date-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("os-dp-prev-m")?.addEventListener("click", () => {
+      osDpViewM -= 1;
+      if (osDpViewM < 0) { osDpViewM = 11; osDpViewY -= 1; }
+      renderOsDateGrid();
+    });
+    document.getElementById("os-dp-next-m")?.addEventListener("click", () => {
+      osDpViewM += 1;
+      if (osDpViewM > 11) { osDpViewM = 0; osDpViewY += 1; }
+      renderOsDateGrid();
+    });
+    document.getElementById("os-dp-prev-y")?.addEventListener("click", () => { osDpViewY -= 1; renderOsDateGrid(); });
+    document.getElementById("os-dp-next-y")?.addEventListener("click", () => { osDpViewY += 1; renderOsDateGrid(); });
+    document.getElementById("os-dp-cancel")?.addEventListener("click", () => {
+      document.getElementById("os-date-backdrop")?.classList.add("hidden");
+      osDpCb = null;
+    });
+    document.getElementById("os-dp-ok")?.addEventListener("click", () => {
+      const cb = osDpCb;
+      const val = osDpSelIso;
+      osDpCb = null;
+      document.getElementById("os-date-backdrop")?.classList.add("hidden");
+      if (cb && val) cb(val);
+    });
+    document.getElementById("os-date-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-date-backdrop") {
+        e.target.classList.add("hidden");
+        osDpCb = null;
+        return;
+      }
+      const dBtn = e.target.closest("[data-os-dp-day]");
+      if (dBtn) {
+        osDpSelIso = dBtn.getAttribute("data-os-dp-day") || osDpSelIso;
+        renderOsDateGrid();
+        return;
+      }
+      const qBtn = e.target.closest("[data-os-dp-q]");
+      if (qBtn) {
+        const q = qBtn.getAttribute("data-os-dp-q");
+        const dt = new Date();
+        if (q === "eoy") {
+          dt.setMonth(11, 31);
+        } else {
+          dt.setDate(dt.getDate() + Number(q || 30));
+        }
+        osDpViewY = dt.getFullYear();
+        osDpViewM = dt.getMonth();
+        osDpSelIso = toIsoLocal(dt);
+        renderOsDateGrid();
+      }
+    });
+
+    document.getElementById("os-gl-date-btn")?.addEventListener("click", () => {
+      openOsDateModal(goalEditDateIso, (iso) => {
+        goalEditDateIso = iso;
+        const lbl = document.getElementById("os-gl-date-lbl");
+        if (lbl) lbl.textContent = fmtPrettyIso(iso);
+      });
+    });
+
     document.getElementById("os-gl-cancel")?.addEventListener("click", () => {
       document.getElementById("os-goal-backdrop")?.classList.add("hidden");
     });
@@ -11291,7 +11430,7 @@
     document.getElementById("os-gl-save")?.addEventListener("click", async () => {
       const title = String(((document.getElementById("os-gl-title") || {}).value) || "").trim();
       const targetAmt = parseCommaNum(((document.getElementById("os-gl-amt") || {}).value) || 0);
-      const targetDate = String(((document.getElementById("os-gl-date") || {}).value) || "").trim();
+      const targetDate = String(goalEditDateIso || "").trim();
       if (!title || !(targetAmt > 0) || !targetDate) return;
       const next = osState.goal ? JSON.parse(JSON.stringify(osState.goal)) : { entries: [], stepping_stones: [] };
       next.title = title;
@@ -11307,10 +11446,11 @@
         const g = osState.goal || {};
         const tEl = document.getElementById("os-gl-title");
         const aEl = document.getElementById("os-gl-amt");
-        const dEl = document.getElementById("os-gl-date");
+        const lEl = document.getElementById("os-gl-date-lbl");
         if (tEl) tEl.value = g.title || "";
         if (aEl) aEl.value = fmtCommaInput(String(g.target_amount || ""));
-        if (dEl) dEl.value = g.target_date || "";
+        goalEditDateIso = g.target_date || todayIso();
+        if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
         document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
         setTimeout(() => { if (tEl) tEl.focus(); }, 40);
         return;
