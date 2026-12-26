@@ -39,6 +39,21 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Restore Firebase google-services.json (for FCM push)
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "${FIREBASE_GOOGLE_SERVICES_JSON_BASE64}" ]; then
+            echo "::warning::FIREBASE_GOOGLE_SERVICES_JSON_BASE64 secret not set. Skipping FCM google-services.json (closed-app push will remain inactive until added)."
+            exit 0
+          fi
+          printf '%s' "${FIREBASE_GOOGLE_SERVICES_JSON_BASE64}" | tr -d ' \t\r\n' | base64 -d > android/app/google-services.json
+          if [ ! -s android/app/google-services.json ]; then
+            echo "::error::Decoded google-services.json is empty. Check FIREBASE_GOOGLE_SERVICES_JSON_BASE64 secret."
+            exit 1
+          fi
+          echo "Restored android/app/google-services.json for FCM"
+
       - name: Apply app icon & dark launch theme
         run: |
           ICON_SRC="../docs/icon-512.png"
@@ -183,7 +198,7 @@ jobs:
 
       - name: Remove temporary keystore
         if: always()
-        run: rm -f "${RUNNER_TEMP}/northstar-signing.p12"
+        run: rm -f "${RUNNER_TEMP}/northstar-signing.p12" android/app/google-services.json
 
       - name: Rename and upload APK artifact
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Northstar-CRM.apk

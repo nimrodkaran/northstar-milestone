@@ -55,6 +55,90 @@ function hhmmToMins(hhmm: string): number | null {
   return h * 60 + min;
 }
 
+function b64url(input: Uint8Array | string): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function pemToArrayBuffer(pem: string): ArrayBuffer {
+  const clean = pem.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s+/g, "");
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+async function getFcmAccessToken(saJsonRaw: string): Promise<{ token: string; projectId: string } | null> {
+  if (!saJsonRaw) return null;
+  const sa = JSON.parse(saJsonRaw);
+  const clientEmail = String(sa.client_email || "").trim();
+  const privateKeyPem = String(sa.private_key || "").replace(/\\n/g, "\n").trim();
+  const projectId = String(sa.project_id || "").trim();
+  if (!clientEmail || !privateKeyPem || !projectId) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64url(JSON.stringify({
+    iss: clientEmail,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  }));
+  const unsigned = `${header}.${claim}`;
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    pemToArrayBuffer(privateKeyPem),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+  const jwt = `${unsigned}.${b64url(sig)}`;
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(jwt)}`,
+  });
+  if (!res.ok) throw new Error(`FCM OAuth failed (${res.status}): ${await res.text()}`);
+  const data = await res.json();
+  return { token: String(data.access_token || ""), projectId };
+}
+
+async function sendFcmNotification(
+  fcmAuth: { token: string; projectId: string },
+  deviceToken: string,
+  title: string,
+  body: string,
+  tag: string,
+): Promise<{ ok: boolean; dead?: boolean; error?: string }> {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${fcmAuth.projectId}/messages:send`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${fcmAuth.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: {
+        token: deviceToken,
+        notification: { title, body },
+        data: { title, body, tag },
+        android: {
+          priority: "HIGH",
+          notification: { channel_id: "default", sound: "default", tag },
+        },
+      },
+    }),
+  });
+  if (res.ok) return { ok: true };
+  const errText = await res.text();
+  const isDead = res.status === 404 || errText.includes("UNREGISTERED") || errText.includes("INVALID_ARGUMENT");
+  return { ok: false, dead: isDead, error: `FCM ${res.status}: ${errText.slice(0, 160)}` };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -190,14 +274,43 @@ Deno.serve(async (req: Request) => {
     const { data: subs, error: subErr } = await subQuery;
     if (subErr) throw subErr;
 
-    const payload = JSON.stringify({ title, body: message, url, tag: mode === "test" ? "northstar-test" : "northstar-digest" });
+    const payloadObj = { title, body: message, url, tag: mode === "test" ? "northstar-test" : (mode === "custom" ? "northstar-dial" : "northstar-digest") };
+    const payload = JSON.stringify(payloadObj);
+    const fcmSaRaw = (Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") ?? "").trim();
+    const hasFcmSub = (subs ?? []).some((s) => String(s.endpoint || "").startsWith("fcm:"));
+    let fcmAuth: { token: string; projectId: string } | null = null;
+    const errors: string[] = [];
+    if (hasFcmSub && fcmSaRaw) {
+      try {
+        fcmAuth = await getFcmAccessToken(fcmSaRaw);
+      } catch (err: unknown) {
+        errors.push(String(err));
+      }
+    }
     let sent = 0;
     let removed = 0;
-    const errors: string[] = [];
 
     for (const s of subs ?? []) {
+      const ep = String(s.endpoint || "");
+      if (ep.startsWith("fcm:")) {
+        if (!fcmAuth) {
+          errors.push("FCM subscription found but FIREBASE_SERVICE_ACCOUNT_JSON secret is missing");
+          continue;
+        }
+        const deviceToken = ep.slice(4).trim();
+        const r = await sendFcmNotification(fcmAuth, deviceToken, title, message, payloadObj.tag);
+        if (r.ok) {
+          sent += 1;
+        } else if (r.dead) {
+          await admin.from("push_subscriptions").delete().eq("id", s.id);
+          removed += 1;
+        } else if (r.error) {
+          errors.push(r.error);
+        }
+        continue;
+      }
       const subscription = {
-        endpoint: s.endpoint,
+        endpoint: ep,
         keys: { p256dh: s.p256dh, auth: s.auth },
       };
       try {

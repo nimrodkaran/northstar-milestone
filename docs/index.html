@@ -3046,7 +3046,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v171</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v172</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8770,6 +8770,71 @@
         if (banner) banner.classList.add("hidden");
       });
     }
+
+    // Native Capacitor FCM Push Registration (0 extra DB queries once token is saved)
+    const FCM_TOKEN_KEY = "northstar_fcm_token_v1";
+    async function saveFcmTokenToSupabase(token) {
+      if (!token || !isHostedRemote) return;
+      const cleanToken = String(token).trim();
+      if (!cleanToken) return;
+      try {
+        const prev = localStorage.getItem(FCM_TOKEN_KEY);
+        if (prev === cleanToken) return;
+      } catch (_e) {}
+      const s = getSbSession();
+      if (!s || !s.access_token || !s.user || !s.user.id) return;
+      try {
+        const endpoint = `fcm:${cleanToken}`;
+        const res = await fetch(`${SB_URL}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
+          method: "POST",
+          headers: {
+            apikey: getSbKey(),
+            Authorization: `Bearer ${s.access_token}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates",
+          },
+          body: JSON.stringify({
+            user_id: s.user.id,
+            endpoint,
+            p256dh: "fcm",
+            auth: "android",
+          }),
+        });
+        if (res.ok) {
+          try { localStorage.setItem(FCM_TOKEN_KEY, cleanToken); } catch (_e) {}
+        }
+      } catch (_e) {}
+    }
+
+    async function initNativeFcmPush() {
+      const cap = window.Capacitor;
+      const pn = cap && cap.Plugins && cap.Plugins.PushNotifications;
+      if (!pn || typeof pn.register !== "function") return;
+      try {
+        if (!window._nsFcmListenersBound) {
+          window._nsFcmListenersBound = true;
+          pn.addListener("registration", (tokenObj) => {
+            const tok = tokenObj && tokenObj.value ? String(tokenObj.value) : "";
+            if (tok) saveFcmTokenToSupabase(tok);
+          });
+          pn.addListener("pushNotificationReceived", (notif) => {
+            const title = (notif && notif.title) || "Northstar CRM";
+            const body = (notif && notif.body) || "";
+            if (typeof showDialHandoffBanner === "function") {
+              showDialHandoffBanner({ title, body, phone: body });
+            }
+          });
+        }
+        let perm = await pn.checkPermissions();
+        if (perm && perm.receive !== "granted") {
+          perm = await pn.requestPermissions();
+        }
+        if (perm && perm.receive === "granted") {
+          await pn.register();
+        }
+      } catch (_e) {}
+    }
+    setTimeout(initNativeFcmPush, 1800);
 
     // In-app call-back reminder checker (runs every 30s while app is open)
     const CB_REM_KEY = "northstar_dismissed_reminders_v1";
