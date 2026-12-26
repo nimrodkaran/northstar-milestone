@@ -1731,7 +1731,7 @@
               <div class="lead-card-title" data-card-brand-id="${escapeHtml(l.id)}" title="Click to edit brand name">${escapeHtml(l.brand_name)}</div>
               ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
             </div>
-            ${siteRowHtml}${metaRowHtml}
+            ${siteRowHtml}
           </div>
           <div class="lead-card-top-right">
             <button type="button" class="lead-card-status-btn" data-card-status-id="${escapeHtml(l.id)}" data-status="${escapeHtml(l.status)}">
@@ -1741,6 +1741,7 @@
             <button type="button" class="lead-card-menu-btn" data-card-menu-id="${escapeHtml(l.id)}" title="More options">⋮</button>
           </div>
         </div>
+        ${metaRowHtml}
         ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-card-cname-id="${escapeHtml(l.id)}" title="Click to edit contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-card-cname-id="${escapeHtml(l.id)}" title="Click to add contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>+ Add contact name</span></div>`}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
