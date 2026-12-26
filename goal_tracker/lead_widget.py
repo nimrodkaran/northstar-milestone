@@ -813,14 +813,44 @@ class FloatingLeadWindow(Gtk.Window):
         if not self._updating_date_programmatically:
             self._auto_filled_date = False
 
+    def _close_cal_popup(self) -> None:
+        win = getattr(self, "_cal_win", None)
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                pass
+            self._cal_win = None
+
     def _on_date_entry_clicked(self, _w: Gtk.Widget, event: Gdk.EventButton) -> bool:
         if event.button != 1:
             return False
-        pop = Gtk.Popover.new(self._date_contacted)
-        pop.set_position(Gtk.PositionType.BOTTOM)
-        pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
-        pop.get_style_context().add_class("lead-cal-pop")
+        if getattr(self, "_cal_win", None) is not None:
+            self._close_cal_popup()
+            return True
+        win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        win.set_decorated(False)
+        win.set_resizable(False)
+        win.set_skip_taskbar_hint(True)
+        win.set_skip_pager_hint(True)
+        win.set_keep_above(True)
+        win.set_transient_for(self)
+        win.set_type_hint(Gdk.WindowTypeHint.POPUP_MENU)
+        win.get_style_context().add_class("lead-cal-pop")
+        self._cal_win = win
+
+        screen = self.get_screen()
+        visual = screen.get_rgba_visual() if screen else None
+        if visual is not None:
+            win.set_visual(visual)
+        win.set_app_paintable(True)
+
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.get_style_context().add_class("lead-cal-pop")
+        box.set_margin_top(10)
+        box.set_margin_bottom(10)
+        box.set_margin_start(10)
+        box.set_margin_end(10)
         chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         for lbl, delta in (("Today", 0), ("Tomorrow", 1)):
             cb = Gtk.Button(label=lbl)
@@ -828,12 +858,12 @@ class FloatingLeadWindow(Gtk.Window):
                 "clicked",
                 lambda _b, d=delta: (
                     self._set_contacted_date((date.today() + timedelta(days=d)).strftime("%d-%m-%Y"), auto=False),
-                    pop.popdown(),
+                    self._close_cal_popup(),
                 ),
             )
             chips.pack_start(cb, True, True, 0)
         clr = Gtk.Button(label="Clear")
-        clr.connect("clicked", lambda _b: (self._set_contacted_date("", auto=False), pop.popdown()))
+        clr.connect("clicked", lambda _b: (self._set_contacted_date("", auto=False), self._close_cal_popup()))
         chips.pack_start(clr, False, False, 0)
         cal = Gtk.Calendar()
         cur = self._date_contacted.get_text().strip()
@@ -853,15 +883,35 @@ class FloatingLeadWindow(Gtk.Window):
                 return
             y, mo, d = c.get_date()
             self._set_contacted_date(f"{d:02d}-{mo + 1:02d}-{y:04d}", auto=False)
-            pop.popdown()
+            self._close_cal_popup()
 
         cal.connect("day-selected", _on_day_selected)
         box.pack_start(chips, False, False, 0)
         box.pack_start(cal, False, False, 0)
-        pop.add(box)
-        pop.show_all()
+        win.add(box)
+        win.connect("key-press-event", lambda _w, ev: (self._close_cal_popup() or True) if ev.keyval == Gdk.KEY_Escape else False)
+        win.connect("focus-out-event", lambda _w, _ev: (self._close_cal_popup() or False))
+
+        # Position right below the date input using screen coordinates (never clipped by widget bounds)
+        win.show_all()
+        alloc = self._date_contacted.get_allocation()
+        wx, wy = self.get_position()
+        coords = self._date_contacted.translate_coordinates(self, 0, alloc.height)
+        tx = wx + (coords[0] if coords else 16)
+        ty = wy + (coords[1] if coords else 120) + 4
+        pw, ph = win.get_size()
+        display = self.get_display()
+        mon = display.get_monitor_at_point(tx, ty) if display else None
+        if mon is not None:
+            wa = mon.get_workarea()
+            tx = max(wa.x + 8, min(tx, wa.x + wa.width - pw - 8))
+            if ty + ph > wa.y + wa.height - 8:
+                above_y = wy + (coords[1] if coords else 120) - alloc.height - ph - 4
+                ty = max(wa.y + 8, above_y)
+        win.move(int(tx), int(ty))
+        win.present()
         ready["ok"] = True
-        return False
+        return True
 
     @staticmethod
     def _make_menu_row(label_text: str, checked: bool = False, svg: Optional[str] = None) -> tuple[Gtk.Button, Gtk.Label]:
