@@ -3848,6 +3848,13 @@
                 <button type="button" id="os-hnudge-toggle" class="os-chip-btn" style="height:28px; padding:0 11px; font-size:0.7rem;">Off</button>
               </div>
             </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--border);">
+              <div>
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text);">Floating Bubble</div>
+                <div style="font-size:0.7rem; color:var(--muted);">Display over other apps (APK)</div>
+              </div>
+              <button type="button" id="os-overlay-toggle" class="os-chip-btn" style="height:28px; padding:0 12px; font-size:0.7rem;">Off</button>
+            </div>
           </div>
 
           <!-- Section 2.5: Preferences -->
@@ -3872,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v222</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v223</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11205,15 +11212,57 @@
         });
       } catch (_e) {}
     }
+    const OVERLAY_PREF_KEY = "northstar_overlay_enabled_v1";
+    let lastOverlayPushSec = -1;
+    function isOverlayEnabled() {
+      try { return localStorage.getItem(OVERLAY_PREF_KEY) === "1"; } catch (_e) { return false; }
+    }
+    function renderOverlayToggleUi() {
+      const btn = document.getElementById("os-overlay-toggle");
+      if (!btn) return;
+      const on = isOverlayEnabled() && !!(window.NorthstarOverlay && window.NorthstarOverlay.hasPermission());
+      btn.textContent = on ? "On" : "Off";
+      btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
+      btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
+      btn.style.color = on ? "var(--sage)" : "";
+    }
+    renderOverlayToggleUi();
+    document.getElementById("os-overlay-toggle")?.addEventListener("click", () => {
+      if (!window.NorthstarOverlay) {
+        showGlobalToast("Install the latest APK to enable Floating Bubble", true);
+        return;
+      }
+      if (!window.NorthstarOverlay.hasPermission()) {
+        showGlobalToast("Enable 'Display over other apps' in Settings", false);
+        window.NorthstarOverlay.requestPermission();
+        return;
+      }
+      const nextOn = !isOverlayEnabled();
+      try { localStorage.setItem(OVERLAY_PREF_KEY, nextOn ? "1" : "0"); } catch (_e) {}
+      if (nextOn) {
+        const lbl = focusRunning ? fmtClockSmart(focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec) : "✦";
+        window.NorthstarOverlay.show(lbl);
+        showGlobalToast("Floating bubble on (long-press to close)", false);
+      } else {
+        window.NorthstarOverlay.hide();
+        showGlobalToast("Floating bubble off", false);
+      }
+      renderOverlayToggleUi();
+    });
+
     function updateFocusLivePill() {
       const pill = document.getElementById("os-focus-live-pill");
       const txt = document.getElementById("os-focus-live-txt");
       if (!pill || !txt) return;
+      const sec = focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec;
       const show = focusRunning && currentMobileTab !== "focus" && currentMobileTab !== "settings" && currentMobileTab !== "lead_detail";
       pill.classList.toggle("hidden", !show);
       if (show) {
-        const sec = focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec;
         txt.textContent = `Focus · ${fmtClockSmart(sec)}`;
+      }
+      if (window.NorthstarOverlay && isOverlayEnabled() && window.NorthstarOverlay.hasPermission() && sec !== lastOverlayPushSec) {
+        lastOverlayPushSec = sec;
+        try { window.NorthstarOverlay.show(focusRunning ? fmtClockSmart(sec) : "✦"); } catch (_e) {}
       }
     }
     function stopFocusInterval() {
