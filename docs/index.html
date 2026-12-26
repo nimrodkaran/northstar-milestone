@@ -1347,7 +1347,15 @@
       height: 100dvh;
       overflow: hidden;
     }
+    body.sheet-mode-active .shell {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     body.sheet-mode-active main {
+      flex: 1;
       min-height: 0;
       overflow: hidden;
     }
@@ -1362,6 +1370,8 @@
       flex: 1;
       min-height: 0;
       max-height: none;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     }
     .sheet-table {
@@ -2902,7 +2912,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v156</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v157</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3459,6 +3469,7 @@
             await Promise.all(regs.map((r) => r.update()));
           }
         } catch (_e) {}
+        try { localStorage.setItem("northstar_return_settings_once_v1", "1"); } catch (_e) {}
         location.reload();
       });
     }
@@ -8054,20 +8065,27 @@
     }
     loadCachedDash();
     try {
-      const defView = getDefaultViewPref();
-      const savedTab = defView === "last" ? localStorage.getItem(MOBILE_TAB_KEY) : defView;
-      if (savedTab === "focus") {
-        listViewMode = "focus";
-        try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
-        if (typeof updateViewToggleUI === "function") updateViewToggleUI();
-        switchMobileTab("list");
-        renderList();
-      } else if (savedTab === "list" || savedTab === "analytics") {
-        switchMobileTab(savedTab);
-        if (savedTab === "analytics") renderAnalytics();
-        else renderList();
-      } else if (savedTab === "add") {
-        switchMobileTab("add");
+      const returnToSettings = localStorage.getItem("northstar_return_settings_once_v1") === "1";
+      if (returnToSettings) {
+        try { localStorage.removeItem("northstar_return_settings_once_v1"); } catch (_e) {}
+        if (typeof refreshSettingsPageUI === "function") refreshSettingsPageUI();
+        switchMobileTab("settings");
+      } else {
+        const defView = getDefaultViewPref();
+        const savedTab = defView === "last" ? localStorage.getItem(MOBILE_TAB_KEY) : defView;
+        if (savedTab === "focus") {
+          listViewMode = "focus";
+          try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
+          if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+          switchMobileTab("list");
+          renderList();
+        } else if (savedTab === "list" || savedTab === "analytics") {
+          switchMobileTab(savedTab);
+          if (savedTab === "analytics") renderAnalytics();
+          else renderList();
+        } else if (savedTab === "add") {
+          switchMobileTab("add");
+        }
       }
     } catch (_e) {}
     let exitConfirmOpen = false;
