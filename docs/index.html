@@ -515,37 +515,45 @@
       overflow: hidden;
     }
     .os-hrow {
-      padding: 13px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 13px 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
       display: flex;
       flex-direction: column;
       gap: 9px;
       transition: background 0.16s ease;
     }
     .os-hrow:last-child { border-bottom: none; }
-    .os-hrow.is-done { background: rgba(52, 211, 153, 0.055); }
-    .os-hrow.is-rest { opacity: 0.72; }
+    .os-hrow.is-done { background: rgba(52, 211, 153, 0.05); }
+    .os-hrow.is-rest {
+      opacity: 0.55;
+      padding: 10px 15px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
     .os-hrow-inline {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 14px;
+      padding: 12px 15px;
     }
     .os-hmeta-row {
       display: flex;
       align-items: center;
       gap: 6px;
       margin-top: 2px;
-      font-size: 0.71rem;
+      font-size: 0.72rem;
       color: var(--muted);
+      line-height: 1.2;
     }
     .os-hcat-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 999px;
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.25);
     }
     .os-hcat-dot.is-work { background: #60a5fa; }
     .os-hcat-dot.is-health { background: #34d399; }
@@ -553,86 +561,80 @@
     .os-hstreak-pill {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
       font-size: 0.65rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--muted);
+      color: var(--sage);
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.26);
     }
-    .os-hstreak-pill.is-live {
-      color: var(--sage);
-      background: rgba(52, 211, 153, 0.1);
-      border-color: rgba(52, 211, 153, 0.28);
-    }
-    .os-hcount-pill {
-      height: 28px;
-      padding: 0 9px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.035);
+    .os-hcount-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 2px;
       color: var(--text);
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.86rem;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      line-height: 1;
       display: inline-flex;
-      align-items: baseline;
-      gap: 3px;
+      align-items: center;
+      gap: 4px;
       cursor: pointer;
     }
-    .os-hcount-pill:active { background: rgba(255, 255, 255, 0.1); }
-    .os-hcount-pill.is-done {
-      border-color: rgba(52, 211, 153, 0.35);
-      background: rgba(52, 211, 153, 0.1);
-      color: var(--sage);
-    }
+    .os-hcount-btn:active { opacity: 0.7; }
+    .os-hcount-btn.is-done { color: var(--sage); }
     .os-hstepper {
       display: grid;
       grid-template-columns: 44px repeat(3, 1fr);
-      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      border-radius: 9px;
+      overflow: hidden;
     }
     .os-hstep-btn {
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: #141412;
-      color: #e4e3dd;
-      font-size: 0.76rem;
+      height: 31px;
+      border: none;
+      border-right: 1px solid rgba(255, 255, 255, 0.065);
+      background: transparent;
+      color: #d8d7d1;
+      font-size: 0.75rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
       cursor: pointer;
-      transition: background 0.12s ease, transform 0.1s ease, border-color 0.12s ease;
+      transition: background 0.1s ease;
     }
-    .os-hstep-btn:active {
-      transform: scale(0.95);
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.25);
-    }
+    .os-hstep-btn:last-child { border-right: none; }
+    .os-hstep-btn:active { background: rgba(255, 255, 255, 0.1); }
     .os-hstep-btn.is-minus {
       color: var(--muted);
       font-size: 0.95rem;
     }
     .os-check-circle {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      background: #11110f;
-      color: rgba(255, 255, 255, 0.14);
-      font-size: 0.85rem;
-      font-weight: 800;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      background: transparent;
+      color: transparent;
+      font-size: 0.78rem;
+      font-weight: 900;
+      line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
     }
-    .os-check-circle:active { transform: scale(0.9); }
+    .os-check-circle:active { transform: scale(0.88); }
     .os-check-circle.is-done {
       border-color: var(--sage);
       background: var(--sage);
@@ -3841,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v192</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v193</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10191,21 +10193,33 @@
         const st = computeHabitStreaks(h, today);
         const cadTxt = capFirst(String(h.cadence || "daily"));
         const catTxt = String(h.category || "").trim();
-        const restBadge = !scheduled ? `<span class="os-rest-pill">Rest</span>` : "";
-        const streakChip = st.cur > 0
-          ? `<span class="os-hstreak-pill is-live">${st.cur}d streak</span>`
-          : (st.best > 0 ? `<span class="os-hstreak-pill">Best ${st.best}d</span>` : "");
-        const metaRow = `<div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}</span>${streakChip}</div>`;
-        return isCount ? `
-          <div class="os-hrow ${done ? "is-done" : ""}${!scheduled ? " is-rest" : ""}">
-            <div class="os-habit-top" style="align-items:center; gap:8px;">
+        const bestTxt = st.cur === 0 && st.best > 0 ? ` · Best ${st.best}d` : "";
+        const liveStreak = st.cur > 0 ? `<span class="os-hstreak-pill">${st.cur}d</span>` : "";
+        const metaRow = `<div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${liveStreak}</div>`;
+
+        if (!scheduled && !done && cur === 0) {
+          return `
+            <div class="os-hrow is-rest">
               <div style="min-width:0; flex:1;">
-                <div class="os-habit-name" style="display:flex; align-items:center; gap:4px;">${esc(h.name || "Habit")}${restBadge}</div>
+                <div class="os-habit-name" style="font-size:0.86rem;">${esc(h.name || "Habit")}</div>
+                <div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>Rest day · ${esc(cadTxt)}${st.best > 0 ? ` · Best ${st.best}d` : ""}</span></div>
+              </div>
+              ${isCount
+                ? `<button type="button" class="os-hcount-btn" data-os-hset="${esc(h.id)}" style="font-size:0.78rem; color:var(--muted);">Log</button>`
+                : `<button type="button" class="os-check-circle" data-os-htog="${esc(h.id)}" aria-label="Log anyway">✓</button>`}
+            </div>`;
+        }
+
+        return isCount ? `
+          <div class="os-hrow ${done ? "is-done" : ""}">
+            <div class="os-habit-top" style="align-items:center; gap:10px;">
+              <div style="min-width:0; flex:1;">
+                <div class="os-habit-name">${esc(h.name || "Habit")}</div>
                 ${metaRow}
               </div>
-              <button type="button" class="os-hcount-pill${done ? " is-done" : ""}" data-os-hset="${esc(h.id)}" aria-label="Set count for ${esc(h.name || "Habit")}"><span>${cur}</span><span style="color:var(--muted); font-weight:500; font-size:0.72rem;">/ ${target}${unitTxt}</span></button>
+              <button type="button" class="os-hcount-btn${done ? " is-done" : ""}" data-os-hset="${esc(h.id)}" aria-label="Set count for ${esc(h.name || "Habit")}"><span>${cur}</span><span style="color:var(--muted); font-weight:500; font-size:0.74rem;">/ ${target}${unitTxt}</span></button>
             </div>
-            <div class="os-bar-track" style="height:4px;"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%; transition:width 0.2s ease;"></div></div>
+            <div class="os-bar-track" style="height:3px; background:rgba(255,255,255,0.06);"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%; transition:width 0.2s ease;"></div></div>
             <div class="os-hstepper">
               <button type="button" class="os-hstep-btn is-minus" data-os-hdec="${esc(h.id)}" aria-label="Decrease">−</button>
               <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
@@ -10213,9 +10227,9 @@
               <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
             </div>
           </div>` : `
-          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}${!scheduled ? " is-rest" : ""}">
+          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}">
             <div style="min-width:0; flex:1;">
-              <div class="os-habit-name" style="display:flex; align-items:center; gap:4px;">${esc(h.name || "Habit")}${restBadge}</div>
+              <div class="os-habit-name">${esc(h.name || "Habit")}</div>
               ${metaRow}
             </div>
             <button type="button" class="os-check-circle ${done ? "is-done" : ""}" data-os-htog="${esc(h.id)}" aria-label="${done ? "Undo" : "Mark done"}">✓</button>
