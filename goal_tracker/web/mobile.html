@@ -3848,7 +3848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v209</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v210</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11863,20 +11863,35 @@
       if (wkBtn) {
         const [hid, iso] = String(wkBtn.getAttribute("data-os-hwk") || "").split("|");
         if (!hid || !iso) return;
+        const hRef = osState.habits.habits.find((x) => x.id === hid);
+        if (!hRef) return;
+        if (hRef.habit_type === "count") {
+          const target = Math.max(1, Number(hRef.target_count || 1));
+          const curVal = Number(((hRef.daily_counts && hRef.daily_counts[iso]) || 0));
+          const unitLabel = hRef.unit ? ` ${hRef.unit}` : "";
+          const presets = Array.from(new Set([0, Math.round(target * 0.25), Math.round(target * 0.5), Math.round(target * 0.75), target]))
+            .sort((a, b) => a - b)
+            .map((v) => ({ label: v === target ? `${v} (Goal)` : String(v), value: v }));
+          openOsNumModal(hRef.name || "Set Count", curVal, 0, Math.max(9999, target * 10), async (n) => {
+            const next = JSON.parse(JSON.stringify(osState.habits));
+            const nh = next.habits.find((x) => x.id === hid);
+            if (!nh) return;
+            nh.daily_counts = nh.daily_counts || {};
+            nh.daily_counts[iso] = n;
+            await pushOsModule("habits", next);
+          }, {
+            subtitle: `${fmtPrettyIso(iso)} · Target: ${target}${unitLabel}`,
+            presets,
+          });
+          return;
+        }
         const next = JSON.parse(JSON.stringify(osState.habits));
         const h = next.habits.find((x) => x.id === hid);
         if (!h) return;
-        if (h.habit_type === "count") {
-          const target = Math.max(1, Number(h.target_count || 1));
-          h.daily_counts = h.daily_counts || {};
-          const curVal = Number(h.daily_counts[iso] || 0);
-          h.daily_counts[iso] = curVal >= target ? 0 : target;
-        } else {
-          h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
-          const i = h.completed_dates.indexOf(iso);
-          if (i >= 0) h.completed_dates.splice(i, 1);
-          else h.completed_dates.push(iso);
-        }
+        h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+        const i = h.completed_dates.indexOf(iso);
+        if (i >= 0) h.completed_dates.splice(i, 1);
+        else h.completed_dates.push(iso);
         await pushOsModule("habits", next);
         return;
       }
@@ -12090,19 +12105,36 @@
       if (!dBtn || !hcalHabitId || !osState.habits) return;
       const iso = dBtn.getAttribute("data-os-hcal-day");
       if (!iso) return;
+      const hRef = osState.habits.habits.find((x) => x.id === hcalHabitId);
+      if (!hRef) return;
+      if (hRef.habit_type === "count") {
+        const target = Math.max(1, Number(hRef.target_count || 1));
+        const curVal = Number(((hRef.daily_counts && hRef.daily_counts[iso]) || 0));
+        const unitLabel = hRef.unit ? ` ${hRef.unit}` : "";
+        const presets = Array.from(new Set([0, Math.round(target * 0.25), Math.round(target * 0.5), Math.round(target * 0.75), target]))
+          .sort((a, b) => a - b)
+          .map((v) => ({ label: v === target ? `${v} (Goal)` : String(v), value: v }));
+        openOsNumModal(hRef.name || "Set Count", curVal, 0, Math.max(9999, target * 10), async (n) => {
+          const next = JSON.parse(JSON.stringify(osState.habits));
+          const nh = next.habits.find((x) => x.id === hcalHabitId);
+          if (!nh) return;
+          nh.daily_counts = nh.daily_counts || {};
+          nh.daily_counts[iso] = n;
+          await pushOsModule("habits", next);
+          renderHabitCalGrid();
+        }, {
+          subtitle: `${fmtPrettyIso(iso)} · Target: ${target}${unitLabel}`,
+          presets,
+        });
+        return;
+      }
       const next = JSON.parse(JSON.stringify(osState.habits));
       const h = next.habits.find((x) => x.id === hcalHabitId);
       if (!h) return;
-      if (h.habit_type === "count") {
-        const target = Math.max(1, Number(h.target_count || 1));
-        h.daily_counts = h.daily_counts || {};
-        h.daily_counts[iso] = Number(h.daily_counts[iso] || 0) >= target ? 0 : target;
-      } else {
-        h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
-        const i = h.completed_dates.indexOf(iso);
-        if (i >= 0) h.completed_dates.splice(i, 1);
-        else h.completed_dates.push(iso);
-      }
+      h.completed_dates = Array.isArray(h.completed_dates) ? h.completed_dates : [];
+      const i = h.completed_dates.indexOf(iso);
+      if (i >= 0) h.completed_dates.splice(i, 1);
+      else h.completed_dates.push(iso);
       await pushOsModule("habits", next);
       renderHabitCalGrid();
     });
