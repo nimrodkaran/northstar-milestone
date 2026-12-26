@@ -2591,8 +2591,35 @@
       justify-content: flex-end;
       gap: 6px;
     }
-    body.settings-tab-active header { display: none !important; }
-    body.settings-tab-active .wrap { padding-top: 14px; }
+    body.settings-tab-active header,
+    body.lead-detail-tab-active header { display: none !important; }
+    body.settings-tab-active .wrap,
+    body.lead-detail-tab-active .wrap { padding-top: 14px; }
+    .lead-detail-page {
+      padding: 12px 0 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: tabEnter 0.14s ease;
+    }
+    .lead-detail-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lead-detail-topbar-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      text-align: center;
+    }
     .auth-gate {
       position: fixed;
       inset: 0;
@@ -3048,6 +3075,14 @@
         <div id="lead-focus" class="hidden"></div>
       </section>
 
+      <section id="view-lead-detail" class="lead-detail-page hidden">
+        <div class="lead-detail-topbar">
+          <button id="btn-lead-detail-back" type="button" class="mini-btn" style="padding:6px 11px;">← Back</button>
+          <div class="lead-detail-topbar-title">Lead Details</div>
+          <button id="btn-lead-detail-focus" type="button" class="mini-btn active" style="padding:6px 10px;">Focus</button>
+        </div>
+        <div id="lead-detail-body"></div>
+      </section>
       <section id="view-analytics" class="hidden">
         <div id="analytics-body" class="ana-stack"></div>
       </section>
@@ -3120,7 +3155,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v176</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v177</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6267,6 +6302,7 @@
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length}`;
       if (typeof flushPendingNotifLead === "function") flushPendingNotifLead();
+      if (currentMobileTab === "lead-detail" && typeof renderLeadDetailPage === "function") renderLeadDetailPage();
 
       const listEl = document.getElementById("lead-list");
       const sheetEl = document.getElementById("lead-sheet");
@@ -7460,13 +7496,14 @@
         tabScrollY[currentMobileTab] = window.scrollY || 0;
       }
       currentMobileTab = tab;
-      if (tab !== "settings" && !(tab === "add" && editingLeadId)) {
+      if (tab !== "settings" && tab !== "lead-detail" && !(tab === "add" && editingLeadId)) {
         try { localStorage.setItem(MOBILE_TAB_KEY, tab); } catch (_e) {}
       }
       document.documentElement.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("list-tab-active", tab === "list");
       document.body.classList.toggle("settings-tab-active", tab === "settings");
+      document.body.classList.toggle("lead-detail-tab-active", tab === "lead-detail");
       if (typeof syncSheetModeClass === "function") syncSheetModeClass();
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
@@ -7483,6 +7520,8 @@
       document.getElementById("view-analytics").classList.toggle("hidden", tab !== "analytics");
       const viewSettingsEl = document.getElementById("view-settings");
       if (viewSettingsEl) viewSettingsEl.classList.toggle("hidden", tab !== "settings");
+      const viewLeadDetailEl = document.getElementById("view-lead-detail");
+      if (viewLeadDetailEl) viewLeadDetailEl.classList.toggle("hidden", tab !== "lead-detail");
       if (tab !== "list" && selectMode) {
         selectMode = false;
         selectedLeadIds.clear();
@@ -8505,8 +8544,8 @@
           }
           return;
         }
-        if (currentMobileTab === "settings") {
-          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings") ? lastNonSettingsTab : "list";
+        if (currentMobileTab === "settings" || currentMobileTab === "lead-detail") {
+          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings" && lastNonSettingsTab !== "lead-detail") ? lastNonSettingsTab : "list";
           isApplyingPopState = true;
           try {
             nativeNavStack.length = 0;
@@ -8557,8 +8596,8 @@
       }
       const st = e.state;
       if (st && st._exitGuard) {
-        if (currentMobileTab === "settings") {
-          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings") ? lastNonSettingsTab : "list";
+        if (currentMobileTab === "settings" || currentMobileTab === "lead-detail") {
+          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings" && lastNonSettingsTab !== "lead-detail") ? lastNonSettingsTab : "list";
           switchMobileTab(targetTab);
           if (targetTab === "list") renderList();
           else if (targetTab === "analytics") renderAnalytics();
@@ -8605,7 +8644,7 @@
       mainEl.addEventListener("touchstart", (e) => {
         tracking = false;
         if (!e.touches || e.touches.length !== 1) return;
-        if (currentMobileTab === "settings") return;
+        if (currentMobileTab === "settings" || currentMobileTab === "lead-detail") { return; }
         const authGate = document.getElementById("auth-gate");
         if (authGate && !authGate.classList.contains("hidden")) return;
         if (typeof exitConfirmOpen !== "undefined" && exitConfirmOpen) return;
@@ -8826,6 +8865,78 @@
       }
     }
 
+    let activeDetailLeadId = "";
+    function renderLeadDetailPage() {
+      const bodyEl = document.getElementById("lead-detail-body");
+      if (!bodyEl) return;
+      const leads = Array.isArray(dashData && dashData.leads) ? dashData.leads : [];
+      const lead = activeDetailLeadId ? leads.find((l) => String(l.id) === String(activeDetailLeadId)) : null;
+      if (!lead) {
+        bodyEl.innerHTML = `<div class="lead-item" style="text-align:center; padding:24px; color:var(--muted);">Lead not found.</div>`;
+        return;
+      }
+      const today = todayIso();
+      const idx = leads.findIndex((l) => String(l.id) === String(lead.id));
+      const cardNum = idx >= 0 ? idx + 1 : 1;
+      const dcIso = dmyToIso(lead.date_contacted || "");
+      const fuIso = dmyToIso(lead.follow_up_date || "");
+      const addedToday = isLeadAddedToday(lead, today);
+      const fuBucket = lead.follow_up_bucket || (fuIso && lead.status !== "Won" && lead.status !== "Lost"
+        ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
+        : "");
+      const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+      const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
+      const chHtml = formatChannelsSubHtml(lead);
+      const dealVal = Number(lead.deal_value || 0);
+      const siteStr = String(lead.website_url || "").trim();
+      const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
+      const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
+      const metaParts = [];
+      if (lead.niche) metaParts.push(`<span>${esc(lead.niche)}</span>`);
+      if (chHtml) metaParts.push(chHtml);
+      const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
+      const contactHtml = buildContactLinks(lead, false, true);
+      bodyEl.innerHTML = `
+        <div class="lead-item ${lead.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""}" data-lead-id="${esc(lead.id)}">
+          <div class="lead-head">
+            <div style="min-width:0; flex:1;">
+              <div class="lead-brand-row">
+                <span class="lead-num">#${cardNum}</span>
+                <button type="button" class="lead-pin-btn ${lead.pinned ? "pinned" : ""}" data-pin-id="${esc(lead.id)}" aria-label="${lead.pinned ? "Unpin" : "Pin"}">${lead.pinned ? "★" : "☆"}</button>
+                <div class="lead-brand">${esc(lead.brand_name || "Lead")}</div>
+              </div>
+              ${siteRowHtml}${metaRowHtml}
+            </div>
+            <div class="lead-head-right">
+              <button type="button" class="card-status-btn" data-card-status-id="${esc(lead.id)}" data-status="${esc(lead.status)}" aria-expanded="false">
+                <span>${esc(lead.status)}</span>
+                <span style="opacity:0.75; font-size:0.68rem;">▾</span>
+              </button>
+              <button type="button" class="card-menu-btn" data-row-lead-id="${esc(lead.id)}" aria-label="More row options">⋮</button>
+            </div>
+          </div>
+          ${formatContactNames(lead.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(lead.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(lead.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(lead.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
+          ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
+          <div class="lead-badges">
+            <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(lead.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
+            <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(lead.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${lead.follow_up_time ? ` · ${esc(formatTime12h(lead.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+            ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
+            <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(lead.id)}" aria-expanded="false" aria-label="Touches: ${Number(lead.touch_count || 0)}" title="Touches: ${Number(lead.touch_count || 0)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${Number(lead.touch_count || 0)}</span></button>
+            ${getStaleDays(lead, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(lead, today)}d</span>` : ""}
+            ${formatCountryBadge(lead.country || inferCountryFromLead(lead.contact_info, lead.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(lead.country || inferCountryFromLead(lead.contact_info, lead.website_url)))}</span>` : ""}
+          </div>
+          ${renderEditableCardBox(lead, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
+          ${renderEditableCardBox(lead, "notes", "Notes", "lead-notes", "Tap to add notes...")}
+          <div class="lead-footer">
+            <div class="lead-footer-btns">
+              ${Number(lead.touch_count || 0) >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(lead.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(lead.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
+              <button type="button" class="mini-btn" data-copy-id="${esc(lead.id)}">Copy</button>
+              <button type="button" class="mini-btn" data-edit-id="${esc(lead.id)}">Edit</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function openQuickLeadModal(leadOrId, titleHint = "") {
       const lead = (leadOrId && typeof leadOrId === "object")
         ? leadOrId
@@ -8836,58 +8947,43 @@
         }
         return false;
       }
-      const backdrop = document.getElementById("notif-lead-backdrop");
-      const card = document.getElementById("notif-lead-card");
-      if (!backdrop || !card) return false;
-      const fuIso = dmyToIso(lead.follow_up_date || "");
-      const fuTxt = fuIso ? `${isoToDmyShort(fuIso)}${lead.follow_up_time ? ` · ${formatTime12h(lead.follow_up_time)}` : ""}` : "";
-      const site = String(lead.website_url || "").trim();
-      const siteHref = site ? (site.startsWith("http") ? site : `https://${site}`) : "";
-      const cname = formatContactNames(lead.contact_name);
-      const subParts = [lead.niche || "", lead.status || ""].filter(Boolean);
-      card.innerHTML = `
-        <div class="notif-lead-head">
-          <div style="min-width:0; flex:1;">
-            <div id="notif-lead-brand" class="notif-lead-brand">${esc(lead.brand_name || "Lead")}</div>
-            ${site ? `<a href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer" style="font-size:0.74rem; color:var(--gold); text-decoration:none;">${esc(site)}</a>` : ""}
-            <div class="notif-lead-sub">${esc(subParts.join(" · "))}${fuTxt ? ` · ${esc(fuTxt)}` : ""}</div>
-          </div>
-          <button type="button" class="dial-handoff-close" data-notif-lead-close="1" aria-label="Close">×</button>
-        </div>
-        ${cname ? `<div style="font-size:0.84rem; font-weight:600; color:var(--text);">👤 ${esc(cname)}</div>` : ""}
-        ${buildContactLinks(lead, false, false)}
-        ${lead.problem_found ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Problem Found</div><div class="notif-lead-val" style="color:var(--text);">${esc(lead.problem_found)}</div></div>` : ""}
-        ${lead.notes ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Notes</div><div class="notif-lead-val">${esc(lead.notes)}</div></div>` : ""}
-        <div class="notif-lead-foot">
-          <button type="button" class="mini-btn" data-notif-lead-close="1">Close</button>
-          <button type="button" class="mini-btn active" data-notif-lead-focus="${esc(lead.id)}">Open in Focus</button>
-        </div>
-      `;
-      backdrop.classList.remove("hidden");
+      if (currentMobileTab && currentMobileTab !== "settings" && currentMobileTab !== "lead-detail") {
+        lastNonSettingsTab = currentMobileTab;
+      }
+      activeDetailLeadId = String(lead.id);
+      const oldBackdrop = document.getElementById("notif-lead-backdrop");
+      if (oldBackdrop) oldBackdrop.classList.add("hidden");
+      switchMobileTab("lead-detail");
+      renderLeadDetailPage();
       return true;
     }
 
-    const notifLeadBackdrop = document.getElementById("notif-lead-backdrop");
-    if (notifLeadBackdrop) {
-      notifLeadBackdrop.addEventListener("click", (e) => {
-        if (e.target === notifLeadBackdrop || e.target.closest("[data-notif-lead-close]")) {
-          notifLeadBackdrop.classList.add("hidden");
-          return;
-        }
-        const focusBtn = e.target.closest("[data-notif-lead-focus]");
-        if (focusBtn) {
-          const lid = focusBtn.getAttribute("data-notif-lead-focus");
-          notifLeadBackdrop.classList.add("hidden");
-          if (lid) {
-            focusLeadId = lid;
-            focusShowAll = true;
-            listViewMode = "focus";
-            try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
-            if (typeof updateViewToggleUI === "function") updateViewToggleUI();
-            switchMobileTab("list");
-            renderList();
-          }
-        }
+    const detailBodyEl = document.getElementById("lead-detail-body");
+    if (detailBodyEl) {
+      detailBodyEl.addEventListener("click", (e) => {
+        handleListActionClick(e);
+      });
+    }
+    const detailBackBtn = document.getElementById("btn-lead-detail-back");
+    if (detailBackBtn) {
+      detailBackBtn.addEventListener("click", () => {
+        const target = (lastNonSettingsTab && lastNonSettingsTab !== "settings" && lastNonSettingsTab !== "lead-detail") ? lastNonSettingsTab : "list";
+        switchMobileTab(target);
+        if (target === "list") renderList();
+        else if (target === "analytics") renderAnalytics();
+      });
+    }
+    const detailFocusBtn = document.getElementById("btn-lead-detail-focus");
+    if (detailFocusBtn) {
+      detailFocusBtn.addEventListener("click", () => {
+        if (!activeDetailLeadId) return;
+        focusLeadId = activeDetailLeadId;
+        focusShowAll = true;
+        listViewMode = "focus";
+        try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
+        if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+        switchMobileTab("list");
+        renderList();
       });
     }
 
