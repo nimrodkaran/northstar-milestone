@@ -1277,9 +1277,9 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
-      padding-top: 2px;
-      margin-top: -2px;
+      gap: 8px;
+      padding-top: 6px;
+      margin-top: 2px;
       border-top: 1px solid var(--border);
     }
     .card-touch-ctrl {
@@ -1298,13 +1298,14 @@
     .lead-footer-btns {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       justify-content: flex-end;
     }
     .lead-footer .mini-btn {
-      padding: 5px 10px;
-      font-size: 0.74rem;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      min-width: 56px;
     }
     .view-switch-row {
       display: flex;
@@ -2915,7 +2916,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v160</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v161</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8190,6 +8191,20 @@
           }
           return;
         }
+        if (currentMobileTab === "settings") {
+          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings") ? lastNonSettingsTab : "list";
+          isApplyingPopState = true;
+          try {
+            nativeNavStack.length = 0;
+            nativeNavStack.push({ tab: targetTab, mode: listViewMode || "card" });
+            switchMobileTab(targetTab);
+            if (targetTab === "list") renderList();
+            else if (targetTab === "analytics") renderAnalytics();
+          } finally {
+            isApplyingPopState = false;
+          }
+          return;
+        }
         if (exitBackdropEl) {
           exitConfirmOpen = true;
           exitBackdropEl.classList.remove("hidden");
@@ -8228,6 +8243,13 @@
       }
       const st = e.state;
       if (st && st._exitGuard) {
+        if (currentMobileTab === "settings") {
+          const targetTab = (lastNonSettingsTab && lastNonSettingsTab !== "settings") ? lastNonSettingsTab : "list";
+          switchMobileTab(targetTab);
+          if (targetTab === "list") renderList();
+          else if (targetTab === "analytics") renderAnalytics();
+          return;
+        }
         if (exitBackdropEl) {
           exitConfirmOpen = true;
           exitBackdropEl.classList.remove("hidden");
