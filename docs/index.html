@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v197</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v198</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10006,6 +10006,7 @@
       return "$" + Math.round(v).toLocaleString();
     }
 
+    let goalDetailTab = "roadmap"; // "roadmap" | "milestones" | "history"
     function renderGoalModule() {
       const el = document.getElementById("view-goal");
       if (!el) return;
@@ -10074,19 +10075,98 @@
             <button type="button" class="os-chip-btn" data-os-quick-inc="25000">+$25K</button>
           </div>
         </div>
-        ${stones.length ? `
-        <div class="os-card" style="padding:13px 0 4px;">
-          <div class="os-eyebrow" style="padding:0 13px 6px;">Milestones</div>
-          <div>
-          ${stones.map((st) => {
-            const amt = Number(st.amount || 0);
-            const reached = earned >= amt && amt > 0;
-            const isNext = !reached && !nextMarked;
-            if (isNext) nextMarked = true;
-            return `<div class="os-milestone-row" style="${reached ? "background:rgba(52,211,153,0.05);" : ""}"><div><div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div><div class="os-habit-meta">${esc(st.target_date || "")}</div></div><span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span></div>`;
-          }).join("")}
-          </div>
-        </div>` : ""}`;
+        ${(() => {
+          const stonesDone = stones.filter((st) => earned >= Number(st.amount || 0) && Number(st.amount || 0) > 0).length;
+          const nextStone = stones.find((st) => earned < Number(st.amount || 0));
+          const badgeDefs = [
+            { title: "First Spark", pct: 0.001, label: "$1K" },
+            { title: "Momentum", pct: 0.01, label: "$10K" },
+            { title: "Traction", pct: 0.025, label: "$25K" },
+            { title: "Breakout", pct: 0.05, label: "$50K" },
+            { title: "Six Figures", pct: 0.1, label: "$100K" },
+            { title: "Quarter Club", pct: 0.25, label: "$250K" },
+            { title: "Halfway", pct: 0.5, label: "$500K" },
+            { title: "Summit", pct: 1.0, label: "$1M" },
+          ].map((b) => {
+            const need = targetAmt > 0 ? Math.round(targetAmt * b.pct) : 0;
+            return { ...b, need, unlocked: targetAmt > 0 && earned >= need };
+          });
+          const badgesDone = badgeDefs.filter((b) => b.unlocked).length;
+
+          const tabBar = `
+            <div class="os-seg" style="grid-template-columns:repeat(3,1fr);">
+              <button type="button" class="${goalDetailTab === "roadmap" ? "active" : ""}" data-os-gtab="roadmap">Roadmap <span style="opacity:0.6; font-weight:600;">${stonesDone}/${stones.length}</span></button>
+              <button type="button" class="${goalDetailTab === "milestones" ? "active" : ""}" data-os-gtab="milestones">Milestones <span style="opacity:0.6; font-weight:600;">${badgesDone}/${badgeDefs.length}</span></button>
+              <button type="button" class="${goalDetailTab === "history" ? "active" : ""}" data-os-gtab="history">History <span style="opacity:0.6; font-weight:600;">${entries.length}</span></button>
+            </div>`;
+
+          let paneHtml = "";
+          if (goalDetailTab === "roadmap") {
+            let bannerHtml = "";
+            if (nextStone) {
+              const nsAmt = Number(nextStone.amount || 0);
+              const nsPct = nsAmt > 0 ? Math.min(100, (earned / nsAmt) * 100) : 0;
+              const nsRem = Math.max(0, nsAmt - earned);
+              const nsMs = nextStone.target_date ? Date.parse(`${nextStone.target_date}T23:59:59`) : NaN;
+              const nsDays = Number.isNaN(nsMs) ? 0 : Math.max(1, Math.ceil((nsMs - Date.now()) / 86400000));
+              const nsPace = nsDays > 0 ? nsRem / nsDays : 0;
+              bannerHtml = `
+                <div style="margin:0 13px 8px; padding:11px 12px; border-radius:11px; background:#121210; border:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:7px;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div>
+                      <div class="os-eyebrow" style="font-size:0.54rem;">Next Milestone</div>
+                      <div style="font-size:0.9rem; font-weight:800; color:var(--text); margin-top:1px;">${esc(nextStone.title || "")}</div>
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-size:0.92rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(nsAmt)}</div>
+                      <div style="font-size:0.68rem; color:var(--muted);">${esc(nextStone.target_date || "—")}</div>
+                    </div>
+                  </div>
+                  <div class="os-bar-track" style="height:4px;"><div class="os-bar-fill" style="width:${nsPct.toFixed(1)}%;"></div></div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--muted); font-variant-numeric:tabular-nums;">
+                    <span>${fmtUsd(nsRem)} left</span>
+                    <span>${nsPace > 0 ? `${fmtUsd(nsPace)}/day` : "Reached"}</span>
+                  </div>
+                </div>`;
+            }
+            const stonesHtml = stones.length ? stones.map((st) => {
+              const amt = Number(st.amount || 0);
+              const reached = earned >= amt && amt > 0;
+              const isNext = !reached && !nextMarked;
+              if (isNext) nextMarked = true;
+              return `<div class="os-milestone-row" style="${reached ? "background:rgba(52,211,153,0.05);" : ""}"><div><div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div><div class="os-habit-meta">${esc(st.target_date || "")}</div></div><span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span></div>`;
+            }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No stepping stones set yet.</div>`;
+            paneHtml = `${bannerHtml}<div>${stonesHtml}</div>`;
+          } else if (goalDetailTab === "milestones") {
+            paneHtml = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 13px 10px;">
+              ${badgeDefs.map((b) => `
+                <div style="padding:10px 11px; border-radius:10px; border:1px solid ${b.unlocked ? "rgba(52,211,153,0.38)" : "rgba(255,255,255,0.07)"}; background:${b.unlocked ? "rgba(52,211,153,0.08)" : "#121210"};">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:0.8rem; font-weight:800; color:${b.unlocked ? "var(--sage)" : "var(--text)"};">${esc(b.title)}</span>
+                    ${b.unlocked ? `<span style="color:var(--sage); font-size:0.75rem; font-weight:800;">✓</span>` : ""}
+                  </div>
+                  <div style="font-size:0.72rem; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums;">${b.need ? fmtUsd(b.need) : b.label}</div>
+                </div>`).join("")}
+            </div>`;
+          } else {
+            const histHdr = `<div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 6px;">
+              <span class="os-eyebrow">Income Log</span>
+              ${entries.length ? `<div style="display:flex; gap:6px;"><button type="button" class="os-chip-btn" id="os-inc-undo" style="height:24px; padding:0 8px; font-size:0.68rem;">Undo Last</button><button type="button" class="os-chip-btn" id="os-inc-clear" style="height:24px; padding:0 8px; font-size:0.68rem; color:var(--red);">Clear All</button></div>` : ""}
+            </div>`;
+            const rev = entries.map((en, idx) => ({ en, idx })).reverse();
+            const histRows = rev.length ? rev.map(({ en, idx }) => `
+              <div class="os-milestone-row">
+                <div style="min-width:0; flex:1;">
+                  <div class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums;">+${fmtUsd(en.amount)}</div>
+                  <div class="os-habit-meta">${esc(en.note || "Income")} · ${esc(String(en.created_at || "").slice(0, 10))}</div>
+                </div>
+                <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-inc-del="${idx}" aria-label="Delete entry">×</button>
+              </div>`).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No entries yet. Log income above to start tracking.</div>`;
+            paneHtml = `${histHdr}<div>${histRows}</div>`;
+          }
+
+          return `<div class="os-card" style="padding:12px 0 4px; gap:10px;"><div style="padding:0 13px;">${tabBar}</div>${paneHtml}</div>`;
+        })()}`;
     }
 
     let habitFilterCat = "All";
@@ -11115,6 +11195,37 @@
     });
 
     document.getElementById("view-goal")?.addEventListener("click", async (e) => {
+      const gTab = e.target.closest("[data-os-gtab]");
+      if (gTab) {
+        goalDetailTab = gTab.getAttribute("data-os-gtab") || "roadmap";
+        renderGoalModule();
+        return;
+      }
+      if (e.target.closest("#os-inc-undo") && osState.goal && Array.isArray(osState.goal.entries) && osState.goal.entries.length) {
+        const next = JSON.parse(JSON.stringify(osState.goal));
+        next.entries.pop();
+        await pushOsModule("goal", next);
+        showGlobalToast("Removed last entry", false);
+        return;
+      }
+      if (e.target.closest("#os-inc-clear") && osState.goal && Array.isArray(osState.goal.entries) && osState.goal.entries.length) {
+        if (!confirm("Clear all logged income entries?")) return;
+        const next = JSON.parse(JSON.stringify(osState.goal));
+        next.entries = [];
+        await pushOsModule("goal", next);
+        showGlobalToast("Cleared income log", false);
+        return;
+      }
+      const incDel = e.target.closest("[data-os-inc-del]");
+      if (incDel && osState.goal && Array.isArray(osState.goal.entries)) {
+        const idx = Number(incDel.getAttribute("data-os-inc-del"));
+        const next = JSON.parse(JSON.stringify(osState.goal));
+        if (idx >= 0 && idx < next.entries.length) {
+          next.entries.splice(idx, 1);
+          await pushOsModule("goal", next);
+        }
+        return;
+      }
       const qBtn = e.target.closest("[data-os-quick-inc]");
       const addBtn = e.target.closest("#os-inc-add");
       let amt = 0;
