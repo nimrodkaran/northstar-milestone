@@ -2848,7 +2848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v150</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v151</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -2972,7 +2972,8 @@
     const SB_DEFAULT_KEY = "sb_publishable_re0Ykm9V43Sy8pMXNlTpqw_Zl3xng9w";
     const SB_KEY_STORAGE = "northstar_sb_key_v1";
     const SB_SESSION_STORAGE = "northstar_sb_session_v1";
-    const isHostedRemote = location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname);
+    const isNativeCapacitor = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+    const isHostedRemote = isNativeCapacitor || (location.port !== "8765" && !["localhost", "127.0.0.1"].includes(location.hostname));
 
     function getSbKey() {
       return (localStorage.getItem(SB_KEY_STORAGE) || "").trim() || SB_DEFAULT_KEY;
@@ -5648,8 +5649,16 @@
     }
     let isApplyingPopState = false;
     let navHistoryReady = false;
+    const nativeNavStack = [];
     function pushNavState(tab, mode) {
       if (!navHistoryReady || isApplyingPopState) return;
+      if (isNativeCapacitor) {
+        const top = nativeNavStack[nativeNavStack.length - 1];
+        if (!top || top.tab !== tab || top.mode !== mode) {
+          nativeNavStack.push({ tab, mode });
+        }
+        return;
+      }
       try {
         const cur = history.state;
         if (cur && cur.tab === tab && cur.mode === mode) return;
@@ -7787,10 +7796,15 @@
       if (exitBackdropEl) exitBackdropEl.classList.add("hidden");
       exitConfirmOpen = false;
       if (stayInApp) {
-        try { history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, ""); } catch (_e) {}
+        if (!isNativeCapacitor) {
+          try { history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, ""); } catch (_e) {}
+        }
       } else {
         allowAppExit = true;
-        // Close immediately on standalone PWAs; also step back past the sentinel entry
+        if (isNativeCapacitor && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+          try { window.Capacitor.Plugins.App.exitApp(); return; } catch (_e) {}
+        }
+        // Fallback for non-native web/PWA
         try { window.close(); } catch (_e) {}
         try { history.go(-1); } catch (_e) {}
       }
@@ -7803,15 +7817,64 @@
       });
     }
 
-    // Arm on first real interaction so Chrome's History Manipulation Intervention won't skip the guard
-    ["pointerdown", "touchstart", "keydown"].forEach((evName) => {
-      document.addEventListener(evName, armExitGuardOnce, { once: true, passive: true });
-    });
-
-    try {
-      history.replaceState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
+    if (isNativeCapacitor && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      nativeNavStack.push({ tab: currentMobileTab || "add", mode: listViewMode || "card" });
       navHistoryReady = true;
-    } catch (_e) {}
+      window.Capacitor.Plugins.App.addListener("backButton", () => {
+        if (exitConfirmOpen) {
+          closeExitConfirm(true);
+          return;
+        }
+        const openBackdrops = [
+          "contact-edit-backdrop",
+          "history-backdrop",
+          "row-action-backdrop",
+          "bulk-status-backdrop",
+        ];
+        for (const bid of openBackdrops) {
+          const el = document.getElementById(bid);
+          if (el && !el.classList.contains("hidden")) {
+            el.classList.add("hidden");
+            return;
+          }
+        }
+        if (nativeNavStack.length > 1) {
+          nativeNavStack.pop();
+          const prev = nativeNavStack[nativeNavStack.length - 1];
+          isApplyingPopState = true;
+          try {
+            if (prev.mode && prev.mode !== listViewMode) {
+              listViewMode = prev.mode;
+              try { localStorage.setItem(VIEW_MODE_KEY, prev.mode); } catch (_err) {}
+              if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+            }
+            if (prev.tab === "settings" && typeof refreshSettingsPageUI === "function") {
+              refreshSettingsPageUI();
+            }
+            switchMobileTab(prev.tab);
+            if (prev.tab === "list") renderList();
+            else if (prev.tab === "analytics") renderAnalytics();
+          } finally {
+            isApplyingPopState = false;
+          }
+          return;
+        }
+        if (exitBackdropEl) {
+          exitConfirmOpen = true;
+          exitBackdropEl.classList.remove("hidden");
+        }
+      });
+    } else {
+      // Arm on first real interaction so Chrome's History Manipulation Intervention won't skip the guard
+      ["pointerdown", "touchstart", "keydown"].forEach((evName) => {
+        document.addEventListener(evName, armExitGuardOnce, { once: true, passive: true });
+      });
+
+      try {
+        history.replaceState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
+        navHistoryReady = true;
+      } catch (_e) {}
+    }
     window.addEventListener("popstate", (e) => {
       if (allowAppExit) return;
       if (exitConfirmOpen) {

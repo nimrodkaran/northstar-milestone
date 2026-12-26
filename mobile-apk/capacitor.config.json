@@ -1,0 +1,13 @@
+{
+  "appId": "com.northstarcrm.app",
+  "appName": "Northstar CRM",
+  "webDir": "../docs",
+  "backgroundColor": "#111110",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#111110",
+    "allowMixedContent": false
+  }
+}

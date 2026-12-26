@@ -1,0 +1,81 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - "docs/**"
+      - "mobile-apk/**"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform & sync web bundle
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply app icon & dark launch theme
+        run: |
+          ICON_SRC="../docs/icon-512.png"
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/${dir}"
+            cp "${ICON_SRC}" "android/app/src/main/res/${dir}/ic_launcher.png"
+            cp "${ICON_SRC}" "android/app/src/main/res/${dir}/ic_launcher_round.png"
+            cp "${ICON_SRC}" "android/app/src/main/res/${dir}/ic_launcher_foreground.png"
+          done
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/res/values/styles.xml")
+          if p.exists():
+              txt = p.read_text(encoding="utf-8")
+              dark_items = (
+                  '        <item name="android:windowBackground">#111110</item>\n'
+                  '        <item name="android:statusBarColor">#111110</item>\n'
+                  '        <item name="android:navigationBarColor">#111110</item>\n'
+              )
+              if "android:statusBarColor" not in txt:
+                  txt = txt.replace("</style>", dark_items + "    </style>", 1)
+                  p.write_text(txt, encoding="utf-8")
+          PY
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename and upload APK artifact
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Northstar-CRM.apk
+
+      - name: Upload Northstar-CRM.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Northstar-CRM-APK
+          path: mobile-apk/Northstar-CRM.apk
+          retention-days: 30
