@@ -3843,7 +3843,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v202</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v203</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10146,11 +10146,11 @@
             <input id="os-inc-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="flex:1; height:36px;" />
             <button type="button" class="os-btn-solid" id="os-inc-add">+ Add Income</button>
           </div>
-          <div class="os-habit-btns">
-            <button type="button" class="os-chip-btn" data-os-quick-inc="1000">+$1K</button>
-            <button type="button" class="os-chip-btn" data-os-quick-inc="5000">+$5K</button>
-            <button type="button" class="os-chip-btn" data-os-quick-inc="10000">+$10K</button>
-            <button type="button" class="os-chip-btn" data-os-quick-inc="25000">+$25K</button>
+          <div class="os-hstepper" style="grid-template-columns:repeat(4,1fr);">
+            <button type="button" class="os-hstep-btn" data-os-quick-inc="1000">+$1K</button>
+            <button type="button" class="os-hstep-btn" data-os-quick-inc="5000">+$5K</button>
+            <button type="button" class="os-hstep-btn" data-os-quick-inc="10000">+$10K</button>
+            <button type="button" class="os-hstep-btn" data-os-quick-inc="25000">+$25K</button>
           </div>
         </div>
         ${(() => {
