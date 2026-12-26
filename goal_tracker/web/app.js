@@ -1769,14 +1769,9 @@
     const pillsEl = document.getElementById("leads-status-pills");
     const cardsEl = document.getElementById("leads-cards-grid");
     if (pillsEl && cardsEl) {
-      const counts = dash.status_counts || {};
-      const allTabs = ["All", ...statuses];
-      pillsEl.innerHTML = allTabs.map((t) => {
-        const cnt = t === "All" ? (dash.total_leads || 0) : (counts[t] || 0);
-        return `<button class="btn-mini ${leadsStatusTab === t ? "active" : ""}" type="button" data-lead-statustab="${t}">${t} (${cnt})</button>`;
-      }).join("");
-
-      const tabLeads = leadsStatusTab === "All" ? filtered : filtered.filter((l) => l.status === leadsStatusTab);
+      pillsEl.classList.add("hidden");
+      leadsStatusTab = "All";
+      const tabLeads = filtered;
       if (tabLeads.length === 0) {
         cardsEl.innerHTML = `<div class="empty-state">No leads in "${escapeHtml(leadsStatusTab)}".</div>`;
       } else {
