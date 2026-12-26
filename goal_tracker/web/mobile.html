@@ -1639,6 +1639,27 @@
       justify-content: space-between;
       gap: 8px;
     }
+    /* Smooth Interactive Focus Mode Card Carousel */
+    .focus-carousel-viewport {
+      overflow: hidden;
+      width: calc(100% + 12px);
+      margin: 0 -6px;
+      touch-action: pan-y;
+    }
+    .focus-carousel-track {
+      display: flex;
+      width: 300%;
+      transform: translate3d(-33.3333%, 0, 0);
+      will-change: transform;
+    }
+    .focus-carousel-slide {
+      width: 33.3333%;
+      flex: 0 0 33.3333%;
+      min-width: 0;
+      padding: 0 6px;
+      box-sizing: border-box;
+      align-self: flex-start;
+    }
     .focus-progress-track {
       height: 5px;
       border-radius: 999px;
@@ -2848,7 +2869,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v152</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v153</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5971,25 +5992,70 @@
         const l = queue[idx];
         focusLeadId = l.id;
         focusLastIdx = idx;
-        const dcIso = dmyToIso(l.date_contacted || "");
-        const fuIso = dmyToIso(l.follow_up_date || "");
-        const addedToday = isLeadAddedToday(l, today);
-        const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
-          ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
-          : "");
-        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
-        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
-        const chHtml = formatChannelsSubHtml(l);
-        const dealVal = Number(l.deal_value || 0);
-        const siteStr = String(l.website_url || "").trim();
-        const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
-        const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
-        const metaParts = [];
-        if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chHtml) metaParts.push(chHtml);
-        const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
-        const contactHtml = buildContactLinks(l, false, true);
-        const isSel = selectedLeadIds.has(l.id);
+        const buildFocusCardHtml = (cardLead) => {
+          if (!cardLead) return `<div style="min-height:120px;"></div>`;
+          const dcIso = dmyToIso(cardLead.date_contacted || "");
+          const fuIso = dmyToIso(cardLead.follow_up_date || "");
+          const addedToday = isLeadAddedToday(cardLead, today);
+          const fuBucket = cardLead.follow_up_bucket || (fuIso && cardLead.status !== "Won" && cardLead.status !== "Lost"
+            ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
+            : "");
+          const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : "";
+          const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
+          const chHtml = formatChannelsSubHtml(cardLead);
+          const dealVal = Number(cardLead.deal_value || 0);
+          const siteStr = String(cardLead.website_url || "").trim();
+          const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
+          const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
+          const metaParts = [];
+          if (cardLead.niche) metaParts.push(`<span>${esc(cardLead.niche)}</span>`);
+          if (chHtml) metaParts.push(chHtml);
+          const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
+          const contactHtml = buildContactLinks(cardLead, false, true);
+          const isSel = selectedLeadIds.has(cardLead.id);
+          return `
+            <div class="lead-item ${cardLead.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-lead-id="${esc(cardLead.id)}" style="padding:15px;">
+              <div class="lead-top">
+                <div class="lead-head">
+                  <div class="lead-brand-row">
+                    ${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(cardLead.id)}" ${isSel ? "checked" : ""} aria-label="Select ${esc(cardLead.brand_name)}" />` : ""}
+                    <button type="button" class="pin-btn ${cardLead.pinned ? "pinned" : ""}" data-pin-id="${esc(cardLead.id)}" aria-label="${cardLead.pinned ? "Unpin lead" : "Pin lead"}">${cardLead.pinned ? "★" : "☆"}</button>
+                    <span class="lead-brand" data-edit-brand-id="${esc(cardLead.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(cardLead.brand_name)}</span>
+                    ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
+                  </div>
+                  ${siteRowHtml}${metaRowHtml}
+                </div>
+                <div class="lead-top-right">
+                  <button type="button" class="card-status-btn" data-card-status-id="${esc(cardLead.id)}" data-status="${esc(cardLead.status)}" aria-expanded="false">
+                    <span>${esc(cardLead.status)}</span>
+                    <span style="opacity:0.75; font-size:0.72rem;">▾</span>
+                  </button>
+                  <button type="button" class="card-menu-btn" data-row-lead-id="${esc(cardLead.id)}" aria-label="More row options">⋮</button>
+                </div>
+              </div>
+              ${formatContactNames(cardLead.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(cardLead.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(cardLead.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(cardLead.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
+              ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
+              <div class="lead-badges">
+                <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(cardLead.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
+                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(cardLead.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${cardLead.follow_up_time ? ` · ${esc(formatTime12h(cardLead.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
+                ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
+                <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(cardLead.id)}" aria-expanded="false" aria-label="Touches: ${Number(cardLead.touch_count || 0)}" title="Touches: ${Number(cardLead.touch_count || 0)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${Number(cardLead.touch_count || 0)}</span></button>
+                ${getStaleDays(cardLead, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(cardLead, today)}d</span>` : ""}
+                ${formatCountryBadge(cardLead.country || inferCountryFromLead(cardLead.contact_info, cardLead.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(cardLead.country || inferCountryFromLead(cardLead.contact_info, cardLead.website_url)))}</span>` : ""}
+              </div>
+              ${renderEditableCardBox(cardLead, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
+              ${renderEditableCardBox(cardLead, "notes", "Notes", "lead-notes", "Tap to add notes...")}
+              <div class="lead-footer">
+                <div class="lead-footer-btns">
+                  ${Number(cardLead.touch_count || 0) >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(cardLead.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(cardLead.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
+                  <button type="button" class="mini-btn" data-copy-id="${esc(cardLead.id)}">Copy</button>
+                  <button type="button" class="mini-btn" data-edit-id="${esc(cardLead.id)}">Edit</button>
+                </div>
+              </div>
+            </div>`;
+        };
+        const prevLeadObj = idx > 0 ? queue[idx - 1] : null;
+        const nextLeadObj = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
           <div class="focus-wrap">
@@ -6004,43 +6070,11 @@
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
-            <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-lead-id="${esc(l.id)}" style="padding:15px;">
-              <div class="lead-top">
-                <div class="lead-head">
-                  <div class="lead-brand-row">
-                    ${selectMode ? `<input type="checkbox" class="bulk-chk" data-select-id="${esc(l.id)}" ${isSel ? "checked" : ""} aria-label="Select ${esc(l.brand_name)}" />` : ""}
-                    <button type="button" class="pin-btn ${l.pinned ? "pinned" : ""}" data-pin-id="${esc(l.id)}" aria-label="${l.pinned ? "Unpin lead" : "Pin lead"}">${l.pinned ? "★" : "☆"}</button>
-                    <span class="lead-brand" data-edit-brand-id="${esc(l.id)}" style="font-size:1.08rem;" title="Tap to edit brand name">${esc(l.brand_name)}</span>
-                    ${addedToday ? `<span class="lead-today-tag">Today</span>` : ""}
-                  </div>
-                  ${siteRowHtml}${metaRowHtml}
-                </div>
-                <div class="lead-top-right">
-                  <button type="button" class="card-status-btn" data-card-status-id="${esc(l.id)}" data-status="${esc(l.status)}" aria-expanded="false">
-                    <span>${esc(l.status)}</span>
-                    <span style="opacity:0.75; font-size:0.72rem;">▾</span>
-                  </button>
-                  <button type="button" class="card-menu-btn" data-row-lead-id="${esc(l.id)}" aria-label="More row options">⋮</button>
-                </div>
-              </div>
-              ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-edit-cname-id="${esc(l.id)}" title="Tap to edit contact name">${SOCIAL_ICONS.user}<span>${esc(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-edit-cname-id="${esc(l.id)}" title="Tap to add contact name">${SOCIAL_ICONS.user}<span>+ Add contact name</span></div>`}
-              ${contactHtml || `<div class="lead-sub">No direct phone/email/social link saved</div>`}
-              <div class="lead-badges">
-                <button type="button" class="lead-badge lead-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.cal}<span>${dcIso ? esc(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
-                <button type="button" class="lead-badge lead-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${esc(l.id)}" aria-expanded="false">${SOCIAL_ICONS.fu}<span>${fuIso ? `${esc(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${esc(formatTime12h(l.follow_up_time))}` : ""}${fuLabel}` : "Set FU"}</span></button>
-                ${dealVal > 0 ? `<span class="lead-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-                <button type="button" class="lead-badge lead-badge-btn" data-card-touch-id="${esc(l.id)}" aria-expanded="false" aria-label="Touches: ${Number(l.touch_count || 0)}" title="Touches: ${Number(l.touch_count || 0)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${Number(l.touch_count || 0)}</span></button>
-                ${getStaleDays(l, today) > 0 ? `<span class="lead-badge is-overdue">⏳ Stale · ${getStaleDays(l, today)}d</span>` : ""}
-                ${formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)) ? `<span class="lead-badge">${esc(formatCountryBadge(l.country || inferCountryFromLead(l.contact_info, l.website_url)))}</span>` : ""}
-              </div>
-              ${renderEditableCardBox(l, "problem_found", "Problem Found", "lead-problem", "Tap to add problem...")}
-              ${renderEditableCardBox(l, "notes", "Notes", "lead-notes", "Tap to add notes...")}
-              <div class="lead-footer">
-                <div class="lead-footer-btns">
-                  ${Number(l.touch_count || 0) >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
-                  <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
-                  <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
-                </div>
+            <div class="focus-carousel-viewport">
+              <div id="focus-carousel-track" class="focus-carousel-track">
+                <div class="focus-carousel-slide">${buildFocusCardHtml(prevLeadObj)}</div>
+                <div class="focus-carousel-slide">${buildFocusCardHtml(l)}</div>
+                <div class="focus-carousel-slide">${buildFocusCardHtml(nextLeadObj)}</div>
               </div>
             </div>
           </div>
@@ -7792,37 +7826,102 @@
       const focusEl = document.getElementById("lead-focus");
       if (!focusEl) return;
       focusEl.style.touchAction = "pan-y";
-      let sx = 0, sy = 0, tracking = false;
+      let sx = 0, sy = 0, tracking = false, draggingHoriz = false, startAtMs = 0, activeTrack = null, isAnimating = false;
+      const snapTrack = (track, targetPct, cb) => {
+        if (!track) { if (cb) cb(); return; }
+        isAnimating = true;
+        track.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)";
+        track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          isAnimating = false;
+          track.removeEventListener("transitionend", finish);
+          if (cb) cb();
+        };
+        track.addEventListener("transitionend", finish);
+        setTimeout(finish, 260);
+      };
       focusEl.addEventListener("touchstart", (e) => {
-        if (listViewMode !== "focus" || e.touches.length !== 1) return;
+        if (isAnimating || listViewMode !== "focus" || e.touches.length !== 1) return;
         if (e.target.closest("input, textarea, select")) {
           tracking = false;
           return;
         }
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
+        startAtMs = Date.now();
+        draggingHoriz = false;
         tracking = true;
+        activeTrack = focusEl.querySelector("#focus-carousel-track");
+        if (activeTrack) activeTrack.style.transition = "none";
+      }, { passive: true });
+      focusEl.addEventListener("touchmove", (e) => {
+        if (!tracking || isAnimating || listViewMode !== "focus" || !activeTrack || !e.touches.length) return;
+        const dx = e.touches[0].clientX - sx;
+        const dy = e.touches[0].clientY - sy;
+        if (!draggingHoriz) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+            draggingHoriz = true;
+          } else {
+            tracking = false;
+            return;
+          }
+        }
+        const { ordered, today } = getOrderedFilteredLeads();
+        const queue = getFocusQueue(ordered, today);
+        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
+        if (idx < 0) idx = 0;
+        let offsetPx = dx;
+        if (queue.length <= 1 || (dx > 0 && idx <= 0)) {
+          offsetPx = dx * 0.22; // soft rubber-band resistance at start
+        }
+        activeTrack.style.transform = `translate3d(calc(-33.3333% + ${offsetPx}px), 0, 0)`;
       }, { passive: true });
       focusEl.addEventListener("touchcancel", () => {
+        if (draggingHoriz && activeTrack) {
+          snapTrack(activeTrack, -33.3333);
+        }
         tracking = false;
+        draggingHoriz = false;
+        activeTrack = null;
       }, { passive: true });
       focusEl.addEventListener("touchend", (e) => {
         if (!tracking || listViewMode !== "focus" || !e.changedTouches.length) return;
+        const wasDragging = draggingHoriz;
+        const track = activeTrack;
         tracking = false;
+        draggingHoriz = false;
+        activeTrack = null;
+        if (!wasDragging || !track) return;
         const dx = e.changedTouches[0].clientX - sx;
-        const dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        const dt = Math.max(1, Date.now() - startAtMs);
+        const fastFlick = Math.abs(dx) > 32 && Math.abs(dx) / dt > 0.35;
+        const commitSwipe = Math.abs(dx) > 68 || fastFlick;
         const { ordered, today } = getOrderedFilteredLeads();
         const queue = getFocusQueue(ordered, today);
-        if (queue.length <= 1) return;
+        if (queue.length <= 1 || !commitSwipe) {
+          snapTrack(track, -33.3333);
+          return;
+        }
         let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
         if (idx < 0) idx = 0;
         if (dx < 0) {
-          focusLeadId = queue[(idx + 1) % queue.length].id;
-          renderList();
+          const nextId = queue[(idx + 1) % queue.length].id;
+          snapTrack(track, -66.6667, () => {
+            focusLeadId = nextId;
+            renderList();
+          });
         } else if (idx > 0) {
-          focusLeadId = queue[idx - 1].id;
-          renderList();
+          const prevId = queue[idx - 1].id;
+          snapTrack(track, 0, () => {
+            focusLeadId = prevId;
+            renderList();
+          });
+        } else {
+          snapTrack(track, -33.3333);
         }
       }, { passive: true });
     })();
