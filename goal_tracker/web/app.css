@@ -7226,13 +7226,17 @@ tr:hover .sheet-pin-btn,
   color: var(--gold);
 }
 
+.dc-modal-backdrop.hidden {
+  display: none !important;
+}
+
 .dc-modal-backdrop {
   position: fixed !important;
   inset: 0 !important;
   z-index: 80 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 20px !important;
   background: rgba(10, 10, 9, 0.78) !important;
 }
