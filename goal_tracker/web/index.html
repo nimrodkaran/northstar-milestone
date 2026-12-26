@@ -93,13 +93,15 @@
 
       <!-- Contextual Left Meta: Leads CRM -->
       <div class="player-cluster hidden" id="header-leads-meta">
-        <div class="tier-badge" title="Follow-ups due today & overdue">
-          <span class="tier-label">DUE</span>
-          <span id="leads-header-due" class="tier-num">0</span>
+        <div class="ns-crm-mark" title="Follow-ups due today & overdue" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+          </svg>
+          <span id="leads-header-due" class="sr-only">0</span>
         </div>
         <div class="player-meta">
           <div class="title-row">
-            <h1>Leads CRM</h1>
+            <h1 class="ns-crm-title">Northstar <span class="ns-crm-title-sub">CRM</span></h1>
             <button id="leads-sync-btn" type="button" class="leads-sync-pill is-local" title="Click to sync with cloud now">
               <span id="leads-sync-dot" class="leads-sync-dot"></span>
               <span id="leads-sync-label">Cloud Sync</span>

@@ -4155,6 +4155,47 @@ textarea.lead-contact-input {
   align-content: start;
 }
 
+/* Mobile-matched Northstar CRM header lockup */
+.ns-crm-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-soft);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ns-crm-title {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.ns-crm-title-sub {
+  font-weight: 600;
+  font-size: 0.72em;
+  color: var(--text-muted, #9a978f);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .lead-card {
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
