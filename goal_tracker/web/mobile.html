@@ -3838,6 +3838,16 @@
               <button id="btn-push-test" type="button" class="mini-btn hidden" style="padding:9px 14px; font-size:0.8rem;">Send Test</button>
             </div>
             <div id="push-status-msg" style="font-size:0.76rem; color:var(--muted); min-height:0.9em; line-height:1.35;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--border);">
+              <div>
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text);">Habits Daily Nudge</div>
+                <div style="font-size:0.7rem; color:var(--muted);">Local end-of-day reminder</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" id="os-hnudge-time-btn" class="os-chip-btn" style="height:28px; padding:0 9px; font-size:0.72rem; font-variant-numeric:tabular-nums;">9:00 PM</button>
+                <button type="button" id="os-hnudge-toggle" class="os-chip-btn" style="height:28px; padding:0 11px; font-size:0.7rem;">Off</button>
+              </div>
+            </div>
           </div>
 
           <!-- Section 2.5: Preferences -->
@@ -3862,7 +3872,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v219</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v220</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4115,6 +4125,41 @@
       <div class="os-num-actions">
         <button type="button" id="os-sn-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-sn-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-time-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:185;">
+    <div class="os-num-card" style="max-width:330px; gap:14px;">
+      <div class="os-num-head">
+        <div class="os-num-title">Reminder Time</div>
+        <div class="os-num-sub">Daily local nudge for unfinished habits</div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+          <button type="button" class="os-chip-btn" id="os-tp-h-up" style="width:52px; height:28px; padding:0;">▲</button>
+          <div id="os-tp-h-val" style="width:52px; height:48px; border-radius:11px; background:#0e0e0d; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">09</div>
+          <button type="button" class="os-chip-btn" id="os-tp-h-dn" style="width:52px; height:28px; padding:0;">▼</button>
+        </div>
+        <span style="font-size:1.5rem; font-weight:800; color:var(--muted);">:</span>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+          <button type="button" class="os-chip-btn" id="os-tp-m-up" style="width:52px; height:28px; padding:0;">▲</button>
+          <div id="os-tp-m-val" style="width:52px; height:48px; border-radius:11px; background:#0e0e0d; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">00</div>
+          <button type="button" class="os-chip-btn" id="os-tp-m-dn" style="width:52px; height:28px; padding:0;">▼</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px; margin-left:4px;">
+          <button type="button" class="os-chip-btn" id="os-tp-am" style="width:48px; height:36px; padding:0; font-weight:700;">AM</button>
+          <button type="button" class="os-chip-btn" id="os-tp-pm" style="width:48px; height:36px; padding:0; font-weight:700;">PM</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="20:00" style="height:28px; font-size:0.68rem;">8 PM</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="21:00" style="height:28px; font-size:0.68rem;">9 PM</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="22:00" style="height:28px; font-size:0.68rem;">10 PM</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="23:00" style="height:28px; font-size:0.68rem;">11 PM</button>
+      </div>
+      <div class="os-num-actions">
+        <button type="button" id="os-tp-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-tp-save" class="os-btn-solid os-num-btn">Set Time</button>
       </div>
     </div>
   </div>
@@ -10710,19 +10755,6 @@
             </div>
             <div class="os-hm-grid">${hmCellsHtml}</div>
           </div>
-          ${(() => {
-            const nudge = getHabitNudgePref();
-            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
-              <div>
-                <div style="font-size:0.74rem; font-weight:700; color:var(--text);">End-of-Day Nudge</div>
-                <div style="font-size:0.64rem; color:var(--muted);">Local daily reminder</div>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <input id="os-hnudge-time" type="time" value="${esc(nudge.time)}" class="os-input" style="height:28px; padding:0 7px; font-size:0.72rem; color-scheme:dark; width:96px;" />
-                <button type="button" id="os-hnudge-toggle" class="os-chip-btn" style="height:28px; padding:0 10px; font-size:0.7rem; ${nudge.enabled ? "background:rgba(52,211,153,0.14); border-color:rgba(52,211,153,0.4); color:var(--sage);" : ""}">${nudge.enabled ? "On" : "Off"}</button>
-              </div>
-            </div>`;
-          })()}
         </div>
         ${activeList.length ? `
         <div class="os-card" style="padding:13px 0 6px; gap:4px;">
@@ -12557,23 +12589,79 @@
         });
       } catch (_e) {}
     }
-    document.getElementById("view-habits")?.addEventListener("change", async (e) => {
-      if (e.target && e.target.id === "os-hnudge-time") {
-        const pref = getHabitNudgePref();
-        pref.time = e.target.value || "21:00";
-        try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
-        if (pref.enabled) await syncHabitNudgeSchedule(pref);
+    function fmt12h(hhmm) {
+      const [hRaw, mRaw] = String(hhmm || "21:00").split(":").map(Number);
+      const h = Number.isFinite(hRaw) ? hRaw : 21;
+      const m = Number.isFinite(mRaw) ? mRaw : 0;
+      const ampm = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+    }
+    function renderHabitNudgeSettingsUi() {
+      const pref = getHabitNudgePref();
+      const tBtn = document.getElementById("os-hnudge-time-btn");
+      const tog = document.getElementById("os-hnudge-toggle");
+      if (tBtn) tBtn.textContent = fmt12h(pref.time);
+      if (tog) {
+        tog.textContent = pref.enabled ? "On" : "Off";
+        tog.style.background = pref.enabled ? "rgba(52,211,153,0.14)" : "";
+        tog.style.borderColor = pref.enabled ? "rgba(52,211,153,0.4)" : "";
+        tog.style.color = pref.enabled ? "var(--sage)" : "";
+      }
+    }
+    let tpHour24 = 21;
+    let tpMin = 0;
+    function renderTimePickerUi() {
+      const h12 = tpHour24 % 12 || 12;
+      const isPm = tpHour24 >= 12;
+      document.getElementById("os-tp-h-val").textContent = String(h12).padStart(2, "0");
+      document.getElementById("os-tp-m-val").textContent = String(tpMin).padStart(2, "0");
+      const amBtn = document.getElementById("os-tp-am");
+      const pmBtn = document.getElementById("os-tp-pm");
+      if (amBtn) { amBtn.style.background = !isPm ? "#f5f4f0" : ""; amBtn.style.color = !isPm ? "#11110f" : ""; }
+      if (pmBtn) { pmBtn.style.background = isPm ? "#f5f4f0" : ""; pmBtn.style.color = isPm ? "#11110f" : ""; }
+    }
+    renderHabitNudgeSettingsUi();
+    document.getElementById("os-hnudge-time-btn")?.addEventListener("click", () => {
+      const pref = getHabitNudgePref();
+      const [hh, mm] = String(pref.time || "21:00").split(":").map(Number);
+      tpHour24 = Number.isFinite(hh) ? hh : 21;
+      tpMin = Number.isFinite(mm) ? mm : 0;
+      renderTimePickerUi();
+      document.getElementById("os-time-backdrop")?.classList.remove("hidden");
+    });
+    document.getElementById("os-tp-h-up")?.addEventListener("click", () => { tpHour24 = (tpHour24 + 1) % 24; renderTimePickerUi(); });
+    document.getElementById("os-tp-h-dn")?.addEventListener("click", () => { tpHour24 = (tpHour24 + 23) % 24; renderTimePickerUi(); });
+    document.getElementById("os-tp-m-up")?.addEventListener("click", () => { tpMin = (tpMin + 15) % 60; renderTimePickerUi(); });
+    document.getElementById("os-tp-m-dn")?.addEventListener("click", () => { tpMin = (tpMin + 45) % 60; renderTimePickerUi(); });
+    document.getElementById("os-tp-am")?.addEventListener("click", () => { if (tpHour24 >= 12) tpHour24 -= 12; renderTimePickerUi(); });
+    document.getElementById("os-tp-pm")?.addEventListener("click", () => { if (tpHour24 < 12) tpHour24 += 12; renderTimePickerUi(); });
+    document.getElementById("os-tp-cancel")?.addEventListener("click", () => document.getElementById("os-time-backdrop")?.classList.add("hidden"));
+    document.getElementById("os-time-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-time-backdrop") { e.target.classList.add("hidden"); return; }
+      const qBtn = e.target.closest("[data-os-tp-q]");
+      if (qBtn) {
+        const [hh, mm] = String(qBtn.getAttribute("data-os-tp-q") || "21:00").split(":").map(Number);
+        tpHour24 = hh; tpMin = mm;
+        renderTimePickerUi();
       }
     });
-    document.getElementById("view-habits")?.addEventListener("click", async (e) => {
-      if (e.target.closest("#os-hnudge-toggle")) {
-        const pref = getHabitNudgePref();
-        pref.enabled = !pref.enabled;
-        try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
-        await syncHabitNudgeSchedule(pref);
-        renderHabitsModule();
-        showGlobalToast(pref.enabled ? `Daily reminder set for ${pref.time}` : "Daily reminder off", false);
-      }
+    document.getElementById("os-tp-save")?.addEventListener("click", async () => {
+      const pref = getHabitNudgePref();
+      pref.time = `${String(tpHour24).padStart(2, "0")}:${String(tpMin).padStart(2, "0")}`;
+      try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
+      document.getElementById("os-time-backdrop")?.classList.add("hidden");
+      renderHabitNudgeSettingsUi();
+      if (pref.enabled) await syncHabitNudgeSchedule(pref);
+      showGlobalToast(`Reminder time: ${fmt12h(pref.time)}`, false);
+    });
+    document.getElementById("os-hnudge-toggle")?.addEventListener("click", async () => {
+      const pref = getHabitNudgePref();
+      pref.enabled = !pref.enabled;
+      try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
+      await syncHabitNudgeSchedule(pref);
+      renderHabitNudgeSettingsUi();
+      showGlobalToast(pref.enabled ? `Daily reminder set for ${fmt12h(pref.time)}` : "Daily reminder off", false);
     });
 
     // --- Net Worth Snapshot Note Modal ---
