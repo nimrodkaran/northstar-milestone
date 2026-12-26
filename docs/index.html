@@ -2848,7 +2848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v149</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v150</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7762,9 +7762,27 @@
     } catch (_e) {}
     let exitConfirmOpen = false;
     let allowAppExit = false;
+    let exitGuardArmed = false;
     const exitBackdropEl = document.getElementById("exit-confirm-backdrop");
     const exitStayBtn = document.getElementById("btn-exit-stay");
     const exitCloseBtn = document.getElementById("btn-exit-close");
+
+    function armExitGuardOnce() {
+      if (exitGuardArmed || allowAppExit) return;
+      exitGuardArmed = true;
+      try {
+        // Ensure a sentinel sits directly behind the current view after first user gesture
+        // (Chrome Android skips pushState entries created before user interaction)
+        const curState = history.state;
+        const viewState = (curState && curState.tab)
+          ? curState
+          : { tab: currentMobileTab || "add", mode: listViewMode || "card" };
+        history.replaceState({ _exitGuard: true }, "");
+        history.pushState(viewState, "");
+        navHistoryReady = true;
+      } catch (_e) {}
+    }
+
     function closeExitConfirm(stayInApp) {
       if (exitBackdropEl) exitBackdropEl.classList.add("hidden");
       exitConfirmOpen = false;
@@ -7772,7 +7790,9 @@
         try { history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, ""); } catch (_e) {}
       } else {
         allowAppExit = true;
-        try { history.back(); } catch (_e) {}
+        // Close immediately on standalone PWAs; also step back past the sentinel entry
+        try { window.close(); } catch (_e) {}
+        try { history.go(-1); } catch (_e) {}
       }
     }
     if (exitStayBtn) exitStayBtn.addEventListener("click", () => closeExitConfirm(true));
@@ -7783,10 +7803,13 @@
       });
     }
 
+    // Arm on first real interaction so Chrome's History Manipulation Intervention won't skip the guard
+    ["pointerdown", "touchstart", "keydown"].forEach((evName) => {
+      document.addEventListener(evName, armExitGuardOnce, { once: true, passive: true });
+    });
+
     try {
-      // Bottom sentinel entry so swiping back from the root view triggers our exit confirmation
-      history.replaceState({ _exitGuard: true }, "");
-      history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
+      history.replaceState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
       navHistoryReady = true;
     } catch (_e) {}
     window.addEventListener("popstate", (e) => {
