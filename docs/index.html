@@ -723,7 +723,7 @@
     .prob-chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       margin-top: 4px;
     }
@@ -732,12 +732,12 @@
       background: var(--inset);
       color: var(--muted);
       border-radius: 999px;
-      padding: 7px 11px;
-      min-height: 32px;
+      padding: 5px 8px;
+      min-height: 29px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.76rem;
+      font-size: 0.7rem;
       font-weight: 600;
       line-height: 1.1;
       cursor: pointer;
@@ -2672,6 +2672,7 @@
                   <div class="field">
                     <label for="btn-f-followup">Follow-up Date</label>
                     <input id="f-followup" type="hidden" />
+                    <input id="f-followup-time" type="hidden" />
                     <button id="btn-f-followup" type="button" class="date-picker-wrap" aria-expanded="false">
                       <span id="f-followup-display" class="date-picker-text empty"></span>
                       <span class="date-picker-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
@@ -2831,7 +2832,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v143</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v144</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3544,10 +3545,11 @@
       const el = document.getElementById("more-summary-text");
       if (!el) return;
       const fu = document.getElementById("f-followup").value;
+      const ft = (document.getElementById("f-followup-time") || {}).value || "";
       const dv = Number(document.getElementById("f-deal-value").value || 0);
       const notes = (document.getElementById("f-notes").value || "").trim();
       const parts = [];
-      if (fu) parts.push(`FU: ${isoToDmy(fu)}`);
+      if (fu) parts.push(`FU: ${isoToDmyShort(fu)}${ft ? ` · ${formatTime12h(ft)}` : ""}`);
       if (dv > 0) parts.push(`$${Math.round(dv).toLocaleString()}`);
       if (notes) parts.push("Has notes");
       el.textContent = parts.length ? `Follow-up, Deal & Notes (${parts.join(" · ")})` : "Follow-up, Deal & Notes";
@@ -4199,6 +4201,7 @@
       renderNicheMenu();
       document.getElementById("f-date").value = todayIso();
       document.getElementById("f-followup").value = "";
+      if (document.getElementById("f-followup-time")) document.getElementById("f-followup-time").value = "";
       autoResizeAddTextareas();
       selectedChannels = ["Cold Call"];
       renderChannels();
@@ -4442,6 +4445,7 @@
       renderStatusDropdown(lead.status || "To Call");
       document.getElementById("f-date").value = dmyToIso(lead.date_contacted) || todayIso();
       document.getElementById("f-followup").value = dmyToIso(lead.follow_up_date) || "";
+      if (document.getElementById("f-followup-time")) document.getElementById("f-followup-time").value = String(lead.follow_up_time || "").trim().slice(0, 5);
       document.getElementById("f-deal-value").value = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
       document.getElementById("f-problem").value = lead.problem_found || "";
       document.getElementById("f-notes").value = lead.notes || "";
@@ -4550,6 +4554,7 @@
         status: document.getElementById("f-status").value,
         date_contacted: dateC,
         follow_up_date: document.getElementById("f-followup").value.trim(),
+        follow_up_time: document.getElementById("f-followup").value.trim() ? ((document.getElementById("f-followup-time") || {}).value || "").trim().slice(0, 5) : "",
         deal_value: Math.max(0, Number(document.getElementById("f-deal-value").value || 0)),
         problem_found: problem,
         notes: document.getElementById("f-notes").value.trim(),
@@ -6870,9 +6875,10 @@
         dateDisp.classList.toggle("empty", !d);
       }
       const fu = document.getElementById("f-followup").value;
+      const ft = (document.getElementById("f-followup-time") || {}).value || "";
       const fuDisp = document.getElementById("f-followup-display");
       if (fuDisp) {
-        fuDisp.textContent = fu ? isoToDmy(fu) : "";
+        fuDisp.textContent = fu ? `${isoToDmyShort(fu)}${ft ? ` · ${formatTime12h(ft)}` : ""}` : "";
         fuDisp.classList.toggle("empty", !fu);
       }
       updateMoreSummary();
@@ -7604,9 +7610,13 @@
       openDatePopover({
         anchorEl: e.currentTarget,
         valueIso: document.getElementById("f-followup").value,
+        timeValue: (document.getElementById("f-followup-time") || {}).value || "",
+        showTime: true,
         allowClear: true,
-        onSelect: (pickedIso) => {
-          document.getElementById("f-followup").value = pickedIso;
+        onSelect: (pickedIso, pickedTime) => {
+          document.getElementById("f-followup").value = pickedIso || "";
+          const ftEl = document.getElementById("f-followup-time");
+          if (ftEl) ftEl.value = pickedIso ? String(pickedTime || "").trim().slice(0, 5) : "";
           syncDateChips();
         },
       });
