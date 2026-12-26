@@ -128,7 +128,7 @@ async function sendFcmNotification(
         data: { title, body, tag },
         android: {
           priority: "HIGH",
-          notification: { channel_id: "default", sound: "default", tag },
+          notification: { sound: "default", tag },
         },
       },
     }),
@@ -274,7 +274,15 @@ Deno.serve(async (req: Request) => {
     const { data: subs, error: subErr } = await subQuery;
     if (subErr) throw subErr;
 
-    const payloadObj = { title, body: message, url, tag: mode === "test" ? "northstar-test" : (mode === "custom" ? "northstar-dial" : "northstar-digest") };
+    const nowTs = Date.now();
+    const payloadObj = {
+      title,
+      body: message,
+      url,
+      tag: mode === "test"
+        ? `northstar-test-${nowTs}`
+        : (mode === "custom" ? `northstar-dial-${nowTs}` : `northstar-digest-${nowTs}`),
+    };
     const payload = JSON.stringify(payloadObj);
     const fcmSaRaw = (Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") ?? "").trim();
     const hasFcmSub = (subs ?? []).some((s) => String(s.endpoint || "").startsWith("fcm:"));
