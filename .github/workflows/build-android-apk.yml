@@ -63,13 +63,21 @@ jobs:
                   p.write_text(txt, encoding="utf-8")
           PY
 
-      - name: Enable Android Share Sheet intent & forwarding
+      - name: Enable Android Share Sheet intent, Mic permission & native helpers
         run: |
           python3 - <<'PY'
           import pathlib, re
 
           manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
           mtxt = manifest.read_text(encoding="utf-8")
+
+          for perm in (
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ):
+              if perm.strip() not in mtxt:
+                  mtxt = mtxt.replace("<application", perm + "\n    <application", 1)
+
           share_filter = '''            <intent-filter>
                   <action android:name="android.intent.action.SEND" />
                   <category android:name="android.intent.category.DEFAULT" />
@@ -78,19 +86,60 @@ jobs:
           '''
           if "android.intent.action.SEND" not in mtxt:
               mtxt = mtxt.replace("</activity>", share_filter + "        </activity>", 1)
-              manifest.write_text(mtxt, encoding="utf-8")
               print("Added ACTION_SEND intent-filter to AndroidManifest.xml")
+
+          manifest.write_text(mtxt, encoding="utf-8")
+          print("Updated AndroidManifest.xml with RECORD_AUDIO + ACTION_SEND")
 
           for java_file in pathlib.Path("android/app/src/main/java").rglob("MainActivity.java"):
               jtxt = java_file.read_text(encoding="utf-8")
               if "handleNorthstarShareIntent" in jtxt:
                   continue
-              if "import android.content.Intent;" not in jtxt:
-                  if "import android.os.Bundle;" in jtxt:
-                      jtxt = jtxt.replace("import android.os.Bundle;", "import android.content.Intent;\nimport android.os.Bundle;\nimport org.json.JSONObject;", 1)
-                  else:
-                      jtxt = re.sub(r"(package\s+[^;]+;\s*)", r"\1\nimport android.content.Intent;\nimport android.os.Bundle;\nimport org.json.JSONObject;\n", jtxt, count=1)
+              imports = (
+                  "import android.Manifest;\n"
+                  "import android.content.Intent;\n"
+                  "import android.content.pm.PackageManager;\n"
+                  "import android.net.Uri;\n"
+                  "import android.os.Bundle;\n"
+                  "import android.provider.Settings;\n"
+                  "import android.webkit.JavascriptInterface;\n"
+                  "import androidx.core.app.ActivityCompat;\n"
+                  "import androidx.core.content.ContextCompat;\n"
+                  "import org.json.JSONObject;\n"
+              )
+              if "import android.os.Bundle;" in jtxt:
+                  jtxt = jtxt.replace("import android.os.Bundle;", imports.strip(), 1)
+              else:
+                  jtxt = re.sub(r"(package\s+[^;]+;\s*)", lambda m: m.group(1) + "\n" + imports + "\n", jtxt, count=1)
+
               helper = '''
+              private static final int REQ_RECORD_AUDIO = 4201;
+
+              private class NorthstarNativeBridge {
+                  @JavascriptInterface
+                  public boolean hasMicPermission() {
+                      return ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                  }
+
+                  @JavascriptInterface
+                  public void requestMicPermission() {
+                      runOnUiThread(() -> {
+                          if (!hasMicPermission()) {
+                              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void openAppSettings() {
+                      runOnUiThread(() -> {
+                          Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                          intent.setData(Uri.fromParts("package", getPackageName(), null));
+                          startActivity(intent);
+                      });
+                  }
+              }
+
               private void handleNorthstarShareIntent(Intent intent) {
                   if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
                   if (!"text/plain".equals(intent.getType())) return;
@@ -105,6 +154,9 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().addJavascriptInterface(new NorthstarNativeBridge(), "NorthstarNative");
+                  }
                   handleNorthstarShareIntent(getIntent());
               }
 
@@ -117,7 +169,7 @@ jobs:
           }'''
               jtxt = re.sub(r"\}\s*$", helper, jtxt, count=1)
               java_file.write_text(jtxt, encoding="utf-8")
-              print(f"Patched {java_file} for Share Sheet forwarding")
+              print(f"Patched {java_file} for Share Sheet + Mic Permission bridge")
           PY
 
       - name: Configure persistent signing keystore

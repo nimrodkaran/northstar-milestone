@@ -2959,7 +2959,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v163</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v164</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6676,6 +6676,13 @@
         showGlobalToast("Voice dictation is not supported on this WebView/browser.", false);
         return;
       }
+      if (window.NorthstarNative && typeof window.NorthstarNative.hasMicPermission === "function") {
+        if (!window.NorthstarNative.hasMicPermission()) {
+          window.NorthstarNative.requestMicPermission();
+          showGlobalToast("Allow Microphone access, then tap the mic icon again.", false);
+          return;
+        }
+      }
       if (activeVoiceRec) {
         try { activeVoiceRec.stop(); } catch (_e) {}
         activeVoiceRec = null;
@@ -6706,7 +6713,12 @@
         cleanup();
         const code = ev && ev.error ? ev.error : "";
         if (code === "not-allowed" || code === "service-not-allowed") {
-          showGlobalToast("Microphone permission denied.", false);
+          if (window.NorthstarNative && typeof window.NorthstarNative.openAppSettings === "function") {
+            showGlobalToast("Opening App Settings — enable Microphone permission.", false);
+            setTimeout(() => { try { window.NorthstarNative.openAppSettings(); } catch (_e) {} }, 700);
+          } else {
+            showGlobalToast("Microphone permission denied. Update APK or enable Mic in App Settings.", false);
+          }
         } else if (code !== "aborted") {
           showGlobalToast("Didn't catch that — try speaking again.", false);
         }
