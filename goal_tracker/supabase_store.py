@@ -697,6 +697,7 @@ class SupabaseLeadsSync:
                 "title": str(title or "Northstar CRM").strip(),
                 "body": str(body or "").strip(),
                 "url": str(url or "./").strip(),
+                "lead_id": str(lead_id or "").strip(),
             },
         )
         wp_sent = 0

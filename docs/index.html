@@ -292,6 +292,75 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    .notif-lead-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(8, 8, 7, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .notif-lead-backdrop.hidden { display: none !important; }
+    .notif-lead-card {
+      width: min(440px, 100%);
+      max-height: 84dvh;
+      overflow-y: auto;
+      background: #181816;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+    .notif-lead-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .notif-lead-brand {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .notif-lead-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .notif-lead-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .notif-lead-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .notif-lead-val {
+      font-size: 0.82rem;
+      color: #d4d3cd;
+      white-space: pre-wrap;
+      line-height: 1.38;
+    }
+    .notif-lead-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+    }
     .ptr-indicator {
       height: 0;
       opacity: 0;
@@ -2690,6 +2759,9 @@
       <div class="auth-gate-foot">Protected by Supabase Auth &amp; Row-Level Security</div>
     </div>
   </div>
+  <div id="notif-lead-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notif-lead-brand">
+    <div id="notif-lead-card" class="notif-lead-card"></div>
+  </div>
   <div id="dial-handoff-banner" class="dial-handoff-banner hidden" role="alert">
     <div class="dial-handoff-meta">
       <div id="dial-handoff-title" class="dial-handoff-title">Call Lead</div>
@@ -3046,7 +3118,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v172</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v173</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8728,6 +8800,86 @@
       } catch (_e) {}
     }
 
+    let activeDialHandoffLeadId = "";
+    function findLeadByNotifHint(leadId, titleHint) {
+      const leads = Array.isArray(dashData && dashData.leads) ? dashData.leads : [];
+      const lid = String(leadId || "").trim();
+      if (lid) {
+        const hit = leads.find((l) => String(l.id) === lid);
+        if (hit) return hit;
+      }
+      const t = String(titleHint || "").replace(/^(Call Back:|Call)\s*/i, "").split("·")[0].trim().toLowerCase();
+      if (t) {
+        return leads.find((l) => String(l.brand_name || "").trim().toLowerCase() === t) || null;
+      }
+      return null;
+    }
+
+    function openQuickLeadModal(leadOrId, titleHint = "") {
+      const lead = (leadOrId && typeof leadOrId === "object")
+        ? leadOrId
+        : findLeadByNotifHint(leadOrId, titleHint);
+      if (!lead) {
+        if (leadOrId || titleHint) {
+          window._pendingNotifLead = { id: typeof leadOrId === "string" ? leadOrId : "", title: titleHint };
+        }
+        return false;
+      }
+      const backdrop = document.getElementById("notif-lead-backdrop");
+      const card = document.getElementById("notif-lead-card");
+      if (!backdrop || !card) return false;
+      const fuIso = dmyToIso(lead.follow_up_date || "");
+      const fuTxt = fuIso ? `${isoToDmyShort(fuIso)}${lead.follow_up_time ? ` · ${formatTime12h(lead.follow_up_time)}` : ""}` : "";
+      const site = String(lead.website_url || "").trim();
+      const siteHref = site ? (site.startsWith("http") ? site : `https://${site}`) : "";
+      const cname = formatContactNames(lead.contact_name);
+      const subParts = [lead.niche || "", lead.status || ""].filter(Boolean);
+      card.innerHTML = `
+        <div class="notif-lead-head">
+          <div style="min-width:0; flex:1;">
+            <div id="notif-lead-brand" class="notif-lead-brand">${esc(lead.brand_name || "Lead")}</div>
+            ${site ? `<a href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer" style="font-size:0.74rem; color:var(--gold); text-decoration:none;">${esc(site)}</a>` : ""}
+            <div class="notif-lead-sub">${esc(subParts.join(" · "))}${fuTxt ? ` · ${esc(fuTxt)}` : ""}</div>
+          </div>
+          <button type="button" class="dial-handoff-close" data-notif-lead-close="1" aria-label="Close">×</button>
+        </div>
+        ${cname ? `<div style="font-size:0.84rem; font-weight:600; color:var(--text);">👤 ${esc(cname)}</div>` : ""}
+        ${renderContactLinks(lead.contact_info, lead, false, false)}
+        ${lead.problem_found ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Problem Found</div><div class="notif-lead-val" style="color:var(--text);">${esc(lead.problem_found)}</div></div>` : ""}
+        ${lead.notes ? `<div class="notif-lead-box"><div class="notif-lead-lbl">Notes</div><div class="notif-lead-val">${esc(lead.notes)}</div></div>` : ""}
+        <div class="notif-lead-foot">
+          <button type="button" class="mini-btn" data-notif-lead-close="1">Close</button>
+          <button type="button" class="mini-btn active" data-notif-lead-focus="${esc(lead.id)}">Open in Focus</button>
+        </div>
+      `;
+      backdrop.classList.remove("hidden");
+      return true;
+    }
+
+    const notifLeadBackdrop = document.getElementById("notif-lead-backdrop");
+    if (notifLeadBackdrop) {
+      notifLeadBackdrop.addEventListener("click", (e) => {
+        if (e.target === notifLeadBackdrop || e.target.closest("[data-notif-lead-close]")) {
+          notifLeadBackdrop.classList.add("hidden");
+          return;
+        }
+        const focusBtn = e.target.closest("[data-notif-lead-focus]");
+        if (focusBtn) {
+          const lid = focusBtn.getAttribute("data-notif-lead-focus");
+          notifLeadBackdrop.classList.add("hidden");
+          if (lid) {
+            focusLeadId = lid;
+            focusShowAll = true;
+            listViewMode = "focus";
+            try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
+            if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+            switchMobileTab("list");
+            renderList();
+          }
+        }
+      });
+    }
+
     function showDialHandoffBanner(p) {
       const banner = document.getElementById("dial-handoff-banner");
       const titleEl = document.getElementById("dial-handoff-title");
@@ -8736,6 +8888,7 @@
       const title = String((p && p.title) || "Call Lead").trim();
       const phone = String((p && p.phone) || "").trim();
       const body = String((p && p.body) || phone || "Sent from desktop").trim();
+      activeDialHandoffLeadId = String((p && p.lead_id) || "");
       const tel = phone.replace(/[^\d+]/g, "");
       if (titleEl) titleEl.textContent = title;
       if (subEl) subEl.textContent = body;
@@ -8757,11 +8910,21 @@
               id: Math.floor(Date.now() % 2000000000),
               title,
               body,
+              extra: { lead_id: activeDialHandoffLeadId, title },
               schedule: { at: new Date(Date.now() + 250) },
             }],
           }).catch(() => {});
         }
       } catch (_e) {}
+    }
+    const dialBannerEl = document.getElementById("dial-handoff-banner");
+    if (dialBannerEl) {
+      dialBannerEl.addEventListener("click", (e) => {
+        if (e.target.closest("#dial-handoff-close") || e.target.closest("#dial-handoff-call")) return;
+        const titleTxt = (document.getElementById("dial-handoff-title") || {}).textContent || "";
+        dialBannerEl.classList.add("hidden");
+        openQuickLeadModal(activeDialHandoffLeadId, titleTxt);
+      });
     }
     const dialCloseBtn = document.getElementById("dial-handoff-close");
     if (dialCloseBtn) {
@@ -8820,10 +8983,26 @@
           pn.addListener("pushNotificationReceived", (notif) => {
             const title = (notif && notif.title) || "Northstar CRM";
             const body = (notif && notif.body) || "";
+            const leadId = (notif && notif.data && notif.data.lead_id) || "";
             if (typeof showDialHandoffBanner === "function") {
-              showDialHandoffBanner({ title, body, phone: body });
+              showDialHandoffBanner({ title, body, phone: body, lead_id: leadId });
             }
           });
+          pn.addListener("pushNotificationActionPerformed", (action) => {
+            const n = action && action.notification;
+            const leadId = (n && n.data && n.data.lead_id) || "";
+            const title = (n && n.title) || (n && n.data && n.data.title) || "";
+            setTimeout(() => openQuickLeadModal(leadId, title), 250);
+          });
+          const ln = cap && cap.Plugins && cap.Plugins.LocalNotifications;
+          if (ln && typeof ln.addListener === "function") {
+            ln.addListener("localNotificationActionPerformed", (action) => {
+              const n = action && action.notification;
+              const leadId = (n && n.extra && n.extra.lead_id) || "";
+              const title = (n && n.title) || (n && n.extra && n.extra.title) || "";
+              setTimeout(() => openQuickLeadModal(leadId, title), 250);
+            });
+          }
         }
         let perm = await pn.checkPermissions();
         if (perm && perm.receive !== "granted") {

@@ -114,6 +114,7 @@ async function sendFcmNotification(
   title: string,
   body: string,
   tag: string,
+  leadId: string = "",
 ): Promise<{ ok: boolean; dead?: boolean; error?: string }> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${fcmAuth.projectId}/messages:send`, {
     method: "POST",
@@ -125,7 +126,7 @@ async function sendFcmNotification(
       message: {
         token: deviceToken,
         notification: { title, body },
-        data: { title, body, tag },
+        data: { title, body, tag, lead_id: String(leadId || "") },
         android: {
           priority: "HIGH",
           notification: { sound: "default", tag },
@@ -189,6 +190,7 @@ Deno.serve(async (req: Request) => {
 
     let title = String(body?.title || "Northstar CRM");
     let message = String(body?.body || "");
+    let leadId = String(body?.lead_id || "").trim();
     const url = String(body?.url || "./");
 
     if (mode === "test") {
@@ -202,7 +204,7 @@ Deno.serve(async (req: Request) => {
         .select("id, brand_name, status, follow_up_date, follow_up_time");
       if (leadsErr) throw leadsErr;
 
-      const dueNow: { brand: string; timeStr: string }[] = [];
+      const dueNow: { id: string; brand: string; timeStr: string }[] = [];
       for (const l of leads ?? []) {
         const st = String(l.status || "");
         if (st === "Won" || st === "Lost") continue;
@@ -213,7 +215,7 @@ Deno.serve(async (req: Request) => {
         if (leadMins === null) continue;
         const diff = nowMins - leadMins;
         if (diff >= 0 && diff < windowMins) {
-          dueNow.push({ brand: String(l.brand_name || "Lead"), timeStr: formatTime12h(ft) });
+          dueNow.push({ id: String(l.id || ""), brand: String(l.brand_name || "Lead"), timeStr: formatTime12h(ft) });
         }
       }
 
@@ -225,8 +227,9 @@ Deno.serve(async (req: Request) => {
       }
 
       if (dueNow.length === 1) {
+        leadId = dueNow[0].id;
         title = `Call Back: ${dueNow[0].brand}`;
-        message = `Scheduled for ${dueNow[0].timeStr}. Tap to open Northstar CRM.`;
+        message = `Scheduled for ${dueNow[0].timeStr}. Tap to open lead.`;
       } else {
         title = `${dueNow.length} Call-Backs Due Now`;
         message = dueNow.map((x) => `${x.brand} (${x.timeStr})`).join(" · ");
@@ -306,7 +309,7 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const deviceToken = ep.slice(4).trim();
-        const r = await sendFcmNotification(fcmAuth, deviceToken, title, message, payloadObj.tag);
+        const r = await sendFcmNotification(fcmAuth, deviceToken, title, message, payloadObj.tag, leadId);
         if (r.ok) {
           sent += 1;
         } else if (r.dead) {
