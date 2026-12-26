@@ -2848,7 +2848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v148</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v149</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -2950,6 +2950,16 @@
     </div>
     <button id="btn-cb-rem-view" type="button" class="mini-btn active" style="padding:5px 10px; font-size:0.73rem;">View</button>
     <button id="btn-cb-rem-dismiss" type="button" class="mini-btn" style="padding:5px 8px; font-size:0.73rem;">×</button>
+  </div>
+  <div id="exit-confirm-backdrop" class="row-sheet-backdrop hidden" style="z-index:180; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,0.72); backdrop-filter:blur(3px);">
+    <div style="width:100%; max-width:320px; background:#181816; border:1px solid var(--border-strong); border-radius:16px; padding:18px; box-shadow:0 22px 54px rgba(0,0,0,0.78); display:flex; flex-direction:column; gap:12px; text-align:center;">
+      <div style="font-size:0.98rem; font-weight:800; color:var(--text);">Exit Northstar CRM?</div>
+      <div style="font-size:0.78rem; color:var(--muted); line-height:1.4;">Do you want to close the app?</div>
+      <div style="display:flex; gap:8px; margin-top:2px;">
+        <button id="btn-exit-stay" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Stay</button>
+        <button id="btn-exit-close" type="button" class="mini-btn" style="flex:1; padding:9px 12px; font-size:0.8rem; color:#fca5a5; border-color:rgba(248,113,113,0.4);">Close</button>
+      </div>
+    </div>
   </div>
   <div id="global-toast" class="global-toast hidden">
     <span id="global-toast-msg" class="global-toast-msg"></span>
@@ -7750,11 +7760,41 @@
         switchMobileTab("add");
       }
     } catch (_e) {}
+    let exitConfirmOpen = false;
+    let allowAppExit = false;
+    const exitBackdropEl = document.getElementById("exit-confirm-backdrop");
+    const exitStayBtn = document.getElementById("btn-exit-stay");
+    const exitCloseBtn = document.getElementById("btn-exit-close");
+    function closeExitConfirm(stayInApp) {
+      if (exitBackdropEl) exitBackdropEl.classList.add("hidden");
+      exitConfirmOpen = false;
+      if (stayInApp) {
+        try { history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, ""); } catch (_e) {}
+      } else {
+        allowAppExit = true;
+        try { history.back(); } catch (_e) {}
+      }
+    }
+    if (exitStayBtn) exitStayBtn.addEventListener("click", () => closeExitConfirm(true));
+    if (exitCloseBtn) exitCloseBtn.addEventListener("click", () => closeExitConfirm(false));
+    if (exitBackdropEl) {
+      exitBackdropEl.addEventListener("click", (e) => {
+        if (e.target === exitBackdropEl) closeExitConfirm(true);
+      });
+    }
+
     try {
-      history.replaceState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
+      // Bottom sentinel entry so swiping back from the root view triggers our exit confirmation
+      history.replaceState({ _exitGuard: true }, "");
+      history.pushState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
       navHistoryReady = true;
     } catch (_e) {}
     window.addEventListener("popstate", (e) => {
+      if (allowAppExit) return;
+      if (exitConfirmOpen) {
+        closeExitConfirm(true);
+        return;
+      }
       const openBackdrops = [
         "contact-edit-backdrop",
         "history-backdrop",
@@ -7770,6 +7810,13 @@
         }
       }
       const st = e.state;
+      if (st && st._exitGuard) {
+        if (exitBackdropEl) {
+          exitConfirmOpen = true;
+          exitBackdropEl.classList.remove("hidden");
+        }
+        return;
+      }
       if (!st || !st.tab) return;
       isApplyingPopState = true;
       try {
