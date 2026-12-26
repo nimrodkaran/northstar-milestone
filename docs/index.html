@@ -2848,7 +2848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v147</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v148</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5636,11 +5636,23 @@
       document.getElementById("lead-focus").classList.toggle("hidden", listViewMode !== "focus");
       if (typeof updateScrollTopBtn === "function") updateScrollTopBtn();
     }
+    let isApplyingPopState = false;
+    let navHistoryReady = false;
+    function pushNavState(tab, mode) {
+      if (!navHistoryReady || isApplyingPopState) return;
+      try {
+        const cur = history.state;
+        if (cur && cur.tab === tab && cur.mode === mode) return;
+        history.pushState({ tab, mode }, "");
+      } catch (_e) {}
+    }
+
     document.getElementById("btn-mode-card").addEventListener("click", () => {
       listViewMode = "card";
       localStorage.setItem(VIEW_MODE_KEY, "card");
       updateViewToggleUI();
       renderList();
+      pushNavState(currentMobileTab || "list", "card");
     });
     document.getElementById("btn-mode-sheet").addEventListener("click", () => {
       listViewMode = "sheet";
@@ -5648,12 +5660,14 @@
       localStorage.setItem(VIEW_MODE_KEY, "sheet");
       updateViewToggleUI();
       renderList();
+      pushNavState(currentMobileTab || "list", "sheet");
     });
     document.getElementById("btn-mode-focus").addEventListener("click", () => {
       listViewMode = "focus";
       localStorage.setItem(VIEW_MODE_KEY, "focus");
       updateViewToggleUI();
       renderList();
+      pushNavState(currentMobileTab || "list", "focus");
     });
     updateViewToggleUI();
 
@@ -6888,6 +6902,7 @@
       }
       requestAnimationFrame(() => window.scrollTo(0, tabScrollY[tab] || 0));
       updateScrollTopBtn();
+      pushNavState(tab, listViewMode);
     }
 
     function updateScrollTopBtn() {
@@ -7735,6 +7750,44 @@
         switchMobileTab("add");
       }
     } catch (_e) {}
+    try {
+      history.replaceState({ tab: currentMobileTab || "add", mode: listViewMode || "card" }, "");
+      navHistoryReady = true;
+    } catch (_e) {}
+    window.addEventListener("popstate", (e) => {
+      const openBackdrops = [
+        "contact-edit-backdrop",
+        "history-backdrop",
+        "row-action-backdrop",
+        "bulk-status-backdrop",
+      ];
+      for (const bid of openBackdrops) {
+        const el = document.getElementById(bid);
+        if (el && !el.classList.contains("hidden")) {
+          el.classList.add("hidden");
+          pushNavState(currentMobileTab || "list", listViewMode || "card");
+          return;
+        }
+      }
+      const st = e.state;
+      if (!st || !st.tab) return;
+      isApplyingPopState = true;
+      try {
+        if (st.mode && st.mode !== listViewMode) {
+          listViewMode = st.mode;
+          try { localStorage.setItem(VIEW_MODE_KEY, st.mode); } catch (_err) {}
+          if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+        }
+        if (st.tab === "settings" && typeof refreshSettingsPageUI === "function") {
+          refreshSettingsPageUI();
+        }
+        switchMobileTab(st.tab);
+        if (st.tab === "list") renderList();
+        else if (st.tab === "analytics") renderAnalytics();
+      } finally {
+        isApplyingPopState = false;
+      }
+    });
     renderOfflineBanner();
     let rtSocket = null;
     let rtTimer = null;
