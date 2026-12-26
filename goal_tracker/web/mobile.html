@@ -1239,6 +1239,43 @@
       opacity: 0.6;
       color: var(--gold);
     }
+    .lead-box-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .voice-mic-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(226, 180, 104, 0.08);
+      border: 1px solid rgba(226, 180, 104, 0.25);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .voice-mic-btn-icon {
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    .voice-mic-btn.is-listening {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: var(--red);
+      animation: micPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(248, 113, 113, 0); }
+    }
     .lead-box-val {
       display: block;
       white-space: pre-wrap;
@@ -2754,7 +2791,13 @@
                 </div>
 
                 <div class="field">
-                  <label for="f-notes">Notes</label>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <label for="f-notes" style="margin:0;">Notes</label>
+                    <button id="btn-voice-form-notes" type="button" class="voice-mic-btn" title="Dictate note & auto-set follow-up">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                      <span>Voice</span>
+                    </button>
+                  </div>
                   <textarea id="f-notes" rows="1"></textarea>
                 </div>
               </div>
@@ -2916,7 +2959,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v162</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v163</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5657,7 +5700,10 @@
     function renderEditableCardBox(lead, field, label, boxClass, placeholder) {
       const val = String((lead && lead[field]) || "");
       const hasVal = val.trim().length > 0;
-      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${esc(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span></span><span class="lead-box-val">${hasVal ? esc(val) : esc(placeholder)}</span></div>`;
+      const micBtn = field === "notes"
+        ? `<button type="button" class="voice-mic-btn voice-mic-btn-icon" data-card-voice-id="${esc(lead.id)}" aria-label="Dictate voice note" title="Dictate voice note & auto-set follow-up"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>`
+        : "";
+      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${esc(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-box-actions">${micBtn}<span class="lead-edit-hint" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span></span></span><span class="lead-box-val">${hasVal ? esc(val) : esc(placeholder)}</span></div>`;
     }
 
     function openInlineCardBoxEditor(boxEl) {
@@ -6544,7 +6590,248 @@
       await applyBulkUpdate(() => ({ status: st }), `Status → ${st}`);
     });
 
+    function parseVoiceNoteUpdate(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return null;
+      const lower = text.toLowerCase();
+      const cleanedLine = text.charAt(0).toUpperCase() + text.slice(1).replace(/\s+/g, " ");
+      const bullet = cleanedLine.startsWith("-") ? cleanedLine : `- ${cleanedLine}`;
+
+      let status = "";
+      if (/(didn'?t connect|did not connect|no answer|not reachable|switched off|ringing|busy|voicemail)/.test(lower)) {
+        status = "Didn't Connect";
+      } else if (/(not interested|declined|mark lost|\blost\b)/.test(lower)) {
+        status = "Lost";
+      } else if (/(closed deal|mark won|\bwon\b|onboarded|signed)/.test(lower)) {
+        status = "Won";
+      } else if (/(demo booked|call booked|meeting booked|\bbooked\b)/.test(lower)) {
+        status = "Booked";
+      } else if (/(follow[\s-]?up|call back|callback|try again|ring back)/.test(lower)) {
+        status = "Follow-up";
+      } else if (/(replied|interested|wants pricing|asked for|proposal|send details)/.test(lower)) {
+        status = "Replied";
+      }
+
+      let followUpIso = "";
+      const todayParts = todayIso().split("-").map(Number);
+      const base = new Date(todayParts[0], todayParts[1] - 1, todayParts[2]);
+      const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+      const inDays = lower.match(/\bin\s+(\d{1,2})\s+days?\b/);
+      if (inDays) {
+        base.setDate(base.getDate() + Number(inDays[1]));
+        followUpIso = fmtIso(base);
+      } else if (lower.includes("day after tomorrow")) {
+        base.setDate(base.getDate() + 2);
+        followUpIso = fmtIso(base);
+      } else if (lower.includes("tomorrow")) {
+        base.setDate(base.getDate() + 1);
+        followUpIso = fmtIso(base);
+      } else if (lower.includes("next week")) {
+        base.setDate(base.getDate() + 7);
+        followUpIso = fmtIso(base);
+      } else if (/\btoday\b/.test(lower)) {
+        followUpIso = fmtIso(base);
+      } else {
+        const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+        for (let i = 0; i < days.length; i++) {
+          if (new RegExp(`\\b${days[i]}\\b`).test(lower)) {
+            let diff = (i - base.getDay() + 7) % 7;
+            if (diff === 0) diff = 7;
+            base.setDate(base.getDate() + diff);
+            followUpIso = fmtIso(base);
+            break;
+          }
+        }
+      }
+
+      let followUpTime = "";
+      const tm = lower.match(/\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/);
+      if (tm) {
+        let h = Number(tm[1]);
+        const min = tm[2] ? Number(tm[2]) : 0;
+        const isPm = tm[3].startsWith("p");
+        if (h >= 1 && h <= 12 && min >= 0 && min <= 59) {
+          if (isPm && h !== 12) h += 12;
+          if (!isPm && h === 12) h = 0;
+          followUpTime = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        }
+      } else {
+        const tm24 = lower.match(/\bat\s+([01]?\d|2[0-3]):([0-5]\d)\b/);
+        if (tm24) {
+          followUpTime = `${String(Number(tm24[1])).padStart(2, "0")}:${tm24[2]}`;
+        }
+      }
+
+      if ((followUpIso || followUpTime) && (!status || status === "Replied")) {
+        status = "Follow-up";
+      }
+      return { bullet, status, followUpIso, followUpTime };
+    }
+
+    let activeVoiceRec = null;
+    function startVoiceNoteCapture(btnEl, onTranscript) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showGlobalToast("Voice dictation is not supported on this WebView/browser.", false);
+        return;
+      }
+      if (activeVoiceRec) {
+        try { activeVoiceRec.stop(); } catch (_e) {}
+        activeVoiceRec = null;
+        document.querySelectorAll(".voice-mic-btn.is-listening").forEach((el) => el.classList.remove("is-listening"));
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeVoiceRec = rec;
+      if (btnEl) btnEl.classList.add("is-listening");
+      showGlobalToast("Listening… speak your call summary", false);
+
+      const cleanup = () => {
+        activeVoiceRec = null;
+        if (btnEl) btnEl.classList.remove("is-listening");
+      };
+
+      rec.onresult = (ev) => {
+        const transcript = ev.results && ev.results[0] && ev.results[0][0] ? String(ev.results[0][0].transcript || "").trim() : "";
+        cleanup();
+        if (transcript && typeof onTranscript === "function") {
+          onTranscript(transcript);
+        }
+      };
+      rec.onerror = (ev) => {
+        cleanup();
+        const code = ev && ev.error ? ev.error : "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          showGlobalToast("Microphone permission denied.", false);
+        } else if (code !== "aborted") {
+          showGlobalToast("Didn't catch that — try speaking again.", false);
+        }
+      };
+      rec.onend = () => cleanup();
+      try {
+        rec.start();
+      } catch (_err) {
+        cleanup();
+        showGlobalToast("Could not start microphone.", false);
+      }
+    }
+
+    function handleIncomingShare(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return;
+      const urlMatch = text.match(/https?:\/\/[^\s"'<>]+/i);
+      const foundUrl = urlMatch ? urlMatch[0].replace(/[.,;)]+$/, "") : "";
+      const phoneMatch = text.match(/\+?[\d][\d\s\-()]{7,}\d/);
+      const isIg = /instagram\.com/i.test(foundUrl);
+
+      if (typeof switchMobileTab === "function") switchMobileTab("add");
+      const infoEl = document.getElementById("f-info");
+      if (foundUrl) {
+        if (isIg) {
+          const cleanIg = stripLinkProtocols(foundUrl);
+          const cur = (infoEl.value || "").trim();
+          infoEl.value = cur ? (cur.includes(cleanIg) ? cur : `${cur}\n${cleanIg}`) : cleanIg;
+          infoEl.dispatchEvent(new Event("input"));
+          const brandEl = document.getElementById("f-brand");
+          const hMatch = cleanIg.match(/instagram\.com\/([a-zA-Z0-9._]+)/i);
+          if (hMatch && !["p", "reel", "reels", "stories", "explore"].includes(hMatch[1].toLowerCase()) && !brandEl.value.trim()) {
+            brandEl.value = hMatch[1].replace(/[._]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          }
+        } else {
+          applyCleanUrl(foundUrl);
+        }
+      }
+      if (phoneMatch) {
+        const ph = phoneMatch[0].trim();
+        const cur = (infoEl.value || "").trim();
+        if (!cur.includes(ph)) {
+          infoEl.value = cur ? `${cur}\n${ph}` : ph;
+          infoEl.dispatchEvent(new Event("input"));
+        }
+      } else if (!foundUrl && text) {
+        const cur = (infoEl.value || "").trim();
+        infoEl.value = cur ? `${cur}\n${text}` : text;
+        infoEl.dispatchEvent(new Event("input"));
+      }
+      if (typeof checkDuplicate === "function") checkDuplicate();
+      showGlobalToast(isIg ? "Instagram link added to Add Lead" : "Shared link loaded into Add Lead", false);
+    }
+    window.handleNativeShare = handleIncomingShare;
+
+    const formVoiceBtn = document.getElementById("btn-voice-form-notes");
+    if (formVoiceBtn) {
+      formVoiceBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        startVoiceNoteCapture(formVoiceBtn, (transcript) => {
+          const parsed = parseVoiceNoteUpdate(transcript);
+          if (!parsed) return;
+          const notesEl = document.getElementById("f-notes");
+          const cur = (notesEl.value || "").trim();
+          notesEl.value = cur ? `${cur}\n${parsed.bullet}` : parsed.bullet;
+          notesEl.dispatchEvent(new Event("input"));
+          const parts = ["Notes added"];
+          if (parsed.status && typeof setFormStatus === "function") {
+            setFormStatus(parsed.status);
+            parts.push(`Status → ${parsed.status}`);
+          }
+          if (parsed.followUpIso) {
+            const fuEl = document.getElementById("f-followup");
+            if (fuEl) {
+              fuEl.value = parsed.followUpIso;
+              if (typeof updateFormDateButtons === "function") updateFormDateButtons();
+            }
+            parts.push(isoToDmyShort(parsed.followUpIso));
+          }
+          if (parsed.followUpTime) {
+            const ftEl = document.getElementById("f-followup-time");
+            if (ftEl) {
+              ftEl.value = parsed.followUpTime;
+              if (typeof updateFormDateButtons === "function") updateFormDateButtons();
+            }
+            parts.push(formatTime12h(parsed.followUpTime));
+          }
+          const moreDet = document.getElementById("more-details");
+          if (moreDet) moreDet.open = true;
+          showGlobalToast(parts.join(" · "), false);
+        });
+      });
+    }
+
     async function handleListActionClick(e) {
+      const voiceBtn = e.target.closest("[data-card-voice-id]");
+      if (voiceBtn) {
+        e.stopPropagation();
+        e.preventDefault();
+        const lid = voiceBtn.getAttribute("data-card-voice-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (!lead) return;
+        startVoiceNoteCapture(voiceBtn, async (transcript) => {
+          const parsed = parseVoiceNoteUpdate(transcript);
+          if (!parsed) return;
+          const curNotes = String(lead.notes || "").trim();
+          const nextNotes = curNotes ? `${curNotes}\n${parsed.bullet}` : parsed.bullet;
+          const patch = { id: lead.id, notes: nextNotes };
+          const parts = ["Note saved"];
+          if (parsed.status) {
+            patch.status = parsed.status;
+            parts.push(`Status → ${parsed.status}`);
+          }
+          if (parsed.followUpIso) {
+            patch.follow_up_date = parsed.followUpIso;
+            parts.push(isoToDmyShort(parsed.followUpIso));
+          }
+          if (parsed.followUpTime) {
+            patch.follow_up_time = parsed.followUpTime;
+            parts.push(formatTime12h(parsed.followUpTime));
+          }
+          await commitWithUndo(lead, patch, parts.join(" · "));
+        });
+        return;
+      }
       const selChk = e.target.closest("[data-select-id]");
       if (selChk) {
         e.stopPropagation();
@@ -8136,7 +8423,12 @@
     loadCachedDash();
     try {
       const returnToSettings = localStorage.getItem("northstar_return_settings_once_v1") === "1";
-      if (returnToSettings) {
+      const sp = new URLSearchParams(window.location.search || "");
+      const sharedCombined = [sp.get("share_title"), sp.get("share_text"), sp.get("share_url")].filter(Boolean).join(" ").trim();
+      if (sharedCombined) {
+        try { history.replaceState(null, "", window.location.pathname); } catch (_e) {}
+        setTimeout(() => handleIncomingShare(sharedCombined), 120);
+      } else if (returnToSettings) {
         try { localStorage.removeItem("northstar_return_settings_once_v1"); } catch (_e) {}
         if (typeof refreshSettingsPageUI === "function") refreshSettingsPageUI();
         switchMobileTab("settings");

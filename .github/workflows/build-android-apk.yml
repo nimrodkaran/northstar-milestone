@@ -63,6 +63,63 @@ jobs:
                   p.write_text(txt, encoding="utf-8")
           PY
 
+      - name: Enable Android Share Sheet intent & forwarding
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          mtxt = manifest.read_text(encoding="utf-8")
+          share_filter = '''            <intent-filter>
+                  <action android:name="android.intent.action.SEND" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <data android:mimeType="text/plain" />
+              </intent-filter>
+          '''
+          if "android.intent.action.SEND" not in mtxt:
+              mtxt = mtxt.replace("</activity>", share_filter + "        </activity>", 1)
+              manifest.write_text(mtxt, encoding="utf-8")
+              print("Added ACTION_SEND intent-filter to AndroidManifest.xml")
+
+          for java_file in pathlib.Path("android/app/src/main/java").rglob("MainActivity.java"):
+              jtxt = java_file.read_text(encoding="utf-8")
+              if "handleNorthstarShareIntent" in jtxt:
+                  continue
+              if "import android.content.Intent;" not in jtxt:
+                  if "import android.os.Bundle;" in jtxt:
+                      jtxt = jtxt.replace("import android.os.Bundle;", "import android.content.Intent;\nimport android.os.Bundle;\nimport org.json.JSONObject;", 1)
+                  else:
+                      jtxt = re.sub(r"(package\s+[^;]+;\s*)", r"\1\nimport android.content.Intent;\nimport android.os.Bundle;\nimport org.json.JSONObject;\n", jtxt, count=1)
+              helper = '''
+              private void handleNorthstarShareIntent(Intent intent) {
+                  if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+                  if (!"text/plain".equals(intent.getType())) return;
+                  String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
+                  String sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+                  String combined = ((sharedTitle != null ? sharedTitle : "") + " " + (sharedText != null ? sharedText : "")).trim();
+                  if (combined.isEmpty() || this.bridge == null || this.bridge.getWebView() == null) return;
+                  String js = "window.handleNativeShare && window.handleNativeShare(" + JSONObject.quote(combined) + ");";
+                  this.bridge.getWebView().postDelayed(() -> this.bridge.getWebView().evaluateJavascript(js, null), 600);
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  handleNorthstarShareIntent(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  handleNorthstarShareIntent(intent);
+              }
+          }'''
+              jtxt = re.sub(r"\}\s*$", helper, jtxt, count=1)
+              java_file.write_text(jtxt, encoding="utf-8")
+              print(f"Patched {java_file} for Share Sheet forwarding")
+          PY
+
       - name: Configure persistent signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
