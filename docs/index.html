@@ -508,6 +508,9 @@
     }
     .os-stat-rail-cell:nth-child(2n) { border-right: none; }
     .os-stat-rail-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .os-stat-rail.is-3 { grid-template-columns: repeat(3, 1fr); }
+    .os-stat-rail.is-3 .os-stat-rail-cell { border-bottom: none; border-right: 1px solid var(--border); }
+    .os-stat-rail.is-3 .os-stat-rail-cell:last-child { border-right: none; }
     .os-habit-list {
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -3843,7 +3846,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v203</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v204</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10537,7 +10540,7 @@
         <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits in this category.</div>`}</div>
         <div class="os-card" style="gap:10px;">
           <div class="os-eyebrow">Consistency Overview</div>
-          <div class="os-stat-rail" style="grid-template-columns:repeat(3,1fr);">
+          <div class="os-stat-rail is-3">
             <div class="os-stat-rail-cell"><div class="os-eyebrow" style="white-space:nowrap;">Best Streak</div><div class="os-stat-val">${bestStreakAll}d</div></div>
             <div class="os-stat-rail-cell"><div class="os-eyebrow" style="white-space:nowrap;">7-Day Rate</div><div class="os-stat-val">${rate7Pct}%</div></div>
             <div class="os-stat-rail-cell"><div class="os-eyebrow" style="white-space:nowrap;">30D Done</div><div class="os-stat-val">${checkins30}</div></div>
@@ -10973,12 +10976,12 @@
         <div class="os-card" style="gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Today's Goal</span>
-            <button type="button" id="os-focus-edit-goal" style="background:none; border:none; padding:0; font-size:0.78rem; font-weight:700; color:var(--sage); cursor:pointer;">${st.todayMin}m / ${st.goalMin}m · ${Math.round(pct)}% ✎</button>
+            <button type="button" id="os-focus-edit-goal" style="background:none; border:none; padding:0; display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:700; color:var(--sage); cursor:pointer; font-variant-numeric:tabular-nums;">${st.todayMin}m / ${st.goalMin}m · ${Math.round(pct)}%<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
           </div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
-          <div class="os-stat-rail" style="grid-template-columns:repeat(3, 1fr);">
-            <div class="os-stat-rail-cell" style="border-bottom:none;"><div class="os-eyebrow">Today</div><div class="os-stat-val">${fmtDurationShort(st.todayMin)}</div></div>
-            <div class="os-stat-rail-cell" style="border-bottom:none;"><div class="os-eyebrow">Week</div><div class="os-stat-val">${fmtDurationShort(st.weekMin)}</div></div>
+          <div class="os-stat-rail is-3">
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Today</div><div class="os-stat-val">${fmtDurationShort(st.todayMin)}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Week</div><div class="os-stat-val">${fmtDurationShort(st.weekMin)}</div></div>
             <div class="os-stat-rail-cell" style="border-right:none; border-bottom:none;"><div class="os-eyebrow">Sessions</div><div class="os-stat-val">${st.count}</div></div>
           </div>
         </div>
