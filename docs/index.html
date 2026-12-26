@@ -3516,7 +3516,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v186</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v187</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9765,7 +9765,10 @@
         <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
     }
 
+    const NW_ASSET_CATS = ["Cash", "Bank", "Investments", "Equity", "Other"];
+    const NW_LIAB_CATS = ["Credit Card", "Loan", "Debt", "Other"];
     let nwAddType = "asset";
+    let nwAddCat = "Cash";
     function renderNetWorthModule() {
       const el = document.getElementById("view-networth");
       if (!el) return;
@@ -9776,30 +9779,91 @@
       const totA = assets.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
       const totL = liabs.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
       const net = totA - totL;
+      const goalTarget = Number(nw.goal_target || (osState.goal && osState.goal.target_amount) || 0);
+      const pct = goalTarget > 0 ? Math.min(100, (Math.max(0, net) / goalTarget) * 100) : 0;
+      const rem = Math.max(0, goalTarget - net);
+      const tDate = String((osState.goal && osState.goal.target_date) || "");
+      const targetMs = tDate ? Date.parse(`${tDate}T23:59:59`) : NaN;
+      const monthsLeft = Number.isNaN(targetMs) ? 0 : Math.max(1, (targetMs - Date.now()) / (86400000 * 30.4375));
+      const reqMo = monthsLeft > 0 ? rem / monthsLeft : 0;
+
+      const sortedSnaps = snaps.slice().sort((a, b) => String(a.month_key || "").localeCompare(String(b.month_key || "")));
+      const prevSnap = sortedSnaps.length >= 2 ? sortedSnaps[sortedSnaps.length - 2] : null;
+      const prevVal = prevSnap ? Number(prevSnap.net_worth || 0) : null;
+      const moDiff = prevVal !== null ? net - prevVal : null;
+      const moPct = (prevVal !== null && Math.abs(prevVal) > 0) ? (moDiff / Math.abs(prevVal)) * 100 : null;
+
+      const assetCats = {};
+      assets.forEach((a) => { const c = a.category || "Other"; assetCats[c] = (assetCats[c] || 0) + Number(a.amount || 0); });
+      const liabCats = {};
+      liabs.forEach((l) => { const c = l.category || "Other"; liabCats[c] = (liabCats[c] || 0) + Number(l.amount || 0); });
+      const catChoices = nwAddType === "liability" ? NW_LIAB_CATS : NW_ASSET_CATS;
+      if (!catChoices.includes(nwAddCat)) nwAddCat = catChoices[0];
+      const nowD = new Date();
+      const curMoKey = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}`;
+      const hasCurSnap = snaps.some((s) => s.month_key === curMoKey);
+
       el.innerHTML = `
-        <div class="os-card">
-          <div class="os-eyebrow">Current Net Worth</div>
-          <div style="font-size:2.1rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.025em; line-height:1.1;">${fmtUsd(net)}</div>
+        <div class="os-card" style="gap:9px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="os-eyebrow">Net Worth Position</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${goalTarget > 0 ? `<span style="font-size:0.68rem; font-weight:700; color:var(--sage); padding:2px 7px; border-radius:999px; border:1px solid rgba(52,211,153,0.4); background:rgba(52,211,153,0.1);">${pct.toFixed(1)}% of ${fmtUsd(goalTarget)}</span>` : ""}
+              <button type="button" id="os-nw-set-goal" class="os-chip-btn" style="height:24px; padding:0 8px; font-size:0.68rem;">Set Goal</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr auto 1fr auto 1.15fr; align-items:center; gap:4px; background:#121210; border:1px solid var(--border); border-radius:11px; padding:10px 8px; text-align:center;">
+            <div><div class="os-eyebrow" style="font-size:0.54rem;">Assets</div><div style="font-size:0.95rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(totA)}</div></div>
+            <span style="color:var(--muted); font-weight:700;">−</span>
+            <div><div class="os-eyebrow" style="font-size:0.54rem;">Liabilities</div><div style="font-size:0.95rem; font-weight:800; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(totL)}</div></div>
+            <span style="color:var(--muted); font-weight:700;">=</span>
+            <div><div class="os-eyebrow" style="font-size:0.54rem;">Net Worth</div><div style="font-size:1.15rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div></div>
+          </div>
+          ${goalTarget > 0 ? `<div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted);"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo needed` : "Goal reached"}</span></div>` : ""}
           <div class="os-stat-rail">
-            <div class="os-stat-rail-cell"><div class="os-eyebrow">Assets</div><div class="os-stat-val" style="color:var(--sage);">${fmtUsd(totA)}</div></div>
-            <div class="os-stat-rail-cell"><div class="os-eyebrow">Liabilities</div><div class="os-stat-val" style="color:var(--red);">${fmtUsd(totL)}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Previous</div><div class="os-stat-val">${prevVal !== null ? fmtUsd(prevVal) : "—"}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Current</div><div class="os-stat-val">${fmtUsd(net)}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Mo. Change ($)</div><div class="os-stat-val" style="color:${moDiff === null ? "var(--text)" : moDiff >= 0 ? "var(--sage)" : "var(--red)"};">${moDiff !== null ? `${moDiff >= 0 ? "+" : ""}${fmtUsd(moDiff)}` : "—"}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Mo. Change (%)</div><div class="os-stat-val" style="color:${moPct === null ? "var(--text)" : moPct >= 0 ? "var(--sage)" : "var(--red)"};">${moPct !== null ? `${moPct >= 0 ? "+" : ""}${moPct.toFixed(1)}%` : "—"}</div></div>
           </div>
         </div>
-        <div class="os-card">
+        <div class="os-card" style="gap:8px;">
           <div class="os-eyebrow">Add Entry</div>
           <div class="os-seg os-seg-2">
             <button type="button" class="${nwAddType === "asset" ? "active" : ""}" data-os-nw-type="asset">Asset</button>
             <button type="button" class="${nwAddType === "liability" ? "active" : ""}" data-os-nw-type="liability">Liability</button>
           </div>
-          <div class="os-habit-btns">
-            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.4; height:36px;" />
-            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="$" style="flex:0.7; height:36px;" />
-            <button type="button" id="os-nw-add-btn" class="os-btn-solid">Add</button>
+          <div class="os-habit-btns" style="gap:6px;">
+            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.2; height:36px;" />
+            <select id="os-nw-cat" class="os-input" style="flex:0.85; height:36px; padding:0 8px;">
+              ${catChoices.map((c) => `<option value="${esc(c)}" ${nwAddCat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="os-habit-btns" style="gap:6px;">
+            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; height:36px;" />
+            <button type="button" id="os-nw-add-btn" class="os-btn-solid">+ Add ${nwAddType === "liability" ? "Liability" : "Asset"}</button>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets</div>${assets.map((a, i) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(a.name || "Asset")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="assets:${i}">×</button></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities</div>${liabs.map((l, i) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(l.name || "Liability")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="liabilities:${i}">×</button></div></div>`).join("")}</div>` : ""}
-        ${snaps.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(sn.net_worth)}</span></div>`).join("")}</div>` : ""}`;
+        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets · ${fmtUsd(totA)}</div>${assets.map((a, i) => `<div class="os-milestone-row"><div><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc(a.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="assets:${i}">×</button></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities · ${fmtUsd(totL)}</div>${liabs.map((l, i) => `<div class="os-milestone-row"><div><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc(l.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="liabilities:${i}">×</button></div></div>`).join("")}</div>` : ""}
+        ${(Object.keys(assetCats).length || Object.keys(liabCats).length) ? `
+        <div class="os-card" style="gap:8px;">
+          <div class="os-eyebrow">Category Breakdown</div>
+          <div class="os-stat-grid">
+            <div class="os-stat-box"><div class="os-eyebrow" style="margin-bottom:4px;">Assets</div>${Object.entries(assetCats).map(([c, v]) => `<div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-top:2px;"><span style="color:var(--muted);">${esc(c)}</span><span style="color:var(--sage); font-weight:700;">${fmtUsd(v)}</span></div>`).join("") || `<div style="font-size:0.74rem; color:var(--muted);">None</div>`}</div>
+            <div class="os-stat-box"><div class="os-eyebrow" style="margin-bottom:4px;">Liabilities</div>${Object.entries(liabCats).map(([c, v]) => `<div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-top:2px;"><span style="color:var(--muted);">${esc(c)}</span><span style="color:var(--red); font-weight:700;">${fmtUsd(v)}</span></div>`).join("") || `<div style="font-size:0.74rem; color:var(--muted);">None</div>`}</div>
+          </div>
+        </div>` : ""}
+        <div class="os-card" style="padding:13px 0 4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 8px; gap:8px;">
+            <span class="os-eyebrow">Monthly Snapshots</span>
+            <button type="button" id="os-nw-snap-btn" class="os-chip-btn" style="height:26px; font-size:0.68rem;">${hasCurSnap ? "Update" : "+ Record"} ${esc(curMoKey)}</button>
+          </div>
+          ${sortedSnaps.length ? sortedSnaps.slice(-6).reverse().map((sn) => {
+            const realIdx = snaps.indexOf(sn);
+            return `<div class="os-milestone-row"><div><div class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</div><div class="os-habit-meta">Assets ${fmtUsd(sn.total_assets)} · Debt ${fmtUsd(sn.total_liabilities)}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="snapshots:${realIdx}">×</button>` : ""}</div></div>`;
+          }).join("") : `<div class="os-empty-hint">No snapshots yet.</div>`}
+        </div>`;
     }
 
     const FOCUS_CATS = ["Work", "Outreach", "Design", "Learning", "Health", "Admin"];
@@ -10064,11 +10128,39 @@
       else if (currentMobileTab === "focus") renderFocusModule();
     }
 
+    document.getElementById("view-networth")?.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "os-nw-cat") nwAddCat = e.target.value || "Other";
+    });
     document.getElementById("view-networth")?.addEventListener("click", async (e) => {
       const tBtn = e.target.closest("[data-os-nw-type]");
       if (tBtn) {
         nwAddType = tBtn.getAttribute("data-os-nw-type") || "asset";
+        nwAddCat = nwAddType === "liability" ? NW_LIAB_CATS[0] : NW_ASSET_CATS[0];
         renderNetWorthModule();
+        return;
+      }
+      if (e.target.closest("#os-nw-set-goal")) {
+        const cur = Number((osState.net_worth && osState.net_worth.goal_target) || (osState.goal && osState.goal.target_amount) || 0);
+        openOsNumModal("Net Worth Goal ($)", cur, 100, 1000000000, async (n) => {
+          const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
+          next.goal_target = n;
+          await pushOsModule("net_worth", next);
+        });
+        return;
+      }
+      if (e.target.closest("#os-nw-snap-btn")) {
+        const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
+        if (!Array.isArray(next.snapshots)) next.snapshots = [];
+        const totA = (next.assets || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+        const totL = (next.liabilities || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+        const nowD = new Date();
+        const mk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}`;
+        const snapObj = { month_key: mk, snapshot_date: todayIso(), total_assets: totA, total_liabilities: totL, net_worth: totA - totL };
+        const idx = next.snapshots.findIndex((s) => s.month_key === mk);
+        if (idx >= 0) next.snapshots[idx] = snapObj;
+        else next.snapshots.push(snapObj);
+        await pushOsModule("net_worth", next);
+        showGlobalToast(`Recorded ${mk} snapshot`, false);
         return;
       }
       const delBtn = e.target.closest("[data-os-nw-del]");
@@ -10084,12 +10176,13 @@
       }
       if (e.target.closest("#os-nw-add-btn")) {
         const name = ((document.getElementById("os-nw-name") || {}).value || "").trim();
+        const cat = ((document.getElementById("os-nw-cat") || {}).value || nwAddCat || "Other").trim();
         const amt = Number((document.getElementById("os-nw-amt") || {}).value || 0);
         if (!name || !(amt > 0)) return;
         const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
         const key = nwAddType === "liability" ? "liabilities" : "assets";
         if (!Array.isArray(next[key])) next[key] = [];
-        next[key].push({ id: `${Date.now()}`, name, amount: amt });
+        next[key].push({ id: `${Date.now()}`, name, category: cat, amount: amt });
         await pushOsModule("net_worth", next);
         showGlobalToast(`Added ${name}`, false);
       }
