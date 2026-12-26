@@ -38,7 +38,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(24, 24, 22, 0.98);
+      background: #181816;
       border-bottom: 1px solid var(--border);
     }
     .header-inner {
@@ -1342,6 +1342,27 @@
       max-height: calc(100dvh - 205px);
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
+    }
+    body.sheet-mode-active {
+      height: 100dvh;
+      overflow: hidden;
+    }
+    body.sheet-mode-active main {
+      min-height: 0;
+      overflow: hidden;
+    }
+    body.sheet-mode-active #view-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.sheet-mode-active .sheet-wrap {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     }
     .sheet-table {
       width: max-content;
@@ -2881,7 +2902,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v155</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v156</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5831,6 +5852,14 @@
       renderList();
     });
 
+    function syncSheetModeClass() {
+      const isSheetActive = currentMobileTab === "list" && listViewMode === "sheet";
+      document.body.classList.toggle("sheet-mode-active", isSheetActive);
+      if (isSheetActive && (window.scrollY || 0) > 0) {
+        window.scrollTo(0, 0);
+      }
+    }
+
     function updateViewToggleUI() {
       document.getElementById("btn-mode-card").classList.toggle("active", listViewMode === "card");
       document.getElementById("btn-mode-sheet").classList.toggle("active", listViewMode === "sheet");
@@ -5838,6 +5867,7 @@
       document.getElementById("lead-list").classList.toggle("hidden", listViewMode !== "card");
       document.getElementById("lead-sheet").classList.toggle("hidden", listViewMode !== "sheet");
       document.getElementById("lead-focus").classList.toggle("hidden", listViewMode !== "focus");
+      syncSheetModeClass();
       if (typeof updateScrollTopBtn === "function") updateScrollTopBtn();
     }
     let isApplyingPopState = false;
@@ -7109,6 +7139,7 @@
       document.body.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("list-tab-active", tab === "list");
       document.body.classList.toggle("settings-tab-active", tab === "settings");
+      if (typeof syncSheetModeClass === "function") syncSheetModeClass();
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
