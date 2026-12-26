@@ -3872,7 +3872,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v221</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v222</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3973,7 +3973,7 @@
       </div>
     </div>
   </div>
-  <div id="os-confirm-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+  <div id="os-confirm-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:190;">
     <div class="os-num-card" style="max-width:320px; gap:14px;">
       <div class="os-num-head">
         <div id="os-cf-title" class="os-num-title">Confirm</div>
@@ -11792,8 +11792,10 @@
         const bd = document.getElementById("os-confirm-backdrop");
         const tEl = document.getElementById("os-cf-title");
         const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
         if (tEl) tEl.textContent = "Clear Income Log?";
         if (sEl) sEl.textContent = `This will remove all ${osState.goal.entries.length} logged entries from your goal history.`;
+        if (okEl) okEl.textContent = "Clear All";
         if (bd) bd.classList.remove("hidden");
         window.__osConfirmCb = async () => {
           const next = JSON.parse(JSON.stringify(osState.goal));
@@ -11927,18 +11929,32 @@
       }
     });
 
-    document.getElementById("os-hb-del")?.addEventListener("click", async () => {
+    document.getElementById("os-hb-del")?.addEventListener("click", () => {
       if (!editingHabitId || !osState.habits || !Array.isArray(osState.habits.habits)) return;
-      const prevSnap = JSON.parse(JSON.stringify(osState.habits));
-      const next = JSON.parse(JSON.stringify(osState.habits));
-      const idx = next.habits.findIndex((x) => x.id === editingHabitId);
-      if (idx >= 0) {
-        const delName = next.habits[idx].name || "Habit";
-        next.habits.splice(idx, 1);
-        closeHabitFormModal();
-        await pushOsModule("habits", next);
-        showHabitUndoToast(`Deleted ${delName}`, prevSnap);
-      }
+      const targetId = editingHabitId;
+      const hObj = osState.habits.habits.find((x) => x.id === targetId);
+      if (!hObj) return;
+      const delName = hObj.name || "Habit";
+      const bd = document.getElementById("os-confirm-backdrop");
+      const tEl = document.getElementById("os-cf-title");
+      const sEl = document.getElementById("os-cf-sub");
+      const okEl = document.getElementById("os-cf-ok");
+      if (tEl) tEl.textContent = "Delete Habit?";
+      if (sEl) sEl.textContent = `Remove "${delName}" and its tracking history?`;
+      if (okEl) okEl.textContent = "Delete";
+      if (bd) bd.classList.remove("hidden");
+      window.__osConfirmCb = async () => {
+        if (!osState.habits || !Array.isArray(osState.habits.habits)) return;
+        const prevSnap = JSON.parse(JSON.stringify(osState.habits));
+        const next = JSON.parse(JSON.stringify(osState.habits));
+        const idx = next.habits.findIndex((x) => x.id === targetId);
+        if (idx >= 0) {
+          next.habits.splice(idx, 1);
+          closeHabitFormModal();
+          await pushOsModule("habits", next);
+          showHabitUndoToast(`Deleted ${delName}`, prevSnap);
+        }
+      };
     });
     document.getElementById("os-hb-save")?.addEventListener("click", async () => {
       const name = String(((document.getElementById("os-hb-name") || {}).value) || "").trim();
