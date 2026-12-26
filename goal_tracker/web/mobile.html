@@ -2848,7 +2848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v151</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v152</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3066,12 +3066,107 @@
       return output;
     }
 
+    const NATIVE_NOTIF_PREF_KEY = "northstar_native_notifs_enabled_v1";
+    function getNativeLocalNotifs() {
+      return (isNativeCapacitor && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+    }
+    function isNativeNotifsEnabled() {
+      try { return localStorage.getItem(NATIVE_NOTIF_PREF_KEY) !== "0"; } catch (_e) { return true; }
+    }
+    function setNativeNotifsEnabled(on) {
+      try { localStorage.setItem(NATIVE_NOTIF_PREF_KEY, on ? "1" : "0"); } catch (_e) {}
+    }
+    function strToNotifId(str) {
+      let h = 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i += 1) {
+        h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      }
+      return Math.abs(h % 2000000000) + 100;
+    }
+    async function syncNativeCallbackNotifications() {
+      const ln = getNativeLocalNotifs();
+      if (!ln) return;
+      try {
+        const perm = await ln.checkPermissions();
+        if (perm.display !== "granted" || !isNativeNotifsEnabled()) return;
+        const pending = await ln.getPending();
+        if (pending && Array.isArray(pending.notifications) && pending.notifications.length) {
+          const toCancel = pending.notifications
+            .filter((n) => n.id !== 99999)
+            .map((n) => ({ id: n.id }));
+          if (toCancel.length) await ln.cancel({ notifications: toCancel });
+        }
+        const nowMs = Date.now();
+        const items = [];
+        (dashData.leads || []).forEach((l) => {
+          if (!l || l.status === "Won" || l.status === "Lost") return;
+          const fu = dmyToIso(l.follow_up_date || "");
+          const ft = String(l.follow_up_time || "").trim().slice(0, 5);
+          if (!fu || !ft) return;
+          const parts = fu.split("-").map(Number);
+          const tm = ft.match(/^(\d{1,2}):(\d{2})$/);
+          if (parts.length !== 3 || !tm) return;
+          const dt = new Date(parts[0], parts[1] - 1, parts[2], Number(tm[1]), Number(tm[2]), 0, 0);
+          if (dt.getTime() <= nowMs + 5000) return;
+          items.push({
+            id: strToNotifId(l.id + "|" + fu + "|" + ft),
+            title: `Call Back: ${l.brand_name || "Lead"}`,
+            body: `Scheduled for ${formatTime12h(ft)} · Tap to open Northstar CRM`,
+            schedule: { at: dt, allowWhileIdle: true },
+            sound: undefined,
+            extra: { leadId: l.id },
+          });
+        });
+        if (items.length) {
+          await ln.schedule({ notifications: items.slice(0, 40) });
+        }
+      } catch (_e) {}
+    }
+
     async function refreshPushStatusUI() {
       const badge = document.getElementById("push-status-badge");
       const toggleBtn = document.getElementById("btn-push-toggle");
       const testBtn = document.getElementById("btn-push-test");
       const msgEl = document.getElementById("push-status-msg");
       if (!badge || !toggleBtn) return;
+
+      const ln = getNativeLocalNotifs();
+      if (ln) {
+        try {
+          const perm = await ln.checkPermissions();
+          if (perm.display === "denied") {
+            badge.textContent = "Blocked";
+            badge.style.color = "#fca5a5";
+            toggleBtn.disabled = true;
+            toggleBtn.textContent = "Blocked in App Settings";
+            if (testBtn) testBtn.classList.add("hidden");
+            if (msgEl) msgEl.textContent = "Enable Notifications for Northstar CRM in Android Settings.";
+            return;
+          }
+          toggleBtn.disabled = false;
+          if (perm.display === "granted" && isNativeNotifsEnabled()) {
+            badge.textContent = "Active";
+            badge.style.color = "#34d399";
+            toggleBtn.textContent = "Disable Notifications";
+            toggleBtn.classList.remove("active");
+            if (testBtn) testBtn.classList.remove("hidden");
+            if (msgEl && !msgEl.dataset.sticky) msgEl.textContent = "Native exact-time call-back alarms are active on this phone.";
+          } else {
+            badge.textContent = "Off";
+            badge.style.color = "var(--muted)";
+            toggleBtn.textContent = "Enable Notifications";
+            toggleBtn.classList.add("active");
+            if (testBtn) testBtn.classList.add("hidden");
+            if (msgEl && !msgEl.dataset.sticky) msgEl.textContent = "Tap Enable to get exact-time alarms even when the app is closed.";
+          }
+        } catch (_e) {
+          badge.textContent = "Off";
+          badge.style.color = "var(--muted)";
+        }
+        return;
+      }
+
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         badge.textContent = "Unsupported";
         badge.style.color = "var(--muted)";
@@ -3116,6 +3211,25 @@
 
     async function subscribePushOnDevice() {
       const msgEl = document.getElementById("push-status-msg");
+      const ln = getNativeLocalNotifs();
+      if (ln) {
+        if (msgEl) { msgEl.dataset.sticky = "1"; msgEl.textContent = "Requesting permission..."; msgEl.style.color = "var(--muted)"; }
+        try {
+          const perm = await ln.requestPermissions();
+          if (perm.display !== "granted") {
+            if (msgEl) { msgEl.textContent = "Permission denied."; msgEl.style.color = "#fca5a5"; }
+            await refreshPushStatusUI();
+            return;
+          }
+          setNativeNotifsEnabled(true);
+          await syncNativeCallbackNotifications();
+          if (msgEl) { msgEl.textContent = "Native call-back notifications enabled!"; msgEl.style.color = "#34d399"; }
+        } catch (_e) {
+          if (msgEl) { msgEl.textContent = "Could not enable native notifications."; msgEl.style.color = "#fca5a5"; }
+        }
+        await refreshPushStatusUI();
+        return;
+      }
       if (!getSbSession()) {
         if (msgEl) { msgEl.textContent = "Sign in first to enable notifications."; msgEl.style.color = "#fca5a5"; }
         return;
@@ -3168,6 +3282,19 @@
 
     async function unsubscribePushOnDevice() {
       const msgEl = document.getElementById("push-status-msg");
+      const ln = getNativeLocalNotifs();
+      if (ln) {
+        setNativeNotifsEnabled(false);
+        try {
+          const pending = await ln.getPending();
+          if (pending && Array.isArray(pending.notifications) && pending.notifications.length) {
+            await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+          }
+        } catch (_e) {}
+        if (msgEl) { msgEl.dataset.sticky = "1"; msgEl.textContent = "Notifications disabled."; msgEl.style.color = "var(--muted)"; }
+        await refreshPushStatusUI();
+        return;
+      }
       try {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
@@ -3190,6 +3317,27 @@
     async function sendTestPush() {
       const msgEl = document.getElementById("push-status-msg");
       const testBtn = document.getElementById("btn-push-test");
+      const ln = getNativeLocalNotifs();
+      if (ln) {
+        if (testBtn) testBtn.disabled = true;
+        if (msgEl) { msgEl.dataset.sticky = "1"; msgEl.textContent = "Scheduling test alert (2s)..."; msgEl.style.color = "var(--muted)"; }
+        try {
+          await ln.schedule({
+            notifications: [{
+              id: 99999,
+              title: "Northstar CRM",
+              body: "Native Android notifications are working!",
+              schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
+            }],
+          });
+          if (msgEl) { msgEl.textContent = "Test notification sent! Check your notification shade."; msgEl.style.color = "#34d399"; }
+        } catch (_e) {
+          if (msgEl) { msgEl.textContent = "Could not schedule test notification."; msgEl.style.color = "#fca5a5"; }
+        } finally {
+          if (testBtn) testBtn.disabled = false;
+        }
+        return;
+      }
       if (testBtn) testBtn.disabled = true;
       if (msgEl) { msgEl.dataset.sticky = "1"; msgEl.textContent = "Sending test notification..."; msgEl.style.color = "var(--muted)"; }
       try {
@@ -3379,6 +3527,18 @@
     const pushToggleBtn = document.getElementById("btn-push-toggle");
     if (pushToggleBtn) {
       pushToggleBtn.addEventListener("click", async () => {
+        const ln = getNativeLocalNotifs();
+        if (ln) {
+          if (isNativeNotifsEnabled()) {
+            const perm = await ln.checkPermissions();
+            if (perm.display === "granted") {
+              await unsubscribePushOnDevice();
+              return;
+            }
+          }
+          await subscribePushOnDevice();
+          return;
+        }
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub) await unsubscribePushOnDevice();
@@ -8061,7 +8221,13 @@
       if (getOfflineQueue().length) syncOfflineQueue(false);
       connectRealtime();
       checkDueCallbackReminders();
+      syncNativeCallbackNotifications();
     });
+    const origCheckDue = checkDueCallbackReminders;
+    checkDueCallbackReminders = function() {
+      origCheckDue();
+    };
+    setInterval(syncNativeCallbackNotifications, 60000);
     if (isHostedRemote) {
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
