@@ -183,6 +183,7 @@
       flex-shrink: 0;
     }
     .tabs {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 3px;
@@ -191,7 +192,30 @@
       border: 1px solid var(--border);
       background: #121210;
     }
+    .tab-slider {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc((100% - 12px) / 3);
+      height: calc(100% - 6px);
+      border-radius: 8px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .tabs[data-active-idx="1"] .tab-slider {
+      transform: translateX(calc(100% + 3px));
+    }
+    .tabs[data-active-idx="2"] .tab-slider {
+      transform: translateX(calc(200% + 6px));
+    }
     .tab-btn {
+      position: relative;
+      z-index: 1;
       height: 32px;
       border-radius: 8px;
       border: 1px solid transparent;
@@ -204,13 +228,46 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      transition: color 0.18s ease;
     }
     .tab-btn.active {
-      border-color: var(--gold-border);
-      background: var(--gold-soft);
       color: var(--gold);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    .ptr-indicator {
+      height: 0;
+      opacity: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      transition: height 0.18s ease, opacity 0.18s ease;
+      pointer-events: none;
+    }
+    .ptr-indicator.is-dragging {
+      transition: none;
+    }
+    .ptr-indicator.is-ready,
+    .ptr-indicator.is-syncing {
+      color: var(--gold);
+    }
+    .ptr-spin {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+    .ptr-indicator.is-ready .ptr-spin {
+      transform: rotate(180deg);
+    }
+    .ptr-indicator.is-syncing .ptr-spin {
+      animation: ptrSpin 0.8s linear infinite;
+    }
+    @keyframes ptrSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     main {
       padding-top: 6px;
@@ -2599,7 +2656,8 @@
       </div>
     </div>
     <div class="tabs-outer">
-      <div class="tabs" role="tablist">
+      <div class="tabs" role="tablist" data-active-idx="0">
+        <span class="tab-slider" aria-hidden="true"></span>
         <button id="tab-add" class="tab-btn active" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add</span></button>
         <button id="tab-list" class="tab-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Leads</span></button>
         <button id="tab-analytics" class="tab-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></button>
@@ -2617,6 +2675,10 @@
       <button id="btn-sync-now" type="button" class="mini-btn">Sync Now</button>
     </div>
 
+    <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true">
+      <span class="ptr-spin">↻</span>
+      <span id="ptr-text">Pull to sync</span>
+    </div>
     <main>
       <section id="view-add">
         <form id="add-form" class="stack" novalidate>
@@ -2917,7 +2979,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v169</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v170</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7267,6 +7329,11 @@
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-analytics").classList.toggle("active", tab === "analytics");
+      const tabsWrapEl = document.querySelector(".tabs");
+      if (tabsWrapEl) {
+        const tIdx = tab === "list" ? 1 : tab === "analytics" ? 2 : 0;
+        tabsWrapEl.setAttribute("data-active-idx", String(tIdx));
+      }
       const settingsHdrBtn = document.getElementById("btn-server-url");
       if (settingsHdrBtn) settingsHdrBtn.classList.toggle("active", tab === "settings");
       document.getElementById("view-add").classList.toggle("hidden", tab !== "add");
@@ -8445,6 +8512,98 @@
         if (nextTab === "list") renderList();
         else if (nextTab === "analytics") renderAnalytics();
       }, { passive: true });
+    })();
+
+    // Pull-to-refresh on Leads (Card/Focus) and Analytics
+    (function initPullToRefresh() {
+      const ptrEl = document.getElementById("ptr-indicator");
+      const ptrTextEl = document.getElementById("ptr-text");
+      if (!ptrEl || !ptrTextEl) return;
+
+      const MAX_PULL = 64;
+      const TRIGGER_PULL = 48;
+      let startX = 0;
+      let startY = 0;
+      let pulling = false;
+      let syncing = false;
+      let pullDist = 0;
+
+      const resetPtr = () => {
+        pulling = false;
+        pullDist = 0;
+        ptrEl.classList.remove("is-dragging", "is-ready");
+        if (!syncing) {
+          ptrEl.style.height = "0px";
+          ptrEl.style.opacity = "0";
+        }
+      };
+
+      document.addEventListener("touchstart", (e) => {
+        if (syncing || !e.touches || e.touches.length !== 1) return;
+        if (currentMobileTab !== "list" && currentMobileTab !== "analytics") return;
+        if (currentMobileTab === "list" && listViewMode === "sheet") return;
+        if ((window.scrollY || 0) > 2) return;
+        const t = e.target;
+        if (t && t.closest && t.closest("input, textarea, select, .dropdown-menu, .dp-popover, .row-sheet-backdrop, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
+          return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        pulling = true;
+        pullDist = 0;
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (e) => {
+        if (!pulling || syncing || !e.touches || e.touches.length !== 1) return;
+        if ((window.scrollY || 0) > 2) {
+          resetPtr();
+          return;
+        }
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (dy <= 6 || Math.abs(dy) < Math.abs(dx) * 1.4) {
+          if (pullDist > 0) resetPtr();
+          return;
+        }
+        pullDist = Math.min(MAX_PULL, dy * 0.55);
+        ptrEl.classList.add("is-dragging");
+        ptrEl.style.height = `${Math.round(pullDist)}px`;
+        ptrEl.style.opacity = String(Math.min(1, pullDist / 34));
+        const ready = pullDist >= TRIGGER_PULL;
+        ptrEl.classList.toggle("is-ready", ready);
+        ptrTextEl.textContent = ready ? "Release to sync" : "Pull to sync";
+      }, { passive: true });
+
+      document.addEventListener("touchend", async () => {
+        if (!pulling) return;
+        const shouldSync = pullDist >= TRIGGER_PULL && !syncing;
+        if (!shouldSync) {
+          resetPtr();
+          return;
+        }
+        pulling = false;
+        syncing = true;
+        ptrEl.classList.remove("is-dragging", "is-ready");
+        ptrEl.classList.add("is-syncing");
+        ptrEl.style.height = "40px";
+        ptrEl.style.opacity = "1";
+        ptrTextEl.textContent = "Syncing…";
+        try {
+          if (typeof getOfflineQueue === "function" && getOfflineQueue().length) {
+            await syncOfflineQueue(false);
+          }
+          await fetchLeads(true);
+        } catch (_err) {}
+        setTimeout(() => {
+          syncing = false;
+          ptrEl.classList.remove("is-syncing");
+          ptrEl.style.height = "0px";
+          ptrEl.style.opacity = "0";
+          ptrTextEl.textContent = "Pull to sync";
+        }, 300);
+      }, { passive: true });
+
+      document.addEventListener("touchcancel", resetPtr, { passive: true });
     })();
 
     let rtSocket = null;
