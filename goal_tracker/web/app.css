@@ -3851,9 +3851,9 @@ input[type="time"]:focus {
 }
 
 .leads-kpi-card .kpi-label {
-  font-size: 0.64rem;
+  font-size: 0.61rem;
   font-weight: 700;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
