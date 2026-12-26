@@ -398,7 +398,7 @@
     body.os-nav-visible .wrap,
     body.os-nav-visible main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     body.os-module-active header .tabs-outer { display: none !important; }
-    body.os-module-active header .header-stats { display: none !important; }
+    body.os-module-active header .hdr-kpi-group { display: none !important; }
     body.settings-tab-active .os-bottom-nav,
     body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
     body.sheet-mode-active .os-bottom-nav { display: flex; }
@@ -492,6 +492,165 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
+    }
+    .os-stat-rail {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      background: #121210;
+    }
+    .os-stat-rail-cell {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .os-stat-rail-cell:nth-child(2n) { border-right: none; }
+    .os-stat-rail-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .os-habit-list {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .os-hrow {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .os-hrow:last-child { border-bottom: none; }
+    .os-hrow.is-done { background: rgba(52, 211, 153, 0.045); }
+    .os-hrow-inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .os-check-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #121210;
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+    .os-check-circle.is-done {
+      border-color: var(--sage);
+      background: var(--sage);
+      color: #0b1912;
+    }
+    .os-btn-solid {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 9px;
+      border: none;
+      background: #f5f4f0;
+      color: #111110;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .os-btn-ghost {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #121210;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .os-ring-wrap {
+      position: relative;
+      width: 212px;
+      height: 212px;
+      margin: 10px auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .os-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .os-ring-time {
+      font-size: 2.7rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1;
+    }
+    .os-ring-sub {
+      font-family: ui-monospace, monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .os-seg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #121210;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .os-seg-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .os-seg button {
+      height: 29px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .os-seg button.active {
+      background: rgba(245, 244, 240, 0.12);
+      border-color: rgba(245, 244, 240, 0.24);
+      color: var(--text);
+    }
+    .os-milestone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .os-milestone-row:last-child { border-bottom: none; }
+    .os-next-pill {
+      font-family: ui-monospace, monospace;
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
     }
     .os-focus-clock {
       font-size: 3.1rem;
@@ -3357,7 +3516,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v183</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v184</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9479,13 +9638,14 @@
       const monthly = daily * 30.4375;
       const stones = Array.isArray(g.stepping_stones) ? g.stepping_stones : [];
 
+      let nextMarked = false;
       el.innerHTML = `
         <div class="os-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Time Remaining</span>
             <span class="os-eyebrow">${esc(tDate)}</span>
           </div>
-          <div style="font-size:1.1rem; font-weight:800; color:var(--text);">${esc(g.title || "Goal")}</div>
+          <div style="font-size:1.12rem; font-weight:800; color:var(--text); letter-spacing:-0.015em;">${esc(g.title || "Goal")}</div>
           <div class="os-cd-grid">
             <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-d">${days}</div><div class="os-cd-lbl">DAYS</div></div>
             <div class="os-cd-tile"><div class="os-cd-num" id="os-cd-h">${String(hrs).padStart(2, "0")}</div><div class="os-cd-lbl">HRS</div></div>
@@ -9495,38 +9655,43 @@
         </div>
         <div class="os-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="os-eyebrow">Progress</span>
+            <span class="os-eyebrow">Target Progress</span>
             <span style="font-size:0.78rem; font-weight:700; color:var(--sage);">${pct.toFixed(1)}%</span>
           </div>
-          <div style="font-size:1.55rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(earned)} <span style="font-size:0.82rem; font-weight:500; color:var(--muted);">of ${fmtUsd(targetAmt)}</span></div>
+          <div style="font-size:1.7rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.02em;">${fmtUsd(earned)} <span style="font-size:0.82rem; font-weight:500; color:var(--muted);">of ${fmtUsd(targetAmt)}</span></div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
-          <div class="os-stat-grid">
-            <div class="os-stat-box"><div class="os-eyebrow">Remaining</div><div class="os-stat-val">${fmtUsd(remaining)}</div></div>
-            <div class="os-stat-box"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}/d</div></div>
-            <div class="os-stat-box"><div class="os-eyebrow">Weekly Pace</div><div class="os-stat-val">${fmtUsd(weekly)}/w</div></div>
-            <div class="os-stat-box"><div class="os-eyebrow">Monthly Pace</div><div class="os-stat-val">${fmtUsd(monthly)}/mo</div></div>
+          <div class="os-stat-rail">
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Remaining</div><div class="os-stat-val">${fmtUsd(remaining)}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Daily Pace</div><div class="os-stat-val">${fmtUsd(daily)}/d</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Weekly Pace</div><div class="os-stat-val">${fmtUsd(weekly)}/w</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Monthly Pace</div><div class="os-stat-val">${fmtUsd(monthly)}/mo</div></div>
           </div>
         </div>
         <div class="os-card">
-          <div class="os-eyebrow">Quick Log Income</div>
+          <div class="os-eyebrow">Record Progress</div>
           <div class="os-habit-btns">
-            <input id="os-inc-amt" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; min-width:100px; height:34px; border-radius:8px; border:1px solid var(--border-strong); background:#121210; color:var(--text); padding:0 10px; font-size:0.84rem;" />
-            <button type="button" class="os-chip-btn is-sage" id="os-inc-add" style="height:34px; padding:0 12px;">+ Add</button>
+            <input id="os-inc-amt" class="os-input" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; height:36px;" />
+            <button type="button" class="os-btn-solid" id="os-inc-add">+ Add Income</button>
           </div>
           <div class="os-habit-btns">
             <button type="button" class="os-chip-btn" data-os-quick-inc="1000">+$1K</button>
             <button type="button" class="os-chip-btn" data-os-quick-inc="5000">+$5K</button>
             <button type="button" class="os-chip-btn" data-os-quick-inc="10000">+$10K</button>
+            <button type="button" class="os-chip-btn" data-os-quick-inc="25000">+$25K</button>
           </div>
         </div>
         ${stones.length ? `
-        <div class="os-card">
-          <div class="os-eyebrow">Milestones</div>
+        <div class="os-card" style="padding:13px 0 4px;">
+          <div class="os-eyebrow" style="padding:0 13px 6px;">Milestones</div>
+          <div>
           ${stones.map((st) => {
             const amt = Number(st.amount || 0);
             const reached = earned >= amt && amt > 0;
-            return `<div class="os-habit-row ${reached ? "is-done" : ""}"><div class="os-habit-top"><span class="os-habit-name">${esc(st.title || "")}</span><span style="font-size:0.78rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--muted)"};">${fmtUsd(amt)}</span></div><div class="os-habit-meta">${esc(st.target_date || "")}${reached ? " · Reached" : ""}</div></div>`;
+            const isNext = !reached && !nextMarked;
+            if (isNext) nextMarked = true;
+            return `<div class="os-milestone-row" style="${reached ? "background:rgba(52,211,153,0.05);" : ""}"><div><div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div><div class="os-habit-meta">${esc(st.target_date || "")}</div></div><span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span></div>`;
           }).join("")}
+          </div>
         </div>` : ""}`;
     }
 
@@ -9550,38 +9715,41 @@
         const done = isCount ? cur >= target : cur > 0;
         if (done) doneCnt += 1;
         const pct = Math.min(100, (cur / target) * 100);
-        return `
-          <div class="os-habit-row ${done ? "is-done" : ""}">
+        return isCount ? `
+          <div class="os-hrow ${done ? "is-done" : ""}">
             <div class="os-habit-top">
               <div>
                 <div class="os-habit-name">${esc(h.name || "Habit")}</div>
                 <div class="os-habit-meta">${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}</div>
               </div>
-              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${isCount ? `${cur} / ${target}` : (done ? "Done ✓" : "Todo")}</span>
+              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${cur} <span style="color:var(--muted); font-weight:500;">/ ${target}</span></span>
             </div>
-            ${isCount ? `
-              <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%;"></div></div>
-              <div class="os-habit-btns">
-                <button type="button" class="os-chip-btn" data-os-hdec="${esc(h.id)}">−</button>
-                <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
-                <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="5">+5</button>
-                <button type="button" class="os-chip-btn is-sage" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
-              </div>` : `
-              <div class="os-habit-btns">
-                <button type="button" class="os-chip-btn ${done ? "is-sage" : ""}" data-os-htog="${esc(h.id)}">${done ? "Completed ✓" : "Mark Done"}</button>
-              </div>`}
+            <div class="os-bar-track" style="height:5px;"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%;"></div></div>
+            <div class="os-habit-btns">
+              <button type="button" class="os-chip-btn" data-os-hdec="${esc(h.id)}" style="min-width:34px;">−</button>
+              <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
+              <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="5">+5</button>
+              <button type="button" class="os-chip-btn is-sage" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
+            </div>
+          </div>` : `
+          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}">
+            <div style="min-width:0; flex:1;">
+              <div class="os-habit-name">${esc(h.name || "Habit")}</div>
+              <div class="os-habit-meta">${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}</div>
+            </div>
+            <button type="button" class="os-check-circle ${done ? "is-done" : ""}" data-os-htog="${esc(h.id)}" aria-label="${done ? "Undo" : "Mark done"}">✓</button>
           </div>`;
       }).join("");
       const overallPct = list.length ? Math.round((doneCnt / list.length) * 100) : 0;
       el.innerHTML = `
-        <div class="os-card">
+        <div class="os-card" style="gap:7px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="os-eyebrow">Today's Check-in</span>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--sage);">${doneCnt} / ${list.length} · ${overallPct}%</span>
+            <span class="os-eyebrow">Today's Consistency</span>
+            <span style="font-size:0.84rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneCnt} / ${list.length} · ${overallPct}%</span>
           </div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${overallPct}%;"></div></div>
         </div>
-        <div class="os-card">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
+        <div class="os-habit-list">${rowsHtml || `<div class="os-empty-hint">No active habits yet.</div>`}</div>`;
     }
 
     let nwAddType = "asset";
@@ -9598,27 +9766,27 @@
       el.innerHTML = `
         <div class="os-card">
           <div class="os-eyebrow">Current Net Worth</div>
-          <div style="font-size:1.75rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div>
-          <div class="os-stat-grid">
-            <div class="os-stat-box"><div class="os-eyebrow">Assets</div><div class="os-stat-val" style="color:var(--sage);">${fmtUsd(totA)}</div></div>
-            <div class="os-stat-box"><div class="os-eyebrow">Liabilities</div><div class="os-stat-val" style="color:var(--red);">${fmtUsd(totL)}</div></div>
+          <div style="font-size:2.1rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.025em; line-height:1.1;">${fmtUsd(net)}</div>
+          <div class="os-stat-rail">
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Assets</div><div class="os-stat-val" style="color:var(--sage);">${fmtUsd(totA)}</div></div>
+            <div class="os-stat-rail-cell"><div class="os-eyebrow">Liabilities</div><div class="os-stat-val" style="color:var(--red);">${fmtUsd(totL)}</div></div>
           </div>
         </div>
         <div class="os-card">
           <div class="os-eyebrow">Add Entry</div>
-          <div class="os-habit-btns">
-            <button type="button" class="os-chip-btn ${nwAddType === "asset" ? "is-sage" : ""}" data-os-nw-type="asset">Asset</button>
-            <button type="button" class="os-chip-btn" style="${nwAddType === "liability" ? "border-color:rgba(248,113,113,0.45); background:rgba(248,113,113,0.14); color:var(--red);" : ""}" data-os-nw-type="liability">Liability</button>
+          <div class="os-seg os-seg-2">
+            <button type="button" class="${nwAddType === "asset" ? "active" : ""}" data-os-nw-type="asset">Asset</button>
+            <button type="button" class="${nwAddType === "liability" ? "active" : ""}" data-os-nw-type="liability">Liability</button>
           </div>
           <div class="os-habit-btns">
-            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.4;" />
-            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="$" style="flex:0.8;" />
-            <button type="button" id="os-nw-add-btn" class="os-chip-btn is-sage" style="height:34px; padding:0 12px;">Add</button>
+            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.4; height:36px;" />
+            <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="$" style="flex:0.7; height:36px;" />
+            <button type="button" id="os-nw-add-btn" class="os-btn-solid">Add</button>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card"><div class="os-eyebrow">Assets</div>${assets.map((a, i) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(a.name || "Asset")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage);">${fmtUsd(a.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="assets:${i}">×</button></div></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card"><div class="os-eyebrow">Liabilities</div>${liabs.map((l, i) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(l.name || "Liability")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red);">${fmtUsd(l.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="liabilities:${i}">×</button></div></div></div>`).join("")}</div>` : ""}
-        ${snaps.length ? `<div class="os-card"><div class="os-eyebrow">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text);">${fmtUsd(sn.net_worth)}</span></div></div>`).join("")}</div>` : ""}`;
+        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets</div>${assets.map((a, i) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(a.name || "Asset")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="assets:${i}">×</button></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities</div>${liabs.map((l, i) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(l.name || "Liability")}</span><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-nw-del="liabilities:${i}">×</button></div></div>`).join("")}</div>` : ""}
+        ${snaps.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Monthly Snapshots</div>${snaps.slice(-6).reverse().map((sn) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(sn.month_key || sn.snapshot_date || "")}</span><span style="font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(sn.net_worth)}</span></div>`).join("")}</div>` : ""}`;
     }
 
     let focusPresetMin = 25;
@@ -9656,32 +9824,38 @@
       const doneMin = getTodayFocusMinutes();
       const pct = Math.min(100, (doneMin / goalMin) * 100);
       const timerPct = focusPresetMin > 0 ? Math.min(100, ((focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) * 100) : 0;
+      const ringCirc = 565.49; // 2 * pi * 90
+      const ringOffset = ringCirc * (1 - timerPct / 100);
       const recent = Array.isArray(f.sessions) ? f.sessions.slice(-5).reverse() : [];
       el.innerHTML = `
-        <div class="os-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="os-eyebrow">Focus Timer</span>
-            <span class="os-eyebrow">${focusRunning ? "Running" : "Ready"}</span>
+        <div class="os-card" style="align-items:stretch; padding:16px 14px;">
+          <div class="os-seg">
+            ${[15, 25, 45, 60].map((m) => `<button type="button" class="${focusPresetMin === m ? "active" : ""}" data-os-fpreset="${m}">${m}m</button>`).join("")}
           </div>
-          <div class="os-focus-clock" id="os-focus-clock">${fmtMmSs(focusRemainSec)}</div>
-          <div class="os-bar-track"><div class="os-bar-fill" id="os-focus-bar" style="width:${timerPct.toFixed(1)}%;"></div></div>
-          <div class="os-habit-btns" style="justify-content:center; margin-top:2px;">
-            ${[15, 25, 45, 60].map((m) => `<button type="button" class="os-chip-btn ${focusPresetMin === m ? "is-sage" : ""}" data-os-fpreset="${m}">${m}m</button>`).join("")}
+          <div class="os-ring-wrap">
+            <svg width="212" height="212" viewBox="0 0 212 212" style="transform:rotate(-90deg);">
+              <circle cx="106" cy="106" r="90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+              <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.35s ease;" />
+            </svg>
+            <div class="os-ring-center">
+              <div class="os-ring-time" id="os-focus-clock">${fmtMmSs(focusRemainSec)}</div>
+              <div class="os-ring-sub">${focusRunning ? "Focus" : "Ready"}</div>
+            </div>
           </div>
-          <div class="os-habit-btns" style="justify-content:center; margin-top:4px;">
-            <button type="button" id="os-focus-toggle" class="os-chip-btn is-sage" style="height:36px; padding:0 18px;">${focusRunning ? "Pause" : "Start"}</button>
-            <button type="button" id="os-focus-reset" class="os-chip-btn" style="height:36px; padding:0 14px;">Reset</button>
-            <button type="button" id="os-focus-log" class="os-chip-btn" style="height:36px; padding:0 14px;">Log +${focusPresetMin}m</button>
+          <div class="os-habit-btns" style="justify-content:center; gap:8px;">
+            <button type="button" id="os-focus-toggle" class="os-btn-solid" style="min-width:112px;">${focusRunning ? "Pause" : "Start"}</button>
+            <button type="button" id="os-focus-reset" class="os-btn-ghost">Reset</button>
+            <button type="button" id="os-focus-log" class="os-btn-ghost">+${focusPresetMin}m</button>
           </div>
         </div>
-        <div class="os-card">
+        <div class="os-card" style="gap:7px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Today's Goal</span>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--sage);">${doneMin} / ${goalMin} min</span>
+            <span style="font-size:0.82rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneMin} / ${goalMin} min</span>
           </div>
           <div class="os-bar-track"><div class="os-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
         </div>
-        ${recent.length ? `<div class="os-card"><div class="os-eyebrow">Recent Sessions</div>${recent.map((s) => `<div class="os-habit-row"><div class="os-habit-top"><span class="os-habit-name">${esc(String(s.date || s.created_at || "").slice(0, 10))}</span><span style="font-weight:700; color:var(--sage);">${Number(s.minutes || 0)} min</span></div></div>`).join("")}</div>` : ""}`;
+        ${recent.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Recent Sessions</div>${recent.map((s) => `<div class="os-milestone-row"><span class="os-habit-name">${esc(String(s.date || s.created_at || "").slice(0, 10))}</span><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${Number(s.minutes || 0)} min</span></div>`).join("")}</div>` : ""}`;
     }
 
     function renderActiveOsModule() {
@@ -9750,10 +9924,11 @@
             if (!focusRunning) return;
             focusRemainSec -= 1;
             const cEl = document.getElementById("os-focus-clock");
-            const bEl = document.getElementById("os-focus-bar");
+            const rEl = document.getElementById("os-focus-ring");
             if (cEl) cEl.textContent = fmtMmSs(focusRemainSec);
-            if (bEl && focusPresetMin > 0) {
-              bEl.style.width = `${Math.min(100, ((focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) * 100).toFixed(1)}%`;
+            if (rEl && focusPresetMin > 0) {
+              const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
+              rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
             }
             if (focusRemainSec <= 0) {
               focusRunning = false;
