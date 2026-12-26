@@ -6350,7 +6350,7 @@
     }
   });
 
-  document.addEventListener("mousedown", (e) => {
+  (() => {
     const dcModal = document.getElementById("desktop-contact-modal");
     const dcListEl = document.getElementById("dc-modal-list");
     const dcInputEl = document.getElementById("dc-modal-input");
@@ -6608,7 +6608,9 @@
         }
       });
     }
+  })();
 
+  document.addEventListener("mousedown", (e) => {
     const cardStBtn = e.target.closest("[data-card-status-id]");
     if (cardStBtn && currentLeadsDash) {
       e.preventDefault();
