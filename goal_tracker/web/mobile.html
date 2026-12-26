@@ -2797,6 +2797,7 @@
               <div style="display:flex; flex-direction:column; gap:2px;">
                 <span style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted);">Signed in as</span>
                 <div id="cloud-auth-email-display" style="font-size:0.9rem; font-weight:600; color:var(--text); word-break:break-all;"></div>
+                <div id="settings-last-synced" style="font-size:0.72rem; color:var(--muted);"></div>
               </div>
               <div style="display:flex; gap:8px;">
                 <button id="btn-settings-sync-now" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Sync Now</button>
@@ -2825,6 +2826,21 @@
             <div id="push-status-msg" style="font-size:0.76rem; color:var(--muted); min-height:0.9em; line-height:1.35;"></div>
           </div>
 
+          <!-- Section 2.5: Preferences -->
+          <div class="card" style="display:flex; flex-direction:column; gap:10px; padding:15px;">
+            <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Preferences</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--muted);">Default opening view</div>
+            <div id="settings-default-view" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:3px; padding:3px; border-radius:10px; border:1px solid var(--border); background:#121210;">
+              <button type="button" class="mini-btn" data-def-view="last" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Last</button>
+              <button type="button" class="mini-btn" data-def-view="add" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Add</button>
+              <button type="button" class="mini-btn" data-def-view="list" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Leads</button>
+              <button type="button" class="mini-btn" data-def-view="focus" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Focus</button>
+              <button type="button" class="mini-btn" data-def-view="analytics" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Stats</button>
+            </div>
+          </div>
+
           <!-- Section 3: About / App Info -->
           <div class="card" style="display:flex; flex-direction:column; gap:8px; padding:15px;">
             <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
@@ -2832,12 +2848,13 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v146</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v147</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
+            <button id="btn-settings-clear-cache" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Clear Cache &amp; Reload</button>
           </div>
         </div>
       </section>
@@ -3190,10 +3207,54 @@
       }
     }
 
+    const DEFAULT_VIEW_KEY = "northstar_default_view_v1";
+    function getDefaultViewPref() {
+      try { return localStorage.getItem(DEFAULT_VIEW_KEY) || "last"; } catch (_e) { return "last"; }
+    }
+    function refreshDefaultViewUI() {
+      const cur = getDefaultViewPref();
+      document.querySelectorAll("[data-def-view]").forEach((btn) => {
+        const active = btn.getAttribute("data-def-view") === cur;
+        btn.style.borderColor = active ? "var(--gold-border)" : "transparent";
+        btn.style.background = active ? "var(--gold-soft)" : "transparent";
+        btn.style.color = active ? "var(--gold)" : "var(--muted)";
+      });
+    }
+    const defViewWrap = document.getElementById("settings-default-view");
+    if (defViewWrap) {
+      defViewWrap.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-def-view]");
+        if (!btn) return;
+        const val = btn.getAttribute("data-def-view") || "last";
+        try { localStorage.setItem(DEFAULT_VIEW_KEY, val); } catch (_e) {}
+        refreshDefaultViewUI();
+        showGlobalToast(`Default view: ${btn.textContent}`, false);
+      });
+    }
+    const clearCacheBtn = document.getElementById("btn-settings-clear-cache");
+    if (clearCacheBtn) {
+      clearCacheBtn.addEventListener("click", async () => {
+        clearCacheBtn.disabled = true;
+        clearCacheBtn.textContent = "Clearing cache...";
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update()));
+          }
+        } catch (_e) {}
+        location.reload();
+      });
+    }
+
     let lastNonSettingsTab = "list";
     function refreshSettingsPageUI(hintMsg = "") {
       const emailEl = document.getElementById("cloud-auth-email");
       const emailDisp = document.getElementById("cloud-auth-email-display");
+      const lastSyncEl = document.getElementById("settings-last-synced");
       const pwEl = document.getElementById("cloud-auth-password");
       const msgEl = document.getElementById("cloud-auth-msg");
       const badgeEl = document.getElementById("cloud-auth-badge");
@@ -3204,6 +3265,15 @@
       if (signedInPanel) signedInPanel.classList.toggle("hidden", !signedIn);
       if (signInForm) signInForm.classList.toggle("hidden", signedIn);
       if (emailDisp) emailDisp.textContent = (s && s.email) || "";
+      if (lastSyncEl) {
+        if (typeof lastSyncedAt !== "undefined" && lastSyncedAt) {
+          const tStr = new Date(lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          lastSyncEl.textContent = `Last synced at ${tStr}`;
+        } else {
+          lastSyncEl.textContent = "Not synced yet in this session";
+        }
+      }
+      refreshDefaultViewUI();
       if (emailEl) emailEl.value = (s && s.email) || "";
       if (pwEl) pwEl.value = "";
       if (msgEl) {
@@ -7649,11 +7719,20 @@
     }
     loadCachedDash();
     try {
-      const savedTab = localStorage.getItem(MOBILE_TAB_KEY);
-      if (savedTab === "list" || savedTab === "analytics") {
+      const defView = getDefaultViewPref();
+      const savedTab = defView === "last" ? localStorage.getItem(MOBILE_TAB_KEY) : defView;
+      if (savedTab === "focus") {
+        listViewMode = "focus";
+        try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
+        if (typeof updateViewToggleUI === "function") updateViewToggleUI();
+        switchMobileTab("list");
+        renderList();
+      } else if (savedTab === "list" || savedTab === "analytics") {
         switchMobileTab(savedTab);
         if (savedTab === "analytics") renderAnalytics();
         else renderList();
+      } else if (savedTab === "add") {
+        switchMobileTab("add");
       }
     } catch (_e) {}
     renderOfflineBanner();
