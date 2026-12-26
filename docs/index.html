@@ -553,16 +553,30 @@
       color: var(--muted);
       line-height: 1.2;
     }
-    .os-hcat-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
+    .os-hdrag-handle {
+      width: 18px;
+      height: 28px;
+      margin-left: -4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.22);
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.25);
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
     }
-    .os-hcat-dot.is-work { background: #60a5fa; }
-    .os-hcat-dot.is-health { background: #34d399; }
-    .os-hcat-dot.is-focus { background: #fbbf24; }
+    .os-hdrag-handle:active { color: rgba(255, 255, 255, 0.65); cursor: grabbing; }
+    .os-hrow.is-dragging {
+      position: relative;
+      z-index: 12;
+      background: #1f1f1c;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      opacity: 0.96;
+      transition: none;
+    }
+    .os-hcat-dot { display: none; }
     .os-hstreak-pill {
       display: inline-flex;
       align-items: center;
@@ -3848,7 +3862,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v212</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v213</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10524,14 +10538,16 @@
         const catTxt = String(h.category || "").trim();
         const bestTxt = st.cur === 0 && st.best > 0 ? ` · Best ${st.best}d` : "";
         const liveStreak = st.cur > 0 ? `<span class="os-hstreak-pill">${st.cur}d</span>` : "";
-        const metaRow = `<div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${liveStreak}</div>`;
+        const dragGrip = `<span class="os-hdrag-handle" data-os-hdrag="${esc(h.id)}" aria-label="Drag to reorder"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span>`;
+        const metaRow = `<div class="os-hmeta-row"><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${liveStreak}</div>`;
 
         if (!scheduled && !done && cur === 0) {
           return `
-            <div class="os-hrow is-rest">
+            <div class="os-hrow is-rest" data-os-hid="${esc(h.id)}">
+              ${dragGrip}
               <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
                 <div class="os-habit-name" style="font-size:0.86rem;">${esc(h.name || "Habit")}</div>
-                <div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>Rest day · ${esc(cadTxt)}${st.best > 0 ? ` · Best ${st.best}d` : ""}</span></div>
+                <div class="os-hmeta-row"><span>Rest day · ${esc(cadTxt)}${st.best > 0 ? ` · Best ${st.best}d` : ""}</span></div>
               </div>
               ${isCount
                 ? `<button type="button" class="os-hcount-btn" data-os-hset="${esc(h.id)}" style="font-size:0.78rem; color:var(--muted);">Log</button>`
@@ -10540,8 +10556,9 @@
         }
 
         return isCount ? `
-          <div class="os-hrow ${done ? "is-done" : ""}">
-            <div class="os-habit-top" style="align-items:center; gap:10px;">
+          <div class="os-hrow ${done ? "is-done" : ""}" data-os-hid="${esc(h.id)}">
+            <div class="os-habit-top" style="align-items:center; gap:8px;">
+              ${dragGrip}
               <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
                 <div class="os-habit-name">${esc(h.name || "Habit")}</div>
                 ${metaRow}
@@ -10556,7 +10573,8 @@
               <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
             </div>
           </div>` : `
-          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}">
+          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}" data-os-hid="${esc(h.id)}">
+            ${dragGrip}
             <div style="min-width:0; flex:1; cursor:pointer;" data-os-hedit="${esc(h.id)}">
               <div class="os-habit-name">${esc(h.name || "Habit")}</div>
               ${metaRow}
@@ -12264,6 +12282,101 @@
     document.getElementById("os-recap-backdrop")?.addEventListener("click", (e) => {
       if (e.target && e.target.id === "os-recap-backdrop") e.target.classList.add("hidden");
     });
+
+    // --- Drag-to-reorder Habits (touch & pointer) ---
+    (function initHabitDragReorder() {
+      const container = document.getElementById("view-habits");
+      if (!container) return;
+      let dragRow = null;
+      let dragList = null;
+      let dragStartY = 0;
+      let dragMoved = false;
+
+      function startDrag(handle, clientY) {
+        const row = handle.closest(".os-hrow[data-os-hid]");
+        const list = row && row.parentElement;
+        if (!row || !list) return;
+        dragRow = row;
+        dragList = list;
+        dragStartY = clientY;
+        dragMoved = false;
+        row.classList.add("is-dragging");
+        if (navigator.vibrate) try { navigator.vibrate(14); } catch (_e) {}
+      }
+      function moveDrag(clientY) {
+        if (!dragRow || !dragList) return;
+        const dy = clientY - dragStartY;
+        if (Math.abs(dy) > 3) dragMoved = true;
+        dragRow.style.transform = `translateY(${dy}px) scale(1.015)`;
+        const siblings = Array.from(dragList.querySelectorAll(".os-hrow[data-os-hid]"));
+        for (const sib of siblings) {
+          if (sib === dragRow) continue;
+          const r = sib.getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          const dr = dragRow.getBoundingClientRect();
+          const dMid = dr.top + dr.height / 2;
+          if (dMid < mid && sib.compareDocumentPosition(dragRow) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            dragList.insertBefore(dragRow, sib);
+            dragStartY += r.top - dr.top + (dragRow.getBoundingClientRect().top - r.top);
+            dragStartY = clientY;
+            dragRow.style.transform = `translateY(0px) scale(1.015)`;
+            break;
+          } else if (dMid > mid && sib.compareDocumentPosition(dragRow) & Node.DOCUMENT_POSITION_PRECEDING) {
+            dragList.insertBefore(dragRow, sib.nextSibling);
+            dragStartY = clientY;
+            dragRow.style.transform = `translateY(0px) scale(1.015)`;
+            break;
+          }
+        }
+      }
+      async function endDrag() {
+        if (!dragRow || !dragList) return;
+        const moved = dragMoved;
+        const row = dragRow;
+        const list = dragList;
+        row.classList.remove("is-dragging");
+        row.style.transform = "";
+        dragRow = null;
+        dragList = null;
+        if (!moved || !osState.habits || !Array.isArray(osState.habits.habits)) return;
+        const orderedIds = Array.from(list.querySelectorAll(".os-hrow[data-os-hid]")).map((el) => el.getAttribute("data-os-hid")).filter(Boolean);
+        if (orderedIds.length < 2) return;
+        const next = JSON.parse(JSON.stringify(osState.habits));
+        const byId = new Map(next.habits.map((h) => [h.id, h]));
+        const reordered = [];
+        orderedIds.forEach((id) => {
+          if (byId.has(id)) { reordered.push(byId.get(id)); byId.delete(id); }
+        });
+        byId.forEach((h) => reordered.push(h));
+        next.habits = reordered;
+        await pushOsModule("habits", next);
+      }
+
+      container.addEventListener("touchstart", (e) => {
+        const handle = e.target.closest("[data-os-hdrag]");
+        if (!handle || !e.touches[0]) return;
+        startDrag(handle, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener("touchmove", (e) => {
+        if (!dragRow || !e.touches[0]) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientY);
+      }, { passive: false });
+      window.addEventListener("touchend", endDrag, { passive: true });
+      window.addEventListener("touchcancel", endDrag, { passive: true });
+
+      container.addEventListener("mousedown", (e) => {
+        const handle = e.target.closest("[data-os-hdrag]");
+        if (!handle) return;
+        e.preventDefault();
+        startDrag(handle, e.clientY);
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragRow) return;
+        moveDrag(e.clientY);
+      });
+      window.addEventListener("mouseup", endDrag);
+    })();
 
     if (!osCountdownTimer) {
       osCountdownTimer = setInterval(() => {
