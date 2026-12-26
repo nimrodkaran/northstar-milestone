@@ -3566,6 +3566,13 @@
       </div>
     </div>
   </div>
+  <div id="os-pick-backdrop" class="row-sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="row-sheet-menu" role="menu">
+      <div id="os-pick-title" class="row-sheet-title">Select Category</div>
+      <div id="os-pick-list" style="display:flex; flex-direction:column; gap:2px;"></div>
+      <button type="button" id="os-pick-cancel" class="row-sheet-btn" style="color:var(--muted); text-align:center;">Cancel</button>
+    </div>
+  </div>
   <div id="row-action-backdrop" class="row-sheet-backdrop hidden">
     <div class="row-sheet-menu" role="menu">
       <div id="row-action-title" class="row-sheet-title">Row Options</div>
@@ -9834,10 +9841,11 @@
             <button type="button" class="${nwAddType === "liability" ? "active" : ""}" data-os-nw-type="liability">Liability</button>
           </div>
           <div class="os-habit-btns" style="gap:6px;">
-            <input id="os-nw-name" class="os-input" type="text" placeholder="e.g. Cash, Bank, Loan" style="flex:1.2; height:36px;" />
-            <select id="os-nw-cat" class="os-input" style="flex:0.85; height:36px; padding:0 8px;">
-              ${catChoices.map((c) => `<option value="${esc(c)}" ${nwAddCat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
-            </select>
+            <input id="os-nw-name" class="os-input" type="text" placeholder="${nwAddType === "liability" ? "e.g. Credit Card, Loan" : "e.g. Cash, Bank, Stocks"}" style="flex:1.2; height:36px;" />
+            <button type="button" id="os-nw-cat-btn" class="os-input" style="flex:0.85; height:36px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; text-align:left; font-size:0.82rem;">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(nwAddCat)}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
           <div class="os-habit-btns" style="gap:6px;">
             <input id="os-nw-amt" class="os-input" type="number" inputmode="numeric" placeholder="Amount $" style="flex:1; height:36px;" />
@@ -9922,6 +9930,37 @@
         document.getElementById("os-num-ok")?.click();
       } else if (e.key === "Escape") {
         closeOsNumModal();
+      }
+    });
+
+    let osPickModalCb = null;
+    function openOsPickModal(title, options, currentVal, cb) {
+      const bd = document.getElementById("os-pick-backdrop");
+      const tEl = document.getElementById("os-pick-title");
+      const listEl = document.getElementById("os-pick-list");
+      if (!bd || !listEl) return;
+      if (tEl) tEl.textContent = title;
+      osPickModalCb = cb;
+      listEl.innerHTML = options.map((opt) => {
+        const active = opt === currentVal;
+        return `<button type="button" class="row-sheet-btn" data-os-pick-val="${esc(opt)}" style="display:flex; align-items:center; justify-content:space-between;${active ? " color:var(--text); font-weight:700; background:rgba(255,255,255,0.06);" : ""}"><span>${esc(opt)}</span>${active ? `<span style="color:var(--sage); font-weight:800;">✓</span>` : ""}</button>`;
+      }).join("");
+      bd.classList.remove("hidden");
+    }
+    function closeOsPickModal() {
+      const bd = document.getElementById("os-pick-backdrop");
+      if (bd) bd.classList.add("hidden");
+      osPickModalCb = null;
+    }
+    document.getElementById("os-pick-cancel")?.addEventListener("click", closeOsPickModal);
+    document.getElementById("os-pick-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-pick-backdrop") { closeOsPickModal(); return; }
+      const btn = e.target.closest("[data-os-pick-val]");
+      if (btn) {
+        const val = btn.getAttribute("data-os-pick-val");
+        const cb = osPickModalCb;
+        closeOsPickModal();
+        if (cb && val !== null) cb(val);
       }
     });
 
@@ -10068,9 +10107,10 @@
           </div>
           <div class="os-habit-btns" style="gap:6px;">
             <input id="os-focus-label" class="os-input" type="text" placeholder="What are you working on?" value="${esc(focusTaskLabel)}" style="flex:1.5; height:36px;" />
-            <select id="os-focus-cat" class="os-input" style="flex:0.85; height:36px; padding:0 8px;">
-              ${FOCUS_CATS.map((c) => `<option value="${esc(c)}" ${focusCategory === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
-            </select>
+            <button type="button" id="os-focus-cat-btn" class="os-input" style="flex:0.85; height:36px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; text-align:left; font-size:0.82rem;">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(focusCategory)}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
           <div class="os-habit-btns" style="justify-content:center; gap:8px; margin-top:4px;">
             <button type="button" id="os-focus-toggle" class="os-btn-solid" style="min-width:96px;">${focusRunning ? "Pause" : "Start"}</button>
@@ -10128,10 +10168,17 @@
       else if (currentMobileTab === "focus") renderFocusModule();
     }
 
-    document.getElementById("view-networth")?.addEventListener("change", (e) => {
-      if (e.target && e.target.id === "os-nw-cat") nwAddCat = e.target.value || "Other";
-    });
     document.getElementById("view-networth")?.addEventListener("click", async (e) => {
+      if (e.target.closest("#os-nw-cat-btn")) {
+        const cats = nwAddType === "liability" ? NW_LIAB_CATS : NW_ASSET_CATS;
+        openOsPickModal(nwAddType === "liability" ? "Liability Category" : "Asset Category", cats, nwAddCat, (val) => {
+          nwAddCat = val || "Other";
+          const btn = document.getElementById("os-nw-cat-btn");
+          const lbl = btn && btn.querySelector("span");
+          if (lbl) lbl.textContent = nwAddCat;
+        });
+        return;
+      }
       const tBtn = e.target.closest("[data-os-nw-type]");
       if (tBtn) {
         nwAddType = tBtn.getAttribute("data-os-nw-type") || "asset";
@@ -10176,7 +10223,7 @@
       }
       if (e.target.closest("#os-nw-add-btn")) {
         const name = ((document.getElementById("os-nw-name") || {}).value || "").trim();
-        const cat = ((document.getElementById("os-nw-cat") || {}).value || nwAddCat || "Other").trim();
+        const cat = String(nwAddCat || "Other").trim();
         const amt = Number((document.getElementById("os-nw-amt") || {}).value || 0);
         if (!name || !(amt > 0)) return;
         const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
@@ -10193,13 +10240,16 @@
         focusTaskLabel = e.target.value || "";
       }
     });
-    document.getElementById("view-focus")?.addEventListener("change", (e) => {
-      if (e.target && e.target.id === "os-focus-cat") {
-        focusCategory = e.target.value || "Work";
-      }
-    });
-
     document.getElementById("view-focus")?.addEventListener("click", async (e) => {
+      if (e.target.closest("#os-focus-cat-btn")) {
+        openOsPickModal("Focus Category", FOCUS_CATS, focusCategory, (val) => {
+          focusCategory = val || "Work";
+          const btn = document.getElementById("os-focus-cat-btn");
+          const lbl = btn && btn.querySelector("span");
+          if (lbl) lbl.textContent = focusCategory;
+        });
+        return;
+      }
       const kBtn = e.target.closest("[data-os-fkind]");
       if (kBtn) {
         focusKind = kBtn.getAttribute("data-os-fkind") || "timer";
