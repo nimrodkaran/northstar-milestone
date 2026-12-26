@@ -2916,12 +2916,13 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v161</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v162</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
+            <button id="btn-settings-backup-json" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Download Backup (JSON)</button>
             <button id="btn-settings-clear-cache" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Clear Cache &amp; Reload</button>
           </div>
         </div>
@@ -3456,6 +3457,41 @@
         try { localStorage.setItem(DEFAULT_VIEW_KEY, val); } catch (_e) {}
         refreshDefaultViewUI();
         showGlobalToast(`Default view: ${btn.textContent}`, false);
+      });
+    }
+    const backupJsonBtn = document.getElementById("btn-settings-backup-json");
+    if (backupJsonBtn) {
+      backupJsonBtn.addEventListener("click", () => {
+        try {
+          const leads = Array.isArray(dashData && dashData.leads) ? dashData.leads : [];
+          let waPrefs = {};
+          try { waPrefs = JSON.parse(localStorage.getItem("northstar_wa_numbers_v1") || "{}") || {}; } catch (_e) {}
+          const payload = {
+            app: "Northstar CRM",
+            version: "v162",
+            exported_at: new Date().toISOString(),
+            lead_count: leads.length,
+            leads,
+            preferences: {
+              default_view: (typeof getDefaultViewPref === "function") ? getDefaultViewPref() : "last",
+              wa_number_map: waPrefs,
+            },
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+          const d = new Date();
+          const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const fname = `northstar-crm-backup-${stamp}.json`;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+          showGlobalToast(`Backed up ${leads.length} leads (${fname})`, false);
+        } catch (_err) {
+          showGlobalToast("Could not export backup.", false);
+        }
       });
     }
     const clearCacheBtn = document.getElementById("btn-settings-clear-cache");
@@ -4689,29 +4725,49 @@
       if (getOfflineQueue().length) syncOfflineQueue(false);
     }, 15000);
 
-    function findDuplicateLead(brand, url) {
+    function extractPhoneDigits10(raw) {
+      const out = new Set();
+      const matches = String(raw || "").match(/\+?[\d][\d\s\-()]{7,}\d/g) || [];
+      for (const m of matches) {
+        const digits = m.replace(/\D/g, "");
+        if (digits.length >= 10) out.add(digits.slice(-10));
+      }
+      return out;
+    }
+
+    function findDuplicateLead(brand, url, info) {
       const b = String(brand || "").trim().toLowerCase();
       const u = cleanDomain(url).toLowerCase();
+      const phones = extractPhoneDigits10(info);
       for (const lead of dashData.leads || []) {
         if (editingLeadId && lead.id === editingLeadId) continue;
-        if (b && String(lead.brand_name || "").trim().toLowerCase() === b) return lead;
+        if (b && String(lead.brand_name || "").trim().toLowerCase() === b) return { lead, reason: "brand" };
         if (u) {
           const lu = cleanDomain(lead.website_url || "").toLowerCase();
-          if (lu && lu === u) return lead;
+          if (lu && lu === u) return { lead, reason: "url" };
+        }
+        if (phones.size) {
+          const leadPhones = extractPhoneDigits10(lead.contact_info || "");
+          for (const p of phones) {
+            if (leadPhones.has(p)) return { lead, reason: "phone" };
+          }
         }
       }
       return null;
     }
 
     function checkDuplicate() {
-      const dup = findDuplicateLead(
+      const match = findDuplicateLead(
         document.getElementById("f-brand").value,
-        document.getElementById("f-url").value
+        document.getElementById("f-url").value,
+        document.getElementById("f-info").value
       );
+      const dup = match ? match.lead : null;
       matchedDupLead = dup;
       const banner = document.getElementById("dup-banner");
       if (dup) {
-        document.getElementById("dup-banner-text").textContent = `Already in CRM: ${dup.brand_name} (${dup.status})`;
+        const reasonTag = match.reason === "phone" ? " · same phone" : (match.reason === "url" ? " · same domain" : "");
+        document.getElementById("dup-banner-text").textContent = `Already in CRM: ${dup.brand_name} (${dup.status})${reasonTag}`;
         banner.classList.remove("hidden");
       } else {
         banner.classList.add("hidden");
@@ -4720,6 +4776,7 @@
 
     document.getElementById("f-brand").addEventListener("input", checkDuplicate);
     document.getElementById("f-url").addEventListener("input", checkDuplicate);
+    document.getElementById("f-info").addEventListener("input", checkDuplicate);
     document.getElementById("btn-load-dup").addEventListener("click", () => {
       if (matchedDupLead) loadLeadIntoForm(matchedDupLead);
     });

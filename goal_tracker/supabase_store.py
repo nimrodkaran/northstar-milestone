@@ -651,3 +651,31 @@ class SupabaseLeadsSync:
             return
         lid, rev = queued
         threading.Thread(target=self._delete_queued, args=(lid, rev), daemon=True, name="sb-delete").start()
+
+    def send_phone_push(self, title: str, body: str, url: str = "./") -> tuple[bool, str]:
+        if not self.is_configured():
+            return False, "Supabase sync is not configured."
+        status, data = self._request(
+            "POST",
+            "/functions/v1/send-push",
+            {
+                "mode": "custom",
+                "title": str(title or "Northstar CRM").strip(),
+                "body": str(body or "").strip(),
+                "url": str(url or "./").strip(),
+            },
+        )
+        if 200 <= status < 300:
+            sent = 0
+            if isinstance(data, dict):
+                try:
+                    sent = int(data.get("sent", 0) or 0)
+                except (TypeError, ValueError):
+                    sent = 0
+            if sent > 0:
+                return True, "Sent to phone!"
+            return False, "No active Web Push subscription found on phone."
+        detail = str(data or "").strip()
+        if len(detail) > 120:
+            detail = detail[:120] + "…"
+        return False, f"Push failed ({status}): {detail or 'Check send-push function'}"

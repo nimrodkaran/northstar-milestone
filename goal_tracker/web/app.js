@@ -1733,6 +1733,7 @@
           <div class="lead-card-footer-btns">
             ${touches >= 4 && (l.status === "Called" || l.status === "Didn't Connect" || l.status === "Follow-up") ? `<button class="btn-mini btn-mini-danger" type="button" data-lead-mark-lost="${escapeHtml(l.id)}" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
             ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
+            <button class="btn-mini" type="button" data-lead-send-phone="${escapeHtml(l.id)}" title="Send call-back notification to phone">To Phone</button>
             <button class="btn-mini" type="button" data-copy-lead-summary="${escapeHtml(l.id)}">Copy</button>
             <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
           </div>
@@ -4322,6 +4323,11 @@
         if (wrap) wrap.scrollTop = 0;
         const tabsEl = document.getElementById("leads-view-tabs");
         if (tabsEl) tabsEl.scrollTop = 0;
+        return;
+      }
+      const sendPhoneBtn = e.target.closest("[data-lead-send-phone]");
+      if (sendPhoneBtn) {
+        postAction({ action: "lead_send_phone", id: sendPhoneBtn.getAttribute("data-lead-send-phone") });
         return;
       }
       const editBtn = e.target.closest("[data-lead-edit]");

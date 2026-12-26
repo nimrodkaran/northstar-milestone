@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -377,6 +378,19 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             self._push_state()
         return False
 
+    def _emit_action_result(self, payload: dict) -> bool:
+        res_json = json.dumps(payload)
+        self.webview.evaluate_javascript(
+            f"window.handleActionResult && window.handleActionResult({res_json});",
+            -1,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        return False
+
     def _on_js_message(self, _manager: WebKit2.UserContentManager, js_result: WebKit2.JavascriptResult) -> None:
         raw = js_result.get_js_value().to_string()
         try:
@@ -432,6 +446,28 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
                 self.cloud_sync.sync_async()
             else:
                 self._on_sync_status_changed()
+            return
+        if action == "lead_send_phone":
+            lead_id = str(payload.get("id") or "")
+            lead = next((x for x in self.controller.leads_state.leads if x.id == lead_id), None)
+            sb = getattr(self, "supabase_sync", None)
+            if lead is None:
+                self._emit_action_result({"ok": False, "scope": "lead_inline", "message": "Lead not found."})
+                return
+            if sb is None or not sb.is_configured():
+                self._emit_action_result({"ok": False, "scope": "lead_inline", "message": "Supabase sync not configured."})
+                return
+            contact = str(lead.contact_info or "").strip()
+            brand = str(lead.brand_name or "Lead").strip()
+            name = str(lead.contact_name or "").strip()
+            title = f"Call {brand}" + (f" · {name}" if name else "")
+            body = contact if contact else "Tap to open Northstar CRM."
+
+            def _send_worker() -> None:
+                ok, msg = sb.send_phone_push(title=title, body=body, url="./")
+                GLib.idle_add(self._emit_action_result, {"ok": ok, "scope": "lead_inline", "message": msg})
+
+            threading.Thread(target=_send_worker, daemon=True, name="sb-send-phone").start()
             return
 
         result = self.controller.handle_bridge_action(payload)
