@@ -515,36 +515,124 @@
       overflow: hidden;
     }
     .os-hrow {
-      padding: 11px 13px;
-      border-bottom: 1px solid var(--border);
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 9px;
+      transition: background 0.16s ease;
     }
     .os-hrow:last-child { border-bottom: none; }
-    .os-hrow.is-done { background: rgba(52, 211, 153, 0.045); }
+    .os-hrow.is-done { background: rgba(52, 211, 153, 0.055); }
+    .os-hrow.is-rest { opacity: 0.72; }
     .os-hrow-inline {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .os-hmeta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .os-hcat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .os-hcat-dot.is-work { background: #60a5fa; }
+    .os-hcat-dot.is-health { background: #34d399; }
+    .os-hcat-dot.is-focus { background: #fbbf24; }
+    .os-hstreak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .os-hstreak-pill.is-live {
+      color: var(--sage);
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+    .os-hcount-pill {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .os-hcount-pill:active { background: rgba(255, 255, 255, 0.1); }
+    .os-hcount-pill.is-done {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.1);
+      color: var(--sage);
+    }
+    .os-hstepper {
+      display: grid;
+      grid-template-columns: 44px repeat(3, 1fr);
+      gap: 6px;
+    }
+    .os-hstep-btn {
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: #141412;
+      color: #e4e3dd;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.1s ease, border-color 0.12s ease;
+    }
+    .os-hstep-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .os-hstep-btn.is-minus {
+      color: var(--muted);
+      font-size: 0.95rem;
     }
     .os-check-circle {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 999px;
-      border: 1.5px solid var(--border-strong);
-      background: #121210;
-      color: transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: #11110f;
+      color: rgba(255, 255, 255, 0.14);
+      font-size: 0.85rem;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 800;
-      transition: all 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
+    .os-check-circle:active { transform: scale(0.9); }
     .os-check-circle.is-done {
       border-color: var(--sage);
       background: var(--sage);
@@ -3753,7 +3841,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v191</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v192</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10071,9 +10159,24 @@
         });
       }
 
-      const filtered = habitFilterCat === "All"
+      const filtered = (habitFilterCat === "All"
         ? activeList
-        : activeList.filter((h) => String(h.category || "").trim() === habitFilterCat);
+        : activeList.filter((h) => String(h.category || "").trim() === habitFilterCat)
+      ).slice().sort((a, b) => {
+        const sa = isHabitScheduledOn(a, today) ? 0 : 1;
+        const sb = isHabitScheduledOn(b, today) ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return 0;
+      });
+
+      const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+      const catDotCls = (c) => {
+        const k = String(c || "").toLowerCase();
+        if (k === "work") return "is-work";
+        if (k === "health") return "is-health";
+        if (k === "focus") return "is-focus";
+        return "";
+      };
 
       const rowsHtml = filtered.map((h) => {
         const isCount = h.habit_type === "count";
@@ -10086,30 +10189,34 @@
         const scheduled = isHabitScheduledOn(h, today);
         const pct = Math.min(100, (cur / target) * 100);
         const st = computeHabitStreaks(h, today);
-        const metaTxt = `${esc(h.category || "")}${h.cadence ? ` · ${esc(h.cadence)}` : ""}`;
-        const restBadge = !scheduled ? `<span class="os-rest-pill">Rest day</span>` : "";
-        const streakHtml = `<span class="os-hstreak">${st.cur}d · Best ${st.best}d</span>`;
+        const cadTxt = capFirst(String(h.cadence || "daily"));
+        const catTxt = String(h.category || "").trim();
+        const restBadge = !scheduled ? `<span class="os-rest-pill">Rest</span>` : "";
+        const streakChip = st.cur > 0
+          ? `<span class="os-hstreak-pill is-live">${st.cur}d streak</span>`
+          : (st.best > 0 ? `<span class="os-hstreak-pill">Best ${st.best}d</span>` : "");
+        const metaRow = `<div class="os-hmeta-row"><span class="os-hcat-dot ${catDotCls(catTxt)}"></span><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}</span>${streakChip}</div>`;
         return isCount ? `
-          <div class="os-hrow ${done ? "is-done" : ""}" style="${!scheduled ? "opacity:0.65;" : ""}">
-            <div class="os-habit-top">
-              <div style="min-width:0;">
-                <div class="os-habit-name">${esc(h.name || "Habit")}${restBadge}</div>
-                <div class="os-habit-meta">${metaTxt} · ${streakHtml}</div>
+          <div class="os-hrow ${done ? "is-done" : ""}${!scheduled ? " is-rest" : ""}">
+            <div class="os-habit-top" style="align-items:center; gap:8px;">
+              <div style="min-width:0; flex:1;">
+                <div class="os-habit-name" style="display:flex; align-items:center; gap:4px;">${esc(h.name || "Habit")}${restBadge}</div>
+                ${metaRow}
               </div>
-              <span style="font-size:0.78rem; font-weight:700; color:${done ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums; white-space:nowrap;">${cur} <span style="color:var(--muted); font-weight:500;">/ ${target}${unitTxt}</span></span>
+              <button type="button" class="os-hcount-pill${done ? " is-done" : ""}" data-os-hset="${esc(h.id)}" aria-label="Set count for ${esc(h.name || "Habit")}"><span>${cur}</span><span style="color:var(--muted); font-weight:500; font-size:0.72rem;">/ ${target}${unitTxt}</span></button>
             </div>
-            <div class="os-bar-track" style="height:5px;"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%;"></div></div>
-            <div class="os-habit-btns">
-              <button type="button" class="os-chip-btn" data-os-hdec="${esc(h.id)}" style="min-width:34px;">−</button>
-              <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
-              <button type="button" class="os-chip-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="5">+5</button>
-              <button type="button" class="os-chip-btn is-sage" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
+            <div class="os-bar-track" style="height:4px;"><div class="os-bar-fill" style="width:${pct.toFixed(0)}%; transition:width 0.2s ease;"></div></div>
+            <div class="os-hstepper">
+              <button type="button" class="os-hstep-btn is-minus" data-os-hdec="${esc(h.id)}" aria-label="Decrease">−</button>
+              <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="1">+1</button>
+              <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="5">+5</button>
+              <button type="button" class="os-hstep-btn" data-os-hadd="${esc(h.id)}" data-os-hstep="10">+10</button>
             </div>
           </div>` : `
-          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}" style="${!scheduled ? "opacity:0.65;" : ""}">
+          <div class="os-hrow os-hrow-inline ${done ? "is-done" : ""}${!scheduled ? " is-rest" : ""}">
             <div style="min-width:0; flex:1;">
-              <div class="os-habit-name">${esc(h.name || "Habit")}${restBadge}</div>
-              <div class="os-habit-meta">${metaTxt} · ${streakHtml}</div>
+              <div class="os-habit-name" style="display:flex; align-items:center; gap:4px;">${esc(h.name || "Habit")}${restBadge}</div>
+              ${metaRow}
             </div>
             <button type="button" class="os-check-circle ${done ? "is-done" : ""}" data-os-htog="${esc(h.id)}" aria-label="${done ? "Undo" : "Mark done"}">✓</button>
           </div>`;
@@ -10957,6 +11064,31 @@
           else h.completed_dates.push(iso);
         }
         await pushOsModule("habits", next);
+        return;
+      }
+      const setBtn = e.target.closest("[data-os-hset]");
+      if (setBtn) {
+        const hid = setBtn.getAttribute("data-os-hset");
+        const h = osState.habits.habits.find((x) => x.id === hid);
+        if (!h) return;
+        const today = todayIso();
+        const target = Math.max(1, Number(h.target_count || 1));
+        const cur = Number(((h.daily_counts && h.daily_counts[today]) || 0));
+        const unitLabel = h.unit ? ` ${h.unit}` : "";
+        const presets = Array.from(new Set([0, Math.round(target * 0.25), Math.round(target * 0.5), Math.round(target * 0.75), target]))
+          .sort((a, b) => a - b)
+          .map((v) => ({ label: v === target ? `${v} (Goal)` : String(v), value: v }));
+        openOsNumModal(h.name || "Set Count", cur, 0, Math.max(9999, target * 10), async (n) => {
+          const next = JSON.parse(JSON.stringify(osState.habits));
+          const nh = next.habits.find((x) => x.id === hid);
+          if (!nh) return;
+          nh.daily_counts = nh.daily_counts || {};
+          nh.daily_counts[today] = n;
+          await pushOsModule("habits", next);
+        }, {
+          subtitle: `Target: ${target}${unitLabel} today`,
+          presets,
+        });
         return;
       }
       const decBtn = e.target.closest("[data-os-hdec]");
