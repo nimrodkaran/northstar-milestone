@@ -7226,6 +7226,30 @@ tr:hover .sheet-pin-btn,
   color: var(--gold);
 }
 
+.dc-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 80 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  background: rgba(10, 10, 9, 0.78) !important;
+}
+
+.dc-modal-card {
+  width: min(440px, calc(100vw - 32px)) !important;
+  max-width: 440px !important;
+  max-height: 82vh !important;
+  overflow-y: auto !important;
+  flex: none !important;
+  background: #181816 !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7) !important;
+}
+
 .dc-edit-list {
   display: flex;
   flex-direction: column;
@@ -7246,6 +7270,45 @@ tr:hover .sheet-pin-btn,
   font-size: 0.8rem;
   color: var(--text-primary);
   word-break: break-all;
+}
+
+.dc-edit-val {
+  min-width: 0;
+  flex: 1;
+}
+
+.dc-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dc-edit-wa {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #121210;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.dc-edit-wa.is-on {
+  opacity: 1;
+  border-color: rgba(37, 211, 102, 0.55);
+  background: rgba(37, 211, 102, 0.14);
+  color: #25d366;
+}
+
+.lead-card-contact-wa-icon {
+  padding: 4px 7px;
+  color: #25d366;
 }
 
 .dc-edit-del {

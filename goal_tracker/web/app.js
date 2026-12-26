@@ -1357,6 +1357,22 @@
       return digits;
     };
 
+    const getDesktopWaMap = () => {
+      try { return JSON.parse(localStorage.getItem("northstar_wa_numbers_v1") || "{}") || {}; } catch (_e) { return {}; }
+    };
+    const setDesktopWaDigitsForLead = (leadId, digitsArr) => {
+      if (!leadId) return;
+      const map = getDesktopWaMap();
+      if (digitsArr === null) delete map[leadId];
+      else map[leadId] = digitsArr;
+      try { localStorage.setItem("northstar_wa_numbers_v1", JSON.stringify(map)); } catch (_e) {}
+    };
+    const getDesktopLeadWaDigitsSet = (leadId) => {
+      const map = getDesktopWaMap();
+      if (!leadId || !Object.prototype.hasOwnProperty.call(map, leadId)) return null;
+      return new Set(Array.isArray(map[leadId]) ? map[leadId] : []);
+    };
+
     const renderCardContactPills = (raw, lead = null) => {
       const text = String(raw || "");
       const pills = [];
@@ -1379,16 +1395,18 @@
       });
       const stripped = text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ").replace(urlRe, " ");
       const waEnabled = hasWhatsAppChannel(lead);
+      const allowedWaSet = lead && lead.id ? getDesktopLeadWaDigitsSet(lead.id) : null;
       (stripped.match(/\+?\d[\d\s\-().]{6,}\d/g) || []).forEach((ph) => {
         const clean = ph.trim();
         if (clean.replace(/\D+/g, "").length >= 7) {
           pushPill(`<button type="button" class="lead-card-contact-pill" data-copy-text="${escapeHtml(clean)}" title="Copy ${escapeHtml(clean)}">${socialIcons.call}<span>${escapeHtml(clean)}</span></button>`, `ph:${clean}`);
           if (waEnabled) {
             const waDigits = phoneToWaDigits(clean, lead && lead.country);
-            if (waDigits && !seenWaDigits.has(waDigits)) {
+            const allowThis = allowedWaSet === null ? true : allowedWaSet.has(waDigits);
+            if (waDigits && allowThis && !seenWaDigits.has(waDigits)) {
               seenWaDigits.add(waDigits);
               const waUrl = `https://wa.me/${waDigits}`;
-              pushPill(`<button type="button" class="lead-card-contact-pill" data-open-url="${waUrl}" title="Open WhatsApp chat with ${escapeHtml(clean)}">${socialIcons.wa}<span>${escapeHtml(clean)}</span></button>`, `wa:${waDigits}`);
+              pushPill(`<button type="button" class="lead-card-contact-pill lead-card-contact-wa-icon" data-open-url="${waUrl}" title="Open WhatsApp chat with ${escapeHtml(clean)}" aria-label="WhatsApp ${escapeHtml(clean)}">${socialIcons.wa}</button>`, `wa:${waDigits}`);
             }
           }
         }
@@ -1656,7 +1674,7 @@
       if (!tz) return `${flag} ${c}`;
       try {
         const tm = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
-        return `${flag} ${c} · ${tm}`;
+        return `${flag} ${tm}`;
       } catch (_e) {
         return `${flag} ${c}`;
       }
@@ -6316,7 +6334,15 @@
     const dcInputEl = document.getElementById("dc-modal-input");
     const dcTitleEl = document.getElementById("dc-modal-title");
     let dcLeadId = null;
+    let dcLeadCountry = "";
     let dcEntries = [];
+    let dcWaDigitsSet = new Set();
+
+    const isDcPhoneEntry = (entry) => {
+      const s = String(entry || "").trim();
+      if (!s || /@/.test(s) || /https?:\/\/|instagram|facebook|linkedin|wa\.me|tiktok|youtube|twitter|x\.com/i.test(s)) return false;
+      return s.replace(/\D+/g, "").length >= 7;
+    };
 
     const cleanDcEntry = (raw) => String(raw || "").trim().replace(/^https?:\/\//i, "").trim();
 
@@ -6364,11 +6390,22 @@
         dcListEl.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:8px;">No contact info yet. Add one below.</div>`;
         return;
       }
-      dcListEl.innerHTML = dcEntries.map((entry, i) => `
+      dcListEl.innerHTML = dcEntries.map((entry, i) => {
+        const isPh = isDcPhoneEntry(entry);
+        const waDigits = isPh ? phoneToWaDigits(entry, dcLeadCountry) : "";
+        const waOn = Boolean(waDigits && dcWaDigitsSet.has(waDigits));
+        const waBtn = waDigits
+          ? `<button type="button" class="dc-edit-wa ${waOn ? "is-on" : ""}" data-dc-wa-digits="${escapeHtml(waDigits)}" title="${waOn ? "Disable WhatsApp link for this number" : "Enable WhatsApp link for this number"}" aria-pressed="${waOn ? "true" : "false"}">${socialIcons.wa}</button>`
+          : "";
+        return `
         <div class="dc-edit-row">
-          <span>${escapeHtml(entry)}</span>
-          <button type="button" class="dc-edit-del" data-dc-del-idx="${i}" title="Remove">×</button>
-        </div>`).join("");
+          <span class="dc-edit-val">${escapeHtml(entry)}</span>
+          <div class="dc-edit-actions">
+            ${waBtn}
+            <button type="button" class="dc-edit-del" data-dc-del-idx="${i}" title="Remove">×</button>
+          </div>
+        </div>`;
+      }).join("");
     };
 
     const addDcEntry = () => {
@@ -6385,13 +6422,30 @@
     const closeDcModal = () => {
       if (dcModal) dcModal.classList.add("hidden");
       dcLeadId = null;
+      dcLeadCountry = "";
       dcEntries = [];
+      dcWaDigitsSet = new Set();
     };
 
     window._openDesktopContactModal = (lead) => {
       if (!lead || !dcModal) return;
       dcLeadId = lead.id;
+      dcLeadCountry = lead.country || inferCountryFromLead(lead.contact_info, lead.website_url) || "";
       dcEntries = String(lead.contact_info || "").split(/\r?\n/).map(cleanDcEntry).filter(Boolean);
+      const savedWa = getDesktopLeadWaDigitsSet(lead.id);
+      if (savedWa !== null) {
+        dcWaDigitsSet = new Set(savedWa);
+      } else if (hasWhatsAppChannel(lead)) {
+        dcWaDigitsSet = new Set();
+        dcEntries.forEach((en) => {
+          if (isDcPhoneEntry(en)) {
+            const d = phoneToWaDigits(en, dcLeadCountry);
+            if (d) dcWaDigitsSet.add(d);
+          }
+        });
+      } else {
+        dcWaDigitsSet = new Set();
+      }
       if (dcTitleEl) dcTitleEl.textContent = `Contact Info · ${lead.brand_name || "Lead"}`;
       if (dcInputEl) dcInputEl.value = "";
       renderDcList();
@@ -6402,10 +6456,25 @@
     if (dcModal && !dcModal.dataset.bound) {
       dcModal.dataset.bound = "1";
       dcListEl.addEventListener("click", (ev) => {
+        const waToggle = ev.target.closest("[data-dc-wa-digits]");
+        if (waToggle) {
+          const digits = waToggle.getAttribute("data-dc-wa-digits");
+          if (digits) {
+            if (dcWaDigitsSet.has(digits)) dcWaDigitsSet.delete(digits);
+            else dcWaDigitsSet.add(digits);
+            renderDcList();
+          }
+          return;
+        }
         const del = ev.target.closest("[data-dc-del-idx]");
         if (!del) return;
         const i = Number(del.getAttribute("data-dc-del-idx"));
         if (Number.isInteger(i) && i >= 0 && i < dcEntries.length) {
+          const removed = dcEntries[i];
+          if (isDcPhoneEntry(removed)) {
+            const rd = phoneToWaDigits(removed, dcLeadCountry);
+            if (rd) dcWaDigitsSet.delete(rd);
+          }
           dcEntries.splice(i, 1);
           renderDcList();
         }
@@ -6444,13 +6513,21 @@
         const lead = (currentLeadsDash.leads || []).find((x) => x.id === dcLeadId);
         const lid = dcLeadId;
         const nextInfo = dcEntries.join("\n");
+        const nextWaDigits = Array.from(dcWaDigitsSet);
         closeDcModal();
         if (!lead) return;
+        setDesktopWaDigitsForLead(lid, nextWaDigits);
         const prevInfo = String(lead.contact_info || "");
         const prevChannels = Array.isArray(lead.channels) && lead.channels.length
           ? lead.channels.map((c) => String(c || "").trim()).filter(Boolean)
           : String(lead.channel || "Cold Call").split(",").map((s) => s.trim()).filter(Boolean);
-        const nextChannels = syncDcChannels(prevInfo, nextInfo, prevChannels);
+        let nextChannels = syncDcChannels(prevInfo, nextInfo, prevChannels);
+        if (nextWaDigits.length > 0 && !nextChannels.includes("WhatsApp")) {
+          nextChannels.push("WhatsApp");
+        } else if (nextWaDigits.length === 0 && !/wa\.me\/|whatsapp\.com/i.test(nextInfo)) {
+          nextChannels = nextChannels.filter((c) => c !== "WhatsApp");
+          if (!nextChannels.length) nextChannels = ["Cold Call"];
+        }
         postAction({
           action: "lead_update",
           id: lid,
@@ -6743,7 +6820,7 @@
     const cur = lead.status || "To Call";
     selectPopover.innerHTML = statuses.map((s) => {
       const activeCls = s === cur ? "active" : "";
-      return `<button type="button" class="sp-option ${activeCls}" data-sp-val="${escapeHtml(s)}">${s === cur ? "✓ " : "  "}${escapeHtml(s)}</button>`;
+      return `<button type="button" class="sp-option ${activeCls}" data-sp-val="${escapeHtml(s)}" data-sp-status="${escapeHtml(s)}">${s === cur ? "✓ " : "  "}${escapeHtml(s)}</button>`;
     }).join("");
     selectPopover.classList.remove("hidden");
     const rect = anchorEl.getBoundingClientRect();
