@@ -1402,7 +1402,7 @@
     const renderEditableCardBox = (lead, field, label, boxClass, placeholder) => {
       const val = String((lead && lead[field]) || "");
       const hasVal = val.trim().length > 0;
-      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${escapeHtml(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint">✎</span></span><span class="lead-box-val">${hasVal ? escapeHtml(val) : escapeHtml(placeholder)}</span></div>`;
+      return `<div class="${boxClass} lead-card-editable ${hasVal ? "" : "is-empty"}" data-card-edit-id="${escapeHtml(lead.id)}" data-card-edit-field="${field}" role="button" tabindex="0"><span class="lead-box-lbl"><span>${label}</span><span class="lead-edit-hint" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span></span><span class="lead-box-val">${hasVal ? escapeHtml(val) : escapeHtml(placeholder)}</span></div>`;
     };
 
     const openInlineCardBoxEditor = (boxEl) => {
@@ -1678,12 +1678,18 @@
       return days >= 7 ? days : 0;
     };
 
+    const isoToDmyShort = (iso) => {
+      const full = isoToDmy(iso);
+      const m = String(full || "").match(/^(\d{2})-(\d{2})-(\d{4})$/);
+      return m ? `${m[1]}-${m[2]}-${m[3].slice(-2)}` : full;
+    };
+
     const renderLeadCard = (l, primaryLabel, cardNum = 0) => {
       const addedToday = isLeadAddedToday(l, todayStr);
       const dcIso = dmyToIso(l.date_contacted || "");
       const fuIso = dmyToIso(l.follow_up_date || "");
       const fuCls = l.follow_up_bucket === "overdue" ? "is-overdue" : l.follow_up_bucket === "today" ? "is-today" : "";
-      const fuLbl = l.follow_up_bucket === "overdue" ? " (Overdue)" : l.follow_up_bucket === "today" ? " (Today)" : "";
+      const fuLbl = l.follow_up_bucket === "overdue" ? " (Overdue)" : "";
       const chHtml = formatChannelsSubHtml(l);
       const dealVal = Number(l.deal_value || 0);
       const siteStr = String(l.website_url || "").trim();
@@ -1720,10 +1726,10 @@
         ${formatContactNames(l.contact_name) ? `<div class="lead-sub lead-contact-name" data-card-cname-id="${escapeHtml(l.id)}" title="Click to edit contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>${escapeHtml(formatContactNames(l.contact_name))}</span></div>` : `<div class="lead-sub lead-contact-name is-empty" data-card-cname-id="${escapeHtml(l.id)}" title="Click to add contact name"><svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>+ Add contact name</span></div>`}
         ${renderCardContactPills(l.contact_info, l)}
         <div class="lead-card-badges">
-          <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmy(dcIso)) : "Set Date"}</span></button>
-          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `FU: ${escapeHtml(isoToDmy(fuIso))}${l.follow_up_time ? ` · ${escapeHtml(formatTime12h(l.follow_up_time))}` : ""}${fuLbl}` : "Set FU"}</span></button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${dcIso ? "" : "is-empty-fu"}" data-card-dc-id="${escapeHtml(l.id)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${dcIso ? escapeHtml(isoToDmyShort(dcIso)) : "Set Date"}</span></button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn ${fuIso ? fuCls : "is-empty-fu"}" data-card-fu-id="${escapeHtml(l.id)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${fuIso ? `${escapeHtml(isoToDmyShort(fuIso))}${l.follow_up_time ? ` · ${escapeHtml(formatTime12h(l.follow_up_time))}` : ""}${fuLbl}` : "Set FU"}</span></button>
           ${dealVal > 0 ? `<span class="lead-card-badge is-deal">💰 $${Math.round(dealVal).toLocaleString()}</span>` : ""}
-          <button type="button" class="lead-card-badge lead-card-badge-btn" data-card-touch-id="${escapeHtml(l.id)}">Touches: ${touches}</button>
+          <button type="button" class="lead-card-badge lead-card-badge-btn" data-card-touch-id="${escapeHtml(l.id)}" aria-label="Touches: ${touches}" title="Touches: ${touches}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>${touches}</span></button>
           ${staleDays > 0 ? `<span class="lead-card-badge is-overdue">⏳ Stale · ${staleDays}d</span>` : ""}
           ${countryStr ? `<span class="lead-card-badge">${escapeHtml(formatCountryBadge(countryStr))}</span>` : ""}
         </div>
