@@ -3848,7 +3848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v211</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v212</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10587,7 +10587,13 @@
             activeList.forEach((h) => {
               if (!isHabitScheduledOn(h, iso)) return;
               sDen += 1;
-              if (isHabitDoneOn(h, iso)) sDone += 1;
+              if (h.habit_type === "count") {
+                const target = Math.max(1, Number(h.target_count || 1));
+                const cnt = Number(((h.daily_counts && h.daily_counts[iso]) || 0));
+                if (cnt > 0) sDone += Math.min(1, cnt / target);
+              } else if (isHabitDoneOn(h, iso)) {
+                sDone += 1;
+              }
             });
             if (sDen > 0 && sDone > 0) {
               const r = sDone / sDen;
@@ -10606,13 +10612,18 @@
         return `<div class="os-wk-day${iso === today ? " is-today" : ""}"><span>${wkDays[i]}</span><span>${dNum}</span></div>`;
       }).join("")}</div>`;
       const wkRowsHtml = activeList.map((h) => {
+        const isCnt = h.habit_type === "count";
         const cells = wkIsos.map((iso) => {
           const done = isHabitDoneOn(h, iso);
           const sched = isHabitScheduledOn(h, iso);
           const isToday = iso === today;
           const isFuture = iso > today;
-          const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
-          return `<button type="button" class="${cls}" data-os-hwk="${esc(h.id)}|${iso}" aria-label="${esc(h.name || "Habit")} ${iso}">${done ? "✓" : (!sched ? "–" : "")}</button>`;
+          const cntVal = isCnt ? Number(((h.daily_counts && h.daily_counts[iso]) || 0)) : 0;
+          const partial = isCnt && !done && cntVal > 0;
+          const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done && !partial ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
+          const pStyle = partial ? "background:rgba(52,211,153,0.16); border-color:rgba(52,211,153,0.42); color:var(--sage); font-size:0.62rem; font-variant-numeric:tabular-nums;" : "";
+          const label = done ? "✓" : (partial ? String(cntVal) : (!sched ? "–" : ""));
+          return `<button type="button" class="${cls}" style="${pStyle}" data-os-hwk="${esc(h.id)}|${iso}" aria-label="${esc(h.name || "Habit")} ${iso}">${label}</button>`;
         }).join("");
         return `<div class="os-wk-row"><button type="button" class="os-wk-name" data-os-hcal="${esc(h.id)}" style="background:none; border:none; padding:0; text-align:left; cursor:pointer;">${esc(h.name || "Habit")}</button>${cells}</div>`;
       }).join("");
@@ -12073,10 +12084,20 @@
         const isFuture = iso > today;
         const isDone = isHabitDoneOn(h, iso);
         const isSched = isHabitScheduledOn(h, iso);
+        const isCnt = h.habit_type === "count";
+        const cntVal = isCnt ? Number(((h.daily_counts && h.daily_counts[iso]) || 0)) : 0;
+        const partial = isCnt && !isDone && cntVal > 0;
         if (!isFuture && isSched) { sched += 1; if (isDone) doneCnt += 1; }
-        const bg = isDone ? "background:var(--sage); color:#0b1912; font-weight:800;" : "background:rgba(255,255,255,0.03); color:#cfcec8; font-weight:600;";
-        const ring = iso === today ? "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.7);" : "";
-        html += `<button type="button" data-os-hcal-day="${iso}" ${isFuture ? "disabled" : ""} style="height:32px; width:32px; margin:0 auto; border-radius:8px; border:none; font-size:0.78rem; font-variant-numeric:tabular-nums; cursor:${isFuture ? "default" : "pointer"}; opacity:${isFuture ? "0.25" : (!isSched && !isDone ? "0.5" : "1")}; ${bg} ${ring}">${day}</button>`;
+        const bg = isDone
+          ? "background:var(--sage); color:#0b1912; font-weight:800;"
+          : partial
+            ? "background:rgba(52,211,153,0.2); color:var(--sage); font-weight:700; box-shadow:inset 0 0 0 1px rgba(52,211,153,0.4);"
+            : "background:rgba(255,255,255,0.03); color:#cfcec8; font-weight:600;";
+        const ring = iso === today ? "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.75);" : "";
+        const inner = isCnt && cntVal > 0
+          ? `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;"><span>${day}</span><span style="font-size:0.54rem; font-weight:800; opacity:0.9;">${cntVal}</span></div>`
+          : String(day);
+        html += `<button type="button" data-os-hcal-day="${iso}" ${isFuture ? "disabled" : ""} style="height:36px; width:36px; margin:0 auto; border-radius:8px; border:none; font-size:0.78rem; font-variant-numeric:tabular-nums; cursor:${isFuture ? "default" : "pointer"}; opacity:${isFuture ? "0.25" : (!isSched && !isDone && !partial ? "0.5" : "1")}; display:inline-flex; align-items:center; justify-content:center; ${bg} ${ring}">${inner}</button>`;
       }
       gEl.innerHTML = html;
       const moPct = sched ? Math.round((doneCnt / sched) * 100) : 0;
