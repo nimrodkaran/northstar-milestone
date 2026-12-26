@@ -3118,7 +3118,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v173</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v174</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6264,6 +6264,7 @@
       const leads = ordered;
       const hintEl = document.getElementById("lead-count-hint");
       if (hintEl) hintEl.textContent = `${allFiltered.length}`;
+      if (typeof flushPendingNotifLead === "function") flushPendingNotifLead();
 
       const listEl = document.getElementById("lead-list");
       const sheetEl = document.getElementById("lead-sheet");
@@ -8815,6 +8816,14 @@
       return null;
     }
 
+    function flushPendingNotifLead() {
+      const pend = window._pendingNotifLead;
+      if (!pend) return;
+      if (openQuickLeadModal(pend.id, pend.title)) {
+        window._pendingNotifLead = null;
+      }
+    }
+
     function openQuickLeadModal(leadOrId, titleHint = "") {
       const lead = (leadOrId && typeof leadOrId === "object")
         ? leadOrId
@@ -9013,7 +9022,8 @@
         }
       } catch (_e) {}
     }
-    setTimeout(initNativeFcmPush, 1800);
+    initNativeFcmPush();
+    setTimeout(initNativeFcmPush, 2000);
 
     // In-app call-back reminder checker (runs every 30s while app is open)
     const CB_REM_KEY = "northstar_dismissed_reminders_v1";
