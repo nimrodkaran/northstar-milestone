@@ -3848,7 +3848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v207</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v208</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -3905,12 +3905,8 @@
       </div>
     </div>
   </div>
-  <div id="os-pick-backdrop" class="row-sheet-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="row-sheet-menu" role="menu">
-      <div id="os-pick-title" class="row-sheet-title">Select Category</div>
-      <div id="os-pick-list" style="display:flex; flex-direction:column; gap:2px;"></div>
-      <button type="button" id="os-pick-cancel" class="row-sheet-btn" style="color:var(--muted); text-align:center;">Cancel</button>
-    </div>
+  <div id="os-pick-backdrop" class="hidden" role="listbox" style="position:fixed; inset:0; z-index:120; background:transparent;">
+    <div id="os-pick-menu" style="position:fixed; min-width:152px; max-width:240px; max-height:240px; overflow-y:auto; background:#1d1d1a; border:1px solid var(--border-strong); border-radius:12px; padding:5px; box-shadow:0 12px 28px rgba(0,0,0,0.62); display:flex; flex-direction:column; gap:2px;"></div>
   </div>
   <div id="os-habit-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
     <div class="os-num-card" style="max-width:360px;">
@@ -10847,35 +10843,60 @@
     });
 
     let osPickModalCb = null;
-    function openOsPickModal(title, options, currentVal, cb) {
+    let osPickAnchorEl = null;
+    function openOsPickModal(anchorEl, options, currentVal, cb) {
       const bd = document.getElementById("os-pick-backdrop");
-      const tEl = document.getElementById("os-pick-title");
-      const listEl = document.getElementById("os-pick-list");
-      if (!bd || !listEl) return;
-      if (tEl) tEl.textContent = title;
+      const menu = document.getElementById("os-pick-menu");
+      if (!bd || !menu || !anchorEl) return;
+      if (!bd.classList.contains("hidden") && osPickAnchorEl === anchorEl) {
+        closeOsPickModal();
+        return;
+      }
       osPickModalCb = cb;
-      listEl.innerHTML = options.map((opt) => {
+      osPickAnchorEl = anchorEl;
+      menu.innerHTML = options.map((opt) => {
         const active = opt === currentVal;
-        return `<button type="button" class="row-sheet-btn" data-os-pick-val="${esc(opt)}" style="display:flex; align-items:center; justify-content:space-between;${active ? " color:var(--text); font-weight:700; background:rgba(255,255,255,0.06);" : ""}"><span>${esc(opt)}</span>${active ? `<span style="color:var(--sage); font-weight:800;">✓</span>` : ""}</button>`;
+        return `<button type="button" data-os-pick-val="${esc(opt)}" style="width:100%; border:none; border-radius:8px; padding:9px 11px; text-align:left; font-size:0.84rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; background:${active ? "rgba(255,255,255,0.08)" : "transparent"}; color:${active ? "var(--text)" : "#d4d3cd"}; font-weight:${active ? "700" : "500"};"><span>${esc(opt)}</span>${active ? `<span style="color:var(--sage); font-weight:800; font-size:0.8rem;">✓</span>` : ""}</button>`;
       }).join("");
       bd.classList.remove("hidden");
+      const rect = anchorEl.getBoundingClientRect();
+      const menuW = Math.max(rect.width, 152);
+      menu.style.width = `${Math.min(menuW, window.innerWidth - 20)}px`;
+      let left = rect.left;
+      if (left + menu.offsetWidth > window.innerWidth - 10) {
+        left = Math.max(10, window.innerWidth - menu.offsetWidth - 10);
+      }
+      menu.style.left = `${left}px`;
+      const estH = Math.min(240, options.length * 38 + 12);
+      const spaceBelow = window.innerHeight - rect.bottom - 76;
+      if (spaceBelow >= estH || rect.top < estH) {
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.bottom = "auto";
+      } else {
+        menu.style.top = "auto";
+        menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+      }
     }
     function closeOsPickModal() {
       const bd = document.getElementById("os-pick-backdrop");
       if (bd) bd.classList.add("hidden");
       osPickModalCb = null;
+      osPickAnchorEl = null;
     }
-    document.getElementById("os-pick-cancel")?.addEventListener("click", closeOsPickModal);
     document.getElementById("os-pick-backdrop")?.addEventListener("click", (e) => {
-      if (e.target && e.target.id === "os-pick-backdrop") { closeOsPickModal(); return; }
       const btn = e.target.closest("[data-os-pick-val]");
       if (btn) {
         const val = btn.getAttribute("data-os-pick-val");
         const cb = osPickModalCb;
         closeOsPickModal();
         if (cb && val !== null) cb(val);
+        return;
       }
+      if (e.target && e.target.id === "os-pick-backdrop") closeOsPickModal();
     });
+    window.addEventListener("scroll", () => {
+      if (osPickAnchorEl) closeOsPickModal();
+    }, { passive: true });
 
     function fmtClockSmart(sec) {
       const s = Math.max(0, Math.floor(sec));
@@ -11082,12 +11103,12 @@
     }
 
     document.getElementById("view-networth")?.addEventListener("click", async (e) => {
-      if (e.target.closest("#os-nw-cat-btn")) {
+      const nwCatBtn = e.target.closest("#os-nw-cat-btn");
+      if (nwCatBtn) {
         const cats = nwAddType === "liability" ? NW_LIAB_CATS : NW_ASSET_CATS;
-        openOsPickModal(nwAddType === "liability" ? "Liability Category" : "Asset Category", cats, nwAddCat, (val) => {
+        openOsPickModal(nwCatBtn, cats, nwAddCat, (val) => {
           nwAddCat = val || "Other";
-          const btn = document.getElementById("os-nw-cat-btn");
-          const lbl = btn && btn.querySelector("span");
+          const lbl = nwCatBtn.querySelector("span");
           if (lbl) lbl.textContent = nwAddCat;
         });
         return;
@@ -11164,11 +11185,11 @@
       }
     });
     document.getElementById("view-focus")?.addEventListener("click", async (e) => {
-      if (e.target.closest("#os-focus-cat-btn")) {
-        openOsPickModal("Focus Category", FOCUS_CATS, focusCategory, (val) => {
+      const fcBtn = e.target.closest("#os-focus-cat-btn");
+      if (fcBtn) {
+        openOsPickModal(fcBtn, FOCUS_CATS, focusCategory, (val) => {
           focusCategory = val || "Work";
-          const btn = document.getElementById("os-focus-cat-btn");
-          const lbl = btn && btn.querySelector("span");
+          const lbl = fcBtn.querySelector("span");
           if (lbl) lbl.textContent = focusCategory;
         });
         return;
