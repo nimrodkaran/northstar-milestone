@@ -2917,7 +2917,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v168</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v169</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8380,6 +8380,73 @@
       }
     });
     renderOfflineBanner();
+
+    // Horizontal swipe navigation between Add <-> Leads <-> Analytics
+    (function initTabSwipe() {
+      const TAB_ORDER = ["add", "list", "analytics"];
+      const EDGE_GUARD_PX = 28;
+      const MIN_SWIPE_X = 64;
+      const mainEl = document.querySelector("main");
+      if (!mainEl) return;
+
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+
+      mainEl.addEventListener("touchstart", (e) => {
+        tracking = false;
+        if (!e.touches || e.touches.length !== 1) return;
+        if (currentMobileTab === "settings") return;
+        const authGate = document.getElementById("auth-gate");
+        if (authGate && !authGate.classList.contains("hidden")) return;
+        if (typeof exitConfirmOpen !== "undefined" && exitConfirmOpen) return;
+
+        const t = e.touches[0];
+        const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+        if (t.clientX < EDGE_GUARD_PX || t.clientX > vw - EDGE_GUARD_PX) return;
+
+        const target = e.target;
+        if (target && target.closest) {
+          if (target.closest("input, textarea, select, .dropdown-menu, .dp-popover, .row-sheet-backdrop, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
+            return;
+          }
+          if (currentMobileTab === "list" && (target.closest("#lead-sheet") || target.closest("#lead-focus"))) {
+            return;
+          }
+          if (target.closest(".kpi-primary-grid, .kpi-secondary-grid, .sheet-wrap")) {
+            return;
+          }
+        }
+
+        startX = t.clientX;
+        startY = t.clientY;
+        tracking = true;
+      }, { passive: true });
+
+      mainEl.addEventListener("touchcancel", () => {
+        tracking = false;
+      }, { passive: true });
+
+      mainEl.addEventListener("touchend", (e) => {
+        if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+        tracking = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        if (Math.abs(dx) < MIN_SWIPE_X || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+
+        const curIdx = TAB_ORDER.indexOf(currentMobileTab);
+        if (curIdx === -1) return;
+        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+        if (nextIdx < 0 || nextIdx >= TAB_ORDER.length) return;
+
+        const nextTab = TAB_ORDER[nextIdx];
+        switchMobileTab(nextTab);
+        if (nextTab === "list") renderList();
+        else if (nextTab === "analytics") renderAnalytics();
+      }, { passive: true });
+    })();
+
     let rtSocket = null;
     let rtTimer = null;
     let rtHb = null;
