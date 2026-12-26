@@ -1956,19 +1956,22 @@ input:focus {
 
 .habit-streak-pill {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
   border-radius: 6px;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-hairline);
+  background: transparent;
+  border: 1px solid transparent;
+  opacity: 0.68;
 }
 
 .habit-streak-pill.active {
   color: var(--gold);
   background: var(--gold-soft);
   border-color: var(--gold-border);
+  font-weight: 700;
+  opacity: 1;
 }
 
 .habit-best-label {
@@ -2064,7 +2067,11 @@ input:focus {
 .habits-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .heatmap-legend {
@@ -3704,8 +3711,18 @@ input[type="time"]:focus {
 }
 
 .habit-row {
-  padding: 10px 13px;
-  gap: 8px;
+  padding: 8px 12px;
+  gap: 6px;
+}
+
+.habits-list {
+  gap: 7px;
+}
+
+.habits-matrix-table th,
+.habits-matrix-table td {
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 
 .habit-count-bar-row {
@@ -5470,15 +5487,29 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .habits-cat-filters {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-inset);
 }
 
 .habit-cat-pill {
-  padding: 2px 7px !important;
+  padding: 2px 8px !important;
   font-size: 0.67rem !important;
   height: 22px;
+  border-radius: 6px !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+}
+
+.habit-cat-pill.active {
+  border-color: var(--gold-border) !important;
+  background: var(--gold-soft) !important;
+  color: var(--gold) !important;
 }
 
 .habit-cat-pill.active {
