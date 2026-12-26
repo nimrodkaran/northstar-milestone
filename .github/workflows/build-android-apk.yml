@@ -6,7 +6,6 @@ on:
     branches:
       - master
     paths:
-      - "docs/**"
       - "mobile-apk/**"
       - ".github/workflows/build-android-apk.yml"
 
