@@ -64,11 +64,70 @@ jobs:
                   p.write_text(txt, encoding="utf-8")
           PY
 
+      - name: Configure persistent signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set. Falling back to temporary debug signing key (future APKs may require uninstalling first)."
+            echo "USE_PERSISTENT_KEY=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          KEYSTORE_PATH="${RUNNER_TEMP}/northstar-signing.p12"
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d ' \t\r\n' | base64 -d > "${KEYSTORE_PATH}"
+
+          if [ ! -s "${KEYSTORE_PATH}" ]; then
+            echo "::error::Decoded keystore file is empty. Check ANDROID_KEYSTORE_BASE64 secret."
+            exit 1
+          fi
+
+          echo "USE_PERSISTENT_KEY=true" >> "$GITHUB_ENV"
+          echo "NS_KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+
+          python3 - <<'PY'
+          import pathlib
+
+          gradle = pathlib.Path("android/app/build.gradle")
+          txt = gradle.read_text(encoding="utf-8")
+
+          signing_block = '''    signingConfigs {
+              debug {
+                  storeFile file(System.getenv("NS_KEYSTORE_PATH"))
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          '''
+
+          if "signingConfigs" not in txt:
+              if "buildTypes {" in txt:
+                  txt = txt.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
+              else:
+                  raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
+              gradle.write_text(txt, encoding="utf-8")
+              print("Configured persistent signingConfigs.debug in android/app/build.gradle")
+          else:
+              print("signingConfigs already present in android/app/build.gradle")
+          PY
+
       - name: Build Debug APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/northstar-signing.p12"
 
       - name: Rename and upload APK artifact
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Northstar-CRM.apk
