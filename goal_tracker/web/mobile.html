@@ -3862,7 +3862,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v217</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v218</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4082,6 +4082,40 @@
       </div>
       <div id="os-recap-body" style="display:flex; flex-direction:column; gap:10px;"></div>
       <button type="button" id="os-recap-ok" class="os-btn-solid os-num-btn">Done</button>
+    </div>
+  </div>
+  <div id="os-qs-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:356px; max-height:86vh; overflow-y:auto;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div class="os-num-title">Quick Starts</div>
+        <button type="button" id="os-qs-close" class="dial-handoff-close" aria-label="Close">×</button>
+      </div>
+      <div id="os-qs-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div id="os-qs-form-lbl" class="os-eyebrow" style="font-size:0.56rem;">Add Preset</div>
+        <input id="os-qs-label" class="os-input" type="text" placeholder="Label (e.g. Outreach)" style="height:38px;" />
+        <div style="display:grid; grid-template-columns:1.1fr 0.9fr; gap:8px;">
+          <button type="button" id="os-qs-cat-btn" class="os-input" style="height:38px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.82rem; color:var(--text);"><span id="os-qs-cat-lbl">Work</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+          <input id="os-qs-min" class="os-input" type="number" inputmode="numeric" placeholder="Mins" style="height:38px;" />
+        </div>
+        <div class="os-num-actions">
+          <button type="button" id="os-qs-reset" class="os-btn-ghost os-num-btn">Clear</button>
+          <button type="button" id="os-qs-save" class="os-btn-solid os-num-btn">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="os-snap-note-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:340px;">
+      <div class="os-num-head">
+        <div id="os-sn-title" class="os-num-title">Record Snapshot</div>
+        <div class="os-num-sub">Add an optional note for this month</div>
+      </div>
+      <input id="os-sn-note" class="os-input" type="text" placeholder="e.g. Closed first retainer, paid off card" style="height:40px;" />
+      <div class="os-num-actions">
+        <button type="button" id="os-sn-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-sn-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
     </div>
   </div>
   <div id="os-date-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:175;">
@@ -7373,6 +7407,7 @@
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="os-chip-btn" data-crm-start-timer="30" style="height:26px; padding:0 9px; font-size:0.68rem; border-radius:999px;">30m Timer</button>
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
                 <button id="btn-focus-next" type="button" class="mini-btn" ${queue.length <= 1 ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
               </div>
@@ -10675,6 +10710,19 @@
             </div>
             <div class="os-hm-grid">${hmCellsHtml}</div>
           </div>
+          ${(() => {
+            const nudge = getHabitNudgePref();
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+              <div>
+                <div style="font-size:0.74rem; font-weight:700; color:var(--text);">End-of-Day Nudge</div>
+                <div style="font-size:0.64rem; color:var(--muted);">Local daily reminder</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input id="os-hnudge-time" type="time" value="${esc(nudge.time)}" class="os-input" style="height:28px; padding:0 7px; font-size:0.72rem; color-scheme:dark; width:96px;" />
+                <button type="button" id="os-hnudge-toggle" class="os-chip-btn" style="height:28px; padding:0 10px; font-size:0.7rem; ${nudge.enabled ? "background:rgba(52,211,153,0.14); border-color:rgba(52,211,153,0.4); color:var(--sage);" : ""}">${nudge.enabled ? "On" : "Off"}</button>
+              </div>
+            </div>`;
+          })()}
         </div>
         ${activeList.length ? `
         <div class="os-card" style="padding:13px 0 6px; gap:4px;">
@@ -10818,7 +10866,7 @@
           })()}
           ${sortedSnaps.length ? sortedSnaps.slice(-6).reverse().map((sn) => {
             const realIdx = snaps.indexOf(sn);
-            return `<div class="os-milestone-row" style="padding:10px 13px;"><div><div class="os-habit-name">${esc(fmtMoLbl(sn.month_key || sn.snapshot_date || ""))}</div><div class="os-habit-meta">Assets ${fmtUsd(sn.total_assets)} · Debt ${fmtUsd(sn.total_liabilities)}</div></div><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; font-size:0.9rem;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" data-os-nw-del="snapshots:${realIdx}" aria-label="Delete snapshot" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>` : ""}</div></div>`;
+            return `<div class="os-milestone-row" style="padding:10px 13px;"><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(fmtMoLbl(sn.month_key || sn.snapshot_date || ""))}</div><div class="os-habit-meta">Assets ${fmtUsd(sn.total_assets)} · Debt ${fmtUsd(sn.total_liabilities)}</div>${sn.note ? `<div style="font-size:0.7rem; color:#cfcec8; margin-top:2px;">${esc(sn.note)}</div>` : ""}</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; font-size:0.9rem;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" data-os-nw-del="snapshots:${realIdx}" aria-label="Delete snapshot" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>` : ""}</div></div>`;
           }).join("") : `<div class="os-empty-hint">No snapshots yet.</div>`}
         </div>`;
     }
@@ -11242,9 +11290,12 @@
             <input id="os-focus-custom-inp" class="os-input" type="number" inputmode="numeric" placeholder="Custom mins" style="flex:1; height:34px;" />
             <button type="button" id="os-focus-custom-set" class="os-btn-ghost" style="height:34px;">Set</button>
           </div>
-          <div class="os-eyebrow" style="margin-top:2px;">Quick Start</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+            <span class="os-eyebrow">Quick Start</span>
+            <button type="button" id="os-qs-open-btn" style="background:none; border:none; padding:0; display:inline-flex; align-items:center; gap:4px; font-size:0.68rem; font-weight:700; color:var(--muted); cursor:pointer;">Edit<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+          </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            ${FOCUS_QUICK_STARTS.map((q) => `<button type="button" class="os-btn-ghost" style="width:100%; height:34px; font-weight:700;" data-os-fquick="${esc(q.label)}|${esc(q.cat)}|${q.min}">${esc(q.label)} · ${q.min}m</button>`).join("")}
+            ${getFocusQuickStarts().map((q) => `<button type="button" class="os-btn-ghost" style="width:100%; height:34px; font-weight:700;" data-os-fquick="${esc(q.label)}|${esc(q.cat)}|${q.min}">${esc(q.label)} · ${q.min}m</button>`).join("")}
           </div>
         </div>
         ${catEntries.length ? `
@@ -11321,18 +11372,17 @@
         return;
       }
       if (e.target.closest("#os-nw-snap-btn")) {
-        const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
-        if (!Array.isArray(next.snapshots)) next.snapshots = [];
-        const totA = (next.assets || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
-        const totL = (next.liabilities || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+        const nw = osState.net_worth || {};
+        const snaps = Array.isArray(nw.snapshots) ? nw.snapshots : [];
         const nowD = new Date();
         const mk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}`;
-        const snapObj = { month_key: mk, snapshot_date: todayIso(), total_assets: totA, total_liabilities: totL, net_worth: totA - totL };
-        const idx = next.snapshots.findIndex((s) => s.month_key === mk);
-        if (idx >= 0) next.snapshots[idx] = snapObj;
-        else next.snapshots.push(snapObj);
-        await pushOsModule("net_worth", next);
-        showGlobalToast(`Recorded ${mk} snapshot`, false);
+        const existing = snaps.find((s) => s.month_key === mk);
+        const tEl = document.getElementById("os-sn-title");
+        const nEl = document.getElementById("os-sn-note");
+        if (tEl) tEl.textContent = existing ? `Update ${mk} Snapshot` : `Record ${mk} Snapshot`;
+        if (nEl) nEl.value = (existing && existing.note) || "";
+        document.getElementById("os-snap-note-backdrop")?.classList.remove("hidden");
+        setTimeout(() => { if (nEl) nEl.focus(); }, 40);
         return;
       }
       const delBtn = e.target.closest("[data-os-nw-del]");
@@ -12383,6 +12433,186 @@
       });
       window.addEventListener("mouseup", endDrag);
     })();
+
+    // --- Focus Quick Starts Manager ---
+    function getFocusQuickStarts() {
+      const custom = osState.focus && Array.isArray(osState.focus.quick_starts) ? osState.focus.quick_starts : null;
+      return (custom && custom.length) ? custom : FOCUS_QUICK_STARTS;
+    }
+    let qsEditIdx = -1;
+    let qsFormCat = "Work";
+    function renderQsModalList() {
+      const listEl = document.getElementById("os-qs-list");
+      if (!listEl) return;
+      const list = getFocusQuickStarts();
+      listEl.innerHTML = list.map((q, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:#121210; border:1px solid rgba(255,255,255,0.07);">
+          <div style="min-width:0; flex:1; cursor:pointer;" data-os-qs-edit="${i}">
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(q.label || "")}</div>
+            <div style="font-size:0.68rem; color:var(--muted);">${esc(q.cat || "Work")} · ${Number(q.min || 25)}m</div>
+          </div>
+          <button type="button" data-os-qs-del="${i}" aria-label="Delete preset" style="width:26px; height:26px; border-radius:7px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); cursor:pointer;">×</button>
+        </div>`).join("");
+    }
+    function resetQsForm() {
+      qsEditIdx = -1;
+      qsFormCat = "Work";
+      const lbl = document.getElementById("os-qs-form-lbl");
+      const saveBtn = document.getElementById("os-qs-save");
+      const lEl = document.getElementById("os-qs-label");
+      const mEl = document.getElementById("os-qs-min");
+      const cLbl = document.getElementById("os-qs-cat-lbl");
+      if (lbl) lbl.textContent = "Add Preset";
+      if (saveBtn) saveBtn.textContent = "Add";
+      if (lEl) lEl.value = "";
+      if (mEl) mEl.value = "30";
+      if (cLbl) cLbl.textContent = qsFormCat;
+    }
+    document.getElementById("view-focus")?.addEventListener("click", (e) => {
+      if (e.target.closest("#os-qs-open-btn")) {
+        resetQsForm();
+        renderQsModalList();
+        document.getElementById("os-qs-backdrop")?.classList.remove("hidden");
+      }
+    });
+    document.getElementById("os-qs-close")?.addEventListener("click", () => document.getElementById("os-qs-backdrop")?.classList.add("hidden"));
+    document.getElementById("os-qs-reset")?.addEventListener("click", resetQsForm);
+    document.getElementById("os-qs-cat-btn")?.addEventListener("click", (e) => {
+      openOsPickModal(e.currentTarget, FOCUS_CATS, qsFormCat, (val) => {
+        qsFormCat = val || "Work";
+        const cLbl = document.getElementById("os-qs-cat-lbl");
+        if (cLbl) cLbl.textContent = qsFormCat;
+      });
+    });
+    document.getElementById("os-qs-save")?.addEventListener("click", async () => {
+      const label = String(((document.getElementById("os-qs-label") || {}).value) || "").trim();
+      const min = Math.max(1, Math.min(360, Math.round(Number(((document.getElementById("os-qs-min") || {}).value) || 25))));
+      if (!label) return;
+      const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+      const curList = getFocusQuickStarts().slice();
+      const item = { label, cat: qsFormCat, min };
+      if (qsEditIdx >= 0 && qsEditIdx < curList.length) curList[qsEditIdx] = item;
+      else curList.push(item);
+      next.quick_starts = curList;
+      resetQsForm();
+      await pushOsModule("focus", next);
+      renderQsModalList();
+      showGlobalToast("Quick starts updated", false);
+    });
+    document.getElementById("os-qs-backdrop")?.addEventListener("click", async (e) => {
+      if (e.target && e.target.id === "os-qs-backdrop") { e.target.classList.add("hidden"); return; }
+      const editEl = e.target.closest("[data-os-qs-edit]");
+      if (editEl) {
+        const idx = Number(editEl.getAttribute("data-os-qs-edit"));
+        const q = getFocusQuickStarts()[idx];
+        if (!q) return;
+        qsEditIdx = idx;
+        qsFormCat = q.cat || "Work";
+        document.getElementById("os-qs-form-lbl").textContent = "Edit Preset";
+        document.getElementById("os-qs-save").textContent = "Update";
+        document.getElementById("os-qs-label").value = q.label || "";
+        document.getElementById("os-qs-min").value = String(q.min || 25);
+        document.getElementById("os-qs-cat-lbl").textContent = qsFormCat;
+        return;
+      }
+      const delEl = e.target.closest("[data-os-qs-del]");
+      if (delEl) {
+        const idx = Number(delEl.getAttribute("data-os-qs-del"));
+        const curList = getFocusQuickStarts().slice();
+        if (curList.length <= 1) return;
+        curList.splice(idx, 1);
+        const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+        next.quick_starts = curList;
+        resetQsForm();
+        await pushOsModule("focus", next);
+        renderQsModalList();
+      }
+    });
+
+    // --- Habits End-of-Day Local Reminder ---
+    const HABIT_NUDGE_KEY = "northstar_habit_nudge_v1";
+    function getHabitNudgePref() {
+      try {
+        const p = JSON.parse(localStorage.getItem(HABIT_NUDGE_KEY) || "null");
+        if (p && typeof p === "object") return { enabled: !!p.enabled, time: String(p.time || "21:00") };
+      } catch (_e) {}
+      return { enabled: false, time: "21:00" };
+    }
+    async function syncHabitNudgeSchedule(pref) {
+      try {
+        const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+        if (!ln) return;
+        await ln.cancel({ notifications: [{ id: 88001 }] }).catch(() => {});
+        if (!pref.enabled) return;
+        const perm = await ln.requestPermissions().catch(() => ({ display: "denied" }));
+        if (perm && perm.display !== "granted") return;
+        const [hh, mm] = String(pref.time || "21:00").split(":").map(Number);
+        await ln.schedule({
+          notifications: [{
+            id: 88001,
+            title: "Northstar Habits",
+            body: "Finish your remaining habits before the day wraps.",
+            schedule: { repeats: true, on: { hour: hh || 21, minute: mm || 0 } },
+          }],
+        });
+      } catch (_e) {}
+    }
+    document.getElementById("view-habits")?.addEventListener("change", async (e) => {
+      if (e.target && e.target.id === "os-hnudge-time") {
+        const pref = getHabitNudgePref();
+        pref.time = e.target.value || "21:00";
+        try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
+        if (pref.enabled) await syncHabitNudgeSchedule(pref);
+      }
+    });
+    document.getElementById("view-habits")?.addEventListener("click", async (e) => {
+      if (e.target.closest("#os-hnudge-toggle")) {
+        const pref = getHabitNudgePref();
+        pref.enabled = !pref.enabled;
+        try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
+        await syncHabitNudgeSchedule(pref);
+        renderHabitsModule();
+        showGlobalToast(pref.enabled ? `Daily reminder set for ${pref.time}` : "Daily reminder off", false);
+      }
+    });
+
+    // --- Net Worth Snapshot Note Modal ---
+    document.getElementById("os-sn-cancel")?.addEventListener("click", () => {
+      document.getElementById("os-snap-note-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-snap-note-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-snap-note-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("os-sn-save")?.addEventListener("click", async () => {
+      const note = String(((document.getElementById("os-sn-note") || {}).value) || "").trim();
+      const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
+      if (!Array.isArray(next.snapshots)) next.snapshots = [];
+      const totA = (next.assets || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const totL = (next.liabilities || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const nowD = new Date();
+      const mk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}`;
+      const snapObj = { month_key: mk, snapshot_date: todayIso(), total_assets: totA, total_liabilities: totL, net_worth: totA - totL, note };
+      const idx = next.snapshots.findIndex((s) => s.month_key === mk);
+      if (idx >= 0) next.snapshots[idx] = snapObj;
+      else next.snapshots.push(snapObj);
+      document.getElementById("os-snap-note-backdrop")?.classList.add("hidden");
+      await pushOsModule("net_worth", next);
+      showGlobalToast(`Saved ${mk} snapshot`, false);
+    });
+
+    // --- CRM Focus Mode → Start Outreach Timer ---
+    document.getElementById("lead-focus")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-crm-start-timer]");
+      if (!btn) return;
+      const mins = Math.max(1, Number(btn.getAttribute("data-crm-start-timer") || 30));
+      focusKind = "timer";
+      focusTaskLabel = "Outreach Calls";
+      focusCategory = "Outreach";
+      focusPresetMin = mins;
+      focusRemainSec = mins * 60;
+      startFocusTick();
+      showGlobalToast(`Started ${mins}m Outreach timer`, false);
+    });
 
     if (!osCountdownTimer) {
       osCountdownTimer = setInterval(() => {
