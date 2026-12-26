@@ -3930,7 +3930,7 @@ input[type="time"]:focus {
 }
 
 .leads-kpi-card.accent-violet .kpi-value { color: #a78bfa; }
-.leads-kpi-card.accent-gold .kpi-value { color: var(--gold); }
+.leads-kpi-card.accent-gold .kpi-value { color: #f59e0b; }
 .leads-kpi-card.accent-blue .kpi-value { color: #f5f4f0; }
 .leads-kpi-card.accent-muted .kpi-value { color: var(--text-secondary); }
 .leads-kpi-card.accent-replied .kpi-value { color: #60a5fa; }
