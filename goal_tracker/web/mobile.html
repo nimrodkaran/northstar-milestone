@@ -4295,7 +4295,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v279</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v280</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4510,6 +4510,10 @@
         <input id="os-nwe-amt" class="os-num-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" style="font-size:1.1rem;" />
       </div>
       <input id="os-nwe-desc" class="os-input" type="text" placeholder="Note / description (optional)" style="height:38px; font-size:0.82rem;" />
+      <button type="button" id="os-nwe-date-btn" class="os-input" style="height:38px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.84rem; color:var(--text);">
+        <span id="os-nwe-date-lbl">—</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </button>
       <div class="os-num-actions">
         <button type="button" id="os-nwe-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-nwe-save" class="os-btn-solid os-num-btn">Save</button>
@@ -11401,10 +11405,11 @@
         ${habitSubTab === "stats" ? statsCardsHtml : todayCardHtml}`;
     }
 
-    const NW_ASSET_CATS = ["Cash", "Bank", "Investments", "Equity", "Other"];
-    const NW_LIAB_CATS = ["Credit Card", "Loan", "Debt", "Other"];
+    const NW_ASSET_CATS = ["Cash", "Bank Balances", "Stocks", "Mutual Funds", "Cryptocurrency", "Real Estate", "Business Equity", "Other Investments", "Other Valuable Assets"];
+    const NW_LIAB_CATS = ["Credit Card Debt", "Personal Loans", "Education Loans", "Business Loans", "Other Outstanding Debts"];
     let nwAddType = "asset";
     let nwAddCat = "Cash";
+    let nwAddDate = todayIso();
     let nwSubTab = "overview"; // "overview" | "history"
     function renderNetWorthModule() {
       const el = document.getElementById("view-networth");
@@ -11485,13 +11490,20 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           </div>
+          <div style="display:grid; grid-template-columns:1.25fr 0.85fr; gap:8px;">
+            <input id="os-nw-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="height:38px;" />
+            <button type="button" id="os-nw-date-btn" class="os-input" style="height:38px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; font-size:0.8rem; color:var(--text);">
+              <span id="os-nw-date-lbl">${esc(fmtDmy(nwAddDate || todayIso()))}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </button>
+          </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <input id="os-nw-amt" class="os-input" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" placeholder="Amount $" style="flex:1; height:38px;" />
+            <input id="os-nw-desc" class="os-input" type="text" placeholder="Description (optional)" style="flex:1; height:38px; font-size:0.82rem;" />
             <button type="button" id="os-nw-add-btn" class="os-btn-solid" style="height:38px; flex-shrink:0;">+ Add ${nwAddType === "liability" ? "Liability" : "Asset"}</button>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card" style="padding:14px 0 4px; gap:0;"><div style="display:flex; justify-content:space-between; align-items:baseline; padding:0 14px 10px; border-bottom:1px solid rgba(255,255,255,0.065);"><span class="os-eyebrow">Assets</span><span style="font-size:0.86rem; font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(totA)}</span></div>${assets.map((a, i) => `<div class="os-milestone-row" data-os-nw-edit="assets:${i}" style="cursor:pointer; gap:10px;"><span style="width:6px; height:6px; border-radius:999px; background:var(--sage); opacity:0.85; flex-shrink:0;"></span><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc([a.category || "Other", a.description || ""].filter(Boolean).join(" · "))}</div></div><div style="display:flex; align-items:center; gap:6px; flex-shrink:0;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; margin-right:2px;">${fmtUsd(nwVal(a))}</span><button type="button" data-os-nw-edit="assets:${i}" aria-label="Edit asset" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.5; font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card" style="padding:14px 0 4px; gap:0;"><div style="display:flex; justify-content:space-between; align-items:baseline; padding:0 14px 10px; border-bottom:1px solid rgba(255,255,255,0.065);"><span class="os-eyebrow">Liabilities</span><span style="font-size:0.86rem; font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(totL)}</span></div>${liabs.map((l, i) => `<div class="os-milestone-row" data-os-nw-edit="liabilities:${i}" style="cursor:pointer; gap:10px;"><span style="width:6px; height:6px; border-radius:999px; background:var(--red); opacity:0.85; flex-shrink:0;"></span><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc([l.category || "Other", l.description || ""].filter(Boolean).join(" · "))}</div></div><div style="display:flex; align-items:center; gap:6px; flex-shrink:0;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums; margin-right:2px;">${fmtUsd(nwVal(l))}</span><button type="button" data-os-nw-edit="liabilities:${i}" aria-label="Edit liability" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.5; font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div>`).join("")}</div>` : ""}` : `${nwTopTabs}
+        ${assets.length ? `<div class="os-card" style="padding:14px 0 4px; gap:0;"><div style="display:flex; justify-content:space-between; align-items:baseline; padding:0 14px 10px; border-bottom:1px solid rgba(255,255,255,0.065);"><span class="os-eyebrow">Assets</span><span style="font-size:0.86rem; font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(totA)}</span></div>${assets.map((a, i) => `<div class="os-milestone-row" data-os-nw-edit="assets:${i}" style="cursor:pointer; gap:10px;"><span style="width:6px; height:6px; border-radius:999px; background:var(--sage); opacity:0.85; flex-shrink:0;"></span><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc([a.category || "Other", a.updated_at ? fmtDmy(a.updated_at) : "", a.description || ""].filter(Boolean).join(" · "))}</div></div><div style="display:flex; align-items:center; gap:6px; flex-shrink:0;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; margin-right:2px;">${fmtUsd(nwVal(a))}</span><button type="button" data-os-nw-edit="assets:${i}" aria-label="Edit asset" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.5; font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card" style="padding:14px 0 4px; gap:0;"><div style="display:flex; justify-content:space-between; align-items:baseline; padding:0 14px 10px; border-bottom:1px solid rgba(255,255,255,0.065);"><span class="os-eyebrow">Liabilities</span><span style="font-size:0.86rem; font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(totL)}</span></div>${liabs.map((l, i) => `<div class="os-milestone-row" data-os-nw-edit="liabilities:${i}" style="cursor:pointer; gap:10px;"><span style="width:6px; height:6px; border-radius:999px; background:var(--red); opacity:0.85; flex-shrink:0;"></span><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc([l.category || "Other", l.updated_at ? fmtDmy(l.updated_at) : "", l.description || ""].filter(Boolean).join(" · "))}</div></div><div style="display:flex; align-items:center; gap:6px; flex-shrink:0;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums; margin-right:2px;">${fmtUsd(nwVal(l))}</span><button type="button" data-os-nw-edit="liabilities:${i}" aria-label="Edit liability" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.5; font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></div>`).join("")}</div>` : ""}` : `${nwTopTabs}
         <div class="os-card" style="gap:8px;">
           <div class="os-eyebrow">Category Breakdown</div>
           <div class="os-stat-grid">
@@ -12275,15 +12287,29 @@
         if (typeof openNwEditModal === "function") openNwEditModal(bucket, idx);
         return;
       }
+      if (e.target.closest("#os-nw-date-btn")) {
+        openOsDateModal(nwAddDate || todayIso(), (iso) => {
+          nwAddDate = iso || todayIso();
+          const dLbl = document.getElementById("os-nw-date-lbl");
+          if (dLbl) dLbl.textContent = fmtDmy(nwAddDate);
+        });
+        return;
+      }
       if (e.target.closest("#os-nw-add-btn")) {
         const name = ((document.getElementById("os-nw-name") || {}).value || "").trim();
         const cat = String(nwAddCat || "Other").trim();
         const amt = parseCommaNum((document.getElementById("os-nw-amt") || {}).value || 0);
+        const description = ((document.getElementById("os-nw-desc") || {}).value || "").trim();
+        const updated_at = String(nwAddDate || todayIso()).trim();
         if (!name || !(amt > 0)) return;
         const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
         const key = nwAddType === "liability" ? "liabilities" : "assets";
         if (!Array.isArray(next[key])) next[key] = [];
-        next[key].push({ id: `nw_${Date.now().toString(36)}`, name, category: cat, value: amt, description: "", updated_at: todayIso() });
+        const newEntry = nwAddType === "liability"
+          ? { id: `nw_${Date.now().toString(36)}`, name, category: cat, amount: amt, description, updated_at }
+          : { id: `nw_${Date.now().toString(36)}`, name, category: cat, value: amt, description, updated_at };
+        next[key].push(newEntry);
+        nwAddDate = todayIso();
         await pushOsModule("net_worth", next);
         showGlobalToast(`Added ${name}`, false);
       }
@@ -13305,6 +13331,7 @@
     let nweBucket = "assets";
     let nweIdx = -1;
     let nweCat = "Other";
+    let nweDate = todayIso();
     function openNwEditModal(bucket, idx) {
       const nw = osState.net_worth || {};
       const item = Array.isArray(nw[bucket]) ? nw[bucket][idx] : null;
@@ -13312,18 +13339,28 @@
       nweBucket = bucket;
       nweIdx = idx;
       nweCat = item.category || "Other";
+      nweDate = item.updated_at || todayIso();
       const tEl = document.getElementById("os-nwe-title");
       const nEl = document.getElementById("os-nwe-name");
       const cLbl = document.getElementById("os-nwe-cat-lbl");
       const aEl = document.getElementById("os-nwe-amt");
       const dEl = document.getElementById("os-nwe-desc");
+      const dtLbl = document.getElementById("os-nwe-date-lbl");
       if (tEl) tEl.textContent = bucket === "liabilities" ? "Edit Liability" : "Edit Asset";
       if (nEl) nEl.value = item.name || "";
       if (cLbl) cLbl.textContent = nweCat;
       if (aEl) aEl.value = fmtCommaInput(String(nwVal(item) || ""));
       if (dEl) dEl.value = item.description || "";
+      if (dtLbl) dtLbl.textContent = fmtDmy(nweDate);
       document.getElementById("os-nw-edit-backdrop")?.classList.remove("hidden");
     }
+    document.getElementById("os-nwe-date-btn")?.addEventListener("click", () => {
+      openOsDateModal(nweDate || todayIso(), (iso) => {
+        nweDate = iso || todayIso();
+        const dtLbl = document.getElementById("os-nwe-date-lbl");
+        if (dtLbl) dtLbl.textContent = fmtDmy(nweDate);
+      });
+    });
     document.getElementById("os-nwe-cat-btn")?.addEventListener("click", (e) => {
       const cats = nweBucket === "liabilities" ? NW_LIAB_CATS : NW_ASSET_CATS;
       openOsPickModal(e.currentTarget, cats, nweCat, (val) => {
@@ -13355,8 +13392,14 @@
       if (!name || !(amount > 0) || !osState.net_worth) return;
       const next = JSON.parse(JSON.stringify(osState.net_worth));
       if (Array.isArray(next[nweBucket]) && nweIdx >= 0 && nweIdx < next[nweBucket].length) {
-        const updatedItem = { ...next[nweBucket][nweIdx], name, category: nweCat, value: amount, description, updated_at: todayIso() };
-        delete updatedItem.amount;
+        const updatedItem = { ...next[nweBucket][nweIdx], name, category: nweCat, description, updated_at: nweDate || todayIso() };
+        if (nweBucket === "liabilities") {
+          updatedItem.amount = amount;
+          delete updatedItem.value;
+        } else {
+          updatedItem.value = amount;
+          delete updatedItem.amount;
+        }
         next[nweBucket][nweIdx] = updatedItem;
         document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
         await pushOsModule("net_worth", next);
