@@ -3848,6 +3848,29 @@
                 <button type="button" id="os-hnudge-toggle" class="os-chip-btn" style="height:28px; padding:0 11px; font-size:0.7rem;">Off</button>
               </div>
             </div>
+          </div>
+
+          <!-- Section 2.5: Preferences -->
+          <div class="card" style="display:flex; flex-direction:column; gap:10px; padding:15px;">
+            <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Preferences</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--muted);">Default opening view</div>
+            <div id="settings-default-view" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; padding:4px; border-radius:10px; border:1px solid var(--border); background:#121210;">
+              <button type="button" class="mini-btn" data-def-view="last" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Last</button>
+              <button type="button" class="mini-btn" data-def-view="list" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Leads</button>
+              <button type="button" class="mini-btn" data-def-view="goal" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Goal</button>
+              <button type="button" class="mini-btn" data-def-view="habits" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Habits</button>
+              <button type="button" class="mini-btn" data-def-view="networth" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Net Worth</button>
+              <button type="button" class="mini-btn" data-def-view="focus" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Focus</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--border);">
+              <div>
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text);">Focus Completion Chime</div>
+                <div style="font-size:0.7rem; color:var(--muted);">Play sound when timer finishes</div>
+              </div>
+              <button type="button" id="os-chime-toggle" class="os-chip-btn" style="height:28px; padding:0 12px; font-size:0.7rem;">On</button>
+            </div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; border-top:1px solid var(--border);">
               <div>
                 <div style="font-size:0.8rem; font-weight:700; color:var(--text);">Floating Bubble</div>
@@ -3857,36 +3880,26 @@
             </div>
           </div>
 
-          <!-- Section 2.5: Preferences -->
-          <div class="card" style="display:flex; flex-direction:column; gap:10px; padding:15px;">
-            <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
-              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Preferences</span>
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);">Default opening view</div>
-            <div id="settings-default-view" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:3px; padding:3px; border-radius:10px; border:1px solid var(--border); background:#121210;">
-              <button type="button" class="mini-btn" data-def-view="last" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Last</button>
-              <button type="button" class="mini-btn" data-def-view="add" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Add</button>
-              <button type="button" class="mini-btn" data-def-view="list" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Leads</button>
-              <button type="button" class="mini-btn" data-def-view="focus" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Focus</button>
-              <button type="button" class="mini-btn" data-def-view="analytics" style="padding:6px 2px; font-size:0.68rem; border-color:transparent; background:transparent;">Stats</button>
-            </div>
-          </div>
-
           <!-- Section 3: About / App Info -->
           <div class="card" style="display:flex; flex-direction:column; gap:8px; padding:15px;">
             <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
-              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">About</span>
+              <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">About &amp; Data</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v261</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v262</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
+            <button id="btn-settings-sync-all" type="button" class="mini-btn active" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Sync All Dashboards Now</button>
             <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
-            <button id="btn-settings-backup-json" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Download Backup (JSON)</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+              <button id="btn-settings-backup-json" type="button" class="mini-btn" style="padding:8px 10px; font-size:0.76rem;">Download Backup</button>
+              <button id="btn-settings-restore-json" type="button" class="mini-btn" style="padding:8px 10px; font-size:0.76rem;">Restore Backup</button>
+            </div>
+            <input id="settings-restore-file" type="file" accept="application/json,.json" style="display:none;" />
             <button id="btn-settings-clear-cache" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Clear Cache &amp; Reload</button>
           </div>
         </div>
@@ -4747,10 +4760,11 @@
           try { waPrefs = JSON.parse(localStorage.getItem("northstar_wa_numbers_v1") || "{}") || {}; } catch (_e) {}
           const payload = {
             app: "Northstar CRM",
-            version: "v162",
+            version: "v262",
             exported_at: new Date().toISOString(),
             lead_count: leads.length,
             leads,
+            os_state: (typeof osState === "object" && osState) ? osState : {},
             preferences: {
               default_view: (typeof getDefaultViewPref === "function") ? getDefaultViewPref() : "last",
               wa_number_map: waPrefs,
@@ -9531,7 +9545,9 @@
       } else {
         const defView = getDefaultViewPref();
         const savedTab = defView === "last" ? localStorage.getItem(MOBILE_TAB_KEY) : defView;
-        if (savedTab === "focus") {
+        if (savedTab && ["list", "goal", "habits", "networth", "focus"].includes(savedTab)) {
+          switchMobileTab(savedTab);
+        } else if (savedTab === "focus_crm") {
           listViewMode = "focus";
           try { localStorage.setItem(VIEW_MODE_KEY, "focus"); } catch (_e) {}
           if (typeof updateViewToggleUI === "function") updateViewToggleUI();
@@ -11386,7 +11402,79 @@
       await pushOsModule("focus", base);
       showGlobalToast(`Logged ${fmtDurationShort(mins)} · ${cleanCat}`, false);
     }
+    const CHIME_PREF_KEY = "northstar_focus_chime_v1";
+    function isFocusChimeEnabled() {
+      try { return localStorage.getItem(CHIME_PREF_KEY) !== "0"; } catch (_e) { return true; }
+    }
+    function refreshChimeToggleUI() {
+      const btn = document.getElementById("os-chime-toggle");
+      if (!btn) return;
+      const on = isFocusChimeEnabled();
+      btn.textContent = on ? "On" : "Off";
+      btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
+      btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
+      btn.style.color = on ? "#34d399" : "";
+    }
+    document.getElementById("os-chime-toggle")?.addEventListener("click", () => {
+      const next = !isFocusChimeEnabled();
+      try { localStorage.setItem(CHIME_PREF_KEY, next ? "1" : "0"); } catch (_e) {}
+      refreshChimeToggleUI();
+      showGlobalToast(next ? "Focus chime enabled" : "Focus chime muted", false);
+    });
+    refreshChimeToggleUI();
+
+    document.getElementById("btn-settings-sync-all")?.addEventListener("click", async () => {
+      const b = document.getElementById("btn-settings-sync-all");
+      if (b) { b.disabled = true; b.textContent = "Syncing all…"; }
+      try {
+        if (typeof getOfflineQueue === "function" && getOfflineQueue().length && typeof syncOfflineQueue === "function") {
+          await syncOfflineQueue(false);
+        }
+        if (typeof fetchLeads === "function") await fetchLeads(true);
+        if (typeof pullOsState === "function") await pullOsState(true);
+        lastSyncedAt = Date.now();
+        updateSyncLabel();
+        showGlobalToast("All dashboards synced", false);
+      } catch (_e) {
+        showGlobalToast("Sync failed — check connection", false);
+      } finally {
+        if (b) { b.disabled = false; b.textContent = "Sync All Dashboards Now"; }
+      }
+    });
+
+    const restoreBtn = document.getElementById("btn-settings-restore-json");
+    const restoreFile = document.getElementById("settings-restore-file");
+    if (restoreBtn && restoreFile) {
+      restoreBtn.addEventListener("click", () => restoreFile.click());
+      restoreFile.addEventListener("change", async (e) => {
+        const f = e.target && e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          let restored = 0;
+          if (parsed && parsed.os_state && typeof parsed.os_state === "object") {
+            for (const mod of ["goal", "habits", "net_worth", "focus"]) {
+              if (parsed.os_state[mod] && typeof parsed.os_state[mod] === "object") {
+                if (typeof pushOsModule === "function") await pushOsModule(mod, parsed.os_state[mod]);
+                restored += 1;
+              }
+            }
+          }
+          if (parsed && parsed.preferences && parsed.preferences.default_view) {
+            try { localStorage.setItem(DEFAULT_VIEW_KEY, String(parsed.preferences.default_view)); } catch (_e) {}
+            if (typeof refreshDefaultViewUI === "function") refreshDefaultViewUI();
+          }
+          showGlobalToast(restored > 0 ? `Restored ${restored} OS modules` : "Backup loaded (no OS data found)", false);
+        } catch (_err) {
+          showGlobalToast("Invalid backup JSON file", false);
+        } finally {
+          restoreFile.value = "";
+        }
+      });
+    }
+
     function playFocusChime() {
+      if (!isFocusChimeEnabled()) return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
