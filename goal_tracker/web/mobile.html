@@ -331,10 +331,14 @@
       background: rgba(17, 17, 16, 0.08) !important;
     }
     html.theme-light .lead-notes,
-    html.theme-light .lead-notes *,
+    html.theme-light .lead-notes *:not(.mini-btn.active),
     html.theme-light .card-editable-box,
-    html.theme-light .card-editable-box * {
+    html.theme-light .card-editable-box *:not(.mini-btn.active) {
       color: #242421 !important;
+    }
+    html.theme-light .mini-btn.active,
+    html.theme-light .auth-gate-submit {
+      color: #ffffff !important;
     }
     html.theme-light .card-editable-box {
       background: #f6f5f1 !important;
@@ -4267,7 +4271,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v277</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v278</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
