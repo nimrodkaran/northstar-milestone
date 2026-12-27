@@ -1405,6 +1405,54 @@ input:focus {
   font-size: 1.05rem !important;
 }
 
+/* Desktop Net Worth — Calm Phone-Matched Polish */
+#page-networth .card {
+  background: #161614;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+#page-networth #nw-goal-chip {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: var(--sage) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+
+#page-networth .nw-mom-grid {
+  gap: 0 !important;
+  background: #121210;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#page-networth .nw-mom-card {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#page-networth .nw-mom-card:last-child {
+  border-right: none !important;
+}
+
+#page-networth .nw-dot-net,
+#page-networth .nw-legend-dot.net {
+  background: #f5f4f0 !important;
+}
+
+#page-networth .nw-equation-row {
+  background: #121210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+}
+
 .hidden {
   display: none !important;
 }
