@@ -547,12 +547,34 @@
     requestAnimationFrame(step);
   }
 
+  const toastHideTimers = new WeakMap();
+  function scheduleToastHide(el, isError) {
+    if (!el) return;
+    const prev = toastHideTimers.get(el);
+    if (prev) clearTimeout(prev);
+    const id = setTimeout(() => {
+      el.className = "feedback hidden";
+      toastHideTimers.delete(el);
+    }, isError ? 5000 : 3200);
+    toastHideTimers.set(el, id);
+  }
+  function clearToastHide(el) {
+    if (!el) return;
+    const prev = toastHideTimers.get(el);
+    if (prev) {
+      clearTimeout(prev);
+      toastHideTimers.delete(el);
+    }
+  }
+
   function showFeedback(message, isError) {
     els.feedbackBanner.textContent = message;
     els.feedbackBanner.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
+    scheduleToastHide(els.feedbackBanner, isError);
   }
 
   function hideFeedback() {
+    clearToastHide(els.feedbackBanner);
     els.feedbackBanner.className = "feedback hidden";
   }
 
@@ -624,9 +646,11 @@
   function showHabitFeedback(message, isError) {
     els.habitFeedback.textContent = message;
     els.habitFeedback.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
+    scheduleToastHide(els.habitFeedback, isError);
   }
 
   function hideHabitFeedback() {
+    clearToastHide(els.habitFeedback);
     els.habitFeedback.className = "feedback hidden";
   }
 
@@ -2875,6 +2899,7 @@
     if (result.scope === "recap_modal") {
       els.recapFeedback.textContent = result.message;
       els.recapFeedback.className = result.ok ? "feedback feedback-ok" : "feedback feedback-error";
+      scheduleToastHide(els.recapFeedback, !result.ok);
       return;
     }
 
@@ -3522,15 +3547,18 @@
     if (!fb) return;
     leadModalDupLead = dupLead || null;
     if (!msg) {
+      clearToastHide(fb);
       fb.textContent = "";
       fb.className = "feedback hidden";
       return;
     }
     fb.className = isError ? "feedback feedback-error" : "feedback feedback-ok";
     if (dupLead) {
+      clearToastHide(fb);
       fb.innerHTML = `${escapeHtml(msg)} <button type="button" class="btn-mini" id="lead-modal-dup-edit-btn" style="margin-left:8px;">Edit</button>`;
     } else {
       fb.textContent = msg;
+      scheduleToastHide(fb, isError);
     }
   }
 
@@ -5672,6 +5700,7 @@
     copyTextToClipboard(data.markdown_text).then(() => {
       els.recapFeedback.textContent = "Copied Markdown recap to clipboard.";
       els.recapFeedback.className = "feedback feedback-ok";
+      scheduleToastHide(els.recapFeedback, false);
     });
   });
   els.recapForm.addEventListener("submit", (event) => {
@@ -5720,6 +5749,7 @@
   function showNwFeedback(message, isError) {
     els.nwInlineFeedback.textContent = message;
     els.nwInlineFeedback.className = `feedback ${isError ? "feedback-error" : "feedback-ok"}`;
+    scheduleToastHide(els.nwInlineFeedback, isError);
   }
 
   function disarmNwDelete() {
