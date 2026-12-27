@@ -414,7 +414,7 @@ class SupabaseLeadsSync:
                     and (now_mono - self._last_full_pull_at) < 900.0
                 )
                 if do_delta:
-                    q_wm = urllib.parse.quote(self._last_watermark, safe=":-.T+Z")
+                    q_wm = urllib.parse.quote(self._last_watermark, safe=":-.TZ")
                     status, delta_rows = self._request(
                         "GET",
                         f"/rest/v1/leads?select=*&updated_at=gt.{q_wm}&order=updated_at.asc",
@@ -691,7 +691,7 @@ class SupabaseLeadsSync:
 
             # 1. Delta pull changed modules only (returns [] ~2 bytes when nothing changed)
             if self._state_watermark:
-                q_wm = urllib.parse.quote(self._state_watermark, safe=":-.T+Z")
+                q_wm = urllib.parse.quote(self._state_watermark, safe=":-.TZ")
                 st, rows = self._request(
                     "GET",
                     f"/rest/v1/northstar_state?select=module,payload,updated_at&updated_at=gt.{q_wm}",
@@ -791,6 +791,7 @@ class SupabaseLeadsSync:
             self._state_last_synced_ms = int(time.time() * 1000)
             if changed_local and self.on_local_updated:
                 self.on_local_updated()
+            self._notify_status()
             return True
         finally:
             self._state_sync_busy = False
