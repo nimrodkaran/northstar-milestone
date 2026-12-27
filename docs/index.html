@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v223</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v224</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5637,8 +5637,29 @@
     }
 
     document.getElementById("btn-sync-status").addEventListener("click", async () => {
+      const osTabLabels = {
+        goal: "Goal",
+        habits: "Habits",
+        networth: "Net Worth",
+        focus: "Focus",
+      };
+      const osLbl = osTabLabels[currentMobileTab];
+      if (osLbl) {
+        const lblEl = document.getElementById("sync-label");
+        if (lblEl) lblEl.textContent = "Syncing…";
+        try {
+          if (typeof pullOsState === "function") await pullOsState(true);
+          lastSyncedAt = Date.now();
+          updateSyncLabel();
+          showGlobalToast(`${osLbl} synced`, false);
+        } catch (_e) {
+          showGlobalToast(`Couldn't sync ${osLbl}`, true);
+        }
+        return;
+      }
       if (getOfflineQueue().length) await syncOfflineQueue(false);
       await fetchLeads(true);
+      if (typeof pullOsState === "function") pullOsState(false);
     });
     setInterval(updateSyncLabel, 5000);
 
