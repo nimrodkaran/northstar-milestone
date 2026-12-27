@@ -696,6 +696,18 @@
     body.settings-tab-active .os-bottom-nav,
     body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
     body.sheet-mode-active .os-bottom-nav { display: flex; }
+    body.sheet-mode-active #view-list > .stack {
+      flex: 0 0 auto !important;
+      justify-content: flex-start !important;
+    }
+    body.sheet-mode-active #view-list .kpi-strip {
+      flex: 0 0 auto !important;
+    }
+    body.sheet-mode-active .sheet-table,
+    body.sheet-mode-active .sheet-table tbody,
+    body.sheet-mode-active .sheet-table tbody tr {
+      height: auto !important;
+    }
     body.sheet-mode-active .sheet-wrap { margin-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     .os-page {
       padding: 6px 0 24px;
@@ -2315,6 +2327,18 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+    body.sheet-mode-active #view-list > .stack {
+      flex: 0 0 auto !important;
+      justify-content: flex-start !important;
+    }
+    body.sheet-mode-active #view-list .kpi-strip {
+      flex: 0 0 auto !important;
+    }
+    body.sheet-mode-active .sheet-table,
+    body.sheet-mode-active .sheet-table tbody,
+    body.sheet-mode-active .sheet-table tbody tr {
+      height: auto !important;
     }
     body.sheet-mode-active .sheet-wrap {
       flex: 1;
@@ -4191,7 +4215,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v266</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v267</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
