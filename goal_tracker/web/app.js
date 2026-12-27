@@ -2701,19 +2701,30 @@
         '<div class="empty-state">No milestones saved yet. Add one below or click Auto-Generate.</div>';
       return;
     }
-    const statusLabels = { reached: "Reached", next: "Next", upcoming: "Upcoming", overdue: "Overdue" };
+    const fmtStoneDmy = (iso, fallback) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : (fallback || "—");
+    };
     els.stoneModalList.innerHTML = stones
-      .map((stone) => `
+      .map((stone) => {
+        const isDone = stone.status === "reached";
+        const isNext = stone.status === "next";
+        const isOver = stone.status === "overdue";
+        const dotCls = isDone ? "is-done" : (isNext ? "is-next" : (isOver ? "is-over" : ""));
+        return `
         <div class="stone-modal-row">
-          <div class="stone-modal-info">
-            <div class="stone-modal-title">${escapeHtml(stone.title)} · ${escapeHtml(stone.formatted_amount)}</div>
-            <div class="stone-modal-sub">${escapeHtml(stone.date_label)} · ${statusLabels[stone.status] || stone.status} (${stone.progress_pct.toFixed(0)}%)</div>
+          <span class="ms-dot ${dotCls}"></span>
+          <div class="stone-modal-info" data-stone-edit="${escapeHtml(stone.id)}" style="cursor:pointer;">
+            <div class="stone-modal-title">${escapeHtml(stone.title)}</div>
+            <div class="stone-modal-sub">${escapeHtml(fmtStoneDmy(stone.target_date, stone.date_label))}</div>
           </div>
+          <span class="ms-ledger-amt ${isDone ? "is-done" : ""}" style="margin-right:6px;">${escapeHtml(stone.formatted_amount)}</span>
           <div class="stone-modal-actions">
-            <button type="button" class="delete-entry-btn" data-stone-edit="${escapeHtml(stone.id)}">Edit</button>
-            <button type="button" class="delete-entry-btn" data-stone-delete="${escapeHtml(stone.id)}">Delete</button>
+            <button type="button" class="stone-icon-btn" data-stone-edit="${escapeHtml(stone.id)}" aria-label="Edit milestone" title="Edit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button type="button" class="stone-icon-btn is-danger" data-stone-delete="${escapeHtml(stone.id)}" aria-label="Delete milestone" title="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
           </div>
-        </div>`)
+        </div>`;
+      })
       .join("");
   }
 
@@ -3002,7 +3013,7 @@
     if (result.ok) {
       if (result.clear_inputs) {
         els.amountInput.value = "";
-        els.noteInput.value = "";
+        if (els.noteInput) els.noteInput.value = "";
         if (els.addToCashCheckbox) els.addToCashCheckbox.checked = false;
       }
       showFeedback(result.message, false);
@@ -3279,20 +3290,22 @@
     postAction({
       action: "add_income",
       amount: els.amountInput.value,
-      note: els.noteInput.value,
+      note: els.noteInput ? els.noteInput.value : "",
       add_to_cash: Boolean(els.addToCashCheckbox && els.addToCashCheckbox.checked),
     });
   });
 
-  els.setTotalBtn.addEventListener("click", () => {
-    getAudioContext();
-    hideFeedback();
-    postAction({
-      action: "set_total",
-      amount: els.amountInput.value,
-      note: els.noteInput.value,
+  if (els.setTotalBtn) {
+    els.setTotalBtn.addEventListener("click", () => {
+      getAudioContext();
+      hideFeedback();
+      postAction({
+        action: "set_total",
+        amount: els.amountInput.value,
+        note: els.noteInput ? els.noteInput.value : "",
+      });
     });
-  });
+  }
 
   document.querySelectorAll("[data-fill]").forEach((chip) => {
     chip.addEventListener("click", () => {

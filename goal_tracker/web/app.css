@@ -2922,6 +2922,53 @@ input[type="time"]:focus {
   flex-shrink: 0;
 }
 
+.stone-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent !important;
+  padding: 0 !important;
+}
+.stone-modal-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 4px !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.stone-modal-row:last-child { border-bottom: none !important; }
+.stone-modal-row:hover { background: rgba(255, 255, 255, 0.025) !important; }
+.stone-modal-info { flex: 1; min-width: 0; }
+.stone-modal-title { font-size: 0.86rem; font-weight: 700; color: var(--text-primary); }
+.stone-modal-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.stone-modal-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.stone-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.stone-icon-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+.stone-icon-btn.is-danger:hover { background: rgba(248, 113, 113, 0.12); color: #f87171; }
+#stone-submit-btn {
+  background: #f5f4f0 !important;
+  color: #11110f !important;
+  border-color: #f5f4f0 !important;
+  font-weight: 700;
+}
+
 .stone-card {
   background: var(--bg-inset);
   border: 1px solid var(--border-hairline);
