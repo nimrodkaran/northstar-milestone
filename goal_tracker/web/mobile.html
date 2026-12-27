@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v239</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v240</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10344,6 +10344,11 @@
       const v = Number(n || 0);
       return "$" + Math.round(v).toLocaleString();
     }
+    function fmtDmy(iso) {
+      const s = String(iso || "").trim().slice(0, 10);
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+    }
 
     let goalDetailTab = "roadmap"; // "roadmap" | "milestones" | "history"
     const GOAL_PROG_SRC_KEY = "northstar_goal_progress_src_v1";
@@ -10500,7 +10505,7 @@
                     </div>
                     <div style="text-align:right;">
                       <div style="font-size:0.96rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(nsAmt)}</div>
-                      <div style="font-size:0.68rem; color:var(--muted); margin-top:1px;">${nsPct.toFixed(1)}% · ${esc(nextStone.target_date || "—")}</div>
+                      <div style="font-size:0.68rem; color:var(--muted); margin-top:1px;">${nsPct.toFixed(1)}% · ${esc(fmtDmy(nextStone.target_date) || "—")}</div>
                     </div>
                   </div>
                   <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.07);"><div class="os-bar-fill" style="width:${nsPct.toFixed(1)}%; transition:width 0.25s ease;"></div></div>
@@ -10527,7 +10532,7 @@
                 <div style="flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 12px; border-bottom:${isLast ? "none" : "1px solid rgba(255,255,255,0.05)"};">
                   <div>
                     <div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name" style="font-size:0.86rem;">${esc(st.title || "")}</span>${isNext ? `<span class="os-next-pill">NEXT</span>` : ""}${reached ? `<span class="os-next-pill" style="color:var(--sage); border-color:rgba(52,211,153,0.4); background:rgba(52,211,153,0.12);">DONE</span>` : ""}</div>
-                    <div class="os-habit-meta" style="margin-top:1px;">${esc(st.target_date || "")}</div>
+                    <div class="os-habit-meta" style="margin-top:1px;">${esc(fmtDmy(st.target_date) || "")}</div>
                   </div>
                   <span style="font-size:0.84rem; font-weight:700; color:${reached ? "var(--sage)" : "var(--text)"}; font-variant-numeric:tabular-nums;">${fmtUsd(amt)}</span>
                 </div>
@@ -12383,7 +12388,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:#121210; border:1px solid rgba(255,255,255,0.07);">
           <div style="min-width:0; flex:1; cursor:pointer;" data-os-st-edit="${i}">
             <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(st.title || "")}</div>
-            <div style="font-size:0.68rem; color:var(--muted);">${fmtUsd(st.amount)} · ${esc(st.target_date || "No date")}</div>
+            <div style="font-size:0.68rem; color:var(--muted);">${fmtUsd(st.amount)} · ${esc(fmtDmy(st.target_date) || "No date")}</div>
           </div>
           <button type="button" data-os-st-del="${i}" aria-label="Delete stone" style="width:26px; height:26px; border-radius:7px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); cursor:pointer;">×</button>
         </div>`).join("") : `<div style="font-size:0.76rem; color:var(--muted); padding:4px 0;">No stepping stones yet.</div>`;
