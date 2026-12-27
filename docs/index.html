@@ -116,10 +116,13 @@
       border-color: #059669;
       color: #ffffff;
     }
-    html.theme-light .os-bar-track,
-    html.theme-light .os-hm-cell {
+    html.theme-light .os-bar-track {
       background: rgba(17, 17, 16, 0.08) !important;
       border-color: rgba(17, 17, 16, 0.08) !important;
+    }
+    html.theme-light .os-hm-cell {
+      background: rgba(17, 17, 16, 0.08);
+      border-color: rgba(17, 17, 16, 0.06);
     }
     html.theme-light .os-hm-cell.l1 { background: rgba(5, 150, 105, 0.22); }
     html.theme-light .os-hm-cell.l2 { background: rgba(5, 150, 105, 0.44); }
@@ -4253,7 +4256,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v272</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v273</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13435,7 +13438,7 @@
       if (!listEl) return;
       const list = getFocusQuickStarts();
       listEl.innerHTML = list.map((q, i) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:var(--panel-2, #121210); border:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:var(--inset, #121210); border:1px solid var(--border);">
           <div style="min-width:0; flex:1; cursor:pointer;" data-os-qs-edit="${i}">
             <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(q.label || "")}</div>
             <div style="font-size:0.68rem; color:var(--muted);">${esc(q.cat || "Work")} · ${Number(q.min || 25)}m</div>
