@@ -4448,7 +4448,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v319</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v320</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6160,11 +6160,8 @@
     function formatTime12h(hhmm) {
       const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
       if (!m) return "";
-      const h = Number(m[1]);
-      const min = m[2];
-      const ampm = h >= 12 ? "PM" : "AM";
-      const h12 = h % 12 === 0 ? 12 : h % 12;
-      return `${h12}:${min} ${ampm}`;
+      const h = Math.max(0, Math.min(23, Number(m[1])));
+      return `${String(h).padStart(2, "0")}:${m[2]}`;
     }
 
     function genLeadId() {
@@ -9361,15 +9358,13 @@
         const hasTime = Boolean(m);
         const h24 = m ? Number(m[1]) : 11;
         const min = m ? Number(m[2]) : 0;
-        const ampm = hasTime ? (h24 >= 12 ? "PM" : "AM") : "";
-        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
         const readout = hasTime ? formatTime12h(raw) : "No time set";
         const presets = [
-          { lbl: "10 AM", val: "10:00" },
-          { lbl: "12 PM", val: "12:00" },
-          { lbl: "2 PM", val: "14:00" },
-          { lbl: "4 PM", val: "16:00" },
-          { lbl: "6 PM", val: "18:00" },
+          { lbl: "10:00", val: "10:00" },
+          { lbl: "12:00", val: "12:00" },
+          { lbl: "14:00", val: "14:00" },
+          { lbl: "16:00", val: "16:00" },
+          { lbl: "18:00", val: "18:00" },
         ];
         return `
         <div class="dp-time-box">
@@ -9380,10 +9375,10 @@
           <div class="dp-time-presets">
             ${presets.map((p) => `<button type="button" class="dp-time-preset ${raw === p.val ? "active" : ""}" data-dp-time-preset="${p.val}">${p.lbl}</button>`).join("")}
           </div>
-          <div class="dp-time-controls">
+          <div class="dp-time-controls" style="justify-content:center;">
             <div class="dp-time-group">
               <button type="button" class="dp-time-step" data-dp-tstep="h-1" aria-label="Decrease hour">−</button>
-              <span class="dp-time-num">${hasTime ? String(h12).padStart(2, "0") : "--"}</span>
+              <span class="dp-time-num">${hasTime ? String(h24).padStart(2, "0") : "--"}</span>
               <button type="button" class="dp-time-step" data-dp-tstep="h+1" aria-label="Increase hour">+</button>
             </div>
             <span style="color:var(--muted); font-weight:700;">:</span>
@@ -9391,10 +9386,6 @@
               <button type="button" class="dp-time-step" data-dp-tstep="m-5" aria-label="Decrease minutes">−</button>
               <span class="dp-time-num">${hasTime ? String(min).padStart(2, "0") : "--"}</span>
               <button type="button" class="dp-time-step" data-dp-tstep="m+5" aria-label="Increase minutes">+</button>
-            </div>
-            <div class="dp-time-ampm">
-              <button type="button" class="dp-time-ap ${ampm === "AM" ? "active" : ""}" data-dp-ap="AM">AM</button>
-              <button type="button" class="dp-time-ap ${ampm === "PM" ? "active" : ""}" data-dp-ap="PM">PM</button>
             </div>
           </div>
           <div class="dp-time-actions">
