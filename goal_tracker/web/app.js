@@ -2227,6 +2227,7 @@
     els.focusKpiSessions.textContent = String(dash.sessions_today || 0);
 
     if (els.focusQuickChips && Array.isArray(dash.quick_starts) && dash.quick_starts.length) {
+      currentFocusQuickStarts = dash.quick_starts.slice();
       els.focusQuickChips.innerHTML = dash.quick_starts
         .map(
           (q) =>
@@ -2464,17 +2465,19 @@
       renderHabitCalendar();
     }
 
-    const hmSig = JSON.stringify(dash.heatmap.map((c) => `${c.level}:${c.completed}:${c.scheduled}`));
+    const hmSig = JSON.stringify(dash.heatmap.map((c) => `${c.level}:${c.completed}:${c.scheduled}:${c.excused || 0}`));
     if (hmSig !== lastHeatmapSignature) {
       lastHeatmapSignature = hmSig;
       els.heatmapGrid.innerHTML = dash.heatmap
         .map((cell) => {
+          const excNote = cell.excused ? ` · ${cell.excused} frozen` : "";
           const info = cell.is_future
             ? `${cell.label} — Upcoming`
-            : `${cell.label} — ${cell.completed} / ${cell.scheduled} habits (${Math.round(cell.pct)}%)`;
+            : `${cell.label} — ${cell.completed} / ${cell.scheduled} habits (${Math.round(cell.pct)}%)${excNote}`;
+          const isFrozenCell = !cell.is_future && cell.excused > 0 && cell.completed === 0;
           const cls = [
             "hm-cell",
-            `lv-${cell.level}`,
+            isFrozenCell ? "is-frozen" : `lv-${cell.level}`,
             cell.is_today ? "today-cell" : "",
             cell.is_future ? "future-cell" : "",
           ]
@@ -3147,6 +3150,7 @@
       cellsHtml += '<div class="cal-spacer"></div>';
     }
 
+    const excusedSet = new Set(Array.isArray(habit.excused_dates) ? habit.excused_dates : []);
     for (let day = 1; day <= daysInMonth; day += 1) {
       const mStr = String(calendarMonth + 1).padStart(2, "0");
       const dStr = String(day).padStart(2, "0");
@@ -3154,6 +3158,7 @@
       const isFuture = iso > todayStr;
       const isToday = iso === todayStr;
       const isSelected = isCount && iso === calendarSelectedDate;
+      const isFrozen = excusedSet.has(iso);
 
       let isDone = false;
       let isPartial = false;
@@ -3162,15 +3167,16 @@
         const val = Number(countsMap[iso] || 0);
         isDone = val >= habit.target_count;
         isPartial = val > 0 && val < habit.target_count;
-        markText = val > 0 ? String(val) : isFuture ? "" : "0";
+        markText = val > 0 ? String(val) : (isFrozen ? "❄" : (isFuture ? "" : "0"));
       } else {
         isDone = completedSet.has(iso);
-        markText = isDone ? "✓" : isFuture ? "" : "·";
+        markText = isDone ? "✓" : (isFrozen ? "❄" : (isFuture ? "" : "·"));
       }
 
       const cls = [
         "cal-day-btn",
         isDone ? "done" : "",
+        !isDone && isFrozen ? "frozen" : "",
         isPartial ? "partial" : "",
         isToday ? "today" : "",
         isSelected ? "selected" : "",
@@ -5583,6 +5589,11 @@
     const iso = btn.getAttribute("data-cal-date");
     els.calModalError.className = "feedback feedback-error hidden";
 
+    if (calFreezeMode) {
+      postAction({ action: "habit_toggle_excuse", id: habit.id, date: iso });
+      return;
+    }
+
     if (habit.habit_type === "count") {
       calendarSelectedDate = iso;
       const val = Number((habit.daily_counts || {})[iso] || 0);
@@ -7181,4 +7192,103 @@
       postAction({ action: "lead_update", id: lead.id, channels: cur, channel: cur.join(", ") });
     });
   }
+
+  // --- Habit Calendar Freeze Mode ---
+  var calFreezeMode = false;
+  const calFreezeModeBtn = document.getElementById("cal-freeze-mode-btn");
+  if (calFreezeModeBtn) {
+    calFreezeModeBtn.addEventListener("click", () => {
+      calFreezeMode = !calFreezeMode;
+      calFreezeModeBtn.classList.toggle("active", calFreezeMode);
+      if (els.calModeHint) {
+        els.calModeHint.textContent = calFreezeMode
+          ? "Freeze Mode ON — click any past or today date to freeze / unfreeze without breaking streak."
+          : "Click any date up to today to mark done or undo.";
+      }
+    });
+  }
+
+  // --- Desktop Focus Quick Starts Modal ---
+  var currentFocusQuickStarts = [
+    { label: "Outreach", cat: "Outreach", min: 30 },
+    { label: "Deep Work", cat: "Work", min: 45 },
+    { label: "Design", cat: "Design", min: 60 },
+  ];
+  let focusQsEditIdx = -1;
+  const focusQsModal = document.getElementById("focus-qs-modal");
+  const focusQsListEl = document.getElementById("focus-qs-modal-list");
+  const focusQsFormLbl = document.getElementById("focus-qs-form-lbl");
+  const focusQsLabelEl = document.getElementById("focus-qs-label");
+  const focusQsCatEl = document.getElementById("focus-qs-cat");
+  const focusQsMinsEl = document.getElementById("focus-qs-mins");
+  const focusQsSaveBtn = document.getElementById("focus-qs-save-btn");
+  function resetFocusQsForm() {
+    focusQsEditIdx = -1;
+    if (focusQsFormLbl) focusQsFormLbl.textContent = "ADD PRESET";
+    if (focusQsSaveBtn) focusQsSaveBtn.textContent = "Add";
+    if (focusQsLabelEl) focusQsLabelEl.value = "";
+    if (focusQsCatEl) focusQsCatEl.value = "Work";
+    if (focusQsMinsEl) focusQsMinsEl.value = "30";
+  }
+  function renderFocusQsModalList() {
+    if (!focusQsListEl) return;
+    focusQsListEl.innerHTML = currentFocusQuickStarts
+      .map(
+        (q, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:var(--bg-inset); border:1px solid var(--border-hairline);">
+            <div style="min-width:0; flex:1; cursor:pointer;" data-fqs-edit="${i}">
+              <div style="font-size:0.84rem; font-weight:600; color:var(--text-primary);">${escapeHtml(q.label || "")}</div>
+              <div style="font-size:0.7rem; color:var(--text-muted);">${escapeHtml(q.cat || "Work")} · ${Number(q.min || 25)}m</div>
+            </div>
+            <button type="button" class="nw-icon-btn danger" data-fqs-del="${i}" title="Delete preset">×</button>
+          </div>`
+      )
+      .join("");
+  }
+  document.getElementById("focus-qs-edit-btn")?.addEventListener("click", () => {
+    resetFocusQsForm();
+    renderFocusQsModalList();
+    focusQsModal?.classList.remove("hidden");
+  });
+  document.getElementById("focus-qs-close-btn")?.addEventListener("click", () => focusQsModal?.classList.add("hidden"));
+  document.getElementById("focus-qs-clear-btn")?.addEventListener("click", resetFocusQsForm);
+  focusQsModal?.addEventListener("click", (e) => {
+    if (e.target === focusQsModal) { focusQsModal.classList.add("hidden"); return; }
+    const ed = e.target.closest("[data-fqs-edit]");
+    if (ed) {
+      const idx = Number(ed.getAttribute("data-fqs-edit"));
+      const q = currentFocusQuickStarts[idx];
+      if (!q) return;
+      focusQsEditIdx = idx;
+      if (focusQsFormLbl) focusQsFormLbl.textContent = "EDIT PRESET";
+      if (focusQsSaveBtn) focusQsSaveBtn.textContent = "Update";
+      if (focusQsLabelEl) focusQsLabelEl.value = q.label || "";
+      if (focusQsCatEl) focusQsCatEl.value = q.cat || "Work";
+      if (focusQsMinsEl) focusQsMinsEl.value = String(q.min || 25);
+      return;
+    }
+    const dl = e.target.closest("[data-fqs-del]");
+    if (dl) {
+      const idx = Number(dl.getAttribute("data-fqs-del"));
+      if (currentFocusQuickStarts.length <= 1) return;
+      currentFocusQuickStarts.splice(idx, 1);
+      renderFocusQsModalList();
+      postAction({ action: "focus_set_quick_starts", quick_starts: currentFocusQuickStarts });
+    }
+  });
+  focusQsSaveBtn?.addEventListener("click", () => {
+    const label = String((focusQsLabelEl && focusQsLabelEl.value) || "").trim();
+    const cat = String((focusQsCatEl && focusQsCatEl.value) || "Work");
+    const min = Math.max(1, Math.min(360, Math.round(Number((focusQsMinsEl && focusQsMinsEl.value) || 25))));
+    if (!label) return;
+    const item = { label, cat, min };
+    if (focusQsEditIdx >= 0 && focusQsEditIdx < currentFocusQuickStarts.length) {
+      currentFocusQuickStarts[focusQsEditIdx] = item;
+    } else {
+      currentFocusQuickStarts.push(item);
+    }
+    resetFocusQsForm();
+    renderFocusQsModalList();
+    postAction({ action: "focus_set_quick_starts", quick_starts: currentFocusQuickStarts });
+  });
 })();

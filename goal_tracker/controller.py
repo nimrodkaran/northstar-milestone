@@ -549,6 +549,15 @@ class GoalController:
             self.focus_storage.save(self.focus_state)
             return {"ok": True, "scope": "focus_inline", "message": "Daily focus goal updated.", "render": True}
 
+        if action == "focus_set_quick_starts":
+            from .focus import _normalize_quick_starts
+            raw_qs = payload.get("quick_starts")
+            if not isinstance(raw_qs, list):
+                return {"ok": False, "scope": "focus_inline", "message": "Invalid quick starts.", "render": False}
+            self.focus_state.quick_starts = _normalize_quick_starts(raw_qs)
+            self.focus_storage.save(self.focus_state)
+            return {"ok": True, "scope": "focus_inline", "message": "Quick starts updated.", "render": True}
+
         if action == "lead_add":
             brand = str(payload.get("brand_name", "")).strip()
             if not brand:

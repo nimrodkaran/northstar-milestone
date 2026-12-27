@@ -3879,15 +3879,11 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v238</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v239</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.75rem; color:var(--muted);">
-              <span style="flex-shrink:0;">Last OS push</span>
-              <span id="about-os-push-diag" style="color:var(--text); font-weight:600; text-align:right; word-break:break-word;">None yet</span>
             </div>
             <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
             <button id="btn-settings-backup-json" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Download Backup (JSON)</button>
@@ -4066,10 +4062,13 @@
         </div>
         <button type="button" id="os-hcal-close" class="dial-handoff-close" aria-label="Close">×</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
         <button type="button" class="os-chip-btn" id="os-hcal-prev" style="height:28px; width:28px; padding:0;">‹</button>
         <div id="os-hcal-month" style="font-size:0.86rem; font-weight:800; color:var(--text);"></div>
-        <button type="button" class="os-chip-btn" id="os-hcal-next" style="height:28px; width:28px; padding:0;">›</button>
+        <div style="display:inline-flex; align-items:center; gap:5px;">
+          <button type="button" class="os-chip-btn" id="os-hcal-freeze-mode" style="height:28px; padding:0 9px; font-size:0.68rem;">❄ Freeze</button>
+          <button type="button" class="os-chip-btn" id="os-hcal-next" style="height:28px; width:28px; padding:0;">›</button>
+        </div>
       </div>
       <div id="os-hcal-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;"></div>
       <div id="os-hcal-hint" style="font-size:0.68rem; color:var(--muted); text-align:center;">Tap any past or today date to toggle completion</div>
@@ -5628,11 +5627,6 @@
       if (syncStateKind === "off") {
         dot.className = "sync-dot off";
         lbl.textContent = "Offline · Tap to retry";
-        return;
-      }
-      if (lastOsPushError) {
-        dot.className = "sync-dot off";
-        lbl.textContent = lastOsPushError;
         return;
       }
       if (!lastSyncedAt) {
@@ -10290,41 +10284,14 @@
       } catch (_e) {}
     }
 
-    let lastOsPushError = "";
-    function setOsPushDiag(msg, isErr = false) {
-      const txt = String(msg || "");
-      try { localStorage.setItem("northstar_os_push_diag_v1", txt); } catch (_e) {}
-      const dEl = document.getElementById("about-os-push-diag");
-      if (dEl) {
-        dEl.textContent = txt;
-        dEl.style.color = isErr ? "#f87171" : "#34d399";
-      }
-      lastOsPushError = isErr ? txt.slice(0, 38) : "";
-      updateSyncLabel();
-    }
-    try {
-      const prevDiag = localStorage.getItem("northstar_os_push_diag_v1") || "";
-      const dEl = document.getElementById("about-os-push-diag");
-      if (prevDiag && dEl) {
-        dEl.textContent = prevDiag;
-        dEl.style.color = /^(ERR|CATCH|err|skip)/i.test(prevDiag) ? "#f87171" : "#34d399";
-      }
-    } catch (_e) {}
-
     async function pushOsModule(mod, payload) {
       osState[mod] = payload;
       saveOsCache();
       renderActiveOsModule();
-      if (!isHostedRemote) {
-        setOsPushDiag(`skip: local (${location.hostname || "file"}:${location.port || ""})`, true);
-        return;
-      }
+      if (!isHostedRemote) return;
       const token = await ensureSbToken(false);
       const uid = getJwtUserId(token);
       if (!uid) {
-        const hasSess = Boolean(getSbSession());
-        const tokLen = String(token || "").length;
-        setOsPushDiag(`err: no uid (sess=${hasSess}, tok=${tokLen})`, true);
         showGlobalToast("OS sync blocked: not signed in", false);
         return;
       }
@@ -10349,16 +10316,13 @@
             try { localStorage.setItem(OS_WM_KEY, rAt); } catch (_e) {}
           }
           lastSyncedAt = Date.now();
-          const tStr = new Date().toLocaleTimeString([], { hour12: false });
-          setOsPushDiag(`OK ${mod} ${tStr}${rAt ? "" : " (0 rows)"}`, false);
+          updateSyncLabel();
         } else {
           const errTxt = await res.text().catch(() => "");
-          setOsPushDiag(`ERR ${res.status} ${mod}: ${errTxt.slice(0, 80)}`, true);
           showGlobalToast(`OS push ${res.status}: ${errTxt.slice(0, 60)}`, false);
         }
       } catch (err) {
         const em = (err && err.message) || String(err || "network");
-        setOsPushDiag(`CATCH ${mod}: ${em.slice(0, 80)}`, true);
         showGlobalToast(`OS push error: ${em.slice(0, 60)}`, false);
       }
     }
@@ -10837,6 +10801,7 @@
           const isFuture = iso > today;
           const isToday = iso === today;
           let lv = "";
+          let excCnt = 0;
           if (!isFuture && activeList.length) {
             let sDen = 0;
             let sDone = 0;
@@ -10847,8 +10812,11 @@
                 const target = Math.max(1, Number(h.target_count || 1));
                 const cnt = Number(((h.daily_counts && h.daily_counts[iso]) || 0));
                 if (cnt > 0) sDone += Math.min(1, cnt / target);
+                else if (isHabitExcusedOn(h, iso)) excCnt += 1;
               } else if (isHabitDoneOn(h, iso)) {
                 sDone += 1;
+              } else if (isHabitExcusedOn(h, iso)) {
+                excCnt += 1;
               }
             });
             if (sDen > 0 && sDone > 0) {
@@ -10856,7 +10824,9 @@
               lv = r >= 0.99 ? "l4" : r >= 0.66 ? "l3" : r >= 0.33 ? "l2" : "l1";
             }
           }
-          hmCellsHtml += `<div class="os-hm-cell ${lv}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}" title="${iso}"></div>`;
+          const isFrzHm = !isFuture && excCnt > 0 && !lv;
+          const hmStyle = isFrzHm ? "background:rgba(56,189,248,0.32); box-shadow:inset 0 0 0 1px rgba(56,189,248,0.55);" : "";
+          hmCellsHtml += `<div class="os-hm-cell ${lv}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}" style="${hmStyle}" title="${iso}${excCnt ? ` (${excCnt} frozen)` : ""}"></div>`;
         }
       }
 
@@ -10871,14 +10841,19 @@
         const isCnt = h.habit_type === "count";
         const cells = wkIsos.map((iso) => {
           const done = isHabitDoneOn(h, iso);
+          const frozen = !done && isHabitExcusedOn(h, iso);
           const sched = isHabitScheduledOn(h, iso);
           const isToday = iso === today;
           const isFuture = iso > today;
           const cntVal = isCnt ? Number(((h.daily_counts && h.daily_counts[iso]) || 0)) : 0;
           const partial = isCnt && !done && cntVal > 0;
-          const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done && !partial ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
-          const pStyle = partial ? "background:rgba(52,211,153,0.16); border-color:rgba(52,211,153,0.42); color:var(--sage); font-size:0.62rem; font-variant-numeric:tabular-nums;" : "";
-          const label = done ? "✓" : (partial ? String(cntVal) : (!sched ? "–" : ""));
+          const cls = `os-wk-box${done ? " is-done" : ""}${!sched && !done && !partial && !frozen ? " is-rest" : ""}${isToday ? " is-today" : ""}${isFuture ? " is-future" : ""}`;
+          const pStyle = frozen
+            ? "background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.45); color:#7dd3fc; font-size:0.68rem;"
+            : partial
+              ? "background:rgba(52,211,153,0.16); border-color:rgba(52,211,153,0.42); color:var(--sage); font-size:0.62rem; font-variant-numeric:tabular-nums;"
+              : "";
+          const label = done ? "✓" : (frozen ? "❄" : (partial ? String(cntVal) : (!sched ? "–" : "")));
           return `<button type="button" class="${cls}" style="${pStyle}" data-os-hwk="${esc(h.id)}|${iso}" aria-label="${esc(h.name || "Habit")} ${iso}">${label}</button>`;
         }).join("");
         return `<div class="os-wk-row"><button type="button" class="os-wk-name" data-os-hcal="${esc(h.id)}" style="background:none; border:none; padding:0; text-align:left; cursor:pointer;">${esc(h.name || "Habit")}</button>${cells}</div>`;
@@ -12493,6 +12468,7 @@
 
     // --- Habit Monthly Calendar Modal ---
     let hcalHabitId = null;
+    let hcalFreezeMode = false;
     let hcalY = new Date().getFullYear();
     let hcalM = new Date().getMonth();
     function renderHabitCalGrid() {
@@ -12517,28 +12493,47 @@
         const iso = `${hcalY}-${String(hcalM + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const isFuture = iso > today;
         const isDone = isHabitDoneOn(h, iso);
+        const isFrozen = !isDone && isHabitExcusedOn(h, iso);
         const isSched = isHabitScheduledOn(h, iso);
         const isCnt = h.habit_type === "count";
         const cntVal = isCnt ? Number(((h.daily_counts && h.daily_counts[iso]) || 0)) : 0;
         const partial = isCnt && !isDone && cntVal > 0;
-        if (!isFuture && isSched) { sched += 1; if (isDone) doneCnt += 1; }
+        if (!isFuture && isSched && (!isFrozen || isDone)) { sched += 1; if (isDone) doneCnt += 1; }
         const bg = isDone
           ? "background:var(--sage); color:#0b1912; font-weight:800;"
-          : partial
-            ? "background:rgba(52,211,153,0.2); color:var(--sage); font-weight:700; box-shadow:inset 0 0 0 1px rgba(52,211,153,0.4);"
-            : "background:rgba(255,255,255,0.03); color:#cfcec8; font-weight:600;";
+          : isFrozen
+            ? "background:rgba(56,189,248,0.18); color:#7dd3fc; font-weight:700; box-shadow:inset 0 0 0 1px rgba(56,189,248,0.48);"
+            : partial
+              ? "background:rgba(52,211,153,0.2); color:var(--sage); font-weight:700; box-shadow:inset 0 0 0 1px rgba(52,211,153,0.4);"
+              : "background:rgba(255,255,255,0.03); color:#cfcec8; font-weight:600;";
         const ring = iso === today ? "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.75);" : "";
-        const inner = isCnt && cntVal > 0
-          ? `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;"><span>${day}</span><span style="font-size:0.54rem; font-weight:800; opacity:0.9;">${cntVal}</span></div>`
-          : String(day);
-        html += `<button type="button" data-os-hcal-day="${iso}" ${isFuture ? "disabled" : ""} style="height:36px; width:36px; margin:0 auto; border-radius:8px; border:none; font-size:0.78rem; font-variant-numeric:tabular-nums; cursor:${isFuture ? "default" : "pointer"}; opacity:${isFuture ? "0.25" : (!isSched && !isDone && !partial ? "0.5" : "1")}; display:inline-flex; align-items:center; justify-content:center; ${bg} ${ring}">${inner}</button>`;
+        const inner = isFrozen
+          ? `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;"><span>${day}</span><span style="font-size:0.52rem;">❄</span></div>`
+          : isCnt && cntVal > 0
+            ? `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;"><span>${day}</span><span style="font-size:0.54rem; font-weight:800; opacity:0.9;">${cntVal}</span></div>`
+            : String(day);
+        html += `<button type="button" data-os-hcal-day="${iso}" ${isFuture ? "disabled" : ""} style="height:36px; width:36px; margin:0 auto; border-radius:8px; border:none; font-size:0.78rem; font-variant-numeric:tabular-nums; cursor:${isFuture ? "default" : "pointer"}; opacity:${isFuture ? "0.25" : (!isSched && !isDone && !partial && !isFrozen ? "0.5" : "1")}; display:inline-flex; align-items:center; justify-content:center; ${bg} ${ring}">${inner}</button>`;
       }
       gEl.innerHTML = html;
       const moPct = sched ? Math.round((doneCnt / sched) * 100) : 0;
       if (sEl) sEl.textContent = `${st.cur}d streak · Best ${st.best}d · ${moPct}% this month`;
       const hintEl = document.getElementById("os-hcal-hint");
-      if (hintEl) hintEl.textContent = h.habit_type === "count" ? "Tap any past or today date to log count" : "Tap any past or today date to toggle completion";
+      if (hintEl) {
+        hintEl.textContent = hcalFreezeMode
+          ? "Freeze Mode ON — tap any past or today date to freeze / unfreeze"
+          : (h.habit_type === "count" ? "Tap any past or today date to log count" : "Tap any past or today date to toggle completion");
+      }
+      const fBtn = document.getElementById("os-hcal-freeze-mode");
+      if (fBtn) {
+        fBtn.style.background = hcalFreezeMode ? "rgba(56,189,248,0.18)" : "";
+        fBtn.style.borderColor = hcalFreezeMode ? "rgba(56,189,248,0.5)" : "";
+        fBtn.style.color = hcalFreezeMode ? "#7dd3fc" : "";
+      }
     }
+    document.getElementById("os-hcal-freeze-mode")?.addEventListener("click", () => {
+      hcalFreezeMode = !hcalFreezeMode;
+      renderHabitCalGrid();
+    });
     function openHabitCalModal(hid) {
       hcalHabitId = hid;
       const d = new Date();
@@ -12564,6 +12559,18 @@
       if (!iso) return;
       const hRef = osState.habits.habits.find((x) => x.id === hcalHabitId);
       if (!hRef) return;
+      if (hcalFreezeMode) {
+        const next = JSON.parse(JSON.stringify(osState.habits));
+        const h = next.habits.find((x) => x.id === hcalHabitId);
+        if (!h) return;
+        h.excused_dates = Array.isArray(h.excused_dates) ? h.excused_dates : [];
+        const i = h.excused_dates.indexOf(iso);
+        if (i >= 0) h.excused_dates.splice(i, 1);
+        else { h.excused_dates.push(iso); h.excused_dates.sort(); }
+        await pushOsModule("habits", next);
+        renderHabitCalGrid();
+        return;
+      }
       if (hRef.habit_type === "count") {
         const target = Math.max(1, Number(hRef.target_count || 1));
         const curVal = Number(((hRef.daily_counts && hRef.daily_counts[iso]) || 0));

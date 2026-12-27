@@ -2405,6 +2405,22 @@ input:focus {
 .hm-cell.lv-2 { background: rgba(52, 211, 153, 0.45); }
 .hm-cell.lv-3 { background: rgba(52, 211, 153, 0.72); }
 .hm-cell.lv-4 { background: #34d399; }
+.hm-cell.is-frozen {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.cal-day-btn.frozen {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+#cal-freeze-mode-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
 
 .hm-cell.today-cell {
   border-color: var(--gold);

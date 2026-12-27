@@ -477,11 +477,13 @@ def compute_habits_dashboard(
         if is_future:
             sched = 0
             comp = 0
+            exc = 0
             level = 0
             pct = 0.0
         else:
             sched = sum(1 for h in state.habits if h.is_scheduled_on(d))
             comp = sum(1 for h in state.habits if h.is_completed_on(d))
+            exc = sum(1 for h in state.habits if h.is_scheduled_on(d) and h.is_excused_on(d) and not h.is_completed_on(d))
             ratio_sum = sum(h.progress_ratio_on(d) for h in state.habits if h.is_scheduled_on(d))
             level = _heatmap_intensity(ratio_sum, sched)
             pct = round((ratio_sum / sched) * 100.0, 1) if sched > 0 else 0.0
@@ -492,6 +494,7 @@ def compute_habits_dashboard(
                 "label": d.strftime("%b %d, %Y"),
                 "completed": comp,
                 "scheduled": sched,
+                "excused": exc,
                 "pct": pct,
                 "level": level,
                 "is_today": d == ref_today,
