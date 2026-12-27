@@ -4399,7 +4399,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v299</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v300</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13660,7 +13660,7 @@
       const sessions = osState.focus && Array.isArray(osState.focus.sessions) ? osState.focus.sessions : [];
       const existing = (idx >= 0 && idx < sessions.length) ? sessions[idx] : null;
       fsEditIdx = existing ? idx : -1;
-      fsCat = existing ? (String(existing.category || "Work").trim() || "Work") : (focusCat || "Work");
+      fsCat = existing ? (String(existing.category || "Work").trim() || "Work") : (focusCategory || "Work");
       fsDate = existing ? (String(existing.date || existing.created_at || todayIso()).slice(0, 10) || todayIso()) : todayIso();
       const tEl = document.getElementById("os-fs-title");
       const lEl = document.getElementById("os-fs-label");
