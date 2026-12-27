@@ -337,6 +337,19 @@
     html.theme-light .dp-time-step:active {
       background: rgba(17, 17, 16, 0.08) !important;
     }
+    html.theme-light .os-fkind-wrap {
+      background: #e9e8e1 !important;
+      border-color: rgba(17, 17, 16, 0.08) !important;
+    }
+    html.theme-light [data-os-fkind].is-active {
+      background: #141412 !important;
+      color: #ffffff !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+    html.theme-light [data-os-fkind]:not(.is-active) {
+      background: transparent !important;
+      color: #6b6962 !important;
+    }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
       border-color: rgba(17, 17, 16, 0.12) !important;
@@ -4295,7 +4308,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v281</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v282</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12112,9 +12125,9 @@
               <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="#f5f4f0" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.3s ease;" />
             </svg>
             <div class="os-ring-center" style="gap:10px;">
-              <div style="display:inline-flex; align-items:center; padding:2px; border-radius:999px; background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.07); gap:2px;">
-                <button type="button" data-os-fkind="stopwatch" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "stopwatch" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "stopwatch" ? "var(--text)" : "var(--muted)"};">Stopwatch</button>
-                <button type="button" data-os-fkind="timer" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "timer" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "timer" ? "var(--text)" : "var(--muted)"};">Timer</button>
+              <div class="os-fkind-wrap" style="display:inline-flex; align-items:center; padding:2px; border-radius:999px; background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.07); gap:2px;">
+                <button type="button" class="${focusKind === "stopwatch" ? "is-active" : ""}" data-os-fkind="stopwatch" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "stopwatch" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "stopwatch" ? "var(--text)" : "var(--muted)"};">Stopwatch</button>
+                <button type="button" class="${focusKind === "timer" ? "is-active" : ""}" data-os-fkind="timer" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "timer" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "timer" ? "var(--text)" : "var(--muted)"};">Timer</button>
               </div>
               <div class="os-ring-time" id="os-focus-clock" style="font-size:${dispSec >= 3600 ? "2.15rem" : "2.9rem"}; font-weight:700; letter-spacing:-0.03em; line-height:1; cursor:${focusKind === "timer" ? "pointer" : "default"};">${fmtClockSmart(dispSec)}</div>
               <div class="os-ring-sub" style="font-size:0.58rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; margin-top:-4px; color:${focusRunning ? "var(--sage)" : "var(--muted)"};">${focusRunning ? "Running" : "Ready"}</div>
