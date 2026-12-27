@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v232</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v233</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10257,24 +10257,13 @@
       if (!isHostedRemote) return;
       const now = Date.now();
       if (!force && now - osLastPullAt < 60000) return;
-      let token = await ensureSbToken(false);
-      if (!token) return;
       osLastPullAt = now;
       try {
         const wm = localStorage.getItem(OS_WM_KEY) || "";
         const q = wm
           ? `?select=module,payload,updated_at&updated_at=gt.${encodeURIComponent(wm)}`
           : "?select=module,payload,updated_at";
-        let res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
-          headers: { apikey: getSbKey(), Authorization: `Bearer ${token}` },
-        });
-        if (res.status === 401) {
-          token = await ensureSbToken(true);
-          if (!token) return;
-          res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
-            headers: { apikey: getSbKey(), Authorization: `Bearer ${token}` },
-          });
-        }
+        const res = await sbFetch(`${SB_URL}/rest/v1/northstar_state${q}`);
         if (!res.ok) return;
         const rows = await res.json();
         if (!Array.isArray(rows) || !rows.length) return;
@@ -10296,43 +10285,26 @@
       saveOsCache();
       renderActiveOsModule();
       if (!isHostedRemote) return;
-      let token = await ensureSbToken(false);
-      if (!token) {
-        showGlobalToast("Sign in to sync changes to cloud", true);
-        return;
-      }
+      const token = await ensureSbToken(false);
       const uid = getJwtUserId(token);
       if (!uid) {
-        showGlobalToast("Missing user ID for cloud sync", true);
+        showGlobalToast("OS sync blocked: not signed in", true);
         return;
       }
-      const bodyStr = JSON.stringify({ user_id: uid, module: mod, payload });
       try {
-        let res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
+        const res = await sbFetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
           method: "POST",
           headers: {
-            apikey: getSbKey(),
-            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
             Prefer: "resolution=merge-duplicates,return=representation",
           },
-          body: bodyStr,
+          body: JSON.stringify({
+            user_id: uid,
+            module: mod,
+            payload,
+            updated_at: new Date().toISOString(),
+          }),
         });
-        if (res.status === 401) {
-          token = await ensureSbToken(true);
-          if (token) {
-            res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
-              method: "POST",
-              headers: {
-                apikey: getSbKey(),
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-                Prefer: "resolution=merge-duplicates,return=representation",
-              },
-              body: bodyStr,
-            });
-          }
-        }
         if (res.ok) {
           const rows = await res.json().catch(() => []);
           if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
@@ -10341,10 +10313,11 @@
           lastSyncedAt = Date.now();
           updateSyncLabel();
         } else {
-          showGlobalToast(`Cloud sync failed (${res.status})`, true);
+          const errTxt = await res.text().catch(() => "");
+          showGlobalToast(`OS push ${res.status}: ${errTxt.slice(0, 60)}`, true);
         }
-      } catch (_e) {
-        showGlobalToast("Offline — saved locally", true);
+      } catch (err) {
+        showGlobalToast(`OS push error: ${(err && err.message) || "network"}`, true);
       }
     }
 
