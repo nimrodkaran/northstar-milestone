@@ -120,6 +120,12 @@
       background: rgba(17, 17, 16, 0.08) !important;
       border-color: rgba(17, 17, 16, 0.08) !important;
     }
+    html.theme-light .os-goal-ring-track {
+      stroke: rgba(17, 17, 16, 0.09);
+    }
+    html.theme-light .os-goal-ring-fill {
+      stroke: #059669;
+    }
     html.theme-light .os-hm-cell {
       background: rgba(17, 17, 16, 0.08);
       border-color: rgba(17, 17, 16, 0.06);
@@ -978,6 +984,62 @@
       background: var(--sage);
       border-radius: 999px;
       transition: width 0.25s ease;
+    }
+    .os-goal-hero-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .os-goal-ring-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+    }
+    .os-goal-ring-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      display: block;
+    }
+    .os-goal-ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 9;
+    }
+    .os-goal-ring-fill {
+      fill: none;
+      stroke: url(#osRingGrad);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-dasharray: 314.159;
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .os-goal-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      gap: 1px;
+    }
+    .os-goal-ring-pct {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .os-goal-ring-sub {
+      font-size: 0.46rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      line-height: 1.1;
     }
     .os-habit-row {
       background: #121210;
@@ -4448,7 +4510,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v321</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v322</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11127,9 +11189,28 @@
               <button type="button" class="${goalProgressSrc === "networth" ? "active" : ""}" data-os-gsrc="networth" style="height:20px; padding:0 9px; font-size:0.66rem; font-weight:600;">Net Worth</button>
             </div>
           </div>
-          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
-            <div style="font-size:2.05rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.03em; line-height:1;">${fmtUsd(earned)}</div>
-            <div style="font-size:0.78rem; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums;">of ${fmtUsd(targetAmt)} <span style="margin:0 3px; opacity:0.45;">·</span> <span style="font-weight:700; color:var(--sage);">${pct.toFixed(1)}%</span></div>
+          <div class="os-goal-hero-row">
+            <div class="os-goal-ring-wrap">
+              <svg class="os-goal-ring-svg" viewBox="0 0 130 130" aria-hidden="true">
+                <defs>
+                  <linearGradient id="osRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f5f4f0"/>
+                    <stop offset="100%" stop-color="#34d399"/>
+                  </linearGradient>
+                </defs>
+                <circle class="os-goal-ring-track" cx="65" cy="65" r="50" />
+                <circle class="os-goal-ring-fill" cx="65" cy="65" r="50" style="stroke-dashoffset:${(314.159 * (1 - Math.min(100, Math.max(0, pct)) / 100)).toFixed(2)};" />
+              </svg>
+              <div class="os-goal-ring-center">
+                <span class="os-goal-ring-pct">${pct.toFixed(1)}%</span>
+                <span class="os-goal-ring-sub">${goalProgressSrc === "networth" ? "NET WORTH" : "INCOME"}</span>
+              </div>
+            </div>
+            <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:3px;">
+              <div class="os-eyebrow" style="font-size:0.58rem; letter-spacing:0.08em;">Current ${goalProgressSrc === "networth" ? "Net Worth" : "Income"}</div>
+              <div style="font-size:2.05rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.03em; line-height:1;">${fmtUsd(earned)}</div>
+              <div style="font-size:0.76rem; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums;">of ${fmtUsd(targetAmt)} target</div>
+            </div>
           </div>
           <div class="os-bar-track" style="position:relative; height:5px; overflow:hidden; background:rgba(255,255,255,0.065);">
             <div class="os-bar-fill" style="width:${pct.toFixed(1)}%; height:100%; border-radius:999px; transition:width 0.25s ease;"></div>
