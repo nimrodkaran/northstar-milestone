@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v338</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v339</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8671,7 +8671,7 @@
         closeBulkStatusMenu();
         return;
       }
-      const selArr = (dash && Array.isArray(dash.leads) ? dash.leads : []).filter((l) => selectedLeadIds.has(l.id));
+      const selArr = (dashData && Array.isArray(dashData.leads) ? dashData.leads : []).filter((l) => selectedLeadIds.has(l.id));
       const sharedSt = (selArr.length > 0 && selArr.every((l) => l.status === selArr[0].status)) ? selArr[0].status : "";
       bulkStatusMenu.innerHTML = STATUSES.map((s) => {
         const on = Boolean(sharedSt && sharedSt === s);
