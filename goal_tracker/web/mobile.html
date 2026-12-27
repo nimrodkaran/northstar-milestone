@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v342</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v343</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5958,18 +5958,37 @@
       schedulePhoneNicheDetect();
     }
 
-    document.getElementById("btn-paste-url").addEventListener("click", async () => {
-      const urlEl = document.getElementById("f-url");
+    async function readClipboardText() {
       try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const clip = await navigator.clipboard.readText();
-          if (clip && clip.trim()) {
-            applyCleanUrl(clip);
-            return;
-          }
+        const capClip = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Clipboard;
+        if (capClip && typeof capClip.read === "function") {
+          const res = await capClip.read();
+          if (res && typeof res.value === "string" && res.value.trim()) return res.value;
         }
       } catch (_e) {}
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+          const txt = await navigator.clipboard.readText();
+          if (txt && txt.trim()) return txt;
+        }
+      } catch (_e) {}
+      return "";
+    }
+
+    document.getElementById("btn-paste-url").addEventListener("click", async () => {
+      const urlEl = document.getElementById("f-url");
+      const clip = await readClipboardText();
+      if (clip && clip.trim()) {
+        applyCleanUrl(clip);
+        return;
+      }
       urlEl.focus();
+      try {
+        if (document.execCommand && document.execCommand("paste") && urlEl.value.trim()) {
+          applyCleanUrl(urlEl.value);
+          return;
+        }
+      } catch (_e) {}
       if (urlEl.value.trim()) {
         applyCleanUrl(urlEl.value);
       } else {
@@ -6024,23 +6043,25 @@
 
     document.getElementById("btn-paste-info").addEventListener("click", async () => {
       const infoEl = document.getElementById("f-info");
+      const clip = await readClipboardText();
+      if (clip && clip.trim()) {
+        const cleaned = stripLinkProtocols(clip.trim());
+        const cur = infoEl.value.trim();
+        if (cur && !cur.includes(cleaned)) {
+          infoEl.value = `${cur}\n${cleaned}`;
+        } else {
+          infoEl.value = cleaned;
+        }
+        infoEl.dispatchEvent(new Event("input"));
+        return;
+      }
+      infoEl.focus();
       try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const clip = await navigator.clipboard.readText();
-          if (clip && clip.trim()) {
-            const cleaned = stripLinkProtocols(clip.trim());
-            const cur = infoEl.value.trim();
-            if (cur && !cur.includes(cleaned)) {
-              infoEl.value = `${cur}\n${cleaned}`;
-            } else {
-              infoEl.value = cleaned;
-            }
-            infoEl.dispatchEvent(new Event("input"));
-            return;
-          }
+        if (document.execCommand && document.execCommand("paste") && infoEl.value.trim()) {
+          infoEl.dispatchEvent(new Event("input"));
+          return;
         }
       } catch (_e) {}
-      infoEl.focus();
       showToast("Tap & paste into Contact Info — channel auto-detects.", true);
     });
 
