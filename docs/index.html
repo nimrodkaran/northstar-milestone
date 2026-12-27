@@ -4261,7 +4261,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v275</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v276</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10005,6 +10005,21 @@
           return;
         }
         const openBackdrops = [
+          "os-confirm-backdrop",
+          "os-pick-backdrop",
+          "os-num-backdrop",
+          "os-time-backdrop",
+          "os-date-backdrop",
+          "os-stones-backdrop",
+          "os-goal-backdrop",
+          "os-habit-backdrop",
+          "os-hcal-backdrop",
+          "os-nw-edit-backdrop",
+          "os-recap-backdrop",
+          "os-qs-backdrop",
+          "os-snap-note-backdrop",
+          "notif-lead-backdrop",
+          "deal-modal-backdrop",
           "contact-edit-backdrop",
           "history-backdrop",
           "row-action-backdrop",
@@ -10014,6 +10029,7 @@
           const el = document.getElementById(bid);
           if (el && !el.classList.contains("hidden")) {
             el.classList.add("hidden");
+            if (bid === "os-confirm-backdrop") window.__osConfirmCb = null;
             return;
           }
         }
@@ -10075,6 +10091,21 @@
         return;
       }
       const openBackdrops = [
+        "os-confirm-backdrop",
+        "os-pick-backdrop",
+        "os-num-backdrop",
+        "os-time-backdrop",
+        "os-date-backdrop",
+        "os-stones-backdrop",
+        "os-goal-backdrop",
+        "os-habit-backdrop",
+        "os-hcal-backdrop",
+        "os-nw-edit-backdrop",
+        "os-recap-backdrop",
+        "os-qs-backdrop",
+        "os-snap-note-backdrop",
+        "notif-lead-backdrop",
+        "deal-modal-backdrop",
         "contact-edit-backdrop",
         "history-backdrop",
         "row-action-backdrop",
@@ -10084,6 +10115,7 @@
         const el = document.getElementById(bid);
         if (el && !el.classList.contains("hidden")) {
           el.classList.add("hidden");
+          if (bid === "os-confirm-backdrop") window.__osConfirmCb = null;
           pushNavState(currentMobileTab || "list", listViewMode || "card");
           return;
         }
