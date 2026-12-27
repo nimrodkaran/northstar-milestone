@@ -706,12 +706,22 @@
     const pad = (n) => String(n).padStart(2, "0");
     const clock = `${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
     const base = `Last synced: ${rel} (${clock})`;
+    const osMs = Number((syncInfo && syncInfo.os_last_synced_ms) || 0);
+    let osSuffix = "";
+    if (osMs > 0) {
+      const osDiff = Math.max(0, Math.floor((Date.now() - osMs) / 1000));
+      let osRel = "just now";
+      if (osDiff >= 10 && osDiff < 60) osRel = `${osDiff}s ago`;
+      else if (osDiff >= 60 && osDiff < 3600) osRel = `${Math.floor(osDiff / 60)}m ago`;
+      else if (osDiff >= 3600) osRel = `${Math.floor(osDiff / 3600)}h ago`;
+      osSuffix = ` · OS: ${osRel}`;
+    }
     const pending = Number((syncInfo && syncInfo.pending_count) || 0);
     const pendingSuffix = pending > 0 ? ` · ${pending} pending` : "";
     if (syncInfo && syncInfo.state === "error") {
-      return `${syncInfo.error ? `Sync error: ${syncInfo.error}` : "Sync failed"}${pendingSuffix} · ${base}`;
+      return `${syncInfo.error ? `Sync error: ${syncInfo.error}` : "Sync failed"}${pendingSuffix} · ${base}${osSuffix}`;
     }
-    return `${base}${pendingSuffix}`;
+    return `${base}${osSuffix}${pendingSuffix}`;
   }
 
   function renderLeadsSyncStatus() {

@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v226</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v227</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10303,6 +10303,12 @@
     }
 
     let goalDetailTab = "roadmap"; // "roadmap" | "milestones" | "history"
+    const GOAL_PROG_SRC_KEY = "northstar_goal_progress_src_v1";
+    let goalProgressSrc = "income"; // "income" | "networth"
+    try {
+      const savedSrc = localStorage.getItem(GOAL_PROG_SRC_KEY);
+      if (savedSrc === "networth" || savedSrc === "income") goalProgressSrc = savedSrc;
+    } catch (_e) {}
     function renderGoalModule() {
       const el = document.getElementById("view-goal");
       if (!el) return;
@@ -10313,7 +10319,12 @@
       }
       const targetAmt = Number(g.target_amount || 0);
       const entries = Array.isArray(g.entries) ? g.entries : [];
-      const earned = entries.reduce((sum, e) => sum + Number((e && e.amount) || 0), 0);
+      const incomeEarned = entries.reduce((sum, e) => sum + Number((e && e.amount) || 0), 0);
+      const nwObj = osState.net_worth || {};
+      const nwAssets = (Array.isArray(nwObj.assets) ? nwObj.assets : []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const nwLiabs = (Array.isArray(nwObj.liabilities) ? nwObj.liabilities : []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const netWorthVal = nwAssets - nwLiabs;
+      const earned = goalProgressSrc === "networth" ? Math.max(0, netWorthVal) : incomeEarned;
       const remaining = Math.max(0, targetAmt - earned);
       const pct = targetAmt > 0 ? Math.min(100, (earned / targetAmt) * 100) : 0;
       const tDate = String(g.target_date || "");
@@ -10348,9 +10359,15 @@
           </div>
         </div>
         <div class="os-card" style="gap:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="os-eyebrow">Target Progress</span>
-            <span style="font-size:0.78rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${pct.toFixed(1)}%</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="os-seg os-seg-2" style="height:24px; padding:2px;">
+                <button type="button" class="${goalProgressSrc === "income" ? "active" : ""}" data-os-gsrc="income" style="height:18px; padding:0 7px; font-size:0.64rem;">Income</button>
+                <button type="button" class="${goalProgressSrc === "networth" ? "active" : ""}" data-os-gsrc="networth" style="height:18px; padding:0 7px; font-size:0.64rem;">Net Worth</button>
+              </div>
+              <span style="font-size:0.78rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${pct.toFixed(1)}%</span>
+            </div>
           </div>
           <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
             <div style="font-size:1.85rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-0.025em; line-height:1;">${fmtUsd(earned)}</div>
@@ -11862,6 +11879,13 @@
         if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
         document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
         setTimeout(() => { if (tEl) tEl.focus(); }, 40);
+        return;
+      }
+      const gSrc = e.target.closest("[data-os-gsrc]");
+      if (gSrc) {
+        goalProgressSrc = gSrc.getAttribute("data-os-gsrc") === "networth" ? "networth" : "income";
+        try { localStorage.setItem(GOAL_PROG_SRC_KEY, goalProgressSrc); } catch (_e) {}
+        renderGoalModule();
         return;
       }
       const gTab = e.target.closest("[data-os-gtab]");

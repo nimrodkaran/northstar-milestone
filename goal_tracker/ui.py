@@ -452,6 +452,7 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             sb = getattr(self, "supabase_sync", None)
             if sb is not None and sb.is_configured():
                 sb.pull_async()
+                sb.sync_modules_async()
             elif getattr(self, "cloud_sync", None) is not None:
                 self.cloud_sync.sync_async()
             else:

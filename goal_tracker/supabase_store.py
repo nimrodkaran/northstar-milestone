@@ -107,6 +107,7 @@ class SupabaseLeadsSync:
         self._state_watermark = ""
         self._state_hashes: dict[str, str] = {}
         self._state_sync_busy = False
+        self._state_last_synced_ms = 0
 
     def _load_pending(self) -> None:
         if not self.pending_path.exists():
@@ -268,6 +269,7 @@ class SupabaseLeadsSync:
                 "state": self._last_status if configured else "unconfigured",
                 "last_synced_ms": self._last_synced_ms,
                 "last_synced_at": self._last_synced_iso,
+                "os_last_synced_ms": self._state_last_synced_ms,
                 "error": self._last_error if configured else "",
                 "pending_count": pending,
             }
@@ -774,6 +776,7 @@ class SupabaseLeadsSync:
                         ts = str(pres[0].get("updated_at") or "").strip()
                         if ts and ts > self._state_watermark:
                             self._state_watermark = ts
+            self._state_last_synced_ms = int(time.time() * 1000)
             if changed_local and self.on_local_updated:
                 self.on_local_updated()
             return True
