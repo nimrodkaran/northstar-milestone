@@ -3368,6 +3368,24 @@
       color: var(--text);
       word-break: break-all;
     }
+    .contact-edit-inline {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+      background: transparent !important;
+      border: none !important;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      padding: 2px 0 !important;
+      margin: 0;
+      min-height: 0 !important;
+      box-shadow: none !important;
+    }
+    .contact-edit-row:focus-within {
+      border-color: var(--gold) !important;
+    }
     .contact-edit-wa-btn {
       width: 28px;
       height: 28px;
@@ -4425,7 +4443,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v316</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v317</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9763,7 +9781,7 @@
           : "";
         return `
         <div class="contact-edit-row">
-          <span style="flex:1; min-width:0; word-break:break-all;">${esc(entry)}</span>
+          <input type="text" class="contact-edit-inline" data-contact-edit-idx="${idx}" value="${esc(entry)}" autocomplete="off" aria-label="Edit contact entry" />
           ${waBtn}
           <button type="button" class="contact-edit-del" data-contact-del-idx="${idx}" aria-label="Remove contact entry" title="Remove"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
         </div>`;
@@ -9909,6 +9927,29 @@
           await persistContactEditChanges("Removed contact");
         }
       };
+    });
+
+    contactEditListEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.classList.contains("contact-edit-inline")) {
+        e.preventDefault();
+        e.target.blur();
+      }
+    });
+    contactEditListEl.addEventListener("focusout", async (e) => {
+      const inp = e.target.closest(".contact-edit-inline");
+      if (!inp) return;
+      const idx = Number(inp.getAttribute("data-contact-edit-idx"));
+      if (!Number.isInteger(idx) || idx < 0 || idx >= contactEditEntries.length) return;
+      const cleaned = cleanContactEntry(inp.value);
+      if (!cleaned) {
+        inp.value = contactEditEntries[idx];
+        return;
+      }
+      if (cleaned !== contactEditEntries[idx]) {
+        contactEditEntries[idx] = cleaned;
+        renderContactEditList();
+        await persistContactEditChanges("Updated contact");
+      }
     });
 
     document.getElementById("btn-contact-add-item").addEventListener("click", async () => {
