@@ -668,7 +668,91 @@
     }
     .sync-dot.live { background: var(--sage); }
     .sync-dot.busy { background: var(--gold); }
+    .sync-dot.pending { background: #f59e0b; }
     .sync-dot.off { background: var(--red); }
+    #ptr-indicator {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translate(-50%, -64px);
+      z-index: 220;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(24, 24, 21, 0.96);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    #ptr-indicator.is-visible { opacity: 1; }
+    html.theme-light #ptr-indicator {
+      background: rgba(255, 255, 255, 0.97);
+      border-color: rgba(17, 17, 16, 0.14);
+      color: #141412;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    }
+    #os-focus-live-pill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 66;
+      height: 34px;
+      padding: 0 5px 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(20, 20, 18, 0.96);
+      color: var(--sage);
+      font-size: 0.76rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #os-focus-live-pill.hidden { display: none !important; }
+    #os-focus-live-jump {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      cursor: pointer;
+    }
+    #os-focus-live-pause {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--sage);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    html.theme-light #os-focus-live-pill {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(5, 150, 105, 0.38);
+      color: #059669;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    html.theme-light #os-focus-live-pause {
+      background: rgba(5, 150, 105, 0.1);
+      border-color: rgba(5, 150, 105, 0.32);
+      color: #059669;
+    }
     .mini-btn.is-copied,
     .sheet-edit-link.is-copied {
       border-color: rgba(52, 211, 153, 0.55) !important;
@@ -4578,7 +4662,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v328</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v329</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4731,10 +4815,14 @@
     <span id="os-undo-msg" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Updated</span>
     <button type="button" id="os-undo-btn" style="height:26px; padding:0 11px; border-radius:999px; border:none; background:#f5f4f0; color:#11110f; font-size:0.74rem; font-weight:800; cursor:pointer; flex-shrink:0;">Undo</button>
   </div>
-  <button type="button" id="os-focus-live-pill" class="hidden" style="position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:66; height:32px; padding:0 13px; border-radius:999px; border:1px solid rgba(52,211,153,0.45); background:rgba(20,20,18,0.96); color:var(--sage); font-size:0.76rem; font-weight:800; font-variant-numeric:tabular-nums; box-shadow:0 10px 26px rgba(0,0,0,0.55); display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
-    <span style="width:7px; height:7px; border-radius:999px; background:var(--sage);"></span>
-    <span id="os-focus-live-txt">Focus · 25:00</span>
-  </button>
+  <div id="ptr-indicator" aria-hidden="true"><span>↻</span><span id="ptr-label">Pull to refresh</span></div>
+  <div id="os-focus-live-pill" class="hidden" role="status">
+    <button type="button" id="os-focus-live-jump" aria-label="Open Focus timer">
+      <span style="width:7px; height:7px; border-radius:999px; background:currentColor;"></span>
+      <span id="os-focus-live-txt">Focus · 25:00</span>
+    </button>
+    <button type="button" id="os-focus-live-pause" aria-label="Pause Focus timer">Pause</button>
+  </div>
   <div id="os-stones-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
     <div class="os-num-card" style="max-width:360px; max-height:86vh; overflow-y:auto;">
       <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
@@ -6354,19 +6442,44 @@
 
     let lastSyncedAt = 0;
     let syncStateKind = "idle";
+    const OS_PENDING_KEY = "northstar_os_pending_mods_v1";
+    function getPendingOsMods() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(OS_PENDING_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch (_e) { return []; }
+    }
+    function setPendingOsMods(list) {
+      const uniq = [...new Set((Array.isArray(list) ? list : []).filter(Boolean))];
+      try { localStorage.setItem(OS_PENDING_KEY, JSON.stringify(uniq)); } catch (_e) {}
+      return uniq;
+    }
+    function markOsPending(mod, pending) {
+      const cur = new Set(getPendingOsMods());
+      if (pending) cur.add(mod);
+      else cur.delete(mod);
+      setPendingOsMods([...cur]);
+      updateSyncLabel();
+    }
 
     function updateSyncLabel() {
       const lbl = document.getElementById("sync-label");
       const dot = document.getElementById("sync-dot");
       if (!lbl || !dot) return;
+      const pendCount = getPendingOsMods().length;
       if (syncStateKind === "busy") {
         dot.className = "sync-dot busy";
         lbl.textContent = "Syncing...";
         return;
       }
       if (syncStateKind === "off") {
-        dot.className = "sync-dot off";
-        lbl.textContent = "Offline · Tap to retry";
+        dot.className = pendCount ? "sync-dot pending" : "sync-dot off";
+        lbl.textContent = pendCount ? `Offline · ${pendCount} pending` : "Offline · Tap to retry";
+        return;
+      }
+      if (pendCount > 0) {
+        dot.className = "sync-dot pending";
+        lbl.textContent = `${pendCount} pending · Tap to sync`;
         return;
       }
       if (!lastSyncedAt) {
@@ -6379,6 +6492,15 @@
       dot.className = "sync-dot live";
       lbl.textContent = `${ago} · ↻`;
     }
+    window.addEventListener("online", () => {
+      syncStateKind = "idle";
+      updateSyncLabel();
+      if (typeof flushPendingOsMods === "function") flushPendingOsMods();
+    });
+    window.addEventListener("offline", () => {
+      syncStateKind = "off";
+      updateSyncLabel();
+    });
 
     document.getElementById("btn-sync-status").addEventListener("click", async () => {
       const osTabLabels = {
@@ -10303,9 +10425,32 @@
       const returnToSettings = localStorage.getItem("northstar_return_settings_once_v1") === "1";
       const sp = new URLSearchParams(window.location.search || "");
       const sharedCombined = [sp.get("share_title"), sp.get("share_text"), sp.get("share_url")].filter(Boolean).join(" ").trim();
+      const shortcutParam = String(sp.get("shortcut") || "").trim().toLowerCase();
       if (sharedCombined) {
         try { history.replaceState(null, "", window.location.pathname); } catch (_e) {}
         setTimeout(() => handleIncomingShare(sharedCombined), 120);
+      } else if (shortcutParam) {
+        try { history.replaceState(null, "", window.location.pathname); } catch (_e) {}
+        setTimeout(() => {
+          if (shortcutParam === "add") {
+            switchMobileTab("add");
+          } else if (shortcutParam === "tocall") {
+            listStatusFilter = "To Call";
+            if (typeof renderKpis === "function") renderKpis();
+            if (typeof renderLeadsList === "function") renderLeadsList();
+            switchMobileTab("list");
+          } else if (shortcutParam === "habits") {
+            habitsSubTab = "today";
+            switchMobileTab("habits");
+          } else if (shortcutParam === "focus") {
+            focusSubTab = "timer";
+            switchMobileTab("focus");
+            if (typeof focusRunning !== "undefined" && !focusRunning && typeof startFocusInterval === "function") {
+              startFocusInterval();
+              if (typeof renderFocusModule === "function") renderFocusModule();
+            }
+          }
+        }, 120);
       } else if (returnToSettings) {
         try { localStorage.removeItem("northstar_return_settings_once_v1"); } catch (_e) {}
         if (typeof refreshSettingsPageUI === "function") refreshSettingsPageUI();
@@ -11124,14 +11269,32 @@
       } catch (_e) {}
     }
 
+    async function flushPendingOsMods() {
+      if (!isHostedRemote || (navigator && navigator.onLine === false)) return;
+      const pend = getPendingOsMods();
+      if (!pend.length) return;
+      for (const mod of pend) {
+        if (osState && osState[mod] != null) {
+          await pushOsModule(mod, osState[mod]);
+        } else {
+          markOsPending(mod, false);
+        }
+      }
+    }
+
     async function pushOsModule(mod, payload) {
       osState[mod] = payload;
       saveOsCache();
       renderActiveOsModule();
       if (!isHostedRemote) return;
+      if (navigator && navigator.onLine === false) {
+        markOsPending(mod, true);
+        return;
+      }
       const token = await ensureSbToken(false);
       const uid = getJwtUserId(token);
       if (!uid) {
+        markOsPending(mod, true);
         showGlobalToast("OS sync blocked: not signed in", false);
         return;
       }
@@ -11155,13 +11318,16 @@
           if (rAt) {
             try { localStorage.setItem(OS_WM_KEY, rAt); } catch (_e) {}
           }
+          markOsPending(mod, false);
           lastSyncedAt = Date.now();
           updateSyncLabel();
         } else {
+          markOsPending(mod, true);
           const errTxt = await res.text().catch(() => "");
           showGlobalToast(`OS push ${res.status}: ${errTxt.slice(0, 60)}`, false);
         }
       } catch (err) {
+        markOsPending(mod, true);
         const em = (err && err.message) || String(err || "network");
         showGlobalToast(`OS push error: ${em.slice(0, 60)}`, false);
       }
@@ -13533,10 +13699,75 @@
       showHabitUndoToast(toastMsg, prevToggleSnap);
     });
 
-    // --- Active Focus Pill click ---
-    document.getElementById("os-focus-live-pill")?.addEventListener("click", () => {
+    // --- Active Focus Pill click + inline Pause ---
+    document.getElementById("os-focus-live-jump")?.addEventListener("click", () => {
       switchMobileTab("focus");
     });
+    document.getElementById("os-focus-live-pause")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (focusRunning) {
+        tickFocusTimer();
+        stopFocusInterval();
+        renderFocusModule();
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (_e) {}
+        showGlobalToast("Focus paused", false);
+      }
+    });
+
+    // --- Pull-to-refresh gesture ---
+    (() => {
+      const ind = document.getElementById("ptr-indicator");
+      const lbl = document.getElementById("ptr-label");
+      if (!ind || !lbl) return;
+      let startY = 0;
+      let startX = 0;
+      let pulling = false;
+      let ready = false;
+      const THRESHOLD = 68;
+      const hasOpenOverlay = () => Boolean(
+        document.querySelector(".notif-lead-backdrop:not(.hidden), .modal-backdrop:not(.hidden), .app-sheet:not(.hidden)") ||
+        document.body.classList.contains("sheet-mode-active")
+      );
+      window.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || window.scrollY > 2 || hasOpenOverlay()) {
+          pulling = false;
+          return;
+        }
+        startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+        pulling = true;
+        ready = false;
+      }, { passive: true });
+      window.addEventListener("touchmove", (e) => {
+        if (!pulling || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        if (dy <= 8 || dx > dy * 0.8 || window.scrollY > 2) {
+          ind.classList.remove("is-visible");
+          ind.style.transform = "translate(-50%, -64px)";
+          ready = false;
+          return;
+        }
+        const dist = Math.min(92, dy * 0.55);
+        ind.classList.add("is-visible");
+        ind.style.transform = `translate(-50%, ${Math.round(dist - 52)}px)`;
+        ready = dy >= THRESHOLD;
+        lbl.textContent = ready ? "Release to sync" : "Pull to refresh";
+      }, { passive: true });
+      window.addEventListener("touchend", () => {
+        if (!pulling) return;
+        pulling = false;
+        ind.classList.remove("is-visible");
+        ind.style.transform = "translate(-50%, -64px)";
+        if (ready) {
+          ready = false;
+          if (navigator.vibrate) try { navigator.vibrate(12); } catch (_e) {}
+          const syncBtn = document.getElementById("btn-sync-status");
+          if (typeof flushPendingOsMods === "function") flushPendingOsMods();
+          if (syncBtn) syncBtn.click();
+        }
+      }, { passive: true });
+    })();
 
     // --- Goal Stepping Stones Modal ---
     let stEditIdx = -1;

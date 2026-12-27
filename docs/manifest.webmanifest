@@ -17,5 +17,31 @@
       "text": "share_text",
       "url": "share_url"
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Add Lead",
+      "short_name": "+ Lead",
+      "url": "./?shortcut=add",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "To Call",
+      "short_name": "To Call",
+      "url": "./?shortcut=tocall",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Habits Today",
+      "short_name": "Habits",
+      "url": "./?shortcut=habits",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Start Focus",
+      "short_name": "Focus",
+      "url": "./?shortcut=focus",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }
