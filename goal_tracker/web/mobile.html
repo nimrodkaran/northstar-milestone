@@ -388,21 +388,16 @@
     html.theme-light .kpi-card [style*="color:#a78bfa"],
     html.theme-light .kpi-card [style*="color: #a78bfa"] { color: #6d28d9 !important; }
     html.theme-light .kpi-card.kpi-amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
-    body.os-module-active header {
-      border-bottom: none;
+    .os-hdr-subtabs { display: none; }
+    body.os-module-active .os-hdr-subtabs { display: block; }
+    .tabs.os-hdr-tabs-2 {
+      grid-template-columns: repeat(2, 1fr);
     }
-    .os-subtabs-sticky {
-      position: sticky;
-      top: calc(var(--hdr-h, 58px) - 1px);
-      z-index: 20;
-      background: #181816;
-      margin: -6px -14px 0;
-      padding: 2px 14px 10px;
-      border-bottom: 1px solid var(--border);
+    .tabs.os-hdr-tabs-2 .tab-slider {
+      width: calc(50% - 3px);
     }
-    html.theme-light .os-subtabs-sticky {
-      background: #ffffff;
-      border-bottom-color: var(--border);
+    .tabs.os-hdr-tabs-2[data-active-idx="1"] .tab-slider {
+      transform: translateX(100%);
     }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
@@ -838,7 +833,7 @@
     }
     body.sheet-mode-active .sheet-wrap { margin-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     .os-page {
-      padding: 0 0 24px;
+      padding: 6px 0 24px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -3999,6 +3994,13 @@
         <button id="tab-analytics" class="tab-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></button>
       </div>
     </div>
+    <div id="os-header-subtabs" class="tabs-outer os-hdr-subtabs">
+      <div id="os-header-subtabs-seg" class="tabs os-hdr-tabs-2" role="tablist" data-active-idx="0">
+        <span class="tab-slider" aria-hidden="true"></span>
+        <button id="os-hdr-tab-0" class="tab-btn active" type="button">Overview</button>
+        <button id="os-hdr-tab-1" class="tab-btn" type="button">Roadmap</button>
+      </div>
+    </div>
   </header>
 
   <div class="shell">
@@ -4362,7 +4364,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v289</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v290</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10936,13 +10938,7 @@
       const stones = Array.isArray(g.stepping_stones) ? g.stepping_stones : [];
 
       let nextMarked = false;
-      const goalTopTabs = `
-        <div class="os-subtabs-sticky">
-          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
-            <button type="button" class="${goalSubTab === "overview" ? "active" : ""}" data-os-gsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
-            <button type="button" class="${goalSubTab === "roadmap" ? "active" : ""}" data-os-gsubtab="roadmap" style="height:30px; font-size:0.78rem; font-weight:700;">Roadmap</button>
-          </div>
-        </div>`;
+      const goalTopTabs = "";
 
       el.innerHTML = goalSubTab === "overview" ? `${goalTopTabs}
         <div class="os-card">
@@ -11466,14 +11462,7 @@
           <div class="os-wk-table">${wkHeadHtml}${wkRowsHtml}</div>
         </div>` : ""}`;
 
-      el.innerHTML = `
-        <div class="os-subtabs-sticky">
-          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
-            <button type="button" class="${habitSubTab === "today" ? "active" : ""}" data-os-htab="today" style="height:30px; font-size:0.78rem; font-weight:700;">Today</button>
-            <button type="button" class="${habitSubTab === "stats" ? "active" : ""}" data-os-htab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
-          </div>
-        </div>
-        ${habitSubTab === "stats" ? statsCardsHtml : todayCardHtml}`;
+      el.innerHTML = `${habitSubTab === "stats" ? statsCardsHtml : todayCardHtml}`;
     }
 
     const NW_ASSET_CATS = ["Cash", "Bank Balances", "Stocks", "Mutual Funds", "Cryptocurrency", "Real Estate", "Business Equity", "Other Investments", "Other Valuable Assets"];
@@ -11521,13 +11510,7 @@
       };
       const hasCurSnap = snaps.some((s) => s.month_key === curMoKey);
 
-      const nwTopTabs = `
-        <div class="os-subtabs-sticky">
-          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
-            <button type="button" class="${nwSubTab === "overview" ? "active" : ""}" data-os-nwsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
-            <button type="button" class="${nwSubTab === "history" ? "active" : ""}" data-os-nwsubtab="history" style="height:30px; font-size:0.78rem; font-weight:700;">History</button>
-          </div>
-        </div>`;
+      const nwTopTabs = "";
 
       el.innerHTML = nwSubTab === "overview" ? `${nwTopTabs}
         <div class="os-card" style="gap:9px;">
@@ -12260,14 +12243,7 @@
           }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No sessions logged yet. Start the timer to log one!</div>`}
         </div>`;
 
-      el.innerHTML = `
-        <div class="os-subtabs-sticky">
-          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
-            <button type="button" class="${focusSubTab === "timer" ? "active" : ""}" data-os-fsubtab="timer" style="height:30px; font-size:0.78rem; font-weight:700;">Timer</button>
-            <button type="button" class="${focusSubTab === "stats" ? "active" : ""}" data-os-fsubtab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
-          </div>
-        </div>
-        ${focusSubTab === "stats" ? statsTabHtml : timerTabHtml}`;
+      el.innerHTML = `${focusSubTab === "stats" ? statsTabHtml : timerTabHtml}`;
     }
 
     function syncOsHdrHeight() {
@@ -12283,8 +12259,48 @@
       if (hdrEl) new ResizeObserver(syncOsHdrHeight).observe(hdrEl);
     }
 
+    const OS_HDR_SUBTABS_CFG = {
+      goal: { labels: ["Overview", "Roadmap"], keys: ["overview", "roadmap"] },
+      habits: { labels: ["Today", "Stats"], keys: ["today", "stats"] },
+      networth: { labels: ["Overview", "History"], keys: ["overview", "history"] },
+      focus: { labels: ["Timer", "Stats"], keys: ["timer", "stats"] },
+    };
+    function syncOsHeaderSubtabs() {
+      const cfg = OS_HDR_SUBTABS_CFG[currentMobileTab];
+      const seg = document.getElementById("os-header-subtabs-seg");
+      const b0 = document.getElementById("os-hdr-tab-0");
+      const b1 = document.getElementById("os-hdr-tab-1");
+      if (!cfg || !seg || !b0 || !b1) return;
+      b0.textContent = cfg.labels[0];
+      b1.textContent = cfg.labels[1];
+      let curKey = cfg.keys[0];
+      if (currentMobileTab === "goal") curKey = goalSubTab;
+      else if (currentMobileTab === "habits") curKey = habitSubTab;
+      else if (currentMobileTab === "networth") curKey = nwSubTab;
+      else if (currentMobileTab === "focus") curKey = focusSubTab;
+      const idx = curKey === cfg.keys[1] ? 1 : 0;
+      seg.setAttribute("data-active-idx", String(idx));
+      b0.classList.toggle("active", idx === 0);
+      b1.classList.toggle("active", idx === 1);
+    }
+    document.getElementById("os-header-subtabs-seg")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const idx = btn.id === "os-hdr-tab-1" ? 1 : 0;
+      const cfg = OS_HDR_SUBTABS_CFG[currentMobileTab];
+      if (!cfg) return;
+      const val = cfg.keys[idx];
+      if (currentMobileTab === "goal") { goalSubTab = val; renderGoalModule(); }
+      else if (currentMobileTab === "habits") { habitSubTab = val; renderHabitsModule(); }
+      else if (currentMobileTab === "networth") { nwSubTab = val; renderNetWorthModule(); }
+      else if (currentMobileTab === "focus") { focusSubTab = val; renderFocusModule(); }
+      syncOsHeaderSubtabs();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+
     function renderActiveOsModule() {
       syncOsHdrHeight();
+      syncOsHeaderSubtabs();
       if (currentMobileTab === "goal") renderGoalModule();
       else if (currentMobileTab === "habits") renderHabitsModule();
       else if (currentMobileTab === "networth") renderNetWorthModule();
