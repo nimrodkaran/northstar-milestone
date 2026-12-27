@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v247</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v248</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11092,6 +11092,7 @@
       { label: "Design", cat: "Design", min: 60 },
     ];
     let focusKind = "timer"; // "timer" | "stopwatch"
+    let focusSubTab = "timer"; // "timer" | "stats"
     let focusPresetMin = 25;
     let focusRemainSec = 25 * 60;
     let focusElapsedSec = 0;
@@ -11497,7 +11498,7 @@
       const ringOffset = ringCirc * (1 - timerPct);
       const recent = st.sessions.map((s, idx) => ({ s, idx })).slice(-8).reverse();
       const catEntries = Object.entries(st.byCat).sort((a, b) => b[1] - a[1]);
-      el.innerHTML = `
+      const timerTabHtml = `
         <div class="os-card" style="gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="os-eyebrow">Today's Goal</span>
@@ -11554,7 +11555,9 @@
           <div style="display:flex; flex-direction:column; gap:6px;">
             ${getFocusQuickStarts().map((q) => `<button type="button" class="os-btn-ghost" style="width:100%; height:34px; font-weight:700;" data-os-fquick="${esc(q.label)}|${esc(q.cat)}|${q.min}">${esc(q.label)} · ${q.min}m</button>`).join("")}
           </div>
-        </div>
+        </div>`;
+
+      const statsTabHtml = `
         ${catEntries.length ? `
         <div class="os-card" style="padding:13px 0 4px;">
           <div class="os-eyebrow" style="padding:0 13px 6px;">Time by Category (7D)</div>
@@ -11566,7 +11569,7 @@
         <div class="os-card" style="padding:13px 0 4px;">
           <div class="os-eyebrow" style="padding:0 13px 6px;">Recent Sessions</div>
           ${recent.length ? recent.map(({ s, idx }) => {
-            const dTxt = String(s.date || s.created_at || "").slice(0, 10);
+            const dTxt = fmtDmy(String(s.date || s.created_at || "").slice(0, 10));
             const tTxt = String(s.created_at || "").length >= 16 ? String(s.created_at).slice(11, 16) : "";
             const lbl = focusSessLabel(s);
             const cat = String(s.category || "Work").trim();
@@ -11580,8 +11583,15 @@
                 <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-fdel="${idx}" aria-label="Delete session">×</button>
               </div>
             </div>`;
-          }).join("") : `<div class="os-empty-hint">No sessions logged yet. Start the timer above!</div>`}
+          }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No sessions logged yet. Start the timer to log one!</div>`}
         </div>`;
+
+      el.innerHTML = `
+        <div class="os-seg os-seg-2" style="height:36px; padding:3px; border-radius:11px; margin-bottom:2px;">
+          <button type="button" class="${focusSubTab === "timer" ? "active" : ""}" data-os-fsubtab="timer" style="height:28px; font-size:0.78rem; font-weight:700;">Timer</button>
+          <button type="button" class="${focusSubTab === "stats" ? "active" : ""}" data-os-fsubtab="stats" style="height:28px; font-size:0.78rem; font-weight:700;">Stats &amp; Log</button>
+        </div>
+        ${focusSubTab === "stats" ? statsTabHtml : timerTabHtml}`;
     }
 
     function renderActiveOsModule() {
@@ -11687,6 +11697,12 @@
           const lbl = fcBtn.querySelector("span");
           if (lbl) lbl.textContent = focusCategory;
         });
+        return;
+      }
+      const fSubTab = e.target.closest("[data-os-fsubtab]");
+      if (fSubTab) {
+        focusSubTab = fSubTab.getAttribute("data-os-fsubtab") === "stats" ? "stats" : "timer";
+        renderFocusModule();
         return;
       }
       const kBtn = e.target.closest("[data-os-fkind]");
