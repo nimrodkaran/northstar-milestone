@@ -2272,76 +2272,117 @@ input:focus {
 
 .matrix-table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 6px;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.matrix-table thead {
+  background: transparent;
 }
 
 .matrix-table th {
-  font-family: var(--font-mono);
-  font-size: 0.67rem;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 600;
   color: var(--text-muted);
   text-align: center;
-  padding: 0 4px 6px;
+  padding: 2px 3px 8px;
+  line-height: 1.15;
+  background: transparent;
+  border: none;
 }
 
 .matrix-table th:first-child {
   text-align: left;
-  padding-left: 4px;
+  padding-left: 2px;
+  letter-spacing: 0.06em;
+  font-weight: 700;
 }
 
 .matrix-table th.today-col {
-  color: var(--gold);
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.matrix-table tbody tr {
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
 }
 
 .matrix-habit-name {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
   color: var(--text-primary);
-  padding: 4px 10px 4px 4px;
-  max-width: 180px;
+  padding: 7px 8px 7px 2px;
+  max-width: 170px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.matrix-habit-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  text-align: left;
+}
+.matrix-habit-btn:hover { color: #34d399; }
+.matrix-cal-icon { display: none; }
+
 .matrix-cell-td {
   text-align: center;
-  padding: 2px 4px;
+  padding: 6px 2px;
+  width: 34px;
 }
 
 .matrix-btn {
-  width: 30px;
-  height: 28px;
-  border-radius: 7px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-inset);
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: transparent;
+  font-size: 0.7rem;
+  font-weight: 800;
   cursor: pointer;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   transition: all 0.12s ease;
 }
 
 .matrix-btn:hover {
-  border-color: var(--border-strong);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
-.matrix-btn.today-box {
-  border-color: var(--gold-border);
+.matrix-btn.today-box:not(.done) {
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .matrix-btn.done {
-  background: var(--sage-deep);
+  background: var(--sage);
   border-color: var(--sage);
-  color: #111110;
+  color: #0b0b0a;
+}
+
+.matrix-btn.excused {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #38bdf8;
 }
 
 .matrix-btn.unscheduled {
-  opacity: 0.35;
   border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 /* Consistency Overview & Heatmap */
