@@ -4261,7 +4261,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v274</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v275</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12998,12 +12998,12 @@
       if (!listEl) return;
       const stones = (osState.goal && Array.isArray(osState.goal.stepping_stones)) ? osState.goal.stepping_stones : [];
       listEl.innerHTML = stones.length ? stones.map((st, i) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:#121210; border:1px solid rgba(255,255,255,0.07);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:var(--inset, #121210); border:1px solid var(--border);">
           <div style="min-width:0; flex:1; cursor:pointer;" data-os-st-edit="${i}">
             <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(st.title || "")}</div>
             <div style="font-size:0.68rem; color:var(--muted);">${fmtUsd(st.amount)} · ${esc(fmtDmy(st.target_date) || "No date")}</div>
           </div>
-          <button type="button" data-os-st-del="${i}" aria-label="Delete stone" style="width:26px; height:26px; border-radius:7px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); cursor:pointer;">×</button>
+          <button type="button" data-os-st-del="${i}" aria-label="Delete stone" style="width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:7px; border:none; background:transparent; color:var(--muted); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
         </div>`).join("") : `<div style="font-size:0.76rem; color:var(--muted); padding:4px 0;">No stepping stones yet.</div>`;
     }
     function resetStoneForm() {
@@ -13076,11 +13076,25 @@
       const delEl = e.target.closest("[data-os-st-del]");
       if (delEl && osState.goal && Array.isArray(osState.goal.stepping_stones)) {
         const idx = Number(delEl.getAttribute("data-os-st-del"));
-        const next = JSON.parse(JSON.stringify(osState.goal));
-        next.stepping_stones.splice(idx, 1);
-        resetStoneForm();
-        await pushOsModule("goal", next);
-        renderStonesModalList();
+        const item = osState.goal.stepping_stones[idx];
+        if (!item) return;
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
+        if (tEl) tEl.textContent = "Delete Milestone?";
+        if (sEl) sEl.textContent = `Remove "${item.title || "Milestone"}" (${fmtUsd(item.amount)})?`;
+        if (okEl) okEl.textContent = "Delete";
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          if (!osState.goal || !Array.isArray(osState.goal.stepping_stones) || idx >= osState.goal.stepping_stones.length) return;
+          const next = JSON.parse(JSON.stringify(osState.goal));
+          next.stepping_stones.splice(idx, 1);
+          resetStoneForm();
+          await pushOsModule("goal", next);
+          renderStonesModalList();
+          showGlobalToast("Milestone deleted", false);
+        };
       }
     });
 
