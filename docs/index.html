@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v245</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v246</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10580,6 +10580,7 @@
     }
 
     let habitFilterCat = "All";
+    let habitSubTab = "today";
     function parseIsoLocal(iso) {
       const [y, m, d] = String(iso || "").split("-").map(Number);
       return new Date(y || 2026, (m || 1) - 1, d || 1);
@@ -10864,7 +10865,7 @@
         return `<div class="os-wk-row"><button type="button" class="os-wk-name" data-os-hcal="${esc(h.id)}" style="background:none; border:none; padding:0; text-align:left; cursor:pointer;">${esc(h.name || "Habit")}</button>${cells}</div>`;
       }).join("");
 
-      el.innerHTML = `
+      const todayCardHtml = `
         <div class="os-card" style="padding:0; gap:0; overflow:hidden;">
           <div style="padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; border-bottom:1px solid rgba(255,255,255,0.065);">
             <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
@@ -10878,7 +10879,9 @@
             </div>
           </div>
           <div class="os-habit-list" style="border:none; border-radius:0; background:transparent;">${rowsHtml || `<div class="os-empty-hint" style="padding:14px;">No active habits in this category.</div>`}</div>
-        </div>
+        </div>`;
+
+      const statsCardsHtml = `
         <div class="os-card" style="gap:10px;">
           <div class="os-eyebrow">Consistency Overview</div>
           <div class="os-stat-rail is-3">
@@ -10901,6 +10904,13 @@
           </div>
           <div class="os-wk-table">${wkHeadHtml}${wkRowsHtml}</div>
         </div>` : ""}`;
+
+      el.innerHTML = `
+        <div class="os-seg os-seg-2" style="height:36px; padding:3px; border-radius:11px; margin-bottom:2px;">
+          <button type="button" class="${habitSubTab === "today" ? "active" : ""}" data-os-htab="today" style="height:28px; font-size:0.78rem; font-weight:700;">Today</button>
+          <button type="button" class="${habitSubTab === "stats" ? "active" : ""}" data-os-htab="stats" style="height:28px; font-size:0.78rem; font-weight:700;">Stats &amp; History</button>
+        </div>
+        ${habitSubTab === "stats" ? statsCardsHtml : todayCardHtml}`;
     }
 
     const NW_ASSET_CATS = ["Cash", "Bank", "Investments", "Equity", "Other"];
@@ -12283,6 +12293,12 @@
         const hid = editBtn.getAttribute("data-os-hedit");
         const h = osState.habits.habits.find((x) => x.id === hid);
         if (h) openHabitFormModal(h);
+        return;
+      }
+      const tabBtn = e.target.closest("[data-os-htab]");
+      if (tabBtn) {
+        habitSubTab = tabBtn.getAttribute("data-os-htab") === "stats" ? "stats" : "today";
+        renderHabitsModule();
         return;
       }
       const catBtn = e.target.closest("[data-os-hcat]");
