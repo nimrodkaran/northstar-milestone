@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v340</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v341</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6127,9 +6127,40 @@
       closeFormDropdowns();
     });
 
+    function getLearnedNiches() {
+      const counts = new Map();
+      const casings = new Map();
+      const leads = (typeof dashData !== "undefined" && dashData && Array.isArray(dashData.leads)) ? dashData.leads : [];
+      for (const l of leads) {
+        const raw = String((l && l.niche) || "").trim();
+        if (!raw) continue;
+        const key = raw.toLowerCase();
+        counts.set(key, (counts.get(key) || 0) + 1);
+        if (!casings.has(key)) casings.set(key, new Map());
+        const cm = casings.get(key);
+        cm.set(raw, (cm.get(raw) || 0) + 1);
+      }
+      const learned = [...counts.entries()]
+        .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+        .map(([key]) => {
+          const cm = casings.get(key);
+          return [...cm.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        });
+      const seen = new Set(learned.map((n) => n.toLowerCase()));
+      for (const p of NICHE_PRESETS) {
+        const pk = p.toLowerCase();
+        if (!seen.has(pk)) {
+          seen.add(pk);
+          learned.push(p);
+        }
+      }
+      return learned;
+    }
+
     function renderNicheMenu() {
       const cur = (document.getElementById("f-niche").value || "").trim().toLowerCase();
-      nicheMenuEl.innerHTML = NICHE_PRESETS.map((n) => {
+      const list = getLearnedNiches();
+      nicheMenuEl.innerHTML = list.map((n) => {
         const on = n.toLowerCase() === cur;
         return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-niche="${esc(n)}"><span>${esc(n)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
       }).join("");

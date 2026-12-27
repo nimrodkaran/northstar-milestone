@@ -250,15 +250,18 @@ class FloatingLeadWindow(Gtk.Window):
         niche_pop.set_constrain_to(Gtk.PopoverConstraint.NONE)
         niche_pop.get_style_context().add_class("lead-dark-pop")
         niche_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._niche_box = niche_box
+        self._niche_pop = niche_pop
         self._niche_checks: dict[str, Gtk.Label] = {}
-        for n in NICHE_PRESETS:
-            item, chk = self._make_menu_row(n)
-            item.connect("clicked", lambda _w, val=n, p=niche_pop: (self._niche.set_text(val), p.popdown()))
-            niche_box.pack_start(item, False, False, 0)
-            self._niche_checks[n] = chk
-        niche_box.show_all()
-        niche_pop.add(niche_box)
-        niche_pop.connect("show", lambda *_: self._sync_niche_checks())
+        niche_scroll = Gtk.ScrolledWindow()
+        niche_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        niche_scroll.set_propagate_natural_height(True)
+        niche_scroll.set_propagate_natural_width(True)
+        niche_scroll.set_max_content_height(260)
+        niche_scroll.add(niche_box)
+        niche_scroll.show_all()
+        niche_pop.add(niche_scroll)
+        niche_pop.connect("show", lambda *_: self._rebuild_niche_menu())
         niche_btn.set_popover(niche_pop)
 
         niche_wrap = self._wrap_entry_placeholder(self._niche, "Niche")
@@ -940,6 +943,43 @@ class FloatingLeadWindow(Gtk.Window):
         row.pack_end(chk, False, False, 0)
         btn.add(row)
         return btn, chk
+
+    def _get_learned_niches(self) -> list[str]:
+        counts: dict[str, int] = {}
+        casings: dict[str, dict[str, int]] = {}
+        leads = self._get_leads() if callable(self._get_leads) else []
+        for lead in leads or []:
+            raw = str((lead or {}).get("niche") or "").strip()
+            if not raw:
+                continue
+            key = raw.lower()
+            counts[key] = counts.get(key, 0) + 1
+            cm = casings.setdefault(key, {})
+            cm[raw] = cm.get(raw, 0) + 1
+        ordered_keys = sorted(counts.keys(), key=lambda k: (-counts[k], k))
+        result = [max(casings[k].items(), key=lambda kv: kv[1])[0] for k in ordered_keys]
+        seen = {n.lower() for n in result}
+        for preset in NICHE_PRESETS:
+            if preset.lower() not in seen:
+                seen.add(preset.lower())
+                result.append(preset)
+        return result
+
+    def _rebuild_niche_menu(self) -> None:
+        box = getattr(self, "_niche_box", None)
+        pop = getattr(self, "_niche_pop", None)
+        if box is None or pop is None:
+            return
+        for child in list(box.get_children()):
+            box.remove(child)
+        self._niche_checks = {}
+        for n in self._get_learned_niches():
+            item, chk = self._make_menu_row(n)
+            item.connect("clicked", lambda _w, val=n, p=pop: (self._niche.set_text(val), p.popdown()))
+            box.pack_start(item, False, False, 0)
+            self._niche_checks[n] = chk
+        box.show_all()
+        self._sync_niche_checks()
 
     def _sync_niche_checks(self) -> None:
         cur = self._niche.get_text().strip().lower()

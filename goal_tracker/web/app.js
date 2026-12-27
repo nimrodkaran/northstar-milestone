@@ -7187,7 +7187,30 @@
         nichePopover.classList.add("hidden");
         return;
       }
-      const niches = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+      const presetNiches = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+      const nCounts = new Map();
+      const nCasings = new Map();
+      const allLeads = (currentLeadsDash && Array.isArray(currentLeadsDash.leads)) ? currentLeadsDash.leads : [];
+      for (const l of allLeads) {
+        const raw = String((l && l.niche) || "").trim();
+        if (!raw) continue;
+        const key = raw.toLowerCase();
+        nCounts.set(key, (nCounts.get(key) || 0) + 1);
+        if (!nCasings.has(key)) nCasings.set(key, new Map());
+        const cm = nCasings.get(key);
+        cm.set(raw, (cm.get(raw) || 0) + 1);
+      }
+      const niches = [...nCounts.entries()]
+        .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+        .map(([key]) => [...nCasings.get(key).entries()].sort((a, b) => b[1] - a[1])[0][0]);
+      const seenNiches = new Set(niches.map((n) => n.toLowerCase()));
+      for (const p of presetNiches) {
+        const pk = p.toLowerCase();
+        if (!seenNiches.has(pk)) {
+          seenNiches.add(pk);
+          niches.push(p);
+        }
+      }
       const curVal = ((document.getElementById("lead-niche-input") || {}).value || "").trim().toLowerCase();
       nichePopover.innerHTML = niches.map((n) => {
         const on = curVal === n.toLowerCase();
