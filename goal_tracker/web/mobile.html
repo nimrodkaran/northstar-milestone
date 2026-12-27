@@ -436,6 +436,10 @@
     html.theme-light .kpi-card [style*="color:#a78bfa"],
     html.theme-light .kpi-card [style*="color: #a78bfa"] { color: #6d28d9 !important; }
     html.theme-light .kpi-card.kpi-amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
+    html.theme-light .kpi-card.kpi-red { border-color: rgba(220, 38, 38, 0.32); background: rgba(239, 68, 68, 0.07); }
+    html.theme-light .kpi-card.kpi-blue { border-color: rgba(37, 99, 235, 0.32); background: rgba(59, 130, 246, 0.07); }
+    html.theme-light .kpi-card.kpi-purple { border-color: rgba(109, 40, 217, 0.32); background: rgba(139, 92, 246, 0.07); }
+    html.theme-light .kpi-card.kpi-muted { border-color: rgba(17, 17, 16, 0.14); background: rgba(17, 17, 16, 0.045); }
     .os-hdr-subtabs { display: none; }
     body.os-module-active .os-hdr-subtabs { display: block; }
     .tabs.os-hdr-tabs-2 {
@@ -3642,8 +3646,11 @@
     }
     .kpi-card.kpi-gold { border-color: var(--gold-border); background: rgba(245, 244, 240, 0.08); }
     .kpi-card.kpi-amber { border-color: rgba(251, 191, 36, 0.42); background: rgba(251, 191, 36, 0.08); }
-    .kpi-card.kpi-red { border-color: rgba(248, 113, 113, 0.35); }
+    .kpi-card.kpi-red { border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.07); }
     .kpi-card.kpi-green { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06); }
+    .kpi-card.kpi-blue { border-color: rgba(96, 165, 250, 0.38); background: rgba(96, 165, 250, 0.08); }
+    .kpi-card.kpi-purple { border-color: rgba(167, 139, 250, 0.38); background: rgba(167, 139, 250, 0.08); }
+    .kpi-card.kpi-muted { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); }
     .kpi-card.active { box-shadow: inset 0 0 0 1px var(--gold); }
     .kpi-lbl {
       font-family: ui-monospace, monospace;
@@ -4567,7 +4574,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v325</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v326</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7063,16 +7070,16 @@
       if (!el) return;
       const k = computeKpis();
       const primary = [
-        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "", color: "#a78bfa" },
+        { key: "", label: "TOTAL LEADS", val: String(k.total), cls: "kpi-purple", color: "#a78bfa" },
         { key: "__added_today__", label: "ADDED TODAY", val: `+${k.addedToday}`, cls: "kpi-green", color: "var(--sage)" },
-        { key: "To Call", label: "TO CALL", val: `${k.toCallToday}/${k.counts["To Call"]}`, cls: "", color: "var(--text)" },
+        { key: "To Call", label: "TO CALL", val: `${k.toCallToday}/${k.counts["To Call"]}`, cls: "kpi-muted", color: "var(--text)" },
         { key: "Follow-up", label: "FOLLOW UP", val: `${k.dueToday}/${k.counts["Follow-up"]}`, cls: "kpi-amber", color: "#fbbf24" },
       ];
       const secondary = [
         { key: "__overdue__", label: "Overdue", val: String(k.overdue), cls: "kpi-red", color: "var(--red)" },
-        { key: "Didn't Connect", label: "Didn't Connect", val: String(k.counts["Didn't Connect"]), cls: "", color: "var(--muted)" },
-        { key: "Replied", label: "Replied", val: String(k.counts.Replied), cls: "", color: "#60a5fa" },
-        { key: "Booked", label: "Booked", val: String(k.counts.Booked), cls: "", color: "#f59e0b" },
+        { key: "Didn't Connect", label: "Didn't Connect", val: String(k.counts["Didn't Connect"]), cls: "kpi-muted", color: "var(--muted)" },
+        { key: "Replied", label: "Replied", val: String(k.counts.Replied), cls: "kpi-blue", color: "#60a5fa" },
+        { key: "Booked", label: "Booked", val: String(k.counts.Booked), cls: "kpi-amber", color: "#f59e0b" },
         { key: "Lost", label: "Lost", val: String(k.counts.Lost), cls: "kpi-red", color: "var(--red)" },
         { key: "Won", label: "Won", val: `${k.counts.Won} ($${Math.round(k.wonVal).toLocaleString()})`, cls: "kpi-green", color: "var(--sage)" },
       ];
