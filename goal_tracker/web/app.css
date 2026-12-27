@@ -1356,6 +1356,55 @@ input:focus {
   box-shadow: none !important;
 }
 
+#page-countdown .kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 0 !important;
+  background: #121210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  margin-top: 10px !important;
+}
+
+#page-countdown .kpi-grid .kpi-card {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  padding: 12px 14px !important;
+}
+
+#page-countdown .kpi-grid .kpi-card:last-child {
+  border-right: none !important;
+}
+
+#page-countdown .dual-progress-grid,
+#page-countdown .trajectory-grid {
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+
+#page-countdown .trajectory-card,
+#page-countdown .dual-nw-card,
+#page-countdown .dual-inc-card {
+  background: #121210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  padding: 12px 14px !important;
+}
+
+#page-countdown .ring-sub {
+  font-size: 0.5rem !important;
+  letter-spacing: 0.08em !important;
+  margin-top: 2px;
+}
+
+#page-countdown .ring-pct {
+  font-size: 1.05rem !important;
+}
+
 .hidden {
   display: none !important;
 }
