@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v231</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v232</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10239,21 +10239,42 @@
       try { localStorage.setItem(OS_CACHE_KEY, JSON.stringify(osState)); } catch (_e) {}
     }
 
+    function getJwtUserId(token) {
+      const s = getSbSession();
+      if (s && s.user && s.user.id) return String(s.user.id);
+      try {
+        const parts = String(token || "").split(".");
+        if (parts.length >= 2) {
+          const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+          const obj = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
+          if (obj && obj.sub) return String(obj.sub);
+        }
+      } catch (_e) {}
+      return "";
+    }
+
     async function pullOsState(force = false) {
       if (!isHostedRemote) return;
       const now = Date.now();
       if (!force && now - osLastPullAt < 60000) return;
-      const s = getSbSession();
-      if (!s || !s.access_token) return;
+      let token = await ensureSbToken(false);
+      if (!token) return;
       osLastPullAt = now;
       try {
         const wm = localStorage.getItem(OS_WM_KEY) || "";
         const q = wm
           ? `?select=module,payload,updated_at&updated_at=gt.${encodeURIComponent(wm)}`
           : "?select=module,payload,updated_at";
-        const res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
-          headers: { apikey: getSbKey(), Authorization: `Bearer ${s.access_token}` },
+        let res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
+          headers: { apikey: getSbKey(), Authorization: `Bearer ${token}` },
         });
+        if (res.status === 401) {
+          token = await ensureSbToken(true);
+          if (!token) return;
+          res = await fetch(`${SB_URL}/rest/v1/northstar_state${q}`, {
+            headers: { apikey: getSbKey(), Authorization: `Bearer ${token}` },
+          });
+        }
         if (!res.ok) return;
         const rows = await res.json();
         if (!Array.isArray(rows) || !rows.length) return;
@@ -10275,26 +10296,56 @@
       saveOsCache();
       renderActiveOsModule();
       if (!isHostedRemote) return;
-      const s = getSbSession();
-      if (!s || !s.access_token || !s.user || !s.user.id) return;
+      let token = await ensureSbToken(false);
+      if (!token) {
+        showGlobalToast("Sign in to sync changes to cloud", true);
+        return;
+      }
+      const uid = getJwtUserId(token);
+      if (!uid) {
+        showGlobalToast("Missing user ID for cloud sync", true);
+        return;
+      }
+      const bodyStr = JSON.stringify({ user_id: uid, module: mod, payload });
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
+        let res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
           method: "POST",
           headers: {
             apikey: getSbKey(),
-            Authorization: `Bearer ${s.access_token}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
             Prefer: "resolution=merge-duplicates,return=representation",
           },
-          body: JSON.stringify({ user_id: s.user.id, module: mod, payload }),
+          body: bodyStr,
         });
+        if (res.status === 401) {
+          token = await ensureSbToken(true);
+          if (token) {
+            res = await fetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
+              method: "POST",
+              headers: {
+                apikey: getSbKey(),
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+                Prefer: "resolution=merge-duplicates,return=representation",
+              },
+              body: bodyStr,
+            });
+          }
+        }
         if (res.ok) {
           const rows = await res.json().catch(() => []);
           if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
             try { localStorage.setItem(OS_WM_KEY, String(rows[0].updated_at)); } catch (_e) {}
           }
+          lastSyncedAt = Date.now();
+          updateSyncLabel();
+        } else {
+          showGlobalToast(`Cloud sync failed (${res.status})`, true);
         }
-      } catch (_e) {}
+      } catch (_e) {
+        showGlobalToast("Offline — saved locally", true);
+      }
     }
 
     function nwVal(x) {

@@ -499,6 +499,8 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
             self._push_state()
         if str(action or "").startswith("lead_"):
             self._sync_lead_action(result)
+        elif result.get("ok") and getattr(self, "supabase_sync", None) is not None and self.supabase_sync.is_configured():
+            self.supabase_sync.sync_modules_async()
 
         if not result.get("quiet"):
             res_json = json.dumps(result)
