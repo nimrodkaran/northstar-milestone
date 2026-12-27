@@ -3436,7 +3436,6 @@
       document.querySelectorAll("[data-cd-tab]").forEach((b) => b.classList.toggle("active", b === btn));
       const panes = {
         roadmap: document.getElementById("cd-pane-roadmap"),
-        milestones: document.getElementById("cd-pane-milestones"),
         history: document.getElementById("cd-pane-history"),
       };
       Object.entries(panes).forEach(([k, el]) => {
