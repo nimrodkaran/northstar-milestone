@@ -4323,6 +4323,14 @@ input[type="time"]:focus {
 .focus-goal-pill {
   white-space: nowrap;
   flex-shrink: 0;
+  color: #e8e6e1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 2px 9px;
 }
 
 .focus-goal-track {
