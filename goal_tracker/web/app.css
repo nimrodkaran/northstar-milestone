@@ -1306,6 +1306,8 @@ input:focus {
 
 #page-countdown .power-cells {
   height: 6px !important;
+  padding: 0 !important;
+  border: none !important;
   gap: 0 !important;
   border-radius: 999px !important;
   overflow: hidden;

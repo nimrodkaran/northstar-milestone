@@ -5957,7 +5957,7 @@
     const nwPct = nw.percentage;
     els.percentChip.textContent = `${nwPct.toFixed(1)}%`;
     els.percentChip.classList.toggle("negative", nw.is_negative);
-    els.ringPct.textContent = `${Math.round(nwPct)}%`;
+    els.ringPct.textContent = `${nwPct.toFixed(1)}%`;
     els.ringFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - nw.clamped_fraction));
 
     els.amountMade.classList.toggle("negative", nw.is_negative);
