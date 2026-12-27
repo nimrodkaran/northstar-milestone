@@ -118,7 +118,8 @@
     }
     html.theme-light .os-bar-track,
     html.theme-light .os-hm-cell {
-      background: rgba(17, 17, 16, 0.08);
+      background: rgba(17, 17, 16, 0.08) !important;
+      border-color: rgba(17, 17, 16, 0.08) !important;
     }
     html.theme-light .os-hm-cell.l1 { background: rgba(5, 150, 105, 0.22); }
     html.theme-light .os-hm-cell.l2 { background: rgba(5, 150, 105, 0.44); }
@@ -284,6 +285,19 @@
       background: rgba(20, 20, 18, 0.16) !important;
       color: #141412 !important;
       -webkit-text-fill-color: #141412 !important;
+    }
+    html.theme-light #os-cf-ok {
+      background: #dc2626 !important;
+      border-color: #dc2626 !important;
+      color: #ffffff !important;
+    }
+    html.theme-light #os-nwe-del,
+    html.theme-light #os-inc-clear,
+    html.theme-light #btn-cloud-signout,
+    html.theme-light #btn-exit-close {
+      color: #dc2626 !important;
+      border-color: rgba(220, 38, 38, 0.35) !important;
+      background: rgba(220, 38, 38, 0.07) !important;
     }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
@@ -4220,7 +4234,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v269</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v270</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11357,7 +11371,7 @@
             <span style="color:var(--muted); font-weight:700;">=</span>
             <div><div class="os-eyebrow" style="font-size:0.54rem;">Net Worth</div><div style="font-size:1.15rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div></div>
           </div>
-          ${goalTarget > 0 ? `<div style="height:4px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:${pct.toFixed(1)}%; background:var(--sage); border-radius:999px; transition:width 0.25s ease;"></div></div><div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo` : "Goal reached"}</span></div>` : ""}
+          ${goalTarget > 0 ? `<div class="os-bar-track" style="height:4px; border-radius:999px; border:none; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:${pct.toFixed(1)}%; background:var(--sage); border-radius:999px; transition:width 0.25s ease;"></div></div><div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo` : "Goal reached"}</span></div>` : ""}
           <div class="os-stat-rail">
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Previous</div><div class="os-stat-val">${prevVal !== null ? fmtUsd(prevVal) : "—"}</div></div>
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Current</div><div class="os-stat-val">${fmtUsd(net)}</div></div>
