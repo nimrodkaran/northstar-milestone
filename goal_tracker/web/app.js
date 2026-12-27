@@ -6015,10 +6015,12 @@
     els.nwNetWorth.textContent = nw.formatted_net_worth;
     els.nwNetWorth.classList.toggle("negative", nw.is_negative);
     els.nwGoalFill.style.width = `${Math.min(100, Math.max(0, nw.clamped_fraction * 100))}%`;
-    els.nwGoalRemaining.textContent = `${nw.formatted_remaining} remaining to ${nw.formatted_target} Net Worth goal`;
+    els.nwGoalRemaining.textContent = `${nw.formatted_remaining} left`;
     const nwProjEl = document.getElementById("nw-goal-projected");
-    if (nwProjEl) nwProjEl.textContent = nw.projected_label || "";
-    els.nwGoalPace.textContent = `${nw.formatted_per_month}/mo required pace`;
+    if (nwProjEl) {
+      nwProjEl.textContent = String(nw.projected_label || "").replace(/^Projected:\s*Need\s+/i, "Proj: ");
+    }
+    els.nwGoalPace.textContent = `${String(nw.formatted_per_month || "").replace(/\.\d+/, "")}/mo`;
 
     els.nwPrevMonthLbl.textContent = `PREV (${nw.prev_month_label.toUpperCase()})`;
     els.nwPrevMonthVal.textContent = nw.formatted_prev_net_worth;
