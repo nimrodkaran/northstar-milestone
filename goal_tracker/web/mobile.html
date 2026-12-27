@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v260</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v261</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10891,15 +10891,15 @@
       const todayCardHtml = `
         <div class="os-card" style="padding:0; gap:0; overflow:hidden;">
           <div style="padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; border-bottom:1px solid rgba(255,255,255,0.065);">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <span class="os-eyebrow">Today's Check-In</span>
-              <span style="font-size:0.86rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} <span style="color:var(--muted); font-weight:600; font-size:0.74rem;">· ${overallPct}%</span></span>
+              <button type="button" id="os-hb-add-btn" class="os-chip-btn" style="height:26px; padding:0 11px; font-size:0.7rem; font-weight:700; flex-shrink:0; border-radius:999px; background:#f5f4f0; color:#11110f; border-color:#f5f4f0;">+ New</button>
             </div>
-            <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div class="os-seg" style="flex:1; display:grid; grid-template-columns:repeat(${cats.length},1fr); min-width:0; height:30px; padding:2px;">${cats.map((c) => `<button type="button" class="${habitFilterCat === c ? "active" : ""}" data-os-hcat="${esc(c)}" style="height:24px; padding:0 4px; font-size:0.72rem; white-space:nowrap;">${esc(c)}</button>`).join("")}</div>
-              <button type="button" id="os-hb-add-btn" class="os-chip-btn" style="height:28px; padding:0 11px; font-size:0.72rem; font-weight:700; flex-shrink:0; border-radius:999px; background:#f5f4f0; color:#11110f; border-color:#f5f4f0;">+ New</button>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="os-bar-track" style="flex:1; height:5px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
+              <span style="font-size:0.78rem; font-weight:800; color:var(--sage); font-variant-numeric:tabular-nums; white-space:nowrap;">${doneToday} / ${schedToday} <span style="color:var(--muted); font-weight:600; font-size:0.7rem;">· ${overallPct}%</span></span>
             </div>
+            <div class="os-seg" style="width:100%; display:grid; grid-template-columns:repeat(${cats.length},1fr); min-width:0; height:32px; padding:2px; align-items:center;">${cats.map((c) => `<button type="button" class="${habitFilterCat === c ? "active" : ""}" data-os-hcat="${esc(c)}" style="height:26px; padding:0 4px; font-size:0.74rem; white-space:nowrap;">${esc(c)}</button>`).join("")}</div>
           </div>
           <div class="os-habit-list" style="border:none; border-radius:0; background:transparent;">${rowsHtml || `<div class="os-empty-hint" style="padding:14px;">No active habits in this category.</div>`}</div>
         </div>`;
