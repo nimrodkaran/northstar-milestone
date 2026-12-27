@@ -5970,8 +5970,10 @@
     els.nwSnapshotStatus.textContent = nw.has_current_month_snapshot
       ? `Recorded for ${nw.current_month_label}`
       : `${nw.current_month_label} pending`;
-    els.nwSnapshotBtn.disabled = nw.has_current_month_snapshot;
-    els.nwHeaderSnapshotBtn.disabled = nw.has_current_month_snapshot;
+    els.nwSnapshotBtn.disabled = false;
+    els.nwHeaderSnapshotBtn.disabled = false;
+    els.nwSnapshotBtn.textContent = nw.has_current_month_snapshot ? "Update Snapshot" : "+ Record Snapshot";
+    els.nwHeaderSnapshotBtn.textContent = nw.has_current_month_snapshot ? "Update Snapshot" : "Record Snapshot";
     renderNetWorthChart(nw.snapshots);
 
     const snapsDesc = nw.snapshots_newest_first || [];
@@ -6152,8 +6154,14 @@
   els.openNwFromDashBtn.addEventListener("click", () => switchPage("networth"));
   els.nwAddAssetBtn.addEventListener("click", () => openNwModal("asset"));
   els.nwAddLiabilityBtn.addEventListener("click", () => openNwModal("liability"));
-  els.nwSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
-  els.nwHeaderSnapshotBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
+  els.nwSnapshotBtn.addEventListener("click", () => {
+    const overwrite = Boolean(currentNetWorthDash && currentNetWorthDash.has_current_month_snapshot);
+    postAction({ action: "nw_create_snapshot", overwrite });
+  });
+  els.nwHeaderSnapshotBtn.addEventListener("click", () => {
+    const overwrite = Boolean(currentNetWorthDash && currentNetWorthDash.has_current_month_snapshot);
+    postAction({ action: "nw_create_snapshot", overwrite });
+  });
   const nwGoalEditBtn = document.getElementById("nw-goal-edit-btn");
   const nwGoalEditRow = document.getElementById("nw-goal-edit-row");
   const nwGoalInput = document.getElementById("nw-goal-input");

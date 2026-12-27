@@ -328,14 +328,14 @@ class NetWorthState:
                 return True
         return False
 
-    def create_snapshot(self, snapshot_date: Optional[date] = None) -> MonthlySnapshot:
-        """Create an immutable snapshot for snapshot_date's month, preventing duplicates."""
+    def create_snapshot(self, snapshot_date: Optional[date] = None, overwrite: bool = False) -> MonthlySnapshot:
+        """Create or update a snapshot for snapshot_date's month."""
         ref_day = snapshot_date or date.today()
         month_key = ref_day.strftime("%Y-%m")
-        for existing in self.snapshots:
-            if existing.month_key == month_key:
-                month_name = ref_day.strftime("%B %Y")
-                raise ValueError(f"A snapshot for {month_name} has already been recorded.")
+        existing_idx = next((i for i, s in enumerate(self.snapshots) if s.month_key == month_key), None)
+        if existing_idx is not None and not overwrite:
+            month_name = ref_day.strftime("%B %Y")
+            raise ValueError(f"A snapshot for {month_name} has already been recorded.")
         snap = MonthlySnapshot(
             month_key=month_key,
             snapshot_date=ref_day.isoformat(),
@@ -343,7 +343,10 @@ class NetWorthState:
             total_liabilities=self.total_liabilities,
             net_worth=self.net_worth,
         )
-        self.snapshots.append(snap)
+        if existing_idx is not None:
+            self.snapshots[existing_idx] = snap
+        else:
+            self.snapshots.append(snap)
         self.snapshots.sort(key=lambda s: s.month_key)
         return snap
 

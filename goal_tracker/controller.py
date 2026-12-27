@@ -956,17 +956,19 @@ class GoalController:
             }
 
         if action == "nw_create_snapshot":
+            overwrite = bool(payload.get("overwrite"))
             try:
                 raw_date = str(payload.get("date") or "").strip()
                 snap_day = parse_target_date(raw_date) if raw_date else None
-                snap = self.net_worth_state.create_snapshot(snapshot_date=snap_day)
+                snap = self.net_worth_state.create_snapshot(snapshot_date=snap_day, overwrite=overwrite)
             except ValueError as exc:
                 return {"ok": False, "scope": "nw_inline", "message": str(exc), "render": False}
             self.net_worth_storage.save(self.net_worth_state)
+            verb = "Updated" if overwrite else "Recorded"
             return {
                 "ok": True,
                 "scope": "nw_snapshot",
-                "message": f"Recorded {snap.month_key} snapshot ({format_currency(snap.net_worth)}).",
+                "message": f"{verb} {snap.month_key} snapshot ({format_currency(snap.net_worth)}).",
                 "snap_net_worth": format_currency(snap.net_worth),
                 "render": True,
             }
