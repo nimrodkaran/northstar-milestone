@@ -397,8 +397,8 @@ def compute_habits_dashboard(
 
     for habit in state.habits:
         cur_streak, best_streak = compute_habit_streaks(habit, today=ref_today)
-        if cur_streak > best_active_streak:
-            best_active_streak = cur_streak
+        if best_streak > best_active_streak:
+            best_active_streak = best_streak
 
         sched_today = habit.is_scheduled_on(ref_today)
         comp_today = habit.is_completed_on(ref_today)
