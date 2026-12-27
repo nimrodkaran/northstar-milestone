@@ -814,7 +814,7 @@
     }
     body.os-nav-visible .wrap,
     body.os-nav-visible main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
-    body.os-module-active header .tabs-outer { display: none !important; }
+    body.os-module-active header .tabs-outer:not(.os-hdr-subtabs) { display: none !important; }
     body.os-module-active header .hdr-kpi-group { display: none !important; }
     body.settings-tab-active .os-bottom-nav,
     body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
@@ -4364,7 +4364,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v290</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v291</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
