@@ -388,6 +388,19 @@
     html.theme-light .kpi-card [style*="color:#a78bfa"],
     html.theme-light .kpi-card [style*="color: #a78bfa"] { color: #6d28d9 !important; }
     html.theme-light .kpi-card.kpi-amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
+    .os-subtabs-sticky {
+      position: sticky;
+      top: var(--hdr-h, 58px);
+      z-index: 18;
+      background: var(--bg);
+      margin: -6px -14px 2px;
+      padding: 8px 14px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    html.theme-light .os-subtabs-sticky {
+      background: #f4f3ef;
+      border-bottom-color: rgba(17, 17, 16, 0.08);
+    }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
       border-color: rgba(17, 17, 16, 0.12) !important;
@@ -4346,7 +4359,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v285</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v286</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10921,9 +10934,11 @@
 
       let nextMarked = false;
       const goalTopTabs = `
-        <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; margin-bottom:2px; align-items:center;">
-          <button type="button" class="${goalSubTab === "overview" ? "active" : ""}" data-os-gsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
-          <button type="button" class="${goalSubTab === "roadmap" ? "active" : ""}" data-os-gsubtab="roadmap" style="height:30px; font-size:0.78rem; font-weight:700;">Roadmap</button>
+        <div class="os-subtabs-sticky">
+          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
+            <button type="button" class="${goalSubTab === "overview" ? "active" : ""}" data-os-gsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
+            <button type="button" class="${goalSubTab === "roadmap" ? "active" : ""}" data-os-gsubtab="roadmap" style="height:30px; font-size:0.78rem; font-weight:700;">Roadmap</button>
+          </div>
         </div>`;
 
       el.innerHTML = goalSubTab === "overview" ? `${goalTopTabs}
@@ -11449,9 +11464,11 @@
         </div>` : ""}`;
 
       el.innerHTML = `
-        <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; margin-bottom:2px; align-items:center;">
-          <button type="button" class="${habitSubTab === "today" ? "active" : ""}" data-os-htab="today" style="height:30px; font-size:0.78rem; font-weight:700;">Today</button>
-          <button type="button" class="${habitSubTab === "stats" ? "active" : ""}" data-os-htab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
+        <div class="os-subtabs-sticky">
+          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
+            <button type="button" class="${habitSubTab === "today" ? "active" : ""}" data-os-htab="today" style="height:30px; font-size:0.78rem; font-weight:700;">Today</button>
+            <button type="button" class="${habitSubTab === "stats" ? "active" : ""}" data-os-htab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
+          </div>
         </div>
         ${habitSubTab === "stats" ? statsCardsHtml : todayCardHtml}`;
     }
@@ -11502,9 +11519,11 @@
       const hasCurSnap = snaps.some((s) => s.month_key === curMoKey);
 
       const nwTopTabs = `
-        <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; margin-bottom:2px; align-items:center;">
-          <button type="button" class="${nwSubTab === "overview" ? "active" : ""}" data-os-nwsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
-          <button type="button" class="${nwSubTab === "history" ? "active" : ""}" data-os-nwsubtab="history" style="height:30px; font-size:0.78rem; font-weight:700;">History</button>
+        <div class="os-subtabs-sticky">
+          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
+            <button type="button" class="${nwSubTab === "overview" ? "active" : ""}" data-os-nwsubtab="overview" style="height:30px; font-size:0.78rem; font-weight:700;">Overview</button>
+            <button type="button" class="${nwSubTab === "history" ? "active" : ""}" data-os-nwsubtab="history" style="height:30px; font-size:0.78rem; font-weight:700;">History</button>
+          </div>
         </div>`;
 
       el.innerHTML = nwSubTab === "overview" ? `${nwTopTabs}
@@ -12239,14 +12258,30 @@
         </div>`;
 
       el.innerHTML = `
-        <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; margin-bottom:2px; align-items:center;">
-          <button type="button" class="${focusSubTab === "timer" ? "active" : ""}" data-os-fsubtab="timer" style="height:30px; font-size:0.78rem; font-weight:700;">Timer</button>
-          <button type="button" class="${focusSubTab === "stats" ? "active" : ""}" data-os-fsubtab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
+        <div class="os-subtabs-sticky">
+          <div class="os-seg os-seg-2" style="height:38px; padding:3px; border-radius:11px; align-items:center;">
+            <button type="button" class="${focusSubTab === "timer" ? "active" : ""}" data-os-fsubtab="timer" style="height:30px; font-size:0.78rem; font-weight:700;">Timer</button>
+            <button type="button" class="${focusSubTab === "stats" ? "active" : ""}" data-os-fsubtab="stats" style="height:30px; font-size:0.78rem; font-weight:700;">Stats</button>
+          </div>
         </div>
         ${focusSubTab === "stats" ? statsTabHtml : timerTabHtml}`;
     }
 
+    function syncOsHdrHeight() {
+      const hdr = document.querySelector("header");
+      if (!hdr) return;
+      const h = Math.round(hdr.getBoundingClientRect().height || 0);
+      if (h > 0) document.documentElement.style.setProperty("--hdr-h", `${h}px`);
+    }
+    syncOsHdrHeight();
+    window.addEventListener("resize", syncOsHdrHeight);
+    if (window.ResizeObserver) {
+      const hdrEl = document.querySelector("header");
+      if (hdrEl) new ResizeObserver(syncOsHdrHeight).observe(hdrEl);
+    }
+
     function renderActiveOsModule() {
+      syncOsHdrHeight();
       if (currentMobileTab === "goal") renderGoalModule();
       else if (currentMobileTab === "habits") renderHabitsModule();
       else if (currentMobileTab === "networth") renderNetWorthModule();
