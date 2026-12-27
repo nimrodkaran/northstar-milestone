@@ -4662,7 +4662,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v329</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v330</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10426,31 +10426,34 @@
       const sp = new URLSearchParams(window.location.search || "");
       const sharedCombined = [sp.get("share_title"), sp.get("share_text"), sp.get("share_url")].filter(Boolean).join(" ").trim();
       const shortcutParam = String(sp.get("shortcut") || "").trim().toLowerCase();
+      window.handleNativeShortcut = function (rawKey) {
+        const key = String(rawKey || "").trim().toLowerCase();
+        if (!key) return;
+        if (key === "add") {
+          switchMobileTab("add");
+        } else if (key === "tocall") {
+          listStatusFilter = "To Call";
+          if (typeof renderKpis === "function") renderKpis();
+          if (typeof renderLeadsList === "function") renderLeadsList();
+          switchMobileTab("list");
+        } else if (key === "habits") {
+          habitsSubTab = "today";
+          switchMobileTab("habits");
+        } else if (key === "focus") {
+          focusSubTab = "timer";
+          switchMobileTab("focus");
+          if (typeof focusRunning !== "undefined" && !focusRunning && typeof startFocusInterval === "function") {
+            startFocusInterval();
+            if (typeof renderFocusModule === "function") renderFocusModule();
+          }
+        }
+      };
       if (sharedCombined) {
         try { history.replaceState(null, "", window.location.pathname); } catch (_e) {}
         setTimeout(() => handleIncomingShare(sharedCombined), 120);
       } else if (shortcutParam) {
         try { history.replaceState(null, "", window.location.pathname); } catch (_e) {}
-        setTimeout(() => {
-          if (shortcutParam === "add") {
-            switchMobileTab("add");
-          } else if (shortcutParam === "tocall") {
-            listStatusFilter = "To Call";
-            if (typeof renderKpis === "function") renderKpis();
-            if (typeof renderLeadsList === "function") renderLeadsList();
-            switchMobileTab("list");
-          } else if (shortcutParam === "habits") {
-            habitsSubTab = "today";
-            switchMobileTab("habits");
-          } else if (shortcutParam === "focus") {
-            focusSubTab = "timer";
-            switchMobileTab("focus");
-            if (typeof focusRunning !== "undefined" && !focusRunning && typeof startFocusInterval === "function") {
-              startFocusInterval();
-              if (typeof renderFocusModule === "function") renderFocusModule();
-            }
-          }
-        }, 120);
+        setTimeout(() => window.handleNativeShortcut(shortcutParam), 120);
       } else if (returnToSettings) {
         try { localStorage.removeItem("northstar_return_settings_once_v1"); } catch (_e) {}
         if (typeof refreshSettingsPageUI === "function") refreshSettingsPageUI();
