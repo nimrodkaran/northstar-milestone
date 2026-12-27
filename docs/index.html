@@ -3814,7 +3814,7 @@
                 <div id="settings-last-synced" style="font-size:0.72rem; color:var(--muted);"></div>
               </div>
               <div style="display:flex; gap:8px;">
-                <button id="btn-settings-sync-now" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Sync Now</button>
+                <button id="btn-settings-sync-now" type="button" class="mini-btn active" style="flex:1; padding:9px 12px; font-size:0.8rem;">Sync All</button>
                 <button id="btn-cloud-signout" type="button" class="mini-btn" style="padding:9px 14px; font-size:0.8rem; color:#fca5a5; border-color:rgba(248,113,113,0.4);">Sign Out</button>
               </div>
             </div>
@@ -3887,13 +3887,12 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v262</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v263</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
-            <button id="btn-settings-sync-all" type="button" class="mini-btn active" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Sync All Dashboards Now</button>
             <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
               <button id="btn-settings-backup-json" type="button" class="mini-btn" style="padding:8px 10px; font-size:0.76rem;">Download Backup</button>
@@ -4918,8 +4917,21 @@
     const syncNowSettingsBtn = document.getElementById("btn-settings-sync-now");
     if (syncNowSettingsBtn) {
       syncNowSettingsBtn.addEventListener("click", async () => {
-        if (getOfflineQueue().length) await syncOfflineQueue(false);
-        await fetchLeads(true);
+        syncNowSettingsBtn.disabled = true;
+        syncNowSettingsBtn.textContent = "Syncing…";
+        try {
+          if (getOfflineQueue().length) await syncOfflineQueue(false);
+          await fetchLeads(true);
+          if (typeof pullOsState === "function") await pullOsState(true);
+          lastSyncedAt = Date.now();
+          updateSyncLabel();
+          showGlobalToast("All dashboards synced", false);
+        } catch (_e) {
+          showGlobalToast("Sync failed — check connection", false);
+        } finally {
+          syncNowSettingsBtn.disabled = false;
+          syncNowSettingsBtn.textContent = "Sync All";
+        }
       });
     }
     const pushToggleBtn = document.getElementById("btn-push-toggle");
