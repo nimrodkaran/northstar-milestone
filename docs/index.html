@@ -4308,7 +4308,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v282</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v283</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12179,14 +12179,15 @@
             const tTxt = String(s.created_at || "").length >= 16 ? String(s.created_at).slice(11, 16) : "";
             const lbl = focusSessLabel(s);
             const cat = String(s.category || "Work").trim();
+            const metaParts = [lbl ? cat : "", dTxt, tTxt].filter(Boolean);
             return `<div class="os-milestone-row">
               <div style="min-width:0; flex:1;">
                 <div class="os-habit-name" style="font-size:0.82rem;">${esc(lbl || cat)}</div>
-                <div class="os-habit-meta">${esc(cat)} · ${esc(dTxt)}${tTxt ? ` · ${esc(tTxt)}` : ""}</div>
+                <div class="os-habit-meta">${esc(metaParts.join(" · "))}</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem;">${fmtDurationShort(focusSessMin(s))}</span>
-                <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-fdel="${idx}" aria-label="Delete session">×</button>
+                <button type="button" data-os-fdel="${idx}" aria-label="Delete session" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
               </div>
             </div>`;
           }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No sessions logged yet. Start the timer to log one!</div>`}
@@ -12432,12 +12433,28 @@
       const delBtn = e.target.closest("[data-os-fdel]");
       if (delBtn) {
         const idx = Number(delBtn.getAttribute("data-os-fdel"));
-        const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
-        if (Array.isArray(next.sessions) && idx >= 0 && idx < next.sessions.length) {
-          next.sessions.splice(idx, 1);
-          await pushOsModule("focus", next);
-          showGlobalToast("Session removed", false);
-        }
+        const curSessions = osState.focus && Array.isArray(osState.focus.sessions) ? osState.focus.sessions : [];
+        const s = curSessions[idx];
+        if (!s) return;
+        const lbl = focusSessLabel(s) || String(s.category || "Focus session").trim();
+        const dur = fmtDurationShort(focusSessMin(s));
+        const dTxt = fmtDmy(String(s.date || s.created_at || "").slice(0, 10));
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
+        if (tEl) tEl.textContent = "Delete Session?";
+        if (sEl) sEl.textContent = `Remove "${lbl}" (${dur}${dTxt ? ` · ${dTxt}` : ""})?`;
+        if (okEl) okEl.textContent = "Delete";
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+          if (Array.isArray(next.sessions) && idx >= 0 && idx < next.sessions.length) {
+            next.sessions.splice(idx, 1);
+            await pushOsModule("focus", next);
+            showGlobalToast("Session deleted", false);
+          }
+        };
         return;
       }
       if (e.target.closest("#os-focus-reset")) {
