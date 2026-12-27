@@ -50,12 +50,39 @@ class FocusSession:
         )
 
 
+DEFAULT_QUICK_STARTS: list[dict[str, Any]] = [
+    {"label": "Outreach", "cat": "Outreach", "min": 30},
+    {"label": "Deep Work", "cat": "Work", "min": 45},
+    {"label": "Design", "cat": "Design", "min": 60},
+]
+
+
+def _normalize_quick_starts(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, list):
+        return [dict(item) for item in DEFAULT_QUICK_STARTS]
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("label") or "").strip()
+        if not label:
+            continue
+        cat = str(item.get("cat") or item.get("category") or "Work").strip() or "Work"
+        try:
+            mins = max(1, min(360, int(item.get("min") or item.get("minutes") or 25)))
+        except (TypeError, ValueError):
+            mins = 25
+        out.append({"label": label, "cat": cat, "min": mins})
+    return out if out else [dict(item) for item in DEFAULT_QUICK_STARTS]
+
+
 @dataclass
 class FocusState:
     """Persisted focus sessions and daily goal configuration."""
 
     sessions: list[FocusSession] = field(default_factory=list)
     daily_goal_minutes: int = 120
+    quick_starts: list[dict[str, Any]] = field(default_factory=lambda: [dict(x) for x in DEFAULT_QUICK_STARTS])
 
     def add_session(
         self,
@@ -90,6 +117,7 @@ class FocusState:
         return {
             "daily_goal_minutes": self.daily_goal_minutes,
             "sessions": [s.to_dict() for s in self.sessions],
+            "quick_starts": _normalize_quick_starts(self.quick_starts),
         }
 
     @classmethod
@@ -100,7 +128,8 @@ class FocusState:
         except (TypeError, ValueError):
             goal = 120
         sessions = [FocusSession.from_dict(item) for item in data.get("sessions", []) if isinstance(item, dict)]
-        return cls(sessions=sessions, daily_goal_minutes=goal)
+        quick_starts = _normalize_quick_starts(data.get("quick_starts"))
+        return cls(sessions=sessions, daily_goal_minutes=goal, quick_starts=quick_starts)
 
 
 class FocusStorage(JsonFileStore[FocusState]):
@@ -182,4 +211,5 @@ def compute_focus_dashboard(state: FocusState, today: Optional[date] = None) -> 
         "today_pct": today_pct,
         "categories": categories,
         "recent_sessions": recent,
+        "quick_starts": _normalize_quick_starts(state.quick_starts),
     }

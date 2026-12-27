@@ -2226,6 +2226,15 @@
     els.focusKpiWeek.textContent = dash.week_display || "0m";
     els.focusKpiSessions.textContent = String(dash.sessions_today || 0);
 
+    if (els.focusQuickChips && Array.isArray(dash.quick_starts) && dash.quick_starts.length) {
+      els.focusQuickChips.innerHTML = dash.quick_starts
+        .map(
+          (q) =>
+            `<button class="btn-mini focus-quick-chip" type="button" data-task="${escapeHtml(q.label || "")}" data-cat="${escapeHtml(q.cat || "Work")}" data-mins="${Number(q.min || 25)}">${escapeHtml(q.label || "")} · ${Number(q.min || 25)}m</button>`
+        )
+        .join("");
+    }
+
     if (!dash.categories || dash.categories.length === 0) {
       els.focusCategoriesList.innerHTML = '<div class="empty-state">Log a focus session to see your 7-day category breakdown.</div>';
     } else {
