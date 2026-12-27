@@ -3879,11 +3879,15 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v233</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v234</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
               <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.75rem; color:var(--muted);">
+              <span style="flex-shrink:0;">Last OS push</span>
+              <span id="about-os-push-diag" style="color:var(--text); font-weight:600; text-align:right; word-break:break-word;">None yet</span>
             </div>
             <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
             <button id="btn-settings-backup-json" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Download Backup (JSON)</button>
@@ -5623,6 +5627,11 @@
       if (syncStateKind === "off") {
         dot.className = "sync-dot off";
         lbl.textContent = "Offline · Tap to retry";
+        return;
+      }
+      if (lastOsPushError) {
+        dot.className = "sync-dot off";
+        lbl.textContent = lastOsPushError;
         return;
       }
       if (!lastSyncedAt) {
@@ -10280,15 +10289,42 @@
       } catch (_e) {}
     }
 
+    let lastOsPushError = "";
+    function setOsPushDiag(msg, isErr = false) {
+      const txt = String(msg || "");
+      try { localStorage.setItem("northstar_os_push_diag_v1", txt); } catch (_e) {}
+      const dEl = document.getElementById("about-os-push-diag");
+      if (dEl) {
+        dEl.textContent = txt;
+        dEl.style.color = isErr ? "#f87171" : "#34d399";
+      }
+      lastOsPushError = isErr ? txt.slice(0, 38) : "";
+      updateSyncLabel();
+    }
+    try {
+      const prevDiag = localStorage.getItem("northstar_os_push_diag_v1") || "";
+      const dEl = document.getElementById("about-os-push-diag");
+      if (prevDiag && dEl) {
+        dEl.textContent = prevDiag;
+        dEl.style.color = /^(ERR|CATCH|err|skip)/i.test(prevDiag) ? "#f87171" : "#34d399";
+      }
+    } catch (_e) {}
+
     async function pushOsModule(mod, payload) {
       osState[mod] = payload;
       saveOsCache();
       renderActiveOsModule();
-      if (!isHostedRemote) return;
+      if (!isHostedRemote) {
+        setOsPushDiag(`skip: local (${location.hostname || "file"}:${location.port || ""})`, true);
+        return;
+      }
       const token = await ensureSbToken(false);
       const uid = getJwtUserId(token);
       if (!uid) {
-        showGlobalToast("OS sync blocked: not signed in", true);
+        const hasSess = Boolean(getSbSession());
+        const tokLen = String(token || "").length;
+        setOsPushDiag(`err: no uid (sess=${hasSess}, tok=${tokLen})`, true);
+        showGlobalToast("OS sync blocked: not signed in", false);
         return;
       }
       try {
@@ -10307,17 +10343,22 @@
         });
         if (res.ok) {
           const rows = await res.json().catch(() => []);
-          if (Array.isArray(rows) && rows[0] && rows[0].updated_at) {
-            try { localStorage.setItem(OS_WM_KEY, String(rows[0].updated_at)); } catch (_e) {}
+          const rAt = (Array.isArray(rows) && rows[0] && rows[0].updated_at) ? String(rows[0].updated_at) : "";
+          if (rAt) {
+            try { localStorage.setItem(OS_WM_KEY, rAt); } catch (_e) {}
           }
           lastSyncedAt = Date.now();
-          updateSyncLabel();
+          const tStr = new Date().toLocaleTimeString([], { hour12: false });
+          setOsPushDiag(`OK ${mod} ${tStr}${rAt ? "" : " (0 rows)"}`, false);
         } else {
           const errTxt = await res.text().catch(() => "");
-          showGlobalToast(`OS push ${res.status}: ${errTxt.slice(0, 60)}`, true);
+          setOsPushDiag(`ERR ${res.status} ${mod}: ${errTxt.slice(0, 80)}`, true);
+          showGlobalToast(`OS push ${res.status}: ${errTxt.slice(0, 60)}`, false);
         }
       } catch (err) {
-        showGlobalToast(`OS push error: ${(err && err.message) || "network"}`, true);
+        const em = (err && err.message) || String(err || "network");
+        setOsPushDiag(`CATCH ${mod}: ${em.slice(0, 80)}`, true);
+        showGlobalToast(`OS push error: ${em.slice(0, 60)}`, false);
       }
     }
 
