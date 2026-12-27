@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v224</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v225</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9802,11 +9802,12 @@
 
       document.addEventListener("touchstart", (e) => {
         if (syncing || !e.touches || e.touches.length !== 1) return;
-        if (currentMobileTab !== "list" && currentMobileTab !== "analytics") return;
+        const allowed = ["list", "analytics", "goal", "habits", "networth", "focus"];
+        if (!allowed.includes(currentMobileTab)) return;
         if (currentMobileTab === "list" && listViewMode === "sheet") return;
         if ((window.scrollY || 0) > 2) return;
         const t = e.target;
-        if (t && t.closest && t.closest("input, textarea, select, .dropdown-menu, .dp-popover, .row-sheet-backdrop, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
+        if (t && t.closest && t.closest("input, textarea, select, [data-os-hdrag], .dropdown-menu, .dp-popover, .row-sheet-backdrop, .notif-lead-backdrop, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
           return;
         }
         startX = e.touches[0].clientX;
@@ -9851,10 +9852,24 @@
         ptrEl.style.opacity = "1";
         ptrTextEl.textContent = "Syncing…";
         try {
-          if (typeof getOfflineQueue === "function" && getOfflineQueue().length) {
-            await syncOfflineQueue(false);
+          const osTabLabels = {
+            goal: "Goal",
+            habits: "Habits",
+            networth: "Net Worth",
+            focus: "Focus",
+          };
+          const osLbl = osTabLabels[currentMobileTab];
+          if (osLbl) {
+            if (typeof pullOsState === "function") await pullOsState(true);
+            lastSyncedAt = Date.now();
+            updateSyncLabel();
+            showGlobalToast(`${osLbl} synced`, false);
+          } else {
+            if (typeof getOfflineQueue === "function" && getOfflineQueue().length) {
+              await syncOfflineQueue(false);
+            }
+            await fetchLeads(true);
           }
-          await fetchLeads(true);
         } catch (_err) {}
         setTimeout(() => {
           syncing = false;
