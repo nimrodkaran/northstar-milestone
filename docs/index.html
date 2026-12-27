@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v258</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v259</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8556,8 +8556,15 @@
 
     function switchMobileTab(tab) {
       closeFormDropdowns();
-      if (currentMobileTab && currentMobileTab !== tab) {
-        tabScrollY[currentMobileTab] = window.scrollY || 0;
+      const prevTab = currentMobileTab;
+      if (prevTab && prevTab !== tab) {
+        tabScrollY[prevTab] = window.scrollY || 0;
+      }
+      if (prevTab !== tab) {
+        if (tab === "goal" && typeof goalSubTab !== "undefined") goalSubTab = "overview";
+        if (tab === "habits" && typeof habitSubTab !== "undefined") habitSubTab = "today";
+        if (tab === "networth" && typeof nwSubTab !== "undefined") nwSubTab = "overview";
+        if (tab === "focus" && typeof focusSubTab !== "undefined") focusSubTab = "timer";
       }
       currentMobileTab = tab;
       if (tab !== "settings" && tab !== "lead-detail" && !(tab === "add" && editingLeadId)) {
