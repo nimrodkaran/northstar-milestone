@@ -359,6 +359,35 @@
       border-color: rgba(17, 17, 16, 0.14);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
     }
+    html.theme-light .card-status-btn[data-status="Booked"],
+    html.theme-light #btn-status[data-status="Booked"],
+    html.theme-light .dropdown-opt[data-st="Booked"],
+    html.theme-light .dropdown-opt[data-card-st="Booked"],
+    html.theme-light .sheet-status-btn[data-status="Booked"],
+    html.theme-light .kpi-card [style*="color:#f59e0b"],
+    html.theme-light .kpi-card [style*="color: #f59e0b"] { color: #b45309 !important; }
+    html.theme-light .card-status-btn[data-status="Follow-up"],
+    html.theme-light #btn-status[data-status="Follow-up"],
+    html.theme-light .dropdown-opt[data-st="Follow-up"],
+    html.theme-light .dropdown-opt[data-card-st="Follow-up"],
+    html.theme-light .sheet-status-btn[data-status="Follow-up"],
+    html.theme-light .kpi-card [style*="color:#fbbf24"],
+    html.theme-light .kpi-card [style*="color: #fbbf24"] { color: #a16207 !important; }
+    html.theme-light .card-status-btn[data-status="Replied"],
+    html.theme-light #btn-status[data-status="Replied"],
+    html.theme-light .dropdown-opt[data-st="Replied"],
+    html.theme-light .dropdown-opt[data-card-st="Replied"],
+    html.theme-light .sheet-status-btn[data-status="Replied"],
+    html.theme-light .kpi-card [style*="color:#60a5fa"],
+    html.theme-light .kpi-card [style*="color: #60a5fa"] { color: #2563eb !important; }
+    html.theme-light .card-status-btn[data-status="Called"],
+    html.theme-light #btn-status[data-status="Called"],
+    html.theme-light .dropdown-opt[data-st="Called"],
+    html.theme-light .dropdown-opt[data-card-st="Called"],
+    html.theme-light .sheet-status-btn[data-status="Called"],
+    html.theme-light .kpi-card [style*="color:#a78bfa"],
+    html.theme-light .kpi-card [style*="color: #a78bfa"] { color: #6d28d9 !important; }
+    html.theme-light .kpi-card.kpi-amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
       border-color: rgba(17, 17, 16, 0.12) !important;
@@ -4317,7 +4346,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v284</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v285</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11894,6 +11923,13 @@
       document.documentElement.classList.toggle("theme-light", isLight);
       const tc = document.querySelector('meta[name="theme-color"]');
       if (tc) tc.setAttribute("content", isLight ? "#f4f3ef" : "#111110");
+      try {
+        const sb = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+        if (sb) {
+          if (sb.setBackgroundColor) sb.setBackgroundColor({ color: isLight ? "#f4f3ef" : "#111110" });
+          if (sb.setStyle) sb.setStyle({ style: isLight ? "LIGHT" : "DARK" });
+        }
+      } catch (_e) {}
       document.querySelectorAll("#settings-theme-seg [data-os-theme]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-os-theme") === (isLight ? "light" : "dark"));
       });
