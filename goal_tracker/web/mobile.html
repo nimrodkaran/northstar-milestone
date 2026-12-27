@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v241</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v242</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11465,32 +11465,32 @@
             <div class="os-stat-rail-cell" style="border-right:none; border-bottom:none;"><div class="os-eyebrow">Sessions</div><div class="os-stat-val">${st.count}</div></div>
           </div>
         </div>
-        <div class="os-card" style="align-items:stretch; padding:14px;">
-          <div class="os-seg os-seg-2">
-            <button type="button" class="${focusKind === "stopwatch" ? "active" : ""}" data-os-fkind="stopwatch">Stopwatch</button>
-            <button type="button" class="${focusKind === "timer" ? "active" : ""}" data-os-fkind="timer">Timer</button>
-          </div>
-          <div class="os-ring-wrap">
-            <svg width="212" height="212" viewBox="0 0 212 212" style="transform:rotate(-90deg);">
-              <circle cx="106" cy="106" r="90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
-              <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="#f5f4f0" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.3s ease;" />
+        <div class="os-card" style="align-items:center; padding:18px 14px 14px; gap:16px;">
+          <div class="os-ring-wrap" style="width:276px; height:276px; margin:0 auto;">
+            <svg width="276" height="276" viewBox="0 0 212 212" style="transform:rotate(-90deg); display:block;">
+              <circle cx="106" cy="106" r="90" fill="#0b0b0a" stroke="rgba(255,255,255,0.065)" stroke-width="4.5" />
+              <circle id="os-focus-ring" cx="106" cy="106" r="90" fill="none" stroke="#f5f4f0" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${ringCirc}" stroke-dashoffset="${ringOffset.toFixed(2)}" style="transition:stroke-dashoffset 0.3s ease;" />
             </svg>
-            <div class="os-ring-center">
-              <div class="os-ring-sub">${focusRunning ? "Running" : "Ready"}</div>
-              <div class="os-ring-time" id="os-focus-clock" style="font-size:${dispSec >= 3600 ? "2.05rem" : "2.65rem"}; cursor:${focusKind === "timer" ? "pointer" : "default"};">${fmtClockSmart(dispSec)}</div>
+            <div class="os-ring-center" style="width:82%; gap:10px;">
+              <div style="display:inline-flex; align-items:center; padding:2px; border-radius:999px; background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.07); gap:2px;">
+                <button type="button" data-os-fkind="stopwatch" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "stopwatch" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "stopwatch" ? "var(--text)" : "var(--muted)"};">Stopwatch</button>
+                <button type="button" data-os-fkind="timer" style="height:23px; padding:0 10px; border-radius:999px; border:none; font-size:0.66rem; font-weight:600; cursor:pointer; background:${focusKind === "timer" ? "rgba(255,255,255,0.1)" : "transparent"}; color:${focusKind === "timer" ? "var(--text)" : "var(--muted)"};">Timer</button>
+              </div>
+              <div class="os-ring-time" id="os-focus-clock" style="font-size:${dispSec >= 3600 ? "2.15rem" : "2.9rem"}; font-weight:700; letter-spacing:-0.03em; line-height:1; cursor:${focusKind === "timer" ? "pointer" : "default"};">${fmtClockSmart(dispSec)}</div>
+              <div class="os-ring-sub" style="font-size:0.58rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; margin-top:-4px; color:${focusRunning ? "var(--sage)" : "var(--muted)"};">${focusRunning ? "Running" : "Ready"}</div>
+              <div style="display:inline-flex; align-items:center; justify-content:center; gap:7px; margin-top:4px;">
+                <button type="button" id="os-focus-reset" style="height:29px; min-width:48px; padding:0 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); color:var(--muted); font-size:0.68rem; font-weight:600; cursor:pointer;">Reset</button>
+                <button type="button" id="os-focus-toggle" style="height:33px; min-width:74px; padding:0 16px; border-radius:999px; border:none; background:#f5f4f0; color:#111110; font-size:0.78rem; font-weight:700; cursor:pointer;">${focusRunning ? "Pause" : "Start"}</button>
+                <button type="button" id="os-focus-log" style="height:29px; min-width:48px; padding:0 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); color:var(--muted); font-size:0.68rem; font-weight:600; cursor:pointer;">Log</button>
+              </div>
             </div>
           </div>
-          <div class="os-habit-btns" style="gap:6px;">
-            <input id="os-focus-label" class="os-input" type="text" placeholder="What are you working on?" value="${esc(focusTaskLabel)}" style="flex:1.5; height:36px;" />
-            <button type="button" id="os-focus-cat-btn" class="os-input" style="flex:0.85; height:36px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; text-align:left; font-size:0.82rem;">
+          <div style="width:100%; display:grid; grid-template-columns:1fr 106px; align-items:center; padding:4px; border-radius:11px; background:#0b0b0a; border:1px solid rgba(255,255,255,0.075); gap:4px;">
+            <input id="os-focus-label" class="os-input" type="text" placeholder="What are you working on?" value="${esc(focusTaskLabel)}" style="height:34px; border:none; background:transparent; padding:0 10px;" />
+            <button type="button" id="os-focus-cat-btn" style="height:34px; border:none; border-left:1px solid rgba(255,255,255,0.075); background:transparent; color:var(--text); padding:0 8px 0 10px; display:flex; align-items:center; justify-content:space-between; gap:4px; cursor:pointer; text-align:left; font-size:0.8rem; font-weight:500;">
               <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(focusCategory)}</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-          </div>
-          <div class="os-habit-btns" style="justify-content:center; gap:8px; margin-top:4px;">
-            <button type="button" id="os-focus-toggle" class="os-btn-solid" style="min-width:96px;">${focusRunning ? "Pause" : "Start"}</button>
-            <button type="button" id="os-focus-log" class="os-btn-ghost">Finish &amp; Log</button>
-            <button type="button" id="os-focus-reset" class="os-btn-ghost">Reset</button>
           </div>
         </div>
         <div class="os-card" style="gap:8px;">
