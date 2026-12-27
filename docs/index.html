@@ -3300,6 +3300,7 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .contact-pair { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; white-space: nowrap; }
     .contact-links {
       display: flex;
       flex-wrap: wrap;
@@ -4424,7 +4425,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v315</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v316</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7501,14 +7502,17 @@
         const cleanPh = ph.trim();
         const tel = cleanPh.replace(/[^\d+]/g, "");
         if (tel.replace(/\D/g, "").length >= 7) {
-          pushLink(`tel:${tel}`, `${SOCIAL_ICONS.call}<span>${esc(cleanPh)}</span>`, false, "", `Call ${cleanPh}`);
-          if (waEnabled) {
-            const waDigits = phoneToWaDigits(cleanPh, lead.country);
-            const allowThis = allowedWaSet === null ? true : allowedWaSet.has(waDigits);
-            if (waDigits && allowThis && !seenWaDigits.has(waDigits)) {
-              seenWaDigits.add(waDigits);
-              pushLink(`https://wa.me/${waDigits}`, SOCIAL_ICONS.wa, true, "contact-pill-icon", `WhatsApp ${cleanPh}`);
-            }
+          const telHref = `tel:${tel}`;
+          const waDigits = waEnabled ? phoneToWaDigits(cleanPh, lead.country) : "";
+          const allowThis = waDigits && (allowedWaSet === null ? true : allowedWaSet.has(waDigits)) && !seenWaDigits.has(waDigits);
+          if (allowThis && !seen.has(telHref)) {
+            seen.add(telHref);
+            seenWaDigits.add(waDigits);
+            const waHref = `https://wa.me/${waDigits}`;
+            seen.add(waHref);
+            links.push(`<span class="contact-pair"><a class="contact-pill" href="${esc(telHref)}" aria-label="${esc(`Call ${cleanPh}`)}" title="${esc(`Call ${cleanPh}`)}">${SOCIAL_ICONS.call}<span>${esc(cleanPh)}</span></a><a class="contact-pill contact-pill-icon" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`WhatsApp ${cleanPh}`)}" title="${esc(`WhatsApp ${cleanPh}`)}">${SOCIAL_ICONS.wa}</a></span>`);
+          } else {
+            pushLink(telHref, `${SOCIAL_ICONS.call}<span>${esc(cleanPh)}</span>`, false, "", `Call ${cleanPh}`);
           }
         }
       });
