@@ -4448,7 +4448,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v320</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v321</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4753,28 +4753,24 @@
         <div class="os-num-title">Reminder Time</div>
         <div class="os-num-sub">Daily local nudge for unfinished habits</div>
       </div>
-      <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
         <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
-          <button type="button" class="os-chip-btn" id="os-tp-h-up" style="width:52px; height:28px; padding:0;">▲</button>
-          <div id="os-tp-h-val" style="width:52px; height:48px; border-radius:11px; background:#0e0e0d; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">09</div>
-          <button type="button" class="os-chip-btn" id="os-tp-h-dn" style="width:52px; height:28px; padding:0;">▼</button>
+          <button type="button" class="os-chip-btn" id="os-tp-h-up" style="width:58px; height:28px; padding:0;">▲</button>
+          <div id="os-tp-h-val" style="width:58px; height:48px; border-radius:11px; background:var(--inset, #0e0e0d); border:1px solid var(--border-strong); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">21</div>
+          <button type="button" class="os-chip-btn" id="os-tp-h-dn" style="width:58px; height:28px; padding:0;">▼</button>
         </div>
         <span style="font-size:1.5rem; font-weight:800; color:var(--muted);">:</span>
         <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
-          <button type="button" class="os-chip-btn" id="os-tp-m-up" style="width:52px; height:28px; padding:0;">▲</button>
-          <div id="os-tp-m-val" style="width:52px; height:48px; border-radius:11px; background:#0e0e0d; border:1px solid rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">00</div>
-          <button type="button" class="os-chip-btn" id="os-tp-m-dn" style="width:52px; height:28px; padding:0;">▼</button>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:5px; margin-left:4px;">
-          <button type="button" class="os-chip-btn" id="os-tp-am" style="width:48px; height:36px; padding:0; font-weight:700;">AM</button>
-          <button type="button" class="os-chip-btn" id="os-tp-pm" style="width:48px; height:36px; padding:0; font-weight:700;">PM</button>
+          <button type="button" class="os-chip-btn" id="os-tp-m-up" style="width:58px; height:28px; padding:0;">▲</button>
+          <div id="os-tp-m-val" style="width:58px; height:48px; border-radius:11px; background:var(--inset, #0e0e0d); border:1px solid var(--border-strong); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">00</div>
+          <button type="button" class="os-chip-btn" id="os-tp-m-dn" style="width:58px; height:28px; padding:0;">▼</button>
         </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
-        <button type="button" class="os-num-preset-btn" data-os-tp-q="20:00" style="height:28px; font-size:0.68rem;">8 PM</button>
-        <button type="button" class="os-num-preset-btn" data-os-tp-q="21:00" style="height:28px; font-size:0.68rem;">9 PM</button>
-        <button type="button" class="os-num-preset-btn" data-os-tp-q="22:00" style="height:28px; font-size:0.68rem;">10 PM</button>
-        <button type="button" class="os-num-preset-btn" data-os-tp-q="23:00" style="height:28px; font-size:0.68rem;">11 PM</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="20:00" style="height:28px; font-size:0.7rem;">20:00</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="21:00" style="height:28px; font-size:0.7rem;">21:00</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="22:00" style="height:28px; font-size:0.7rem;">22:00</button>
+        <button type="button" class="os-num-preset-btn" data-os-tp-q="23:00" style="height:28px; font-size:0.7rem;">23:00</button>
       </div>
       <div class="os-num-actions">
         <button type="button" id="os-tp-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
@@ -14113,7 +14109,7 @@
       const pref = getHabitNudgePref();
       const tBtn = document.getElementById("os-hnudge-time-btn");
       const tog = document.getElementById("os-hnudge-toggle");
-      if (tBtn) tBtn.textContent = fmt12h(pref.time);
+      if (tBtn) tBtn.textContent = String(pref.time || "21:00");
       if (tog) {
         tog.textContent = pref.enabled ? "On" : "Off";
         tog.style.background = pref.enabled ? "rgba(52,211,153,0.14)" : "";
@@ -14124,14 +14120,8 @@
     let tpHour24 = 21;
     let tpMin = 0;
     function renderTimePickerUi() {
-      const h12 = tpHour24 % 12 || 12;
-      const isPm = tpHour24 >= 12;
-      document.getElementById("os-tp-h-val").textContent = String(h12).padStart(2, "0");
+      document.getElementById("os-tp-h-val").textContent = String(tpHour24).padStart(2, "0");
       document.getElementById("os-tp-m-val").textContent = String(tpMin).padStart(2, "0");
-      const amBtn = document.getElementById("os-tp-am");
-      const pmBtn = document.getElementById("os-tp-pm");
-      if (amBtn) { amBtn.style.background = !isPm ? "#f5f4f0" : ""; amBtn.style.color = !isPm ? "#11110f" : ""; }
-      if (pmBtn) { pmBtn.style.background = isPm ? "#f5f4f0" : ""; pmBtn.style.color = isPm ? "#11110f" : ""; }
     }
     renderHabitNudgeSettingsUi();
     document.getElementById("os-hnudge-time-btn")?.addEventListener("click", () => {
@@ -14165,7 +14155,7 @@
       document.getElementById("os-time-backdrop")?.classList.add("hidden");
       renderHabitNudgeSettingsUi();
       if (pref.enabled) await syncHabitNudgeSchedule(pref);
-      showGlobalToast(`Reminder time: ${fmt12h(pref.time)}`, false);
+      showGlobalToast(`Reminder time: ${pref.time}`, false);
     });
     document.getElementById("os-hnudge-toggle")?.addEventListener("click", async () => {
       const pref = getHabitNudgePref();
@@ -14173,7 +14163,7 @@
       try { localStorage.setItem(HABIT_NUDGE_KEY, JSON.stringify(pref)); } catch (_e) {}
       await syncHabitNudgeSchedule(pref);
       renderHabitNudgeSettingsUi();
-      showGlobalToast(pref.enabled ? `Daily reminder set for ${fmt12h(pref.time)}` : "Daily reminder off", false);
+      showGlobalToast(pref.enabled ? `Daily reminder set for ${pref.time}` : "Daily reminder off", false);
     });
 
     // --- Net Worth Snapshot Note Modal ---
