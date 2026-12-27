@@ -4295,7 +4295,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v280</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v281</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4606,7 +4606,7 @@
     <div class="os-num-card" style="max-width:340px; gap:12px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div>
-          <div class="os-eyebrow" style="font-size:0.55rem;">Target Deadline</div>
+          <div id="os-dp-eyebrow" class="os-eyebrow" style="font-size:0.55rem;">Target Deadline</div>
           <div id="os-dp-preview" style="font-size:1.15rem; font-weight:800; color:var(--text); margin-top:2px;">—</div>
         </div>
         <div style="display:flex; gap:4px;">
@@ -4620,7 +4620,7 @@
         <button type="button" class="os-chip-btn" id="os-dp-next-m" style="height:30px; width:30px; padding:0;" aria-label="Next month">›</button>
       </div>
       <div id="os-dp-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center;"></div>
-      <div style="display:flex; flex-wrap:wrap; gap:5px;">
+      <div id="os-dp-presets" style="display:flex; flex-wrap:wrap; gap:5px;">
         <button type="button" class="os-num-preset-btn" data-os-dp-q="30" style="height:28px; font-size:0.7rem;">+30d</button>
         <button type="button" class="os-num-preset-btn" data-os-dp-q="90" style="height:28px; font-size:0.7rem;">+90d</button>
         <button type="button" class="os-num-preset-btn" data-os-dp-q="180" style="height:28px; font-size:0.7rem;">+6mo</button>
@@ -12292,7 +12292,7 @@
           nwAddDate = iso || todayIso();
           const dLbl = document.getElementById("os-nw-date-lbl");
           if (dLbl) dLbl.textContent = fmtDmy(nwAddDate);
-        });
+        }, { label: "Date Updated", mode: "past" });
         return;
       }
       if (e.target.closest("#os-nw-add-btn")) {
@@ -12532,18 +12532,40 @@
         const style = isSel
           ? "background:#f5f4f0; color:#11110f; font-weight:800;"
           : isToday
-            ? "background:transparent; color:var(--text); font-weight:700; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.35);"
-            : "background:transparent; color:#d8d7d1; font-weight:600;";
+            ? "background:transparent; color:var(--text); font-weight:700; box-shadow:inset 0 0 0 1px var(--border-strong);"
+            : "background:transparent; color:var(--text); font-weight:600;";
         html += `<button type="button" data-os-dp-day="${iso}" style="height:34px; width:34px; margin:0 auto; border-radius:999px; border:none; cursor:pointer; font-size:0.8rem; font-variant-numeric:tabular-nums; ${style}">${day}</button>`;
       }
       gEl.innerHTML = html;
     }
-    function openOsDateModal(initialIso, cb) {
+    function openOsDateModal(initialIso, cb, opts) {
+      const o = opts || {};
       const base = initialIso ? parseIsoLocal(initialIso) : new Date();
       osDpViewY = base.getFullYear();
       osDpViewM = base.getMonth();
       osDpSelIso = toIsoLocal(base);
       osDpCb = cb;
+      const eb = document.getElementById("os-dp-eyebrow");
+      if (eb) eb.textContent = o.label || "Target Deadline";
+      const pr = document.getElementById("os-dp-presets");
+      if (pr) {
+        if (o.mode === "past") {
+          pr.innerHTML = [
+            ["0", "Today"],
+            ["-1", "Yesterday"],
+            ["-7", "-7d"],
+            ["-30", "-30d"],
+          ].map(([q, lbl]) => `<button type="button" class="os-num-preset-btn" data-os-dp-q="${q}" style="height:28px; font-size:0.7rem;">${lbl}</button>`).join("");
+        } else {
+          pr.innerHTML = [
+            ["30", "+30d"],
+            ["90", "+90d"],
+            ["180", "+6mo"],
+            ["365", "+1yr"],
+            ["eoy", "End of Yr"],
+          ].map(([q, lbl]) => `<button type="button" class="os-num-preset-btn" data-os-dp-q="${q}" style="height:28px; font-size:0.7rem;">${lbl}</button>`).join("");
+        }
+      }
       renderOsDateGrid();
       document.getElementById("os-date-backdrop")?.classList.remove("hidden");
     }
@@ -12589,7 +12611,7 @@
         if (q === "eoy") {
           dt.setMonth(11, 31);
         } else {
-          dt.setDate(dt.getDate() + Number(q || 30));
+          dt.setDate(dt.getDate() + (q === "0" ? 0 : Number(q || 0)));
         }
         osDpViewY = dt.getFullYear();
         osDpViewM = dt.getMonth();
@@ -13359,7 +13381,7 @@
         nweDate = iso || todayIso();
         const dtLbl = document.getElementById("os-nwe-date-lbl");
         if (dtLbl) dtLbl.textContent = fmtDmy(nweDate);
-      });
+      }, { label: "Date Updated", mode: "past" });
     });
     document.getElementById("os-nwe-cat-btn")?.addEventListener("click", (e) => {
       const cats = nweBucket === "liabilities" ? NW_LIAB_CATS : NW_ASSET_CATS;
