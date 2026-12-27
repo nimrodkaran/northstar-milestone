@@ -2958,6 +2958,25 @@
       border-top: 1px solid var(--border);
       padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     }
+    body.os-nav-visible .focus-dock {
+      bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 12px;
+    }
+    body.os-nav-visible .focus-carousel-viewport { margin-bottom: 62px; }
+    html.theme-light .focus-dock {
+      background: rgba(255, 255, 255, 0.96);
+      border-top-color: var(--border);
+    }
+    html.theme-light .focus-act-btn.blue {
+      color: #2563eb;
+      border-color: rgba(37, 99, 235, 0.32);
+      background: rgba(37, 99, 235, 0.08);
+    }
+    html.theme-light .focus-act-btn.red {
+      color: #dc2626;
+      border-color: rgba(220, 38, 38, 0.32);
+      background: rgba(220, 38, 38, 0.08);
+    }
     .focus-dock-inner {
       max-width: 536px;
       margin: 0 auto;
@@ -4234,7 +4253,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v271</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v272</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
