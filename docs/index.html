@@ -4422,7 +4422,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v309</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v310</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10247,6 +10247,13 @@
             return;
           }
         }
+        if (selectMode) {
+          selectMode = false;
+          selectedLeadIds.clear();
+          updateBulkBar();
+          renderList();
+          return;
+        }
         if (nativeNavStack.length > 1) {
           nativeNavStack.pop();
           const prev = nativeNavStack[nativeNavStack.length - 1];
@@ -10334,6 +10341,14 @@
           pushNavState(currentMobileTab || "list", listViewMode || "card");
           return;
         }
+      }
+      if (selectMode) {
+        selectMode = false;
+        selectedLeadIds.clear();
+        updateBulkBar();
+        renderList();
+        pushNavState(currentMobileTab || "list", listViewMode || "card");
+        return;
       }
       const st = e.state;
       if (st && st._exitGuard) {
