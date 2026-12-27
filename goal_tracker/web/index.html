@@ -700,34 +700,34 @@
             <circle id="focus-ring-progress" class="focus-ring-fg" cx="210" cy="210" r="196" />
           </svg>
           <div class="focus-ring-center">
-            <span id="focus-status-pill" class="focus-status-pill">READY</span>
-            <div class="focus-clock-display" id="focus-clock-display">00:00:00</div>
-
-            <div class="focus-stage-inputs">
-              <input id="focus-task-input" class="text-input focus-stage-task" type="text" placeholder="What are you working on?" />
-              <select id="focus-category-select" class="select-input focus-stage-cat">
-                <option value="Work">Work</option>
-                <option value="Outreach">Outreach</option>
-                <option value="Design">Design</option>
-                <option value="Learning">Learning</option>
-                <option value="Health">Health</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
             <div class="focus-mode-pills">
-              <button id="focus-mode-stopwatch" class="btn-mini active" type="button">Stopwatch</button>
-              <button id="focus-mode-timer" class="btn-mini" type="button">Timer</button>
+              <button id="focus-mode-stopwatch" class="focus-mode-seg active" type="button">Stopwatch</button>
+              <button id="focus-mode-timer" class="focus-mode-seg" type="button">Timer</button>
             </div>
+
+            <div class="focus-clock-display" id="focus-clock-display">00:00:00</div>
+            <span id="focus-status-pill" class="focus-status-pill">READY</span>
 
             <div class="focus-controls-row">
-              <button id="focus-start-btn" class="btn btn-primary" type="button">Start</button>
-              <button id="focus-finish-btn" class="btn btn-secondary" type="button" disabled>Finish &amp; Log</button>
-              <button id="focus-reset-btn" class="btn btn-secondary" type="button">Reset</button>
+              <button id="focus-reset-btn" class="focus-ctrl-ghost" type="button" title="Reset">Reset</button>
+              <button id="focus-start-btn" class="focus-ctrl-primary" type="button">Start</button>
+              <button id="focus-finish-btn" class="focus-ctrl-ghost" type="button" disabled title="Finish & Log">Log</button>
             </div>
-            <div id="focus-feedback" class="inline-feedback"></div>
           </div>
         </div>
+
+        <div class="focus-stage-inputs">
+          <input id="focus-task-input" class="text-input focus-stage-task" type="text" placeholder="What are you working on?" />
+          <select id="focus-category-select" class="select-input focus-stage-cat">
+            <option value="Work">Work</option>
+            <option value="Outreach">Outreach</option>
+            <option value="Design">Design</option>
+            <option value="Learning">Learning</option>
+            <option value="Health">Health</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div id="focus-feedback" class="inline-feedback"></div>
       </section>
 
       <!-- Right Satellite Rail -->
