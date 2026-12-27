@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#111110" />
+  <script>try{if(localStorage.getItem("northstar_theme_v1")==="light"){document.documentElement.classList.add("theme-light");}}catch(_e){}</script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -22,6 +23,178 @@
       --gold-border: rgba(245, 244, 240, 0.28);
       --sage: #34d399;
       --red: #f87171;
+    }
+    html.theme-light {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --inset: #f0efe9;
+      --border: rgba(17, 17, 16, 0.09);
+      --border-strong: rgba(17, 17, 16, 0.18);
+      --text: #141412;
+      --muted: #6b6962;
+      --gold: #141412;
+      --gold-soft: rgba(20, 20, 18, 0.08);
+      --gold-border: rgba(20, 20, 18, 0.2);
+      --sage: #059669;
+      --red: #dc2626;
+      color-scheme: light;
+    }
+    html.theme-light body { background: var(--bg); color: var(--text); }
+    html.theme-light header,
+    html.theme-light .os-bottom-nav,
+    html.theme-light .os-card,
+    html.theme-light .card,
+    html.theme-light .lead-card,
+    html.theme-light .os-num-card,
+    html.theme-light .row-sheet,
+    html.theme-light .notif-lead-card {
+      background: #ffffff !important;
+      border-color: var(--border) !important;
+      color: var(--text);
+    }
+    html.theme-light .os-nav-btn.active {
+      background: rgba(20, 20, 18, 0.07) !important;
+      border-color: rgba(20, 20, 18, 0.12) !important;
+      color: #141412 !important;
+    }
+    html.theme-light .os-seg,
+    html.theme-light .view-toggle,
+    html.theme-light .os-stat-rail,
+    html.theme-light .os-stat-box,
+    html.theme-light .os-cd-tile,
+    html.theme-light .os-hstepper,
+    html.theme-light .os-num-field,
+    html.theme-light #settings-default-view,
+    html.theme-light #settings-theme-seg {
+      background: #f0efe9 !important;
+      border-color: rgba(17, 17, 16, 0.09) !important;
+    }
+    html.theme-light .os-seg button.active,
+    html.theme-light .view-toggle button.active,
+    html.theme-light .os-seg button[style*="rgba(255,255,255,0.1)"] {
+      background: #ffffff !important;
+      color: #141412 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    html.theme-light .os-input,
+    html.theme-light input,
+    html.theme-light select,
+    html.theme-light textarea {
+      background: #f7f6f2;
+      border-color: rgba(17, 17, 16, 0.14);
+      color: #141412;
+    }
+    html.theme-light .os-btn-solid,
+    html.theme-light [style*="background:#f5f4f0"],
+    html.theme-light [style*="background: #f5f4f0"] {
+      background: #141412 !important;
+      border-color: #141412 !important;
+      color: #ffffff !important;
+    }
+    html.theme-light [style*="background:#f5f4f0"] svg,
+    html.theme-light [style*="background: #f5f4f0"] svg {
+      stroke: #ffffff !important;
+    }
+    html.theme-light .os-btn-ghost,
+    html.theme-light .os-chip-btn,
+    html.theme-light .mini-btn {
+      background: #f2f1ec;
+      border-color: rgba(17, 17, 16, 0.12);
+      color: #141412;
+    }
+    html.theme-light .mini-btn.active {
+      background: #141412;
+      border-color: #141412;
+      color: #ffffff;
+    }
+    html.theme-light .os-check-circle {
+      border-color: rgba(17, 17, 16, 0.24);
+      background: #ffffff;
+    }
+    html.theme-light .os-check-circle.is-done {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    html.theme-light .os-bar-track,
+    html.theme-light .os-hm-cell {
+      background: rgba(17, 17, 16, 0.08);
+    }
+    html.theme-light .os-hm-cell.l1 { background: rgba(5, 150, 105, 0.22); }
+    html.theme-light .os-hm-cell.l2 { background: rgba(5, 150, 105, 0.44); }
+    html.theme-light .os-hm-cell.l3 { background: rgba(5, 150, 105, 0.68); }
+    html.theme-light .os-hm-cell.l4 { background: #059669; }
+    html.theme-light .os-hm-cell.is-today { box-shadow: inset 0 0 0 1.5px #141412; }
+    html.theme-light .os-wk-box {
+      background: #f2f1ec;
+      border-color: rgba(17, 17, 16, 0.1);
+      color: #141412;
+    }
+    html.theme-light .os-wk-box.is-done {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    html.theme-light .os-wk-box.is-today { box-shadow: inset 0 0 0 1.5px #141412; }
+    html.theme-light .os-hrow,
+    html.theme-light .os-milestone-row,
+    html.theme-light .os-stat-rail-cell {
+      border-color: rgba(17, 17, 16, 0.08) !important;
+    }
+    html.theme-light [style*="background:#121210"],
+    html.theme-light [style*="background: #121210"],
+    html.theme-light [style*="background:#0b0b0a"],
+    html.theme-light [style*="background: #0b0b0a"],
+    html.theme-light [style*="background:#181816"],
+    html.theme-light [style*="background: #181816"],
+    html.theme-light [style*="background:#1d1d1a"],
+    html.theme-light [style*="background: #1d1d1a"],
+    html.theme-light [style*="background:#141412"],
+    html.theme-light [style*="background: #141412"],
+    html.theme-light [style*="background:#0e0e0d"],
+    html.theme-light [style*="background: #0e0e0d"] {
+      background: #f2f1ec !important;
+      border-color: rgba(17, 17, 16, 0.09) !important;
+      color: #141412;
+    }
+    html.theme-light #view-focus circle[fill="#0b0b0a"] {
+      fill: #f7f6f2 !important;
+      stroke: rgba(17, 17, 16, 0.1) !important;
+    }
+    html.theme-light #os-focus-ring {
+      stroke: #141412 !important;
+    }
+    html.theme-light #os-focus-toggle {
+      background: #141412 !important;
+      color: #ffffff !important;
+    }
+    html.theme-light [style*="border-bottom:1px solid rgba(255,255,255"],
+    html.theme-light [style*="border-top:1px solid rgba(255,255,255"],
+    html.theme-light [style*="border-left:1px solid rgba(255,255,255"] {
+      border-color: rgba(17, 17, 16, 0.08) !important;
+    }
+    html.theme-light [style*="rgba(255,255,255,0.045)"],
+    html.theme-light [style*="rgba(255,255,255,0.065)"],
+    html.theme-light [style*="rgba(255,255,255,0.06)"],
+    html.theme-light [style*="rgba(255,255,255,0.03)"] {
+      background: rgba(17, 17, 16, 0.05) !important;
+    }
+    html.theme-light .global-toast,
+    html.theme-light #os-undo-toast {
+      background: #141412 !important;
+      color: #f5f4f0 !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    html.theme-light .os-pick-menu,
+    html.theme-light .form-dropdown {
+      background: #ffffff !important;
+      border-color: rgba(17, 17, 16, 0.14) !important;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14) !important;
+    }
+    html.theme-light .dial-handoff-close {
+      background: rgba(17, 17, 16, 0.06);
+      color: #141412;
+      border-color: rgba(17, 17, 16, 0.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -3855,7 +4028,17 @@
             <div style="padding-bottom:8px; border-bottom:1px solid var(--border);">
               <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--gold);">Preferences</span>
             </div>
-            <div style="font-size:0.78rem; color:var(--muted);">Default opening view</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text);">Appearance</div>
+                <div style="font-size:0.7rem; color:var(--muted);">Dark or light theme</div>
+              </div>
+              <div id="settings-theme-seg" class="os-seg os-seg-2" style="height:30px; padding:2px; min-width:128px; align-items:center;">
+                <button type="button" data-os-theme="dark" style="height:24px; font-size:0.72rem; font-weight:700;">Dark</button>
+                <button type="button" data-os-theme="light" style="height:24px; font-size:0.72rem; font-weight:700;">Light</button>
+              </div>
+            </div>
+            <div style="font-size:0.78rem; color:var(--muted); padding-top:8px; border-top:1px solid var(--border);">Default opening view</div>
             <div id="settings-default-view" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; padding:4px; border-radius:10px; border:1px solid var(--border); background:#121210;">
               <button type="button" class="mini-btn" data-def-view="last" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Last</button>
               <button type="button" class="mini-btn" data-def-view="list" style="padding:7px 4px; font-size:0.72rem; border-color:transparent; background:transparent;">Leads</button>
@@ -3887,7 +4070,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v264</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v265</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11411,6 +11594,29 @@
       await pushOsModule("focus", base);
       showGlobalToast(`Logged ${fmtDurationShort(mins)} · ${cleanCat}`, false);
     }
+    const THEME_PREF_KEY = "northstar_theme_v1";
+    function getThemePref() {
+      try { return localStorage.getItem(THEME_PREF_KEY) === "light" ? "light" : "dark"; } catch (_e) { return "dark"; }
+    }
+    function applyThemePref(mode) {
+      const isLight = mode === "light";
+      document.documentElement.classList.toggle("theme-light", isLight);
+      const tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute("content", isLight ? "#f4f3ef" : "#111110");
+      document.querySelectorAll("#settings-theme-seg [data-os-theme]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-os-theme") === (isLight ? "light" : "dark"));
+      });
+    }
+    document.getElementById("settings-theme-seg")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-os-theme]");
+      if (!btn) return;
+      const mode = btn.getAttribute("data-os-theme") === "light" ? "light" : "dark";
+      try { localStorage.setItem(THEME_PREF_KEY, mode); } catch (_e) {}
+      applyThemePref(mode);
+      showGlobalToast(mode === "light" ? "Light mode enabled" : "Dark mode enabled", false);
+    });
+    applyThemePref(getThemePref());
+
     const CHIME_PREF_KEY = "northstar_focus_chime_v1";
     function isFocusChimeEnabled() {
       try { return localStorage.getItem(CHIME_PREF_KEY) !== "0"; } catch (_e) { return true; }
