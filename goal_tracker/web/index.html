@@ -439,26 +439,13 @@
             <span class="eyebrow">RECORD PROGRESS</span>
           </div>
 
-          <form id="income-form" class="update-form" novalidate>
-            <div class="field-group">
-              <label for="amount-input">Amount</label>
-              <div class="currency-input-wrap">
+          <form id="income-form" class="update-form update-form-compact" novalidate>
+            <div class="rp-main-row">
+              <div class="currency-input-wrap" style="flex:1;">
                 <span class="currency-prefix">$</span>
-                <input id="amount-input" type="text" autocomplete="off" />
+                <input id="amount-input" type="text" placeholder="Amount" autocomplete="off" />
               </div>
-            </div>
-
-            <div class="quick-chips">
-              <button type="button" class="chip" data-fill="1000">+$1K</button>
-              <button type="button" class="chip" data-fill="5000">+$5K</button>
-              <button type="button" class="chip" data-fill="10000">+$10K</button>
-              <button type="button" class="chip" data-fill="25000">+$25K</button>
-              <button type="button" class="chip" data-fill="50000">+$50K</button>
-            </div>
-
-            <div class="field-group">
-              <label for="note-input">Note (optional)</label>
-              <input id="note-input" type="text" placeholder="e.g. Client retainer, Product revenue" autocomplete="off" />
+              <button id="add-income-btn" type="submit" class="btn btn-primary rp-add-btn">+ Add Income</button>
             </div>
 
             <label class="cash-deposit-toggle" for="add-to-cash-checkbox">
@@ -466,9 +453,17 @@
               <span>Also add to Cash asset (Net Worth)</span>
             </label>
 
-            <div class="action-buttons">
-              <button id="add-income-btn" type="submit" class="btn btn-primary">+ Add Income</button>
-              <button id="set-total-btn" type="button" class="btn btn-secondary">Set Total</button>
+            <div class="rp-quick-strip">
+              <button type="button" class="rp-quick-btn" data-fill="1000">+$1K</button>
+              <button type="button" class="rp-quick-btn" data-fill="5000">+$5K</button>
+              <button type="button" class="rp-quick-btn" data-fill="10000">+$10K</button>
+              <button type="button" class="rp-quick-btn" data-fill="25000">+$25K</button>
+              <button type="button" class="rp-quick-btn" data-fill="50000">+$50K</button>
+            </div>
+
+            <div class="rp-secondary-row">
+              <input id="note-input" type="text" placeholder="Note (optional)" autocomplete="off" style="flex:1;" />
+              <button id="set-total-btn" type="button" class="btn-subtle rp-set-btn">Set Total</button>
             </div>
 
             <div id="feedback-banner" class="feedback hidden" role="status"></div>
@@ -490,7 +485,7 @@
           <div id="cd-pane-roadmap" class="cd-tab-pane">
             <div class="panel-header" style="margin-bottom: 10px;">
               <span class="eyebrow">MILESTONES</span>
-              <button id="open-stones-btn" type="button" class="btn-subtle">+ Manage Milestones</button>
+              <button id="open-stones-btn" type="button" class="cd-pill-solid">Manage</button>
             </div>
             <div id="next-stone-banner" class="next-stone-banner">
               <div class="next-stone-top">

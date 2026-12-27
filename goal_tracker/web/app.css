@@ -2782,9 +2782,144 @@ input[type="time"]:focus {
 }
 
 .stones-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.cd-pill-solid {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #f5f4f0;
+  background: #f5f4f0;
+  color: #11110f;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+.cd-pill-solid:hover { opacity: 0.88; }
+
+.ms-ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.ms-ledger-row:hover { background: rgba(255, 255, 255, 0.03); }
+.ms-ledger-row:last-child { border-bottom: none; }
+.ms-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
+}
+.ms-dot.is-next { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16); }
+.ms-dot.is-done { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14); }
+.ms-dot.is-over { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.16); }
+.ms-ledger-body { flex: 1; min-width: 0; }
+.ms-ledger-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.ms-ledger-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.ms-ledger-amt {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.ms-ledger-amt.is-done { color: #34d399; }
+.ms-pill {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+}
+.ms-pill.reached {
+  border-color: rgba(52, 211, 153, 0.38);
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399;
+}
+.ms-pill.overdue {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+}
+
+.update-form-compact { gap: 10px; }
+.rp-main-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-add-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  background: #f5f4f0;
+  color: #11110f;
+  border: 1px solid #f5f4f0;
+  font-weight: 700;
+}
+.rp-add-btn:hover { opacity: 0.9; }
+.rp-quick-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-inset);
+}
+.rp-quick-btn {
+  height: 32px;
+  border: none;
+  border-right: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.rp-quick-btn:last-child { border-right: none; }
+.rp-quick-btn:hover { background: rgba(255, 255, 255, 0.06); }
+.rp-secondary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-secondary-row input {
+  height: 34px;
+  font-size: 0.8rem;
+}
+.rp-set-btn {
+  height: 34px;
+  padding: 0 12px;
+  flex-shrink: 0;
 }
 
 .stone-card {

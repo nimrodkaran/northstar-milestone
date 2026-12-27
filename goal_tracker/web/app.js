@@ -2585,7 +2585,12 @@
   function renderRoadmap(roadmap) {
     if (!roadmap) return;
     const stones = roadmap.stones || [];
-    els.roadmapSummaryChip.textContent = `${roadmap.reached_count} / ${roadmap.total_count} reached`;
+    els.roadmapSummaryChip.textContent = `${roadmap.reached_count} / ${roadmap.total_count}`;
+
+    const fmtStoneDmy = (iso, fallback) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : (fallback || "—");
+    };
 
     const next = roadmap.next_stone;
     els.nextStoneBanner.className = "next-stone-banner";
@@ -2595,56 +2600,55 @@
       }
       els.nextStoneTitle.textContent = next.title;
       els.nextStoneAmount.textContent = next.formatted_amount;
-      els.nextStoneDate.textContent = `${next.date_label} · ${next.days_label}`;
+      els.nextStoneDate.textContent = `${next.progress_pct.toFixed(1)}% · ${fmtStoneDmy(next.target_date, next.date_label)}`;
       els.nextStoneFill.style.width = `${Math.min(100, Math.max(0, next.progress_pct))}%`;
-      els.nextStoneRemaining.textContent = `${next.formatted_remaining} to go (${next.progress_pct.toFixed(1)}%)`;
+      els.nextStoneRemaining.textContent = `${next.formatted_remaining} left`;
       els.nextStonePace.textContent =
         next.days_left > 0
-          ? `${next.formatted_needed_per_day}/day needed`
+          ? `${next.formatted_needed_per_day}/day pace`
           : `${next.formatted_remaining} needed now`;
     } else if (roadmap.all_reached) {
       els.nextStoneBanner.classList.add("all-reached");
-      els.nextStoneTitle.textContent = "All Stepping Stones Complete";
+      els.nextStoneTitle.textContent = "All Milestones Complete";
       els.nextStoneAmount.textContent = currentGoalState ? currentGoalState.metrics.formatted_target : "Done";
       els.nextStoneDate.textContent = `${roadmap.total_count} / ${roadmap.total_count} cleared`;
       els.nextStoneFill.style.width = "100%";
-      els.nextStoneRemaining.textContent = "Every intermediate checkpoint has been reached.";
-      els.nextStonePace.textContent = "Final goal in sight";
+      els.nextStoneRemaining.textContent = "Every milestone has been reached.";
+      els.nextStonePace.textContent = "Goal complete";
     } else {
-      els.nextStoneTitle.textContent = "No stepping stones yet";
+      els.nextStoneTitle.textContent = "No milestones yet";
       els.nextStoneAmount.textContent = "—";
       els.nextStoneDate.textContent = "—";
       els.nextStoneFill.style.width = "0%";
-      els.nextStoneRemaining.textContent = "Break the climb into concrete dollar checkpoints.";
+      els.nextStoneRemaining.textContent = "Break the climb into dollar checkpoints.";
       els.nextStonePace.textContent = "Optional";
     }
 
     if (stones.length === 0) {
       els.stonesGrid.innerHTML = `
         <div class="stones-empty">
-          <span>No stepping stones yet. Generate 10% / 25% / 50% checkpoints or add your own.</span>
+          <span>No milestones yet. Auto-generate checkpoints or add your own.</span>
           <button type="button" class="btn btn-secondary" data-stone-auto="1">Auto-Generate</button>
         </div>`;
     } else {
-      const statusLabels = { reached: "Reached", next: "Next", upcoming: "Upcoming", overdue: "Overdue" };
+      const badgeMap = { reached: "DONE", next: "NEXT", upcoming: "", overdue: "OVERDUE" };
       els.stonesGrid.innerHTML = stones
         .map((stone) => {
-          const badgeText = statusLabels[stone.status] || "Upcoming";
-          const footRight = stone.status === "reached" ? "100%" : stone.days_label;
+          const isNext = stone.status === "next";
+          const isDone = stone.status === "reached";
+          const isOver = stone.status === "overdue";
+          const badge = badgeMap[stone.status] || "";
+          const badgeHtml = badge ? `<span class="ms-pill ${escapeHtml(stone.status)}">${badge}</span>` : "";
+          const dTxt = fmtStoneDmy(stone.target_date, stone.date_label);
+          const metaSub = !isDone && stone.days_label ? `${dTxt} · ${stone.days_label}` : dTxt;
           return `
-            <div class="stone-card ${escapeHtml(stone.status)}" data-stone-card-id="${escapeHtml(stone.id)}" title="Click to manage milestones">
-              <div class="stone-card-top">
-                <span class="stone-card-amount">${escapeHtml(stone.compact_amount)}</span>
-                <span class="stone-status-pill ${escapeHtml(stone.status)}">${badgeText}</span>
+            <div class="ms-ledger-row ${escapeHtml(stone.status)}" data-stone-card-id="${escapeHtml(stone.id)}" title="Click to manage milestones">
+              <span class="ms-dot ${isDone ? "is-done" : (isNext ? "is-next" : (isOver ? "is-over" : ""))}"></span>
+              <div class="ms-ledger-body">
+                <div class="ms-ledger-title">${escapeHtml(stone.title)}${badgeHtml}</div>
+                <div class="ms-ledger-meta">${escapeHtml(metaSub)}</div>
               </div>
-              <div class="stone-card-title">${escapeHtml(stone.title)}</div>
-              <div class="trajectory-bar-track">
-                <div class="trajectory-bar-fill" style="width: ${Math.min(100, Math.max(0, stone.progress_pct))}%"></div>
-              </div>
-              <div class="stone-card-foot">
-                <span>${escapeHtml(stone.date_label)}</span>
-                <span>${escapeHtml(footRight)}</span>
-              </div>
+              <span class="ms-ledger-amt ${isDone ? "is-done" : ""}">${escapeHtml(stone.formatted_amount)}</span>
             </div>`;
         })
         .join("");
@@ -3290,7 +3294,7 @@
     });
   });
 
-  document.querySelectorAll(".chip[data-fill]").forEach((chip) => {
+  document.querySelectorAll("[data-fill]").forEach((chip) => {
     chip.addEventListener("click", () => {
       const addVal = Number(chip.getAttribute("data-fill"));
       const existing = Number(els.amountInput.value.replace(/[^0-9.]/g, "")) || 0;
