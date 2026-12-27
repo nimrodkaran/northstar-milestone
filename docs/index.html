@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v230</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v231</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11969,10 +11969,19 @@
         return;
       }
       const qBtn = e.target.closest("[data-os-quick-inc]");
+      if (qBtn) {
+        const inp = document.getElementById("os-inc-amt");
+        if (inp) {
+          const cur = parseCommaNum(inp.value || 0);
+          const add = Number(qBtn.getAttribute("data-os-quick-inc") || 0);
+          const nextVal = (Number.isFinite(cur) && cur > 0 ? cur : 0) + add;
+          inp.value = fmtCommaInput(String(nextVal));
+        }
+        return;
+      }
       const addBtn = e.target.closest("#os-inc-add");
       let amt = 0;
-      if (qBtn) amt = Number(qBtn.getAttribute("data-os-quick-inc") || 0);
-      else if (addBtn) {
+      if (addBtn) {
         const inp = document.getElementById("os-inc-amt");
         amt = parseCommaNum((inp && inp.value) || 0);
         if (inp) inp.value = "";
