@@ -4082,7 +4082,7 @@ input[type="time"]:focus {
   width: 440px;
   height: 440px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 244, 240, 0.1) 0%, rgba(52, 211, 153, 0.04) 45%, transparent 72%);
+  background: none;
   pointer-events: none;
 }
 
@@ -4104,7 +4104,7 @@ input[type="time"]:focus {
 }
 
 .focus-ring-bg {
-  fill: rgba(14, 15, 19, 0.72);
+  fill: #0d0d0c;
   stroke: rgba(255, 255, 255, 0.06);
   stroke-width: 8;
 }
