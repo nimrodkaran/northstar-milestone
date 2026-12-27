@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v227</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v228</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10519,7 +10519,7 @@
             const histRows = rev.length ? rev.map(({ en, idx }) => `
               <div class="os-milestone-row" style="padding:10px 13px;">
                 <div style="min-width:0; flex:1;">
-                  <div class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.88rem;">+${fmtUsd(en.amount)}</div>
+                  <div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.88rem;">+${fmtUsd(en.amount)}</span>${en.added_to_cash ? `<span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--sage); background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.3); padding:1px 6px; border-radius:999px;">Net Worth</span>` : ""}</div>
                   <div class="os-habit-meta" style="margin-top:1px;">${esc(en.note || "Income")} · ${esc(String(en.timestamp || en.created_at || "").slice(0, 10))}</div>
                 </div>
                 <button type="button" data-os-inc-del="${idx}" aria-label="Delete entry" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>
