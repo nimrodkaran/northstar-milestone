@@ -4422,7 +4422,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v308</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v309</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8282,6 +8282,12 @@
       const bar = document.getElementById("bulk-action-bar");
       const selBtn = document.getElementById("btn-toggle-select");
       const cntLbl = document.getElementById("bulk-count-lbl");
+      const allBtn = document.getElementById("btn-bulk-all");
+      if (allBtn) {
+        const { ordered } = getOrderedFilteredLeads();
+        const allSelected = ordered.length > 0 && ordered.every((l) => selectedLeadIds.has(l.id));
+        allBtn.textContent = allSelected ? "Cancel" : "All";
+      }
       if (selBtn) {
         selBtn.classList.toggle("active", selectMode);
         selBtn.setAttribute("aria-pressed", selectMode ? "true" : "false");
