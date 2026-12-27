@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v244</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v245</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10742,7 +10742,7 @@
         const bestTxt = st.cur === 0 && st.best > 0 ? ` · Best ${st.best}d` : "";
         const frozenBadge = excused ? `<span style="font-size:0.62rem; font-weight:700; color:#38bdf8; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.28);">Frozen</span>` : "";
         const liveStreak = st.cur > 0 ? `<span class="os-hstreak-pill">${st.cur}d</span>` : "";
-        const freezeBtn = `<button type="button" data-os-hfreeze="${esc(h.id)}" aria-label="${excused ? "Unfreeze streak" : "Freeze streak for today"}" style="width:28px; height:28px; border-radius:999px; border:1px solid ${excused ? "rgba(56,189,248,0.45)" : "rgba(255,255,255,0.08)"}; background:${excused ? "rgba(56,189,248,0.14)" : "transparent"}; color:${excused ? "#38bdf8" : "var(--muted)"}; font-size:0.78rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">❄</button>`;
+        const freezeBtn = `<button type="button" data-os-hfreeze="${esc(h.id)}" aria-label="${excused ? "Unfreeze streak" : "Freeze streak for today"}" style="width:26px; height:26px; border-radius:999px; border:1px solid ${excused ? "rgba(56,189,248,0.45)" : "transparent"}; background:${excused ? "rgba(56,189,248,0.14)" : "transparent"}; color:${excused ? "#38bdf8" : "var(--muted)"}; opacity:${excused ? "1" : "0.34"}; font-size:0.78rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">❄</button>`;
         const dragGrip = `<span class="os-hdrag-handle" data-os-hdrag="${esc(h.id)}" aria-label="Drag to reorder"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span><span class="os-hnum" style="min-width:16px; font-size:0.72rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; flex-shrink:0;">${idx + 1}</span>`;
         const metaRow = `<div class="os-hmeta-row"><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${frozenBadge}${liveStreak}</div>`;
 
@@ -10889,7 +10889,7 @@
           <div class="os-hm-wrap">
             <div class="os-hm-top">
               <span class="os-eyebrow" style="font-size:0.58rem;">16-Week Heatmap</span>
-              <span class="os-hm-legend">Less <span class="os-hm-cell" style="width:8px;height:8px;"></span><span class="os-hm-cell l1" style="width:8px;height:8px;"></span><span class="os-hm-cell l2" style="width:8px;height:8px;"></span><span class="os-hm-cell l3" style="width:8px;height:8px;"></span><span class="os-hm-cell l4" style="width:8px;height:8px;"></span> More</span>
+              <span class="os-hm-legend"><span class="os-hm-cell" style="width:8px;height:8px;background:rgba(56,189,248,0.32);box-shadow:inset 0 0 0 1px rgba(56,189,248,0.55);margin-right:2px;"></span>Frozen &nbsp;·&nbsp; Less <span class="os-hm-cell" style="width:8px;height:8px;"></span><span class="os-hm-cell l1" style="width:8px;height:8px;"></span><span class="os-hm-cell l2" style="width:8px;height:8px;"></span><span class="os-hm-cell l3" style="width:8px;height:8px;"></span><span class="os-hm-cell l4" style="width:8px;height:8px;"></span> More</span>
             </div>
             <div class="os-hm-grid">${hmCellsHtml}</div>
           </div>
