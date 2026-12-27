@@ -4409,7 +4409,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v303</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v304</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4817,8 +4817,7 @@
         <button id="btn-contact-add-item" type="button" class="mini-btn" style="height:40px; padding:0 12px; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Add</button>
       </div>
       <div style="display:flex; gap:8px; margin-top:6px;">
-        <button id="btn-contact-cancel" type="button" class="row-sheet-btn" style="flex:1; text-align:center; color:var(--muted);">Cancel</button>
-        <button id="btn-contact-save" type="button" class="row-sheet-btn" style="flex:1; text-align:center; border-color:var(--gold-border); color:var(--gold); font-weight:700;">Save</button>
+        <button id="btn-contact-cancel" type="button" class="row-sheet-btn" style="flex:1; text-align:center; font-weight:700;">Done</button>
       </div>
     </div>
   </div>
@@ -9802,79 +9801,13 @@
       return true;
     }
 
-    contactEditListEl.addEventListener("click", (e) => {
-      const waBtn = e.target.closest("[data-contact-wa-digits]");
-      if (waBtn) {
-        const d = waBtn.getAttribute("data-contact-wa-digits");
-        if (d) {
-          contactEditWaTouched = true;
-          if (contactEditWaDigits.has(d)) contactEditWaDigits.delete(d);
-          else contactEditWaDigits.add(d);
-          renderContactEditList();
-        }
-        return;
-      }
-      const delBtn = e.target.closest("[data-contact-del-idx]");
-      if (!delBtn) return;
-      const idx = Number(delBtn.getAttribute("data-contact-del-idx"));
-      if (!Number.isInteger(idx) || idx < 0 || idx >= contactEditEntries.length) return;
-      const entry = contactEditEntries[idx];
-      const bd = document.getElementById("os-confirm-backdrop");
-      const tEl = document.getElementById("os-cf-title");
-      const sEl = document.getElementById("os-cf-sub");
-      const okEl = document.getElementById("os-cf-ok");
-      if (tEl) tEl.textContent = "Remove Contact?";
-      if (sEl) sEl.textContent = `Remove "${entry}" from this lead?`;
-      if (okEl) okEl.textContent = "Delete";
-      if (bd) bd.classList.remove("hidden");
-      window.__osConfirmCb = () => {
-        if (idx >= 0 && idx < contactEditEntries.length) {
-          contactEditEntries.splice(idx, 1);
-          renderContactEditList();
-        }
-      };
-    });
-
-    document.getElementById("btn-contact-add-item").addEventListener("click", () => {
-      addContactEditEntryFromInput();
-      contactEditInputEl.focus();
-    });
-
-    contactEditInputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addContactEditEntryFromInput();
-      }
-    });
-
-    contactEditInputEl.addEventListener("paste", (e) => {
-      const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
-      if (/^https?:\/\//i.test(pasted.trim())) {
-        e.preventDefault();
-        const cleaned = cleanContactEntry(pasted);
-        const start = contactEditInputEl.selectionStart || 0;
-        const end = contactEditInputEl.selectionEnd || 0;
-        const cur = contactEditInputEl.value;
-        contactEditInputEl.value = cur.slice(0, start) + cleaned + cur.slice(end);
-        const pos = start + cleaned.length;
-        contactEditInputEl.setSelectionRange(pos, pos);
-      }
-    });
-
-    document.getElementById("btn-contact-cancel").addEventListener("click", closeContactEditModal);
-    contactEditBackdrop.addEventListener("click", (e) => {
-      if (e.target === contactEditBackdrop) closeContactEditModal();
-    });
-
-    document.getElementById("btn-contact-save").addEventListener("click", async () => {
+    async function persistContactEditChanges(customToast) {
       if (!contactEditLeadId) return;
-      addContactEditEntryFromInput();
       const lead = (dashData.leads || []).find((l) => l.id === contactEditLeadId);
       const lid = contactEditLeadId;
       const nextEntries = contactEditEntries.slice();
       const waChanged = contactEditWaTouched;
       const nextWaList = [...contactEditWaDigits];
-      closeContactEditModal();
       if (!lead) return;
       if (waChanged) {
         saveLeadWaDigits(lid, nextWaList);
@@ -9901,7 +9834,7 @@
         return;
       }
       if (channelsChanged && prevInfo === nextInfo) {
-        await commitWithUndo(lead, { id: lid, channels: nextChannels, channel: nextChannels.join(", ") }, `Updated WhatsApp for ${lead.brand_name || "lead"}`);
+        await commitWithUndo(lead, { id: lid, channels: nextChannels, channel: nextChannels.join(", ") }, customToast || `Updated WhatsApp for ${lead.brand_name || "lead"}`);
         return;
       }
       const syncedChannels = syncChannelsWithContactInfo(prevInfo, nextInfo, nextChannels);
@@ -9912,10 +9845,80 @@
         channels: syncedChannels,
         channel: syncedChannels.join(", "),
       };
-      const label = addedCh.length
+      const label = customToast || (addedCh.length
         ? `Updated contacts · Added ${addedCh.join(", ")}`
-        : "Updated contact info";
+        : "Updated contact info");
       await commitWithUndo(lead, patch, label);
+    }
+
+    contactEditListEl.addEventListener("click", async (e) => {
+      const waBtn = e.target.closest("[data-contact-wa-digits]");
+      if (waBtn) {
+        const d = waBtn.getAttribute("data-contact-wa-digits");
+        if (d) {
+          contactEditWaTouched = true;
+          if (contactEditWaDigits.has(d)) contactEditWaDigits.delete(d);
+          else contactEditWaDigits.add(d);
+          renderContactEditList();
+          await persistContactEditChanges();
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-contact-del-idx]");
+      if (!delBtn) return;
+      const idx = Number(delBtn.getAttribute("data-contact-del-idx"));
+      if (!Number.isInteger(idx) || idx < 0 || idx >= contactEditEntries.length) return;
+      const entry = contactEditEntries[idx];
+      const bd = document.getElementById("os-confirm-backdrop");
+      const tEl = document.getElementById("os-cf-title");
+      const sEl = document.getElementById("os-cf-sub");
+      const okEl = document.getElementById("os-cf-ok");
+      if (tEl) tEl.textContent = "Remove Contact?";
+      if (sEl) sEl.textContent = `Remove "${entry}" from this lead?`;
+      if (okEl) okEl.textContent = "Delete";
+      if (bd) bd.classList.remove("hidden");
+      window.__osConfirmCb = async () => {
+        if (idx >= 0 && idx < contactEditEntries.length) {
+          contactEditEntries.splice(idx, 1);
+          renderContactEditList();
+          await persistContactEditChanges("Removed contact");
+        }
+      };
+    });
+
+    document.getElementById("btn-contact-add-item").addEventListener("click", async () => {
+      if (addContactEditEntryFromInput()) {
+        await persistContactEditChanges("Added contact");
+      }
+      contactEditInputEl.focus();
+    });
+
+    contactEditInputEl.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (addContactEditEntryFromInput()) {
+          await persistContactEditChanges("Added contact");
+        }
+      }
+    });
+
+    contactEditInputEl.addEventListener("paste", (e) => {
+      const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+      if (/^https?:\/\//i.test(pasted.trim())) {
+        e.preventDefault();
+        const cleaned = cleanContactEntry(pasted);
+        const start = contactEditInputEl.selectionStart || 0;
+        const end = contactEditInputEl.selectionEnd || 0;
+        const cur = contactEditInputEl.value;
+        contactEditInputEl.value = cur.slice(0, start) + cleaned + cur.slice(end);
+        const pos = start + cleaned.length;
+        contactEditInputEl.setSelectionRange(pos, pos);
+      }
+    });
+
+    document.getElementById("btn-contact-cancel").addEventListener("click", closeContactEditModal);
+    contactEditBackdrop.addEventListener("click", (e) => {
+      if (e.target === contactEditBackdrop) closeContactEditModal();
     });
 
     // Swipe Left/Right in Focus Mode
