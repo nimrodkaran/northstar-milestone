@@ -1033,6 +1033,12 @@
       text-transform: uppercase;
       color: var(--muted);
     }
+    html:not(.theme-light) .os-card > .os-eyebrow,
+    html:not(.theme-light) .os-card > div > .os-eyebrow,
+    html:not(.theme-light) .os-card > div > div > .os-eyebrow,
+    html:not(.theme-light) .os-stat-box > .os-eyebrow {
+      color: #ffffff;
+    }
     .os-cd-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -2739,7 +2745,7 @@
     }
     .sheet-table th {
       background: #141412;
-      color: var(--muted);
+      color: #ffffff;
       font-family: ui-monospace, monospace;
       font-size: 0.65rem;
       font-weight: 700;
@@ -4641,7 +4647,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v334</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v335</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
