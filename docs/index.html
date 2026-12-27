@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v228</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v229</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11863,6 +11863,27 @@
       showGlobalToast("Goal updated", false);
     });
 
+    async function revertLinkedCashEntries(removedEntries) {
+      if (!Array.isArray(removedEntries) || !removedEntries.length) return 0;
+      const linked = removedEntries.filter((en) => en && en.added_to_cash && Number(en.amount || 0) > 0);
+      if (!linked.length || !osState.net_worth || !Array.isArray(osState.net_worth.assets)) return 0;
+      const nwNext = JSON.parse(JSON.stringify(osState.net_worth));
+      let reverted = 0;
+      for (const en of linked) {
+        const amt = Number(en.amount || 0);
+        let idx = en.cash_asset_id ? nwNext.assets.findIndex((a) => a && a.id === en.cash_asset_id) : -1;
+        if (idx < 0) idx = nwNext.assets.findIndex((a) => a && String(a.category || "").toLowerCase() === "cash");
+        if (idx >= 0) {
+          const newAmt = Number(nwNext.assets[idx].amount || 0) - amt;
+          if (newAmt <= 0.005) nwNext.assets.splice(idx, 1);
+          else nwNext.assets[idx].amount = Math.round(newAmt * 100) / 100;
+          reverted += 1;
+        }
+      }
+      if (reverted > 0) await pushOsModule("net_worth", nwNext);
+      return reverted;
+    }
+
     document.getElementById("view-goal")?.addEventListener("click", async (e) => {
       if (e.target.closest("#os-st-open-btn")) {
         if (typeof openStonesModal === "function") openStonesModal();
@@ -11896,9 +11917,10 @@
       }
       if (e.target.closest("#os-inc-undo") && osState.goal && Array.isArray(osState.goal.entries) && osState.goal.entries.length) {
         const next = JSON.parse(JSON.stringify(osState.goal));
-        next.entries.pop();
+        const removed = next.entries.pop();
+        const revCnt = await revertLinkedCashEntries(removed ? [removed] : []);
         await pushOsModule("goal", next);
-        showGlobalToast("Removed last entry", false);
+        showGlobalToast(revCnt ? "Removed entry & Cash" : "Removed last entry", false);
         return;
       }
       if (e.target.closest("#os-inc-clear") && osState.goal && Array.isArray(osState.goal.entries) && osState.goal.entries.length) {
@@ -11907,14 +11929,16 @@
         const sEl = document.getElementById("os-cf-sub");
         const okEl = document.getElementById("os-cf-ok");
         if (tEl) tEl.textContent = "Clear Income Log?";
-        if (sEl) sEl.textContent = `This will remove all ${osState.goal.entries.length} logged entries from your goal history.`;
+        if (sEl) sEl.textContent = `This will remove all ${osState.goal.entries.length} logged entries (and revert any linked Cash entries).`;
         if (okEl) okEl.textContent = "Clear All";
         if (bd) bd.classList.remove("hidden");
         window.__osConfirmCb = async () => {
           const next = JSON.parse(JSON.stringify(osState.goal));
+          const removedAll = Array.isArray(next.entries) ? next.entries.slice() : [];
           next.entries = [];
+          const revCnt = await revertLinkedCashEntries(removedAll);
           await pushOsModule("goal", next);
-          showGlobalToast("Cleared income log", false);
+          showGlobalToast(revCnt ? "Cleared log & linked Cash" : "Cleared income log", false);
         };
         return;
       }
@@ -11923,8 +11947,10 @@
         const idx = Number(incDel.getAttribute("data-os-inc-del"));
         const next = JSON.parse(JSON.stringify(osState.goal));
         if (idx >= 0 && idx < next.entries.length) {
-          next.entries.splice(idx, 1);
+          const [removed] = next.entries.splice(idx, 1);
+          const revCnt = await revertLinkedCashEntries(removed ? [removed] : []);
           await pushOsModule("goal", next);
+          if (revCnt) showGlobalToast("Deleted entry & reverted Cash", false);
         }
         return;
       }
