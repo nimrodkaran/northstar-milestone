@@ -388,18 +388,21 @@
     html.theme-light .kpi-card [style*="color:#a78bfa"],
     html.theme-light .kpi-card [style*="color: #a78bfa"] { color: #6d28d9 !important; }
     html.theme-light .kpi-card.kpi-amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
+    body.os-module-active header {
+      border-bottom: none;
+    }
     .os-subtabs-sticky {
       position: sticky;
-      top: var(--hdr-h, 58px);
-      z-index: 18;
-      background: var(--bg);
-      margin: -6px -14px 2px;
-      padding: 8px 14px 8px;
+      top: calc(var(--hdr-h, 58px) - 1px);
+      z-index: 20;
+      background: #181816;
+      margin: -6px -14px 4px;
+      padding: 4px 14px 8px;
       border-bottom: 1px solid var(--border);
     }
     html.theme-light .os-subtabs-sticky {
-      background: #f4f3ef;
-      border-bottom-color: rgba(17, 17, 16, 0.08);
+      background: #ffffff;
+      border-bottom-color: var(--border);
     }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
@@ -4359,7 +4362,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v286</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v287</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
