@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v339</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v340</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7181,6 +7181,32 @@
 
     let kpiMoreOpen = false;
     let listFiltersOpen = false;
+    const crmDrawerStack = [];
+    function syncCrmDrawerStack(key, isOpen) {
+      const i = crmDrawerStack.indexOf(key);
+      if (i >= 0) crmDrawerStack.splice(i, 1);
+      if (isOpen) crmDrawerStack.push(key);
+    }
+    function popCrmDrawerOnBack() {
+      if (currentMobileTab !== "list") return false;
+      while (crmDrawerStack.length > 0) {
+        const top = crmDrawerStack.pop();
+        if (top === "filters" && listFiltersOpen) {
+          listFiltersOpen = false;
+          const drawer = document.getElementById("list-filters-drawer");
+          if (drawer) drawer.classList.add("hidden");
+          if (typeof closeFormDropdowns === "function") closeFormDropdowns();
+          renderFilterDropdowns();
+          return true;
+        }
+        if (top === "kpi" && kpiMoreOpen) {
+          kpiMoreOpen = false;
+          renderKpis();
+          return true;
+        }
+      }
+      return false;
+    }
 
     function renderKpis() {
       const el = document.getElementById("kpi-strip");
@@ -7230,6 +7256,7 @@
       const toggleBtn = e.target.closest("[data-kpi-more-toggle]");
       if (toggleBtn) {
         kpiMoreOpen = !kpiMoreOpen;
+        syncCrmDrawerStack("kpi", kpiMoreOpen);
         renderKpis();
         return;
       }
@@ -7991,6 +8018,7 @@
 
     document.getElementById("btn-toggle-filters").addEventListener("click", () => {
       listFiltersOpen = !listFiltersOpen;
+      syncCrmDrawerStack("filters", listFiltersOpen);
       const drawer = document.getElementById("list-filters-drawer");
       if (drawer) drawer.classList.toggle("hidden", !listFiltersOpen);
       renderFilterDropdowns();
@@ -10565,6 +10593,9 @@
           renderList();
           return;
         }
+        if (typeof popCrmDrawerOnBack === "function" && popCrmDrawerOnBack()) {
+          return;
+        }
         if (nativeNavStack.length > 1) {
           nativeNavStack.pop();
           const prev = nativeNavStack[nativeNavStack.length - 1];
@@ -10658,6 +10689,10 @@
         selectedLeadIds.clear();
         updateBulkBar();
         renderList();
+        pushNavState(currentMobileTab || "list", listViewMode || "card");
+        return;
+      }
+      if (typeof popCrmDrawerOnBack === "function" && popCrmDrawerOnBack()) {
         pushNavState(currentMobileTab || "list", listViewMode || "card");
         return;
       }
