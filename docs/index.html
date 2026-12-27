@@ -409,6 +409,28 @@
       border-color: rgba(5, 150, 105, 0.45) !important;
       color: #059669 !important;
     }
+    html.theme-light input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background-color: #ffffff;
+      border: 1.5px solid rgba(17, 17, 16, 0.28);
+      border-radius: 4px;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+    }
+    html.theme-light input[type="checkbox"]:checked {
+      background-color: #059669;
+      border-color: #059669;
+    }
+    html.theme-light input[type="checkbox"]:checked::after {
+      content: "";
+      width: 5px;
+      height: 8px;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      transform: rotate(45deg) translate(-0.5px, -0.5px);
+    }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
       border-color: rgba(17, 17, 16, 0.12) !important;
@@ -4374,7 +4396,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v295</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v296</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
