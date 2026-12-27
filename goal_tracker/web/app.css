@@ -1215,6 +1215,147 @@ input:focus {
   color: #fca5a5;
 }
 
+/* Desktop Goal Dashboard — Calm Phone-Matched Redesign */
+#page-countdown .card {
+  background: #161614;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+#page-countdown .countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 !important;
+  background: #121210;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#page-countdown .time-tile,
+#page-countdown .time-tile-accent {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 16px 8px !important;
+}
+
+#page-countdown .time-tile:last-child {
+  border-right: none !important;
+}
+
+#page-countdown .time-value {
+  font-size: 2rem !important;
+  font-weight: 800 !important;
+  color: var(--text) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+#page-countdown .time-label {
+  font-size: 0.64rem !important;
+  letter-spacing: 0.1em;
+  color: var(--muted) !important;
+  margin-top: 4px;
+}
+
+#page-countdown .countdown-footer {
+  border-top: none !important;
+  padding-top: 8px !important;
+  margin-top: 4px !important;
+}
+
+#page-countdown .pulse-dot,
+#page-countdown .horizon-tag,
+#page-countdown .workdays-chip,
+#page-countdown .bar-milestones,
+#page-countdown .hero-header-chips {
+  display: none !important;
+}
+
+#page-countdown .progress-hero-row {
+  padding: 6px 0 12px !important;
+  gap: 18px !important;
+}
+
+#page-countdown .ring-wrap {
+  width: 96px !important;
+  height: 96px !important;
+}
+
+#page-countdown .capital-label {
+  font-size: 0.62rem !important;
+  letter-spacing: 0.08em;
+  color: var(--muted) !important;
+}
+
+#page-countdown .amount-made {
+  font-size: 2.1rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-countdown .power-bar-section {
+  margin-top: 2px !important;
+}
+
+#page-countdown .power-cells {
+  height: 6px !important;
+  gap: 0 !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+#page-countdown .power-cells > * {
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#page-countdown .quick-chips {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 0 !important;
+  background: #121210;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#page-countdown .quick-chips .chip {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  height: 32px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  color: #d8d7d1 !important;
+  box-shadow: none !important;
+}
+
+#page-countdown .quick-chips .chip:last-child {
+  border-right: none !important;
+}
+
+#page-countdown .quick-chips .chip:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #fff !important;
+}
+
+#page-countdown .metric-card,
+#page-countdown .kpi-card {
+  background: #121210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+}
+
 .hidden {
   display: none !important;
 }
