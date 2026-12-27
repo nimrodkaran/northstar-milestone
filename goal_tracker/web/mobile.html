@@ -4409,7 +4409,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v304</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v305</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11907,7 +11907,7 @@
       osPickAnchorEl = anchorEl;
       menu.innerHTML = options.map((opt) => {
         const active = opt === currentVal;
-        return `<button type="button" data-os-pick-val="${esc(opt)}" style="width:100%; border:none; border-radius:8px; padding:9px 11px; text-align:left; font-size:0.84rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; background:${active ? "rgba(255,255,255,0.08)" : "transparent"}; color:${active ? "var(--text)" : "#d4d3cd"}; font-weight:${active ? "700" : "500"};"><span>${esc(opt)}</span>${active ? `<span style="color:var(--sage); font-weight:800; font-size:0.8rem;">✓</span>` : ""}</button>`;
+        return `<button type="button" class="dropdown-opt ${active ? "active" : ""}" data-os-pick-val="${esc(opt)}" style="width:100%; border-radius:8px; padding:9px 11px; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>${esc(opt)}</span><span class="dropdown-check">${active ? "✓" : ""}</span></button>`;
       }).join("");
       bd.classList.remove("hidden");
       const rect = anchorEl.getBoundingClientRect();
