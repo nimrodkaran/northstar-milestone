@@ -4234,7 +4234,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v270</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v271</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13416,12 +13416,12 @@
       if (!listEl) return;
       const list = getFocusQuickStarts();
       listEl.innerHTML = list.map((q, i) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:#121210; border:1px solid rgba(255,255,255,0.07);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; background:var(--panel-2, #121210); border:1px solid var(--border);">
           <div style="min-width:0; flex:1; cursor:pointer;" data-os-qs-edit="${i}">
             <div style="font-size:0.82rem; font-weight:700; color:var(--text);">${esc(q.label || "")}</div>
             <div style="font-size:0.68rem; color:var(--muted);">${esc(q.cat || "Work")} · ${Number(q.min || 25)}m</div>
           </div>
-          <button type="button" data-os-qs-del="${i}" aria-label="Delete preset" style="width:26px; height:26px; border-radius:7px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); cursor:pointer;">×</button>
+          <button type="button" data-os-qs-del="${i}" aria-label="Delete preset" style="width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:7px; border:none; background:transparent; color:var(--muted); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
         </div>`).join("");
     }
     function resetQsForm() {
@@ -13489,13 +13489,31 @@
       if (delEl) {
         const idx = Number(delEl.getAttribute("data-os-qs-del"));
         const curList = getFocusQuickStarts().slice();
-        if (curList.length <= 1) return;
-        curList.splice(idx, 1);
-        const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
-        next.quick_starts = curList;
-        resetQsForm();
-        await pushOsModule("focus", next);
-        renderQsModalList();
+        if (curList.length <= 1) {
+          showGlobalToast("Keep at least 1 preset", true);
+          return;
+        }
+        const item = curList[idx];
+        if (!item) return;
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
+        if (tEl) tEl.textContent = "Delete Quick Start?";
+        if (sEl) sEl.textContent = `Remove "${item.label || "Preset"}" (${Number(item.min || 25)}m · ${item.cat || "Work"})?`;
+        if (okEl) okEl.textContent = "Delete";
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          const latest = getFocusQuickStarts().slice();
+          if (latest.length <= 1 || idx >= latest.length) return;
+          latest.splice(idx, 1);
+          const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+          next.quick_starts = latest;
+          resetQsForm();
+          await pushOsModule("focus", next);
+          renderQsModalList();
+          showGlobalToast("Quick start deleted", false);
+        };
       }
     });
 
