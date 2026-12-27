@@ -350,6 +350,15 @@
       background: transparent !important;
       color: #6b6962 !important;
     }
+    body.os-nav-visible .scroll-top-btn {
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+    html.theme-light .scroll-top-btn {
+      background: rgba(255, 255, 255, 0.96);
+      color: #141412;
+      border-color: rgba(17, 17, 16, 0.14);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
     html.theme-light .os-num-preset-btn {
       background: #f2f1ec !important;
       border-color: rgba(17, 17, 16, 0.12) !important;
@@ -4308,7 +4317,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v283</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v284</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
