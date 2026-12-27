@@ -5965,10 +5965,11 @@
     els.amountTargetLine.textContent = `of ${nw.formatted_target} net worth target`;
     renderPowerCells(nw.clamped_fraction);
 
-    els.kpiRemaining.textContent = nw.formatted_remaining;
-    els.kpiDay.textContent = nw.formatted_per_day;
-    els.kpiWeek.textContent = nw.formatted_per_week;
-    els.kpiMonth.textContent = nw.formatted_per_month;
+    const fmtWhole = (str) => String(str || "").replace(/\.\d+/, "");
+    els.kpiRemaining.textContent = fmtWhole(nw.formatted_remaining);
+    els.kpiDay.textContent = fmtWhole(nw.formatted_per_day);
+    els.kpiWeek.textContent = fmtWhole(nw.formatted_per_week);
+    els.kpiMonth.textContent = fmtWhole(nw.formatted_per_month);
 
     // Dual independent progress comparison cards on Countdown Dashboard
     els.dashNwPct.textContent = `${nwPct.toFixed(1)}%`;
