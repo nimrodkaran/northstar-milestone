@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v337</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v338</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8671,9 +8671,12 @@
         closeBulkStatusMenu();
         return;
       }
-      bulkStatusMenu.innerHTML = STATUSES.map((s) =>
-        `<button type="button" class="dropdown-opt" data-st="${esc(s)}" data-bulk-st="${esc(s)}" style="font-weight:700;"><span>${esc(s)}</span></button>`
-      ).join("");
+      const selArr = (dash && Array.isArray(dash.leads) ? dash.leads : []).filter((l) => selectedLeadIds.has(l.id));
+      const sharedSt = (selArr.length > 0 && selArr.every((l) => l.status === selArr[0].status)) ? selArr[0].status : "";
+      bulkStatusMenu.innerHTML = STATUSES.map((s) => {
+        const on = Boolean(sharedSt && sharedSt === s);
+        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-st="${esc(s)}" data-bulk-st="${esc(s)}" style="font-weight:700;"><span>${esc(s)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
       bulkStatusMenu.classList.remove("hidden");
       const r = bulkStatusBtn.getBoundingClientRect();
       const mw = bulkStatusMenu.offsetWidth || 168;
