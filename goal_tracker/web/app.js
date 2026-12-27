@@ -5752,6 +5752,18 @@
     scheduleToastHide(els.nwInlineFeedback, isError);
   }
 
+  const NW_EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const NW_DEL_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  function fmtNwShortDate(iso) {
+    const s = String(iso || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const [y, m, d] = s.split("-");
+    const mon = months[Math.max(0, Math.min(11, parseInt(m, 10) - 1))];
+    const curY = String(new Date().getFullYear());
+    return y === curY ? `${mon} ${parseInt(d, 10)}` : `${mon} ${parseInt(d, 10)}, ${y}`;
+  }
+
   function disarmNwDelete() {
     armedNwDeleteKey = null;
     if (armedNwDeleteTimer) {
@@ -5760,7 +5772,7 @@
     }
     document.querySelectorAll("[data-nw-delete]").forEach((btn) => {
       btn.classList.remove("armed");
-      btn.textContent = "Delete";
+      btn.innerHTML = NW_DEL_SVG;
     });
     document.querySelectorAll("[data-nw-undo-snap]").forEach((btn) => {
       btn.classList.remove("armed");
@@ -5853,7 +5865,7 @@
 
   function renderCategoryBars(el, rows, isLiability) {
     if (!rows || rows.length === 0) {
-      el.innerHTML = `<div class="empty-state">${isLiability ? "No liabilities recorded." : "No assets recorded."}</div>`;
+      el.innerHTML = `<div class="nw-cat-empty">${isLiability ? "None recorded" : "None recorded"}</div>`;
       return;
     }
     el.innerHTML = rows
@@ -5861,11 +5873,11 @@
         (r) => `
           <div class="nw-cat-row">
             <div class="nw-cat-head">
-              <span class="nw-cat-name">${escapeHtml(r.category)} (${r.count})</span>
-              <span class="nw-cat-val">${escapeHtml(r.formatted_total)} · ${r.share_pct.toFixed(1)}%</span>
+              <span class="nw-cat-name">${escapeHtml(r.category)}<span class="nw-cat-count">${r.count}</span></span>
+              <span class="nw-cat-val">${escapeHtml(r.formatted_total)}<span class="nw-cat-pct">${Math.round(r.share_pct)}%</span></span>
             </div>
-            <div class="trajectory-bar-track">
-              <div class="trajectory-bar-fill" style="width:${Math.min(100, Math.max(2, r.share_pct))}%; background:${isLiability ? "#fca5a5" : "var(--sage)"}"></div>
+            <div class="nw-cat-track">
+              <div class="nw-cat-fill ${isLiability ? "liability" : "asset"}" style="width:${Math.min(100, Math.max(2, r.share_pct))}%"></div>
             </div>
           </div>`
       )
@@ -5994,58 +6006,50 @@
     els.nwAssetsTotalBadge.textContent = nw.formatted_total_assets;
     if (!nw.assets || nw.assets.length === 0) {
       els.nwAssetsList.innerHTML =
-        '<div class="empty-state">No assets yet. Add cash, bank balances, stocks, or equity.</div>';
+        '<div class="nw-ledger-empty">No assets yet. Add cash, bank balances, stocks, or equity.</div>';
     } else {
       els.nwAssetsList.innerHTML = nw.assets
-        .map(
-          (a) => `
-            <div class="nw-item-card">
+        .map((a) => {
+          const metaParts = [a.category, a.description, fmtNwShortDate(a.updated_at)].filter(Boolean);
+          return `
+            <div class="nw-item-row">
+              <span class="nw-item-dot asset" aria-hidden="true"></span>
               <div class="nw-item-main">
-                <div class="nw-item-title-line">
-                  <span class="nw-item-name">${escapeHtml(a.name)}</span>
-                  <span class="habit-tag">${escapeHtml(a.category)}</span>
-                </div>
-                ${a.description ? `<div class="nw-item-desc">${escapeHtml(a.description)}</div>` : ""}
-                <div class="nw-item-meta">Updated ${escapeHtml(a.updated_at)}</div>
+                <div class="nw-item-name">${escapeHtml(a.name)}</div>
+                <div class="nw-item-meta">${escapeHtml(metaParts.join(" · "))}</div>
               </div>
-              <div class="nw-item-right">
-                <span class="nw-item-val asset">${escapeHtml(a.formatted_value)}</span>
-                <div class="nw-item-actions">
-                  <button type="button" class="delete-entry-btn" data-nw-edit-kind="asset" data-nw-edit-id="${escapeHtml(a.id)}">Edit</button>
-                  <button type="button" class="delete-entry-btn" data-nw-delete="asset:${escapeHtml(a.id)}">Delete</button>
-                </div>
+              <span class="nw-item-val asset">${escapeHtml(a.formatted_value)}</span>
+              <div class="nw-item-actions">
+                <button type="button" class="nw-icon-btn" title="Edit" aria-label="Edit ${escapeHtml(a.name)}" data-nw-edit-kind="asset" data-nw-edit-id="${escapeHtml(a.id)}">${NW_EDIT_SVG}</button>
+                <button type="button" class="nw-icon-btn danger" title="Delete" aria-label="Delete ${escapeHtml(a.name)}" data-nw-delete="asset:${escapeHtml(a.id)}">${NW_DEL_SVG}</button>
               </div>
-            </div>`
-        )
+            </div>`;
+        })
         .join("");
     }
 
     els.nwLiabilitiesTotalBadge.textContent = nw.formatted_total_liabilities;
     if (!nw.liabilities || nw.liabilities.length === 0) {
       els.nwLiabilitiesList.innerHTML =
-        '<div class="empty-state">No liabilities recorded. Add loans or credit card debt if applicable.</div>';
+        '<div class="nw-ledger-empty">No liabilities recorded.</div>';
     } else {
       els.nwLiabilitiesList.innerHTML = nw.liabilities
-        .map(
-          (d) => `
-            <div class="nw-item-card">
+        .map((d) => {
+          const metaParts = [d.category, d.description, fmtNwShortDate(d.updated_at)].filter(Boolean);
+          return `
+            <div class="nw-item-row">
+              <span class="nw-item-dot liability" aria-hidden="true"></span>
               <div class="nw-item-main">
-                <div class="nw-item-title-line">
-                  <span class="nw-item-name">${escapeHtml(d.name)}</span>
-                  <span class="habit-tag">${escapeHtml(d.category)}</span>
-                </div>
-                ${d.description ? `<div class="nw-item-desc">${escapeHtml(d.description)}</div>` : ""}
-                <div class="nw-item-meta">Updated ${escapeHtml(d.updated_at)}</div>
+                <div class="nw-item-name">${escapeHtml(d.name)}</div>
+                <div class="nw-item-meta">${escapeHtml(metaParts.join(" · "))}</div>
               </div>
-              <div class="nw-item-right">
-                <span class="nw-item-val liability">${escapeHtml(d.formatted_amount)}</span>
-                <div class="nw-item-actions">
-                  <button type="button" class="delete-entry-btn" data-nw-edit-kind="liability" data-nw-edit-id="${escapeHtml(d.id)}">Edit</button>
-                  <button type="button" class="delete-entry-btn" data-nw-delete="liability:${escapeHtml(d.id)}">Delete</button>
-                </div>
+              <span class="nw-item-val liability">${escapeHtml(d.formatted_amount)}</span>
+              <div class="nw-item-actions">
+                <button type="button" class="nw-icon-btn" title="Edit" aria-label="Edit ${escapeHtml(d.name)}" data-nw-edit-kind="liability" data-nw-edit-id="${escapeHtml(d.id)}">${NW_EDIT_SVG}</button>
+                <button type="button" class="nw-icon-btn danger" title="Delete" aria-label="Delete ${escapeHtml(d.name)}" data-nw-delete="liability:${escapeHtml(d.id)}">${NW_DEL_SVG}</button>
               </div>
-            </div>`
-        )
+            </div>`;
+        })
         .join("");
     }
   }

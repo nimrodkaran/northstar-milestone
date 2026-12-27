@@ -992,39 +992,39 @@
         <div id="nw-inline-feedback" class="feedback hidden" role="status"></div>
 
         <article class="card nw-ledger-panel">
-          <div class="panel-header">
-            <div class="log-title-group">
+          <div class="nw-ledger-head">
+            <div class="nw-ledger-title">
               <span class="eyebrow">ASSETS</span>
-              <span id="nw-assets-total-badge" class="meta-chip">$0</span>
+              <span id="nw-assets-total-badge" class="nw-ledger-total asset">$0</span>
             </div>
-            <button id="nw-add-asset-btn" type="button" class="btn-subtle">+ Add Asset</button>
+            <button id="nw-add-asset-btn" type="button" class="nw-add-ghost">+ Add</button>
           </div>
           <div id="nw-assets-list" class="nw-items-list"></div>
         </article>
 
         <article class="card nw-ledger-panel">
-          <div class="panel-header">
-            <div class="log-title-group">
+          <div class="nw-ledger-head">
+            <div class="nw-ledger-title">
               <span class="eyebrow">LIABILITIES</span>
-              <span id="nw-liabilities-total-badge" class="meta-chip">$0</span>
+              <span id="nw-liabilities-total-badge" class="nw-ledger-total liability">$0</span>
             </div>
-            <button id="nw-add-liability-btn" type="button" class="btn-subtle">+ Add Liability</button>
+            <button id="nw-add-liability-btn" type="button" class="nw-add-ghost">+ Add</button>
           </div>
           <div id="nw-liabilities-list" class="nw-items-list"></div>
         </article>
 
         <article class="card nw-breakdown-panel">
-          <div class="panel-header">
+          <div class="nw-ledger-head nw-breakdown-head">
             <span class="eyebrow">CATEGORY BREAKDOWN</span>
-            <span class="meta-hint">Auto-calculated from items</span>
+            <span class="meta-hint">Auto-calculated</span>
           </div>
           <div class="nw-breakdown-grid">
-            <div>
-              <div class="nw-sub-eyebrow">ASSETS BY CATEGORY</div>
+            <div class="nw-breakdown-col">
+              <div class="nw-sub-eyebrow">Assets</div>
               <div id="nw-asset-cats" class="nw-cat-list"></div>
             </div>
-            <div>
-              <div class="nw-sub-eyebrow">LIABILITIES BY CATEGORY</div>
+            <div class="nw-breakdown-col">
+              <div class="nw-sub-eyebrow">Liabilities</div>
               <div id="nw-liability-cats" class="nw-cat-list"></div>
             </div>
           </div>
