@@ -375,6 +375,13 @@ class GoalCountdownWindow(Gtk.ApplicationWindow):
         self._sync_lead_action(result)
 
     def _on_mobile_leads_changed(self) -> bool:
+        try:
+            self.controller.state = self.controller.storage.load()
+            self.controller.habit_state = self.controller.habit_storage.load()
+            self.controller.net_worth_state = self.controller.net_worth_storage.load()
+            self.controller.focus_state = self.controller.focus_storage.load()
+        except Exception:
+            pass
         if getattr(self, "lead_hud", None) is not None:
             self.lead_hud.refresh_today_count()
         if self._page_ready:
