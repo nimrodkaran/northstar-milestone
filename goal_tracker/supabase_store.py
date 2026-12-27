@@ -774,7 +774,7 @@ class SupabaseLeadsSync:
                     continue
                 pst, pres = self._request(
                     "POST",
-                    "/rest/v1/northstar_state?on_conflict=user_id,module",
+                    "/rest/v1/northstar_state?on_conflict=user_id,module&select=updated_at",
                     {
                         "user_id": uid,
                         "module": mod,

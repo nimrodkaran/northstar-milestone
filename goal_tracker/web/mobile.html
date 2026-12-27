@@ -4660,7 +4660,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v345</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v346</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11519,7 +11519,7 @@
         return;
       }
       try {
-        const res = await sbFetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module`, {
+        const res = await sbFetch(`${SB_URL}/rest/v1/northstar_state?on_conflict=user_id,module&select=updated_at`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
