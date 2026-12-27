@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v229</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v230</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10297,6 +10297,19 @@
       } catch (_e) {}
     }
 
+    function nwVal(x) {
+      return Number((x && (x.value !== undefined && x.value !== null ? x.value : x.amount)) || 0);
+    }
+    function focusSessMin(s) {
+      if (!s) return 0;
+      if (s.duration_seconds !== undefined && s.duration_seconds !== null) {
+        return Math.max(0, Math.round(Number(s.duration_seconds) / 60));
+      }
+      return Math.max(0, Number(s.minutes || 0));
+    }
+    function focusSessLabel(s) {
+      return String((s && (s.task_name || s.label || "")) || "").trim();
+    }
     function fmtUsd(n) {
       const v = Number(n || 0);
       return "$" + Math.round(v).toLocaleString();
@@ -10321,8 +10334,8 @@
       const entries = Array.isArray(g.entries) ? g.entries : [];
       const incomeEarned = entries.reduce((sum, e) => sum + Number((e && e.amount) || 0), 0);
       const nwObj = osState.net_worth || {};
-      const nwAssets = (Array.isArray(nwObj.assets) ? nwObj.assets : []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
-      const nwLiabs = (Array.isArray(nwObj.liabilities) ? nwObj.liabilities : []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const nwAssets = (Array.isArray(nwObj.assets) ? nwObj.assets : []).reduce((s, x) => s + nwVal(x), 0);
+      const nwLiabs = (Array.isArray(nwObj.liabilities) ? nwObj.liabilities : []).reduce((s, x) => s + nwVal(x), 0);
       const netWorthVal = nwAssets - nwLiabs;
       const earned = goalProgressSrc === "networth" ? Math.max(0, netWorthVal) : incomeEarned;
       const remaining = Math.max(0, targetAmt - earned);
@@ -10845,8 +10858,8 @@
       const assets = Array.isArray(nw.assets) ? nw.assets : [];
       const liabs = Array.isArray(nw.liabilities) ? nw.liabilities : [];
       const snaps = Array.isArray(nw.snapshots) ? nw.snapshots : [];
-      const totA = assets.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
-      const totL = liabs.reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const totA = assets.reduce((s, x) => s + nwVal(x), 0);
+      const totL = liabs.reduce((s, x) => s + nwVal(x), 0);
       const net = totA - totL;
       const goalTarget = Number(nw.goal_target || (osState.goal && osState.goal.target_amount) || 0);
       const pct = goalTarget > 0 ? Math.min(100, (Math.max(0, net) / goalTarget) * 100) : 0;
@@ -10863,9 +10876,9 @@
       const moPct = (prevVal !== null && Math.abs(prevVal) > 0) ? (moDiff / Math.abs(prevVal)) * 100 : null;
 
       const assetCats = {};
-      assets.forEach((a) => { const c = a.category || "Other"; assetCats[c] = (assetCats[c] || 0) + Number(a.amount || 0); });
+      assets.forEach((a) => { const c = a.category || "Other"; assetCats[c] = (assetCats[c] || 0) + nwVal(a); });
       const liabCats = {};
-      liabs.forEach((l) => { const c = l.category || "Other"; liabCats[c] = (liabCats[c] || 0) + Number(l.amount || 0); });
+      liabs.forEach((l) => { const c = l.category || "Other"; liabCats[c] = (liabCats[c] || 0) + nwVal(l); });
       const catChoices = nwAddType === "liability" ? NW_LIAB_CATS : NW_ASSET_CATS;
       if (!catChoices.includes(nwAddCat)) nwAddCat = catChoices[0];
       const nowD = new Date();
@@ -10916,8 +10929,8 @@
             <button type="button" id="os-nw-add-btn" class="os-btn-solid" style="height:38px; flex-shrink:0;">+ Add ${nwAddType === "liability" ? "Liability" : "Asset"}</button>
           </div>
         </div>
-        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets · ${fmtUsd(totA)}</div>${assets.map((a, i) => `<div class="os-milestone-row" data-os-nw-edit="assets:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc(a.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(a.amount)}</span><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
-        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities · ${fmtUsd(totL)}</div>${liabs.map((l, i) => `<div class="os-milestone-row" data-os-nw-edit="liabilities:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc(l.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(l.amount)}</span><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
+        ${assets.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Assets · ${fmtUsd(totA)}</div>${assets.map((a, i) => `<div class="os-milestone-row" data-os-nw-edit="assets:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(a.name || "Asset")}</div><div class="os-habit-meta">${esc(a.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums;">${fmtUsd(nwVal(a))}</span><button type="button" data-os-nw-del="assets:${i}" aria-label="Delete asset" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
+        ${liabs.length ? `<div class="os-card" style="padding:13px 0 4px;"><div class="os-eyebrow" style="padding:0 13px 6px;">Liabilities · ${fmtUsd(totL)}</div>${liabs.map((l, i) => `<div class="os-milestone-row" data-os-nw-edit="liabilities:${i}" style="cursor:pointer;"><div><div class="os-habit-name">${esc(l.name || "Liability")}</div><div class="os-habit-meta">${esc(l.category || "Other")}</div></div><div style="display:flex; align-items:center; gap:8px;"><span style="font-weight:700; color:var(--red); font-variant-numeric:tabular-nums;">${fmtUsd(nwVal(l))}</span><button type="button" data-os-nw-del="liabilities:${i}" aria-label="Delete liability" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button></div></div>`).join("")}</div>` : ""}
         ${(Object.keys(assetCats).length || Object.keys(liabCats).length) ? `
         <div class="os-card" style="gap:8px;">
           <div class="os-eyebrow">Category Breakdown</div>
@@ -11219,7 +11232,7 @@
       const byCat = {};
       for (const s of sessions) {
         const d = String((s && (s.date || s.created_at || ""))).slice(0, 10);
-        const mins = Number((s && s.minutes) || 0);
+        const mins = focusSessMin(s);
         if (d === today) todayMin += mins;
         if (d >= weekCut && d <= today) {
           weekMin += mins;
@@ -11238,11 +11251,12 @@
       const cleanLabel = String(label || focusTaskLabel || "").trim();
       const cleanCat = String(category || focusCategory || "Work").trim() || "Work";
       base.sessions.push({
-        id: `${Date.now()}`,
-        date: todayIso(),
-        minutes: mins,
-        label: cleanLabel,
+        id: `f_${Date.now().toString(36)}`,
+        task_name: cleanLabel || cleanCat,
         category: cleanCat,
+        mode: focusKind || "timer",
+        duration_seconds: Math.round(mins * 60),
+        date: todayIso(),
         created_at: new Date().toISOString().slice(0, 19),
       });
       await pushOsModule("focus", base);
@@ -11453,7 +11467,7 @@
           ${recent.length ? recent.map(({ s, idx }) => {
             const dTxt = String(s.date || s.created_at || "").slice(0, 10);
             const tTxt = String(s.created_at || "").length >= 16 ? String(s.created_at).slice(11, 16) : "";
-            const lbl = String(s.label || "").trim();
+            const lbl = focusSessLabel(s);
             const cat = String(s.category || "Work").trim();
             return `<div class="os-milestone-row">
               <div style="min-width:0; flex:1;">
@@ -11461,7 +11475,7 @@
                 <div class="os-habit-meta">${esc(cat)} · ${esc(dTxt)}${tTxt ? ` · ${esc(tTxt)}` : ""}</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem;">${fmtDurationShort(s.minutes)}</span>
+                <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem;">${fmtDurationShort(focusSessMin(s))}</span>
                 <button type="button" class="os-chip-btn" style="height:24px; padding:0 7px; color:var(--red);" data-os-fdel="${idx}" aria-label="Delete session">×</button>
               </div>
             </div>`;
@@ -11553,7 +11567,7 @@
         const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
         const key = nwAddType === "liability" ? "liabilities" : "assets";
         if (!Array.isArray(next[key])) next[key] = [];
-        next[key].push({ id: `${Date.now()}`, name, category: cat, amount: amt });
+        next[key].push({ id: `nw_${Date.now().toString(36)}`, name, category: cat, value: amt, description: "", updated_at: todayIso() });
         await pushOsModule("net_worth", next);
         showGlobalToast(`Added ${name}`, false);
       }
@@ -11874,9 +11888,9 @@
         let idx = en.cash_asset_id ? nwNext.assets.findIndex((a) => a && a.id === en.cash_asset_id) : -1;
         if (idx < 0) idx = nwNext.assets.findIndex((a) => a && String(a.category || "").toLowerCase() === "cash");
         if (idx >= 0) {
-          const newAmt = Number(nwNext.assets[idx].amount || 0) - amt;
+          const newAmt = nwVal(nwNext.assets[idx]) - amt;
           if (newAmt <= 0.005) nwNext.assets.splice(idx, 1);
-          else nwNext.assets[idx].amount = Math.round(newAmt * 100) / 100;
+          else { nwNext.assets[idx].value = Math.round(newAmt * 100) / 100; delete nwNext.assets[idx].amount; nwNext.assets[idx].updated_at = todayIso(); }
           reverted += 1;
         }
       }
@@ -11980,9 +11994,11 @@
         if (!Array.isArray(nwNext.assets)) nwNext.assets = [];
         let cashAsset = nwNext.assets.find((a) => a && String(a.category || "").toLowerCase() === "cash");
         if (cashAsset) {
-          cashAsset.amount = Number(cashAsset.amount || 0) + amt;
+          cashAsset.value = nwVal(cashAsset) + amt;
+          delete cashAsset.amount;
+          cashAsset.updated_at = todayIso();
         } else {
-          cashAsset = { id: `a_${Date.now().toString(36)}`, name: "Cash", category: "Cash", amount: amt };
+          cashAsset = { id: `a_${Date.now().toString(36)}`, name: "Cash", category: "Cash", value: amt, description: "Cash on hand & deposits", updated_at: todayIso() };
           nwNext.assets.push(cashAsset);
         }
         entryObj.added_to_cash = true;
@@ -12496,7 +12512,7 @@
       if (tEl) tEl.textContent = bucket === "liabilities" ? "Edit Liability" : "Edit Asset";
       if (nEl) nEl.value = item.name || "";
       if (cLbl) cLbl.textContent = nweCat;
-      if (aEl) aEl.value = fmtCommaInput(String(item.amount || ""));
+      if (aEl) aEl.value = fmtCommaInput(String(nwVal(item) || ""));
       document.getElementById("os-nw-edit-backdrop")?.classList.remove("hidden");
     }
     document.getElementById("os-nwe-cat-btn")?.addEventListener("click", (e) => {
@@ -12529,7 +12545,9 @@
       if (!name || !(amount > 0) || !osState.net_worth) return;
       const next = JSON.parse(JSON.stringify(osState.net_worth));
       if (Array.isArray(next[nweBucket]) && nweIdx >= 0 && nweIdx < next[nweBucket].length) {
-        next[nweBucket][nweIdx] = { ...next[nweBucket][nweIdx], name, category: nweCat, amount };
+        const updatedItem = { ...next[nweBucket][nweIdx], name, category: nweCat, value: amount, updated_at: todayIso() };
+        delete updatedItem.amount;
+        next[nweBucket][nweIdx] = updatedItem;
         document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
         await pushOsModule("net_worth", next);
         showGlobalToast("Entry updated", false);
@@ -12557,8 +12575,8 @@
       }
       const hRate = hDen ? Math.round((hNum / hDen) * 100) : 0;
       const nw = osState.net_worth || {};
-      const totA = (nw.assets || []).reduce((s, x) => s + Number(x.amount || 0), 0);
-      const totL = (nw.liabilities || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totA = (nw.assets || []).reduce((s, x) => s + nwVal(x), 0);
+      const totL = (nw.liabilities || []).reduce((s, x) => s + nwVal(x), 0);
       const net = totA - totL;
       body.innerHTML = `
         <div class="os-stat-rail">
@@ -12892,8 +12910,8 @@
       const note = String(((document.getElementById("os-sn-note") || {}).value) || "").trim();
       const next = osState.net_worth ? JSON.parse(JSON.stringify(osState.net_worth)) : { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
       if (!Array.isArray(next.snapshots)) next.snapshots = [];
-      const totA = (next.assets || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
-      const totL = (next.liabilities || []).reduce((s, x) => s + Number((x && x.amount) || 0), 0);
+      const totA = (next.assets || []).reduce((s, x) => s + nwVal(x), 0);
+      const totL = (next.liabilities || []).reduce((s, x) => s + nwVal(x), 0);
       const nowD = new Date();
       const mk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}`;
       const snapObj = { month_key: mk, snapshot_date: todayIso(), total_assets: totA, total_liabilities: totL, net_worth: totA - totL, note };

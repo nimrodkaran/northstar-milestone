@@ -726,7 +726,7 @@ class SupabaseLeadsSync:
                         self._state_hashes[mod] = h_remote
                         changed_local = True
                     elif not self._state_hashes.get(mod):
-                        # First sync: record hash so we only push when local actually differs
+                        # First sync after desktop launch: compare remote updated_at vs local file mtime
                         if path.exists():
                             try:
                                 loc_obj = json.loads(path.read_text(encoding="utf-8"))
@@ -736,14 +736,26 @@ class SupabaseLeadsSync:
                                 self._state_hashes[mod] = h_remote
                                 if h_local == h_remote:
                                     continue
-                                # Prefer local desktop copy on initial bootstrap only if phone copy is empty
-                                if not loc_obj or (mod == "goal" and not loc_obj.get("entries") and row["payload"].get("entries")):
+                                remote_epoch = 0.0
+                                if ts:
+                                    try:
+                                        iso_norm = ts.replace("Z", "+00:00")
+                                        dt = datetime.fromisoformat(iso_norm)
+                                        remote_epoch = dt.timestamp()
+                                    except Exception:
+                                        remote_epoch = 0.0
+                                local_mtime = path.stat().st_mtime
+                                # If remote (e.g. phone edit) is newer than local file, ALWAYS pull it
+                                if not loc_obj or remote_epoch > local_mtime:
                                     path.write_text(raw_remote, encoding="utf-8")
                                     changed_local = True
                             except Exception:
                                 self._state_hashes[mod] = h_remote
                         else:
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            path.write_text(raw_remote, encoding="utf-8")
                             self._state_hashes[mod] = h_remote
+                            changed_local = True
 
             # 2. Push ONLY modules whose local SHA-256 hash changed since last sync
             for mod, path in file_map.items():
