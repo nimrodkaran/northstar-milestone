@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v243</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v244</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10959,7 +10959,7 @@
             <span style="color:var(--muted); font-weight:700;">=</span>
             <div><div class="os-eyebrow" style="font-size:0.54rem;">Net Worth</div><div style="font-size:1.15rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div></div>
           </div>
-          ${goalTarget > 0 ? `<div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted);"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo needed` : "Goal reached"}</span></div>` : ""}
+          ${goalTarget > 0 ? `<div style="height:4px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:${pct.toFixed(1)}%; background:var(--sage); border-radius:999px; transition:width 0.25s ease;"></div></div><div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo` : "Goal reached"}</span></div>` : ""}
           <div class="os-stat-rail">
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Previous</div><div class="os-stat-val">${prevVal !== null ? fmtUsd(prevVal) : "—"}</div></div>
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Current</div><div class="os-stat-val">${fmtUsd(net)}</div></div>
@@ -10995,48 +10995,76 @@
             <div class="os-stat-box"><div class="os-eyebrow" style="margin-bottom:4px;">Liabilities</div>${Object.entries(liabCats).map(([c, v]) => `<div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-top:2px;"><span style="color:var(--muted);">${esc(c)}</span><span style="color:var(--red); font-weight:700;">${fmtUsd(v)}</span></div>`).join("") || `<div style="font-size:0.74rem; color:var(--muted);">None</div>`}</div>
           </div>
         </div>` : ""}
-        <div class="os-card" style="padding:13px 0 4px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 8px; gap:8px;">
-            <span class="os-eyebrow">Monthly Snapshots</span>
+        <div class="os-card" style="padding:14px 0 4px; gap:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0 14px 10px; gap:8px; border-bottom:1px solid rgba(255,255,255,0.065);">
+            <span class="os-eyebrow">Wealth History</span>
             <button type="button" id="os-nw-snap-btn" class="os-chip-btn" style="height:26px; padding:0 10px; font-size:0.68rem;">${hasCurSnap ? "Update" : "+ Record"} ${esc(fmtMoLbl(curMoKey))}</button>
           </div>
           ${(() => {
             if (!sortedSnaps.length) return "";
             const pts = sortedSnaps.slice(-12);
-            const W = 310, H = 104, PL = 10, PR = 10, PT = 12, PB = 20;
+            const W = 310, H = 118, PL = 10, PR = 10, PT = 22, PB = 22;
             const vals = pts.flatMap((s) => [Number(s.net_worth || 0), Number(s.total_assets || 0), Number(s.total_liabilities || 0)]);
             const minV = Math.min(0, ...vals);
-            const maxV = Math.max(100, ...vals);
+            let maxV = Math.max(...vals);
+            if (maxV === minV) maxV += 1000;
             const span = Math.max(1, maxV - minV);
+            const midV = minV + span / 2;
             const xAt = (i) => pts.length === 1 ? W / 2 : PL + (i / (pts.length - 1)) * (W - PL - PR);
             const yAt = (v) => PT + (1 - (v - minV) / span) * (H - PT - PB);
             const lineFor = (k) => pts.map((s, i) => `${xAt(i).toFixed(1)},${yAt(Number(s[k] || 0)).toFixed(1)}`).join(" ");
-            const dots = (k, col) => pts.map((s, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(Number(s[k] || 0)).toFixed(1)}" r="2.6" fill="${col}"/>`).join("");
+            const areaPath = pts.length > 1
+              ? `M${xAt(0).toFixed(1)},${yAt(0).toFixed(1)} ${pts.map((s, i) => `L${xAt(i).toFixed(1)},${yAt(Number(s.net_worth || 0)).toFixed(1)}`).join(" ")} L${xAt(pts.length - 1).toFixed(1)},${yAt(0).toFixed(1)} Z`
+              : "";
+            const dots = (k, col, r = 2.6) => pts.map((s, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(Number(s[k] || 0)).toFixed(1)}" r="${r}" fill="${col}" stroke="#161614" stroke-width="1.3"/>`).join("");
+            const singleGuide = pts.length === 1 ? (() => {
+              const cx = xAt(0).toFixed(1);
+              const cy = yAt(Number(pts[0].net_worth || 0)).toFixed(1);
+              return `<line x1="${cx}" y1="${PT}" x2="${cx}" y2="${H - PB}" stroke="rgba(226,180,104,0.18)" stroke-dasharray="3 3"/><line x1="${PL}" y1="${cy}" x2="${W - PR}" y2="${cy}" stroke="rgba(226,180,104,0.22)" stroke-dasharray="4 4"/><circle cx="${cx}" cy="${cy}" r="8" fill="rgba(226,180,104,0.14)"/><text x="${cx}" y="${Math.max(12, Number(cy) - 11).toFixed(1)}" text-anchor="middle" fill="#e2b468" font-size="10" font-weight="700">${esc(fmtUsd(pts[0].net_worth))}</text>`;
+            })() : "";
             const xLbls = pts.length === 1
-              ? `<text x="${(W / 2).toFixed(1)}" y="${H - 4}" fill="#8e8d87" font-size="9" text-anchor="middle">${esc(fmtMoLbl(pts[0].month_key || ""))}</text>`
-              : `<text x="${PL}" y="${H - 4}" fill="#8e8d87" font-size="9">${esc(fmtMoLbl(pts[0].month_key || ""))}</text><text x="${W - PR}" y="${H - 4}" fill="#8e8d87" font-size="9" text-anchor="end">${esc(fmtMoLbl(pts[pts.length - 1].month_key || ""))}</text>`;
-            return `<div style="margin:0 13px 8px; padding:8px 8px 6px; border-radius:10px; background:#121210; border:1px solid rgba(255,255,255,0.06);">
+              ? `<text x="${(W / 2).toFixed(1)}" y="${H - 5}" fill="#8e8d87" font-size="9" text-anchor="middle">${esc(fmtMoLbl(pts[0].month_key || ""))}</text>`
+              : `<text x="${PL}" y="${H - 5}" fill="#8e8d87" font-size="9">${esc(fmtMoLbl(pts[0].month_key || ""))}</text><text x="${W - PR}" y="${H - 5}" fill="#8e8d87" font-size="9" text-anchor="end">${esc(fmtMoLbl(pts[pts.length - 1].month_key || ""))}</text>`;
+            const cntLbl = `${sortedSnaps.length} ${sortedSnaps.length === 1 ? "snapshot" : "snapshots"}`;
+            const hint = pts.length === 1 ? `<div style="text-align:center; font-size:0.66rem; color:var(--muted); margin-top:2px;">Record next month's snapshot to plot your trend line</div>` : "";
+            return `<div style="padding:10px 14px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                <span style="font-size:0.66rem; color:var(--muted);">${esc(cntLbl)}</span>
+                <div style="display:flex; gap:10px; font-size:0.64rem; color:var(--muted);">
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#e2b468;"></span>Net Worth</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#34d399;"></span>Assets</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#f87171;"></span>Debt</span>
+                </div>
+              </div>
               <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
-                <line x1="${PL}" y1="${yAt(0).toFixed(1)}" x2="${W - PR}" y2="${yAt(0).toFixed(1)}" stroke="rgba(255,255,255,0.09)" stroke-dasharray="3 3"/>
-                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(52,211,153,0.7)" stroke-width="1.6" points="${lineFor("total_assets")}"/>` : ""}
-                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(248,113,113,0.65)" stroke-width="1.4" points="${lineFor("total_liabilities")}"/>` : ""}
-                ${pts.length > 1 ? `<polyline fill="none" stroke="#f5f4f0" stroke-width="2" points="${lineFor("net_worth")}"/>` : ""}
-                ${dots("total_assets", "#34d399")}
-                ${dots("total_liabilities", "#f87171")}
-                ${dots("net_worth", "#f5f4f0")}
+                <defs>
+                  <linearGradient id="osNwGoldArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#e2b468" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#e2b468" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <line x1="${PL}" y1="${PT}" x2="${W - PR}" y2="${PT}" stroke="rgba(255,255,255,0.06)"/>
+                <line x1="${PL}" y1="${yAt(midV).toFixed(1)}" x2="${W - PR}" y2="${yAt(midV).toFixed(1)}" stroke="rgba(255,255,255,0.045)" stroke-dasharray="2 4"/>
+                <line x1="${PL}" y1="${yAt(0).toFixed(1)}" x2="${W - PR}" y2="${yAt(0).toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 3"/>
+                ${areaPath ? `<path d="${areaPath}" fill="url(#osNwGoldArea)"/>` : ""}
+                ${singleGuide}
+                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(52,211,153,0.75)" stroke-width="1.5" stroke-dasharray="4 4" points="${lineFor("total_assets")}"/>` : ""}
+                ${pts.length > 1 ? `<polyline fill="none" stroke="rgba(248,113,113,0.7)" stroke-width="1.4" stroke-dasharray="4 4" points="${lineFor("total_liabilities")}"/>` : ""}
+                ${pts.length > 1 ? `<polyline fill="none" stroke="#e2b468" stroke-width="2" points="${lineFor("net_worth")}"/>` : ""}
+                ${dots("total_assets", "#34d399", 2.5)}
+                ${dots("total_liabilities", "#f87171", 2.5)}
+                ${dots("net_worth", "#e2b468", 3.8)}
                 ${xLbls}
               </svg>
-              <div style="display:flex; gap:10px; font-size:0.62rem; color:var(--muted); margin-top:2px; padding-left:2px;">
-                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#f5f4f0;"></span>Net Worth</span>
-                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#34d399;"></span>Assets</span>
-                <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:999px; background:#f87171;"></span>Debt</span>
-              </div>
+              ${hint}
             </div>`;
           })()}
+          <div style="border-top:1px solid rgba(255,255,255,0.065);">
           ${sortedSnaps.length ? sortedSnaps.slice(-6).reverse().map((sn) => {
             const realIdx = snaps.indexOf(sn);
-            return `<div class="os-milestone-row" style="padding:10px 13px;"><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(fmtMoLbl(sn.month_key || sn.snapshot_date || ""))}</div><div class="os-habit-meta">Assets ${fmtUsd(sn.total_assets)} · Debt ${fmtUsd(sn.total_liabilities)}</div>${sn.note ? `<div style="font-size:0.7rem; color:#cfcec8; margin-top:2px;">${esc(sn.note)}</div>` : ""}</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; font-size:0.9rem;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" data-os-nw-del="snapshots:${realIdx}" aria-label="Delete snapshot" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>` : ""}</div></div>`;
-          }).join("") : `<div class="os-empty-hint">No snapshots yet.</div>`}
+            return `<div class="os-milestone-row" style="padding:10px 14px;"><div style="min-width:0; flex:1;"><div class="os-habit-name">${esc(fmtMoLbl(sn.month_key || sn.snapshot_date || ""))}</div><div class="os-habit-meta"><span style="color:rgba(52,211,153,0.85);">Assets ${fmtUsd(sn.total_assets)}</span> · <span style="color:rgba(248,113,113,0.82);">Debt ${fmtUsd(sn.total_liabilities)}</span></div>${sn.note ? `<div style="font-size:0.7rem; color:#cfcec8; margin-top:2px;">${esc(sn.note)}</div>` : ""}</div><div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; font-size:0.9rem;">${fmtUsd(sn.net_worth)}</span>${realIdx >= 0 ? `<button type="button" data-os-nw-del="snapshots:${realIdx}" aria-label="Delete snapshot" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>` : ""}</div></div>`;
+          }).join("") : `<div class="os-empty-hint" style="padding:12px 14px;">No snapshots yet.</div>`}
+          </div>
         </div>`;
     }
 
