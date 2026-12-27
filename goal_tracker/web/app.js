@@ -5808,10 +5808,10 @@
     }
 
     const width = 560;
-    const height = 185;
-    const padL = 62;
+    const height = 160;
+    const padL = 54;
     const padR = 16;
-    const padT = 16;
+    const padT = 22;
     const padB = 26;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
@@ -5827,34 +5827,57 @@
       maxVal += 1000;
     }
     const span = maxVal - minVal;
+    const midVal = minVal + span / 2;
     const yFor = (val) => padT + ((maxVal - val) / span) * plotH;
     const xFor = (idx) =>
       snapshots.length === 1 ? padL + plotW / 2 : padL + (idx / (snapshots.length - 1)) * plotW;
 
     const yZero = yFor(0);
+    const yMid = yFor(midVal);
     const formatCompactTick = (val) => {
       const sign = val < 0 ? "-" : "";
       const abs = Math.abs(val);
       if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-      if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(0)}K`;
+      if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(abs % 1000 === 0 ? 0 : 1)}K`;
       return `${sign}$${Math.round(abs)}`;
     };
 
     const pointsFor = (key) => snapshots.map((s, i) => `${xFor(i).toFixed(1)},${yFor(s[key]).toFixed(1)}`).join(" ");
+    const nwAreaPath = (() => {
+      if (snapshots.length < 2) return "";
+      const firstX = xFor(0).toFixed(1);
+      const lastX = xFor(snapshots.length - 1).toFixed(1);
+      const baseY = yZero.toFixed(1);
+      const pts = snapshots.map((s, i) => `L${xFor(i).toFixed(1)},${yFor(s.net_worth).toFixed(1)}`).join(" ");
+      return `M${firstX},${baseY} ${pts} L${lastX},${baseY} Z`;
+    })();
+
     const seriesDots = (key, color, r = 3.5) =>
       snapshots
         .map(
           (s, i) => `
-          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(s[key]).toFixed(1)}" r="${r}" fill="${color}" stroke="#121210" stroke-width="1.5">
+          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(s[key]).toFixed(1)}" r="${r}" fill="${color}" stroke="#141412" stroke-width="1.6">
             <title>${escapeHtml(s.month_label)}: Net Worth ${escapeHtml(s.formatted_net_worth)} (Assets ${escapeHtml(s.formatted_assets)} · Liabilities ${escapeHtml(s.formatted_liabilities)})</title>
           </circle>`
         )
         .join("");
 
+    const singleSnapGuide = (() => {
+      if (snapshots.length !== 1) return "";
+      const s = snapshots[0];
+      const cx = xFor(0).toFixed(1);
+      const cy = yFor(s.net_worth).toFixed(1);
+      return `
+        <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + plotH}" stroke="rgba(226,180,104,0.18)" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${cy}" x2="${width - padR}" y2="${cy}" stroke="rgba(226,180,104,0.22)" stroke-dasharray="4 4" />
+        <circle cx="${cx}" cy="${cy}" r="9" fill="rgba(226,180,104,0.14)" />
+        <text x="${cx}" y="${Math.max(12, Number(cy) - 13).toFixed(1)}" text-anchor="middle" fill="#e2b468" font-size="10.5" font-weight="700">${escapeHtml(s.formatted_net_worth)}</text>`;
+    })();
+
     const xLabels = snapshots
       .map((s, i) => {
         if (snapshots.length > 8 && i % 2 === 1 && i !== snapshots.length - 1) return "";
-        return `<text x="${xFor(i).toFixed(1)}" y="${height - 7}" text-anchor="middle" fill="#8a867c" font-size="9.5" font-family="monospace">${escapeHtml(s.month_label)}</text>`;
+        return `<text x="${xFor(i).toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="#8a867c" font-size="10">${escapeHtml(s.month_label)}</text>`;
       })
       .join("");
 
@@ -5863,27 +5886,46 @@
         ? `<polyline fill="none" stroke="${color}" stroke-width="${widthPx}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linecap="round" stroke-linejoin="round" points="${pointsFor(key)}" />`
         : "";
 
+    const countLbl = `${snapshots.length} ${snapshots.length === 1 ? "snapshot" : "snapshots"}`;
+    const trendHint = snapshots.length === 1
+      ? `<div class="nw-chart-hint">Record next month's snapshot to plot your trend line</div>`
+      : "";
+
     els.nwChartWrap.innerHTML = `
-      <div class="nw-chart-legend">
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#e2b468"></span>Net Worth</span>
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#34d399"></span>Assets</span>
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#f87171"></span>Liabilities</span>
+      <div class="nw-chart-top">
+        <span class="nw-chart-count">${escapeHtml(countLbl)}</span>
+        <div class="nw-chart-legend">
+          <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#e2b468"></span>Net Worth</span>
+          <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#34d399"></span>Assets</span>
+          <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#f87171"></span>Liabilities</span>
+        </div>
       </div>
       <svg class="nw-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="nwGoldArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e2b468" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#e2b468" stop-opacity="0" />
+          </linearGradient>
+        </defs>
         <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" />
+        <line x1="${padL}" y1="${yMid.toFixed(1)}" x2="${width - padR}" y2="${yMid.toFixed(1)}" stroke="rgba(255,255,255,0.045)" stroke-dasharray="2 4" />
         <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${width - padR}" y2="${yZero.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${width - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.06)" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(maxVal))}</text>
-        <text x="${padL - 6}" y="${(yZero + 3).toFixed(1)}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">$0</text>
-        ${minVal < 0 ? `<text x="${padL - 6}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#f87171" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(minVal))}</text>` : ""}
+        ${minVal < 0 ? `<line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${width - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.06)" />` : ""}
+        <text x="${padL - 10}" y="${padT + 3}" text-anchor="end" fill="#6e6c66" font-size="9.5">${escapeHtml(formatCompactTick(maxVal))}</text>
+        <text x="${padL - 10}" y="${(yMid + 3).toFixed(1)}" text-anchor="end" fill="#6e6c66" font-size="9.5">${escapeHtml(formatCompactTick(midVal))}</text>
+        <text x="${padL - 10}" y="${(yZero + 3).toFixed(1)}" text-anchor="end" fill="#6e6c66" font-size="9.5">$0</text>
+        ${minVal < 0 ? `<text x="${padL - 10}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#f87171" font-size="9.5">${escapeHtml(formatCompactTick(minVal))}</text>` : ""}
+        ${nwAreaPath ? `<path d="${nwAreaPath}" fill="url(#nwGoldArea)" />` : ""}
+        ${singleSnapGuide}
         ${lineMarkup("total_assets", "#34d399", "4 4", 1.5)}
         ${lineMarkup("total_liabilities", "#f87171", "4 4", 1.5)}
-        ${lineMarkup("net_worth", "#e2b468", "", 2.5)}
-        ${seriesDots("total_assets", "#34d399", 3.5)}
-        ${seriesDots("total_liabilities", "#f87171", 3.5)}
+        ${lineMarkup("net_worth", "#e2b468", "", 2.25)}
+        ${seriesDots("total_assets", "#34d399", 3)}
+        ${seriesDots("total_liabilities", "#f87171", 3)}
         ${seriesDots("net_worth", "#e2b468", 4.5)}
         ${xLabels}
-      </svg>`;
+      </svg>
+      ${trendHint}`;
   }
 
   function renderCategoryBars(el, rows, isLiability) {

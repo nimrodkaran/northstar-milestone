@@ -3454,18 +3454,40 @@ input[type="time"]:focus {
   border-radius: 0;
 }
 
-.nw-chart-svg {
-  width: 100%;
-  height: 176px;
-  display: block;
+.nw-chart-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.nw-chart-count {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .nw-chart-legend {
   display: flex;
   gap: 14px;
-  margin-bottom: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  margin-bottom: 0;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.nw-chart-svg {
+  width: 100%;
+  height: 158px;
+  display: block;
+}
+
+.nw-chart-hint {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 0.69rem;
   color: var(--text-muted);
 }
 
@@ -3561,18 +3583,20 @@ input[type="time"]:focus {
   color: var(--text-muted);
 }
 
+.nw-snap-a { color: rgba(52, 211, 153, 0.85); }
+.nw-snap-l { color: rgba(248, 113, 113, 0.82); }
 .nw-snap-undo {
   height: 24px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-radius: 6px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  opacity: 0.55;
+  opacity: 0.8;
   transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
 }
 
