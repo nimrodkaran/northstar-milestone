@@ -615,6 +615,16 @@ class GoalController:
         if action == "toggle_lead_widget":
             return {"ok": True, "scope": "lead_widget", "toggle_lead_widget": True, "render": False}
 
+        if action == "detect_niche":
+            from goal_tracker.niche_detect import detect_niche_for_url
+            raw_url = str(payload.get("url") or "").strip()
+            allowed = payload.get("allowed_niches")
+            if not isinstance(allowed, list):
+                allowed = []
+            leads_list = [l.to_dict() for l in (self.leads_state.leads or [])]
+            found = detect_niche_for_url(raw_url, allowed, leads=leads_list, fetch_metadata=True) if raw_url and allowed else ""
+            return {"ok": True, "scope": "lead_inline", "niche": found, "render": False}
+
         if action == "habit_toggle":
             day_str = str(payload.get("date", ""))
             try:

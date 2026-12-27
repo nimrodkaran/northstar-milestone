@@ -1,0 +1,238 @@
+"""Tier 2 automatic niche detection using URL keywords, self-learned history, and HTML metadata."""
+
+from __future__ import annotations
+
+import html
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Iterable, Optional
+
+NICHE_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "Skincare": (
+        "skincare", "skin care", "serum", "moisturizer", "moisturiser", "cleanser",
+        "sunscreen", "retinol", "niacinamide", "acne", "spf", "toner", "derma",
+        "glow", "face wash", "sheet mask", "anti-aging", "hyaluronic", "exfoliant",
+    ),
+    "Face & Body Care": (
+        "body care", "body wash", "body lotion", "body butter", "shower gel",
+        "body scrub", "hand cream", "deodorant", "bath & body", "bath and body",
+        "personal care", "grooming", "face & body", "face and body", "hair care",
+        "haircare", "shampoo", "conditioner", "hair oil", "soap", "hygiene",
+    ),
+    "Beauty": (
+        "beauty", "makeup", "cosmetics", "lipstick", "foundation", "mascara",
+        "concealer", "blush", "eyeshadow", "nail polish", "lip gloss", "lash",
+        "brow", "glam", "skin tint",
+    ),
+    "Apparel": (
+        "apparel", "clothing", "fashion", "streetwear", "menswear", "womenswear",
+        "t-shirt", "tshirt", "hoodie", "jacket", "denim", "jeans", "dress",
+        "kurta", "saree", "ethnic", "activewear", "athleisure", "sportswear",
+        "outerwear", "knitwear", "linen", "wardrobe", "garment", "jogger",
+        "trouser", "legging", "footwear", "sneaker", "shoes", "shirt", "wear",
+    ),
+    "Clothing Accessories": (
+        "accessories", "jewellery", "jewelry", "watches", "belt", "wallet",
+        "sunglass", "eyewear", "handbag", "tote", "backpack", "bracelet",
+        "necklace", "earring", "socks", "scarf",
+    ),
+    "Supplements": (
+        "supplement", "protein", "whey", "creatine", "vitamin", "multivitamin",
+        "nutra", "nutraceutical", "wellness", "collagen", "probiotic", "electrolyte",
+        "ashwagandha", "biotin", "omega", "pre-workout", "capsule", "ayurved",
+        "immunity", "nutrition", "herbal",
+    ),
+    "Beverages": (
+        "beverage", "coffee", "tea", "matcha", "chai", "brew", "roaster",
+        "espresso", "soda", "juice", "kombucha", "hydration", "sparkling",
+        "energy drink", "drink", "cold brew", "cocoa",
+    ),
+    "Candy & Sweets": (
+        "candy", "sweets", "chocolate", "confection", "mithai", "gummy",
+        "gummies", "toffee", "caramel", "fudge", "dessert", "cookie",
+        "brownie", "truffle", "cacao",
+    ),
+    "Food": (
+        "food", "snack", "granola", "oats", "cereal", "spice", "sauce",
+        "pickle", "honey", "peanut butter", "nut butter", "pasta", "noodle",
+        "chips", "makhana", "cracker", "bakery", "pantry", "dry fruit",
+        "ghee", "condiment", "organic food",
+    ),
+    "Perfumes & Fragrances": (
+        "perfume", "fragrance", "scent", "cologne", "eau de parfum", "edp",
+        "attar", "oud", "body mist", "diffuser", "aroma", "parfum",
+    ),
+}
+
+_STOP_WORDS = {
+    "www", "com", "in", "co", "io", "ai", "life", "shop", "store", "online",
+    "official", "india", "the", "and", "for", "with", "from", "your", "our",
+    "get", "try", "my", "by", "club", "house", "brand", "labs", "lab", "co",
+    "net", "org", "xyz", "me", "us", "uk", "global", "direct", "home", "page",
+}
+
+_META_CACHE: dict[str, tuple[str, str]] = {}
+
+
+def normalize_url(raw_url: str) -> str:
+    s = (raw_url or "").strip()
+    if not s:
+        return ""
+    if not re.match(r"^https?://", s, re.IGNORECASE):
+        s = "https://" + s
+    return s
+
+
+def extract_domain_text(raw_url: str) -> str:
+    url = normalize_url(raw_url)
+    if not url:
+        return ""
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+    except Exception:
+        return ""
+    host = re.sub(r"^www\.", "", host)
+    return re.sub(r"[^a-z0-9]+", " ", host).strip()
+
+
+def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str]:
+    """Fetch (title, description) from the first 64KB of a website's HTML."""
+    url = normalize_url(raw_url)
+    if not url:
+        return ("", "")
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if not host or "." not in host:
+        return ("", "")
+    if host in _META_CACHE:
+        return _META_CACHE[host]
+    title = ""
+    desc = ""
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+                ),
+                "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            if ctype and "html" not in ctype and "xml" not in ctype:
+                _META_CACHE[host] = ("", "")
+                return ("", "")
+            raw = resp.read(65536).decode("utf-8", errors="ignore")
+        m_title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
+        if m_title:
+            title = html.unescape(re.sub(r"\s+", " ", m_title.group(1))).strip()
+        for pat in (
+            r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description["\']',
+            r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description["\']',
+        ):
+            m_desc = re.search(pat, raw, re.IGNORECASE | re.DOTALL)
+            if m_desc:
+                desc = html.unescape(re.sub(r"\s+", " ", m_desc.group(1))).strip()
+                break
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        pass
+    result = (title[:300], desc[:500])
+    if title or desc:
+        _META_CACHE[host] = result
+    return result
+
+
+def match_niche_from_text(
+    raw_url: str,
+    title: str,
+    description: str,
+    allowed_niches: Iterable[str],
+    leads: Optional[Iterable[dict[str, Any]]] = None,
+) -> str:
+    """Return a single niche strictly from allowed_niches, or '' if no confident match."""
+    canonical: dict[str, str] = {}
+    for n in allowed_niches:
+        s = str(n or "").strip()
+        if s:
+            canonical.setdefault(s.lower(), s)
+    if not canonical:
+        return ""
+
+    domain_txt = extract_domain_text(raw_url)
+    title_txt = (title or "").lower()
+    desc_txt = (description or "").lower()
+    scores: dict[str, int] = {}
+
+    def add_score(niche_key: str, pts: int) -> None:
+        if niche_key in canonical:
+            scores[niche_key] = scores.get(niche_key, 0) + pts
+
+    # 1. Keyword matching against allowed niches
+    for preset_name, kws in NICHE_KEYWORDS.items():
+        nk = preset_name.lower()
+        if nk not in canonical:
+            continue
+        for kw in kws:
+            pat = r"\b" + re.escape(kw) + r"\b" if " " in kw or len(kw) <= 3 else re.escape(kw)
+            if domain_txt and re.search(pat, domain_txt):
+                add_score(nk, 3)
+            if title_txt and re.search(pat, title_txt):
+                add_score(nk, 3)
+            if desc_txt and re.search(pat, desc_txt):
+                add_score(nk, 2)
+
+    # 2. Direct name match for custom user-added niches inside allowed_niches
+    for nk, label in canonical.items():
+        if nk in {k.lower() for k in NICHE_KEYWORDS}:
+            continue
+        if len(nk) >= 4:
+            if domain_txt and nk in domain_txt:
+                add_score(nk, 3)
+            if title_txt and nk in title_txt:
+                add_score(nk, 3)
+            if desc_txt and nk in desc_txt:
+                add_score(nk, 2)
+
+    # 3. Self-learned domain token -> niche associations from existing leads
+    if leads and domain_txt:
+        tokens = {t for t in domain_txt.split() if len(t) >= 4 and t not in _STOP_WORDS}
+        if tokens:
+            for lead in leads:
+                ln = str((lead or {}).get("niche") or "").strip().lower()
+                if ln not in canonical:
+                    continue
+                ld = extract_domain_text(str((lead or {}).get("website_url") or ""))
+                if not ld:
+                    continue
+                ltoks = {t for t in ld.split() if len(t) >= 4 and t not in _STOP_WORDS}
+                if tokens & ltoks:
+                    add_score(ln, 2)
+
+    if not scores:
+        return ""
+    best_key, best_score = max(scores.items(), key=lambda kv: kv[1])
+    if best_score < 2:
+        return ""
+    return canonical[best_key]
+
+
+def detect_niche_for_url(
+    raw_url: str,
+    allowed_niches: Iterable[str],
+    leads: Optional[Iterable[dict[str, Any]]] = None,
+    fetch_metadata: bool = True,
+) -> str:
+    """Detect a niche strictly from allowed_niches using URL + optional HTML metadata."""
+    if not (raw_url or "").strip():
+        return ""
+    # Try instant domain/learned match first if metadata fetch is disabled
+    if not fetch_metadata:
+        return match_niche_from_text(raw_url, "", "", allowed_niches, leads=leads)
+    title, desc = fetch_site_metadata(raw_url)
+    return match_niche_from_text(raw_url, title, desc, allowed_niches, leads=leads)

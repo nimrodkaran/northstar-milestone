@@ -4653,7 +4653,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v341</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v342</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5955,6 +5955,7 @@
         brandEl.value = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
       }
       checkDuplicate();
+      schedulePhoneNicheDetect();
     }
 
     document.getElementById("btn-paste-url").addEventListener("click", async () => {
@@ -6156,6 +6157,134 @@
       }
       return learned;
     }
+
+    const NICHE_KEYWORDS = {
+      "Skincare": ["skincare", "skin care", "serum", "moisturizer", "moisturiser", "cleanser", "sunscreen", "retinol", "niacinamide", "acne", "spf", "toner", "derma", "glow", "face wash", "sheet mask", "anti-aging", "hyaluronic", "exfoliant"],
+      "Face & Body Care": ["body care", "body wash", "body lotion", "body butter", "shower gel", "body scrub", "hand cream", "deodorant", "bath & body", "bath and body", "personal care", "grooming", "face & body", "face and body", "hair care", "haircare", "shampoo", "conditioner", "hair oil", "soap", "hygiene"],
+      "Beauty": ["beauty", "makeup", "cosmetics", "lipstick", "foundation", "mascara", "concealer", "blush", "eyeshadow", "nail polish", "lip gloss", "lash", "brow", "glam", "skin tint"],
+      "Apparel": ["apparel", "clothing", "fashion", "streetwear", "menswear", "womenswear", "t-shirt", "tshirt", "hoodie", "jacket", "denim", "jeans", "dress", "kurta", "saree", "ethnic", "activewear", "athleisure", "sportswear", "outerwear", "knitwear", "linen", "wardrobe", "garment", "jogger", "trouser", "legging", "footwear", "sneaker", "shoes", "shirt", "wear"],
+      "Clothing Accessories": ["accessories", "jewellery", "jewelry", "watches", "belt", "wallet", "sunglass", "eyewear", "handbag", "tote", "backpack", "bracelet", "necklace", "earring", "socks", "scarf"],
+      "Supplements": ["supplement", "protein", "whey", "creatine", "vitamin", "multivitamin", "nutra", "nutraceutical", "wellness", "collagen", "probiotic", "electrolyte", "ashwagandha", "biotin", "omega", "pre-workout", "capsule", "ayurved", "immunity", "nutrition", "herbal"],
+      "Beverages": ["beverage", "coffee", "tea", "matcha", "chai", "brew", "roaster", "espresso", "soda", "juice", "kombucha", "hydration", "sparkling", "energy drink", "drink", "cold brew", "cocoa"],
+      "Candy & Sweets": ["candy", "sweets", "chocolate", "confection", "mithai", "gummy", "gummies", "toffee", "caramel", "fudge", "dessert", "cookie", "brownie", "truffle", "cacao"],
+      "Food": ["food", "snack", "granola", "oats", "cereal", "spice", "sauce", "pickle", "honey", "peanut butter", "nut butter", "pasta", "noodle", "chips", "makhana", "cracker", "bakery", "pantry", "dry fruit", "ghee", "condiment", "organic food"],
+      "Perfumes & Fragrances": ["perfume", "fragrance", "scent", "cologne", "eau de parfum", "edp", "attar", "oud", "body mist", "diffuser", "aroma", "parfum"],
+    };
+    const NICHE_STOP_WORDS = new Set(["www", "com", "in", "co", "io", "ai", "life", "shop", "store", "online", "official", "india", "the", "and", "for", "with", "from", "your", "our", "get", "try", "my", "by", "club", "house", "brand", "labs", "lab", "net", "org", "xyz", "me", "us", "uk", "global", "direct", "home", "page"]);
+    const _phoneNicheMetaCache = new Map();
+    let _phoneNicheTimer = 0;
+
+    function extractHostTokens(rawUrl) {
+      const cleaned = cleanDomain(rawUrl || "").toLowerCase();
+      return cleaned.replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function matchNicheFromText(rawUrl, title, description, allowedList) {
+      const canonical = new Map();
+      for (const n of allowedList || []) {
+        const s = String(n || "").trim();
+        if (s && !canonical.has(s.toLowerCase())) canonical.set(s.toLowerCase(), s);
+      }
+      if (!canonical.size) return "";
+      const domainTxt = extractHostTokens(rawUrl);
+      const titleTxt = String(title || "").toLowerCase();
+      const descTxt = String(description || "").toLowerCase();
+      const scores = new Map();
+      const add = (k, pts) => { if (canonical.has(k)) scores.set(k, (scores.get(k) || 0) + pts); };
+      const kwMatch = (txt, kw) => {
+        if (!txt) return false;
+        const escKw = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = (kw.includes(" ") || kw.length <= 3) ? new RegExp(`\\b${escKw}\\b`) : new RegExp(escKw);
+        return re.test(txt);
+      };
+      for (const [presetName, kws] of Object.entries(NICHE_KEYWORDS)) {
+        const nk = presetName.toLowerCase();
+        if (!canonical.has(nk)) continue;
+        for (const kw of kws) {
+          if (kwMatch(domainTxt, kw)) add(nk, 3);
+          if (kwMatch(titleTxt, kw)) add(nk, 3);
+          if (kwMatch(descTxt, kw)) add(nk, 2);
+        }
+      }
+      const presetKeySet = new Set(Object.keys(NICHE_KEYWORDS).map((k) => k.toLowerCase()));
+      for (const nk of canonical.keys()) {
+        if (presetKeySet.has(nk) || nk.length < 4) continue;
+        if (domainTxt.includes(nk)) add(nk, 3);
+        if (titleTxt.includes(nk)) add(nk, 3);
+        if (descTxt.includes(nk)) add(nk, 2);
+      }
+      const leads = (typeof dashData !== "undefined" && dashData && Array.isArray(dashData.leads)) ? dashData.leads : [];
+      if (leads.length && domainTxt) {
+        const toks = new Set(domainTxt.split(/\s+/).filter((t) => t.length >= 4 && !NICHE_STOP_WORDS.has(t)));
+        if (toks.size) {
+          for (const l of leads) {
+            const ln = String((l && l.niche) || "").trim().toLowerCase();
+            if (!canonical.has(ln)) continue;
+            const lToks = extractHostTokens((l && l.website_url) || "").split(/\s+/);
+            if (lToks.some((t) => toks.has(t))) add(ln, 2);
+          }
+        }
+      }
+      let bestK = "";
+      let bestScore = 0;
+      for (const [k, sc] of scores.entries()) {
+        if (sc > bestScore) { bestScore = sc; bestK = k; }
+      }
+      return bestScore >= 2 ? (canonical.get(bestK) || "") : "";
+    }
+
+    function schedulePhoneNicheDetect() {
+      const urlEl = document.getElementById("f-url");
+      const nicheEl = document.getElementById("f-niche");
+      if (!urlEl || !nicheEl) return;
+      if (editingLeadId) return;
+      if (nicheEl.value.trim()) return;
+      const rawUrl = urlEl.value.trim();
+      if (!rawUrl || !rawUrl.includes(".")) return;
+      const allowed = getLearnedNiches();
+      const instant = matchNicheFromText(rawUrl, "", "", allowed);
+      if (instant) {
+        nicheEl.value = instant;
+        if (typeof renderNicheMenu === "function") renderNicheMenu();
+        return;
+      }
+      if (_phoneNicheTimer) clearTimeout(_phoneNicheTimer);
+      _phoneNicheTimer = setTimeout(async () => {
+        const targetUrl = urlEl.value.trim();
+        if (!targetUrl || !targetUrl.includes(".") || editingLeadId || nicheEl.value.trim()) return;
+        const host = cleanDomain(targetUrl).toLowerCase();
+        let meta = _phoneNicheMetaCache.get(host);
+        if (!meta && typeof SB_URL === "string" && SB_URL) {
+          try {
+            const ctrl = new AbortController();
+            const to = setTimeout(() => ctrl.abort(), 5000);
+            const headers = { "Content-Type": "application/json" };
+            if (typeof SB_KEY === "string" && SB_KEY) headers["apikey"] = SB_KEY;
+            const resp = await fetch(`${SB_URL}/functions/v1/detect-niche`, {
+              method: "POST",
+              headers,
+              signal: ctrl.signal,
+              body: JSON.stringify({ url: targetUrl }),
+            });
+            clearTimeout(to);
+            if (resp.ok) {
+              const data = await resp.json().catch(() => ({}));
+              meta = { title: String(data.title || ""), description: String(data.description || "") };
+              if (meta.title || meta.description) _phoneNicheMetaCache.set(host, meta);
+            }
+          } catch (_e) {}
+        }
+        if (meta && !nicheEl.value.trim() && urlEl.value.trim() === targetUrl) {
+          const found = matchNicheFromText(targetUrl, meta.title, meta.description, getLearnedNiches());
+          if (found) {
+            nicheEl.value = found;
+            if (typeof renderNicheMenu === "function") renderNicheMenu();
+          }
+        }
+      }, 450);
+    }
+
+    document.getElementById("f-url")?.addEventListener("input", schedulePhoneNicheDetect);
 
     function renderNicheMenu() {
       const cur = (document.getElementById("f-niche").value || "").trim().toLowerCase();

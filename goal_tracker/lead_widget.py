@@ -220,7 +220,7 @@ class FloatingLeadWindow(Gtk.Window):
         self._brand = self._make_entry("Brand Name *")
         self._url = self._make_entry("Website URL *")
         self._brand.connect("changed", lambda *_: self._update_dup_warning())
-        self._url.connect("changed", lambda *_: (self._update_dup_warning(), self._sync_open_url_btn()))
+        self._url.connect("changed", lambda *_: (self._update_dup_warning(), self._sync_open_url_btn(), self._schedule_niche_detect()))
         self._open_url_btn = Gtk.Button(label="↗")
         self._open_url_btn.get_style_context().add_class("lead-prob-chip")
         self._open_url_btn.set_tooltip_text("Open website in Firefox")
@@ -943,6 +943,52 @@ class FloatingLeadWindow(Gtk.Window):
         row.pack_end(chk, False, False, 0)
         btn.add(row)
         return btn, chk
+
+    def _schedule_niche_detect(self) -> None:
+        if self._loading_lead or self._editing_lead_id:
+            return
+        if self._niche.get_text().strip():
+            return
+        raw_url = self._url.get_text().strip()
+        if not raw_url or "." not in raw_url:
+            return
+        prev_tid = getattr(self, "_niche_detect_tid", None)
+        if prev_tid:
+            try:
+                GLib.source_remove(prev_tid)
+            except Exception:
+                pass
+            self._niche_detect_tid = None
+
+        def _kickoff() -> bool:
+            self._niche_detect_tid = None
+            target_url = self._url.get_text().strip()
+            if not target_url or "." not in target_url or self._niche.get_text().strip():
+                return False
+            allowed = self._get_learned_niches()
+            leads = self._get_leads() if callable(self._get_leads) else []
+            import threading
+            from goal_tracker.niche_detect import detect_niche_for_url
+
+            def _worker() -> None:
+                found = detect_niche_for_url(target_url, allowed, leads=leads, fetch_metadata=True)
+                if not found:
+                    return
+                def _apply() -> bool:
+                    if (
+                        not self._loading_lead
+                        and not self._editing_lead_id
+                        and not self._niche.get_text().strip()
+                        and self._url.get_text().strip() == target_url
+                    ):
+                        self._niche.set_text(found)
+                    return False
+                GLib.idle_add(_apply)
+
+            threading.Thread(target=_worker, daemon=True).start()
+            return False
+
+        self._niche_detect_tid = GLib.timeout_add(450, _kickoff)
 
     def _get_learned_niches(self) -> list[str]:
         counts: dict[str, int] = {}

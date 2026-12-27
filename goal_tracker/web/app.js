@@ -3626,8 +3626,65 @@
 
   const leadBrandInp = document.getElementById("lead-brand-input");
   const leadUrlInp = document.getElementById("lead-url-input");
+  let _modalNicheTimer = 0;
+  function getDesktopLearnedNiches() {
+    const presetNiches = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
+    const nCounts = new Map();
+    const nCasings = new Map();
+    const allLeads = (currentLeadsDash && Array.isArray(currentLeadsDash.leads)) ? currentLeadsDash.leads : [];
+    for (const l of allLeads) {
+      const raw = String((l && l.niche) || "").trim();
+      if (!raw) continue;
+      const key = raw.toLowerCase();
+      nCounts.set(key, (nCounts.get(key) || 0) + 1);
+      if (!nCasings.has(key)) nCasings.set(key, new Map());
+      const cm = nCasings.get(key);
+      cm.set(raw, (cm.get(raw) || 0) + 1);
+    }
+    const niches = [...nCounts.entries()]
+      .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+      .map(([key]) => [...nCasings.get(key).entries()].sort((a, b) => b[1] - a[1])[0][0]);
+    const seenNiches = new Set(niches.map((n) => n.toLowerCase()));
+    for (const p of presetNiches) {
+      const pk = p.toLowerCase();
+      if (!seenNiches.has(pk)) {
+        seenNiches.add(pk);
+        niches.push(p);
+      }
+    }
+    return niches;
+  }
+  function scheduleModalNicheDetect() {
+    const nicheInp = document.getElementById("lead-niche-input");
+    if (!leadUrlInp || !nicheInp) return;
+    if ((document.getElementById("lead-id-input") || {}).value) return;
+    if (nicheInp.value.trim()) return;
+    const rawUrl = leadUrlInp.value.trim();
+    if (!rawUrl || !rawUrl.includes(".")) return;
+    if (_modalNicheTimer) clearTimeout(_modalNicheTimer);
+    _modalNicheTimer = setTimeout(async () => {
+      const targetUrl = leadUrlInp.value.trim();
+      if (!targetUrl || !targetUrl.includes(".") || nicheInp.value.trim()) return;
+      try {
+        const res = await postAction({
+          action: "detect_niche",
+          url: targetUrl,
+          allowed_niches: getDesktopLearnedNiches(),
+        });
+        const found = res && res.niche ? String(res.niche).trim() : "";
+        if (found && !nicheInp.value.trim() && leadUrlInp.value.trim() === targetUrl) {
+          nicheInp.value = found;
+        }
+      } catch (_err) {}
+    }, 450);
+  }
   if (leadBrandInp) leadBrandInp.addEventListener("input", checkModalDuplicate);
-  if (leadUrlInp) leadUrlInp.addEventListener("input", checkModalDuplicate);
+  if (leadUrlInp) {
+    leadUrlInp.addEventListener("input", () => {
+      checkModalDuplicate();
+      scheduleModalNicheDetect();
+    });
+  }
 
   const leadInfoPasteBtn = document.getElementById("lead-info-paste-btn");
   if (leadInfoPasteBtn) {
