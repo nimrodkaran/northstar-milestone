@@ -5821,14 +5821,15 @@
     };
 
     const pointsFor = (key) => snapshots.map((s, i) => `${xFor(i).toFixed(1)},${yFor(s[key]).toFixed(1)}`).join(" ");
-    const nwDots = snapshots
-      .map(
-        (s, i) => `
-          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(s.net_worth).toFixed(1)}" r="4" fill="#e2b468" stroke="#111110" stroke-width="1.5">
+    const seriesDots = (key, color, r = 3.5) =>
+      snapshots
+        .map(
+          (s, i) => `
+          <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(s[key]).toFixed(1)}" r="${r}" fill="${color}" stroke="#121210" stroke-width="1.5">
             <title>${escapeHtml(s.month_label)}: Net Worth ${escapeHtml(s.formatted_net_worth)} (Assets ${escapeHtml(s.formatted_assets)} · Liabilities ${escapeHtml(s.formatted_liabilities)})</title>
           </circle>`
-      )
-      .join("");
+        )
+        .join("");
 
     const xLabels = snapshots
       .map((s, i) => {
@@ -5843,24 +5844,26 @@
         : "";
 
     els.nwChartWrap.innerHTML = `
+      <div class="nw-chart-legend">
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#e2b468"></span>Net Worth</span>
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#34d399"></span>Assets</span>
+        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#f87171"></span>Liabilities</span>
+      </div>
       <svg class="nw-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
         <line x1="${padL}" y1="${padT}" x2="${width - padR}" y2="${padT}" stroke="rgba(255,255,255,0.06)" />
-        <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${width - padR}" y2="${yZero.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${width - padR}" y2="${yZero.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 3" />
         <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${width - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.06)" />
         <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(maxVal))}</text>
         <text x="${padL - 6}" y="${(yZero + 3).toFixed(1)}" text-anchor="end" fill="#8a867c" font-size="9.5" font-family="monospace">$0</text>
-        ${minVal < 0 ? `<text x="${padL - 6}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#fca5a5" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(minVal))}</text>` : ""}
+        ${minVal < 0 ? `<text x="${padL - 6}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" fill="#f87171" font-size="9.5" font-family="monospace">${escapeHtml(formatCompactTick(minVal))}</text>` : ""}
         ${lineMarkup("total_assets", "#34d399", "4 4", 1.5)}
-        ${lineMarkup("total_liabilities", "#fca5a5", "4 4", 1.5)}
+        ${lineMarkup("total_liabilities", "#f87171", "4 4", 1.5)}
         ${lineMarkup("net_worth", "#e2b468", "", 2.5)}
-        ${nwDots}
+        ${seriesDots("total_assets", "#34d399", 3.5)}
+        ${seriesDots("total_liabilities", "#f87171", 3.5)}
+        ${seriesDots("net_worth", "#e2b468", 4.5)}
         ${xLabels}
-      </svg>
-      <div class="nw-chart-legend">
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#e2b468"></span>Net Worth</span>
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#34d399"></span>Total Assets</span>
-        <span class="nw-legend-item"><span class="nw-legend-dot" style="background:#fca5a5"></span>Total Liabilities</span>
-      </div>`;
+      </svg>`;
   }
 
   function renderCategoryBars(el, rows, isLiability) {
@@ -5974,25 +5977,27 @@
     const snapsDesc = nw.snapshots_newest_first || [];
     if (snapsDesc.length === 0) {
       els.nwSnapshotList.innerHTML =
-        '<div class="empty-state">Snapshots are immutable monthly checkpoints. Record one above!</div>';
+        '<div class="nw-ledger-empty">Snapshots are immutable monthly checkpoints. Record one above.</div>';
     } else {
       els.nwSnapshotList.innerHTML = snapsDesc
         .map(
           (s) => `
             <div class="nw-snapshot-row">
-              <div>
+              <div class="nw-snap-left">
                 <div class="nw-snap-month">${escapeHtml(s.month_label)}</div>
-                <div class="nw-snap-date">${escapeHtml(s.snapshot_date)}</div>
+                <div class="nw-snap-date">${escapeHtml(fmtNwShortDate(s.snapshot_date))}</div>
               </div>
               <div class="nw-snap-breakdown">
-                Assets ${escapeHtml(s.formatted_assets)} · Debt ${escapeHtml(s.formatted_liabilities)}
+                <span class="nw-snap-a">Assets ${escapeHtml(s.formatted_assets)}</span>
+                <span class="nw-snap-sep">·</span>
+                <span class="nw-snap-l">Debt ${escapeHtml(s.formatted_liabilities)}</span>
               </div>
               <div class="nw-snap-right-wrap">
                 <div class="nw-snap-right">
                   <div class="nw-snap-worth ${s.net_worth < 0 ? "negative" : ""}">${escapeHtml(s.formatted_net_worth)}</div>
                   <div class="nw-snap-delta">${escapeHtml(s.delta_formatted)}${s.delta_pct_label !== "—" ? ` (${escapeHtml(s.delta_pct_label)})` : ""}</div>
                 </div>
-                <button type="button" class="delete-entry-btn" data-nw-undo-snap="${escapeHtml(s.month_key)}" title="Undo this month's snapshot">Undo</button>
+                <button type="button" class="nw-snap-undo" data-nw-undo-snap="${escapeHtml(s.month_key)}" title="Undo this month's snapshot">Undo</button>
               </div>
             </div>`
         )
