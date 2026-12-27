@@ -3879,7 +3879,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v259</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v260</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11885,7 +11885,8 @@
       if (!btn) return;
       const target = btn.getAttribute("data-os-nav");
       if (target === "crm") {
-        switchMobileTab(lastNonSettingsTab && ["add", "list", "analytics"].includes(lastNonSettingsTab) ? lastNonSettingsTab : "list");
+        lastNonSettingsTab = "list";
+        switchMobileTab("list");
         renderList();
       } else {
         if (currentMobileTab && ["add", "list", "analytics"].includes(currentMobileTab)) {
