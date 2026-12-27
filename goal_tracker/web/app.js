@@ -667,6 +667,8 @@
     els.headerCountdownStats.classList.toggle("hidden", !isCountdown);
     els.openEditBtn.classList.toggle("hidden", !isCountdown);
     if (els.openRecapBtn) els.openRecapBtn.classList.toggle("hidden", isFocus || isLeads);
+    const osSyncBtn = document.getElementById("os-header-sync-btn");
+    if (osSyncBtn) osSyncBtn.classList.toggle("hidden", isLeads);
 
     if (currentGoalState) {
       if (isHabits) renderHabits(currentGoalState.habits);
@@ -746,6 +748,21 @@
     els.leadsSyncBtn.title = info.error
       ? `Cloud sync error: ${info.error} (click to retry)`
       : "Click to sync leads with cloud now";
+    const osSyncLbl = document.getElementById("os-header-sync-lbl");
+    if (osSyncLbl) {
+      const osMs = Number((info && info.os_last_synced_ms) || 0);
+      if (st === "syncing") osSyncLbl.textContent = "Syncing…";
+      else if (!info.configured || st === "unconfigured") osSyncLbl.textContent = "Local";
+      else if (!osMs) osSyncLbl.textContent = "Sync";
+      else {
+        const osDiff = Math.max(0, Math.floor((Date.now() - osMs) / 1000));
+        let rel = "just now";
+        if (osDiff >= 10 && osDiff < 60) rel = `${osDiff}s ago`;
+        else if (osDiff >= 60 && osDiff < 3600) rel = `${Math.floor(osDiff / 60)}m ago`;
+        else if (osDiff >= 3600) rel = `${Math.floor(osDiff / 3600)}h ago`;
+        osSyncLbl.textContent = `Synced ${rel}`;
+      }
+    }
   }
 
   window.updateLeadsSyncStatus = function (syncInfo) {
@@ -757,6 +774,16 @@
 
   if (els.leadsSyncBtn) {
     els.leadsSyncBtn.addEventListener("click", () => {
+      if (latestLeadsSync && latestLeadsSync.configured) {
+        latestLeadsSync = { ...latestLeadsSync, state: "syncing" };
+        renderLeadsSyncStatus();
+      }
+      postAction({ action: "leads_sync_now" });
+    });
+  }
+  const osHdrSyncBtn = document.getElementById("os-header-sync-btn");
+  if (osHdrSyncBtn) {
+    osHdrSyncBtn.addEventListener("click", () => {
       if (latestLeadsSync && latestLeadsSync.configured) {
         latestLeadsSync = { ...latestLeadsSync, state: "syncing" };
         renderLeadsSyncStatus();
