@@ -4364,7 +4364,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v291</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v292</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4586,6 +4586,33 @@
       <div class="os-num-actions">
         <button type="button" id="os-nwe-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
         <button type="button" id="os-nwe-save" class="os-btn-solid os-num-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  <div id="os-fsess-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="os-num-card" style="max-width:350px;">
+      <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <div id="os-fs-title" class="os-num-title">Log Focus Session</div>
+        <button type="button" id="os-fs-close" class="dial-handoff-close" aria-label="Close">×</button>
+      </div>
+      <input id="os-fs-label" class="os-input" type="text" placeholder="Task / label (optional)" style="height:40px;" />
+      <div style="display:grid; grid-template-columns:1.15fr 0.85fr; gap:8px;">
+        <button type="button" id="os-fs-cat-btn" class="os-input" style="height:40px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.84rem; color:var(--text);">
+          <span id="os-fs-cat-lbl">Work</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="os-num-field" style="height:40px; padding:0 10px;">
+          <input id="os-fs-min" class="os-num-input" type="number" min="1" max="720" inputmode="numeric" value="25" style="font-size:1rem;" />
+          <span class="os-num-affix" style="font-size:0.78rem;">min</span>
+        </div>
+      </div>
+      <button type="button" id="os-fs-date-btn" class="os-input" style="height:38px; padding:0 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.84rem; color:var(--text);">
+        <span id="os-fs-date-lbl">—</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </button>
+      <div class="os-num-actions">
+        <button type="button" id="os-fs-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
+        <button type="button" id="os-fs-save" class="os-btn-solid os-num-btn">Save</button>
       </div>
     </div>
   </div>
@@ -10122,6 +10149,7 @@
           "os-habit-backdrop",
           "os-hcal-backdrop",
           "os-nw-edit-backdrop",
+          "os-fsess-backdrop",
           "os-recap-backdrop",
           "os-qs-backdrop",
           "os-snap-note-backdrop",
@@ -10208,6 +10236,7 @@
         "os-habit-backdrop",
         "os-hcal-backdrop",
         "os-nw-edit-backdrop",
+          "os-fsess-backdrop",
         "os-recap-backdrop",
         "os-qs-backdrop",
         "os-snap-note-backdrop",
@@ -11127,7 +11156,7 @@
                   <div style="display:flex; align-items:center; gap:6px;"><span class="os-habit-name" style="color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.88rem;">+${fmtUsd(en.amount)}</span>${en.added_to_cash ? `<span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--sage); background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.3); padding:1px 6px; border-radius:999px;">Net Worth</span>` : ""}</div>
                   <div class="os-habit-meta" style="margin-top:1px;">${esc(en.note || "Income")} · ${esc(fmtDmy(String(en.timestamp || en.created_at || "").slice(0, 10)))}</div>
                 </div>
-                <button type="button" data-os-inc-del="${idx}" aria-label="Delete entry" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:transparent; color:var(--muted); font-size:0.95rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">×</button>
+                <button type="button" data-os-inc-del="${idx}" aria-label="Delete entry" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
               </div>`).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No entries yet. Log income above to start tracking.</div>`;
             paneHtml = `${histHdr}<div>${histRows}</div>`;
           }
@@ -12223,24 +12252,28 @@
           }).join("") : `<div class="os-empty-hint" style="padding:10px 13px 12px;">No focus time logged in the last 7 days.</div>`}
         </div>
         <div class="os-card" style="padding:13px 0 4px;">
-          <div class="os-eyebrow" style="padding:0 13px 6px;">Recent Sessions</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0 13px 6px;">
+            <span class="os-eyebrow">Recent Sessions</span>
+            <button type="button" id="os-focus-manual-log" class="os-chip-btn" style="height:26px; padding:0 10px; font-size:0.7rem; font-weight:700; border-radius:999px; background:#f5f4f0; color:#11110f; border-color:#f5f4f0;">+ Log</button>
+          </div>
           ${recent.length ? recent.map(({ s, idx }) => {
             const dTxt = fmtDmy(String(s.date || s.created_at || "").slice(0, 10));
             const tTxt = String(s.created_at || "").length >= 16 ? String(s.created_at).slice(11, 16) : "";
             const lbl = focusSessLabel(s);
             const cat = String(s.category || "Work").trim();
             const metaParts = [lbl ? cat : "", dTxt, tTxt].filter(Boolean);
-            return `<div class="os-milestone-row">
+            return `<div class="os-milestone-row" data-os-fedit="${idx}" style="cursor:pointer;">
               <div style="min-width:0; flex:1;">
                 <div class="os-habit-name" style="font-size:0.82rem;">${esc(lbl || cat)}</div>
                 <div class="os-habit-meta">${esc(metaParts.join(" · "))}</div>
               </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem;">${fmtDurationShort(focusSessMin(s))}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-weight:700; color:var(--sage); font-variant-numeric:tabular-nums; font-size:0.82rem; margin-right:2px;">${fmtDurationShort(focusSessMin(s))}</span>
+                <button type="button" data-os-fedit="${idx}" aria-label="Edit session" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
                 <button type="button" data-os-fdel="${idx}" aria-label="Delete session" style="width:26px; height:26px; border-radius:7px; border:none; background:transparent; color:var(--muted); opacity:0.55; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
               </div>
             </div>`;
-          }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No sessions logged yet. Start the timer to log one!</div>`}
+          }).join("") : `<div class="os-empty-hint" style="padding:12px 13px;">No sessions logged yet. Start the timer or tap + Log.</div>`}
         </div>`;
 
       el.innerHTML = `${focusSubTab === "stats" ? statsTabHtml : timerTabHtml}`;
@@ -12527,6 +12560,15 @@
             { label: "4h", value: 240 },
           ],
         });
+        return;
+      }
+      if (e.target.closest("#os-focus-manual-log")) {
+        openFocusSessionModal(-1);
+        return;
+      }
+      const fEditBtn = e.target.closest("[data-os-fedit]");
+      if (fEditBtn && !e.target.closest("[data-os-fdel]")) {
+        openFocusSessionModal(Number(fEditBtn.getAttribute("data-os-fedit")));
         return;
       }
       const delBtn = e.target.closest("[data-os-fdel]");
@@ -12865,13 +12907,25 @@
       const incDel = e.target.closest("[data-os-inc-del]");
       if (incDel && osState.goal && Array.isArray(osState.goal.entries)) {
         const idx = Number(incDel.getAttribute("data-os-inc-del"));
-        const next = JSON.parse(JSON.stringify(osState.goal));
-        if (idx >= 0 && idx < next.entries.length) {
+        const en = osState.goal.entries[idx];
+        if (!en) return;
+        const dTxt = fmtDmy(String(en.timestamp || en.created_at || "").slice(0, 10));
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
+        if (tEl) tEl.textContent = "Delete Income Entry?";
+        if (sEl) sEl.textContent = `Remove +${fmtUsd(en.amount)} (${en.note || "Income"}${dTxt ? ` · ${dTxt}` : ""})${en.added_to_cash ? " and revert linked Cash?" : "?"}`;
+        if (okEl) okEl.textContent = "Delete";
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          if (!osState.goal || !Array.isArray(osState.goal.entries) || idx >= osState.goal.entries.length) return;
+          const next = JSON.parse(JSON.stringify(osState.goal));
           const [removed] = next.entries.splice(idx, 1);
           const revCnt = await revertLinkedCashEntries(removed ? [removed] : []);
           await pushOsModule("goal", next);
-          if (revCnt) showGlobalToast("Deleted entry & reverted Cash", false);
-        }
+          showGlobalToast(revCnt ? "Deleted entry & reverted Cash" : "Entry deleted", false);
+        };
         return;
       }
       const qBtn = e.target.closest("[data-os-quick-inc]");
@@ -13526,14 +13580,109 @@
     document.getElementById("os-nw-edit-backdrop")?.addEventListener("click", (e) => {
       if (e.target && e.target.id === "os-nw-edit-backdrop") e.target.classList.add("hidden");
     });
-    document.getElementById("os-nwe-del")?.addEventListener("click", async () => {
+    document.getElementById("os-nwe-del")?.addEventListener("click", () => {
       if (!osState.net_worth || !Array.isArray(osState.net_worth[nweBucket])) return;
-      const next = JSON.parse(JSON.stringify(osState.net_worth));
-      if (nweIdx >= 0 && nweIdx < next[nweBucket].length) {
-        next[nweBucket].splice(nweIdx, 1);
-        document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
-        await pushOsModule("net_worth", next);
-        showGlobalToast("Entry deleted", false);
+      const item = osState.net_worth[nweBucket][nweIdx];
+      if (!item) return;
+      const kindLbl = nweBucket === "liabilities" ? "Liability" : "Asset";
+      const bd = document.getElementById("os-confirm-backdrop");
+      const tEl = document.getElementById("os-cf-title");
+      const sEl = document.getElementById("os-cf-sub");
+      const okEl = document.getElementById("os-cf-ok");
+      if (tEl) tEl.textContent = `Delete ${kindLbl}?`;
+      if (sEl) sEl.textContent = `Remove "${item.name || kindLbl}" (${fmtUsd(nwVal(item))})?`;
+      if (okEl) okEl.textContent = "Delete";
+      if (bd) bd.classList.remove("hidden");
+      window.__osConfirmCb = async () => {
+        if (!osState.net_worth || !Array.isArray(osState.net_worth[nweBucket])) return;
+        const next = JSON.parse(JSON.stringify(osState.net_worth));
+        if (nweIdx >= 0 && nweIdx < next[nweBucket].length) {
+          next[nweBucket].splice(nweIdx, 1);
+          document.getElementById("os-nw-edit-backdrop")?.classList.add("hidden");
+          await pushOsModule("net_worth", next);
+          showGlobalToast(`${kindLbl} deleted`, false);
+        }
+      };
+    });
+
+    // --- Focus Session Manual Log / Edit Modal ---
+    let fsEditIdx = -1;
+    let fsCat = "Work";
+    let fsDate = todayIso();
+    function openFocusSessionModal(idx) {
+      const sessions = osState.focus && Array.isArray(osState.focus.sessions) ? osState.focus.sessions : [];
+      const existing = (idx >= 0 && idx < sessions.length) ? sessions[idx] : null;
+      fsEditIdx = existing ? idx : -1;
+      fsCat = existing ? (String(existing.category || "Work").trim() || "Work") : (focusCat || "Work");
+      fsDate = existing ? (String(existing.date || existing.created_at || todayIso()).slice(0, 10) || todayIso()) : todayIso();
+      const tEl = document.getElementById("os-fs-title");
+      const lEl = document.getElementById("os-fs-label");
+      const cLbl = document.getElementById("os-fs-cat-lbl");
+      const mEl = document.getElementById("os-fs-min");
+      const dLbl = document.getElementById("os-fs-date-lbl");
+      const sBtn = document.getElementById("os-fs-save");
+      if (tEl) tEl.textContent = existing ? "Edit Focus Session" : "Log Focus Session";
+      if (lEl) lEl.value = existing ? focusSessLabel(existing) : "";
+      if (cLbl) cLbl.textContent = fsCat;
+      if (mEl) mEl.value = String(existing ? Math.max(1, focusSessMin(existing)) : (focusPresetMin || 25));
+      if (dLbl) dLbl.textContent = fmtDmy(fsDate);
+      if (sBtn) sBtn.textContent = existing ? "Update" : "Log Session";
+      document.getElementById("os-fsess-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("os-fs-cat-btn")?.addEventListener("click", (e) => {
+      openOsPickModal(e.currentTarget, FOCUS_CATS, fsCat, (val) => {
+        fsCat = val || "Work";
+        const cLbl = document.getElementById("os-fs-cat-lbl");
+        if (cLbl) cLbl.textContent = fsCat;
+      });
+    });
+    document.getElementById("os-fs-date-btn")?.addEventListener("click", () => {
+      openOsDateModal(fsDate || todayIso(), (iso) => {
+        fsDate = iso || todayIso();
+        const dLbl = document.getElementById("os-fs-date-lbl");
+        if (dLbl) dLbl.textContent = fmtDmy(fsDate);
+      }, { label: "Session Date", mode: "past" });
+    });
+    ["os-fs-close", "os-fs-cancel"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("click", () => {
+        document.getElementById("os-fsess-backdrop")?.classList.add("hidden");
+      });
+    });
+    document.getElementById("os-fsess-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "os-fsess-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("os-fs-save")?.addEventListener("click", async () => {
+      const label = String(((document.getElementById("os-fs-label") || {}).value) || "").trim();
+      const mins = Math.max(1, Math.min(720, Math.round(Number(((document.getElementById("os-fs-min") || {}).value) || 0))));
+      if (!mins) return;
+      const next = osState.focus ? JSON.parse(JSON.stringify(osState.focus)) : { daily_goal_minutes: 120, sessions: [] };
+      if (!Array.isArray(next.sessions)) next.sessions = [];
+      if (fsEditIdx >= 0 && fsEditIdx < next.sessions.length) {
+        const old = next.sessions[fsEditIdx] || {};
+        next.sessions[fsEditIdx] = {
+          ...old,
+          task_name: label,
+          category: fsCat,
+          duration_seconds: mins * 60,
+          date: fsDate || todayIso(),
+        };
+        document.getElementById("os-fsess-backdrop")?.classList.add("hidden");
+        await pushOsModule("focus", next);
+        showGlobalToast("Session updated", false);
+      } else {
+        const nowIso = new Date().toISOString().slice(11, 19);
+        const dtStr = fsDate || todayIso();
+        next.sessions.push({
+          id: `fc_${Date.now().toString(36)}`,
+          task_name: label,
+          category: fsCat,
+          duration_seconds: mins * 60,
+          date: dtStr,
+          created_at: `${dtStr}T${nowIso}`,
+        });
+        document.getElementById("os-fsess-backdrop")?.classList.add("hidden");
+        await pushOsModule("focus", next);
+        showGlobalToast(`Logged ${fmtDurationShort(mins)} · ${fsCat}`, false);
       }
     });
     document.getElementById("os-nwe-save")?.addEventListener("click", async () => {
