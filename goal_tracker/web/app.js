@@ -2546,7 +2546,7 @@
     els.undoLastBtn.disabled = count === 0;
     els.clearAllBtn.disabled = count === 0;
 
-    const signature = entries.map((e) => e.id).join("|");
+    const signature = entries.map((e) => `${e.id}:${e.added_to_cash ? 1 : 0}`).join("|");
     if (signature === lastEntriesSignature) return;
     lastEntriesSignature = signature;
 
@@ -2561,12 +2561,15 @@
     els.logList.innerHTML = entries
       .map((entry) => {
         const cls = entry.is_positive ? "pos" : "neg";
+        const nwBadge = entry.added_to_cash
+          ? `<span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--sage); background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.3); padding:1px 6px; border-radius:999px; margin-left:6px; vertical-align:middle;">Net Worth</span>`
+          : "";
         return `
           <div class="log-item">
             <div class="log-item-left">
               <span class="log-dot ${cls}"></span>
               <div class="log-text">
-                <div class="log-note">${escapeHtml(entry.note)}</div>
+                <div class="log-note">${escapeHtml(entry.note)}${nwBadge}</div>
                 <div class="log-time">${escapeHtml(entry.formatted_time)}</div>
               </div>
             </div>

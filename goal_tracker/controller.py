@@ -254,6 +254,7 @@ class GoalController:
                     "formatted_time": _format_entry_timestamp(entry.timestamp),
                     "formatted_amount": f"{'+' if entry.amount >= 0 else ''}{format_currency(entry.amount)}",
                     "is_positive": entry.amount >= 0,
+                    "added_to_cash": bool(entry.added_to_cash),
                 }
                 for entry in vm.entries_newest_first
             ],
