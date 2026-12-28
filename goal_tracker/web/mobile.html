@@ -4511,7 +4511,7 @@
 
                   <div class="field">
                     <label for="f-deal-value">Deal Value ($)</label>
-                    <input id="f-deal-value" type="number" min="0" step="1" inputmode="numeric" />
+                    <input id="f-deal-value" type="text" inputmode="decimal" data-comma-num="1" autocomplete="off" />
                   </div>
                 </div>
 
@@ -4725,7 +4725,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v370</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v371</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6084,7 +6084,7 @@
       if (!el) return;
       const fu = document.getElementById("f-followup").value;
       const ft = (document.getElementById("f-followup-time") || {}).value || "";
-      const dv = Number(document.getElementById("f-deal-value").value || 0);
+      const dv = Number(String(document.getElementById("f-deal-value").value || "").replace(/,/g, "")) || 0;
       const notes = (document.getElementById("f-notes").value || "").trim();
       const parts = [];
       if (fu) parts.push(`FU: ${isoToDmyShort(fu)}${ft ? ` · ${formatTime12h(ft)}` : ""}`);
@@ -7219,7 +7219,7 @@
       document.getElementById("f-date").value = dmyToIso(lead.date_contacted) || todayIso();
       document.getElementById("f-followup").value = dmyToIso(lead.follow_up_date) || "";
       if (document.getElementById("f-followup-time")) document.getElementById("f-followup-time").value = String(lead.follow_up_time || "").trim().slice(0, 5);
-      document.getElementById("f-deal-value").value = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
+      document.getElementById("f-deal-value").value = Number(lead.deal_value || 0) > 0 ? Math.round(Number(lead.deal_value)).toLocaleString("en-US") : "";
       document.getElementById("f-problem").value = lead.problem_found || "";
       document.getElementById("f-notes").value = lead.notes || "";
       const chs = Array.isArray(lead.channels) && lead.channels.length
@@ -7328,7 +7328,7 @@
         date_contacted: dateC,
         follow_up_date: document.getElementById("f-followup").value.trim(),
         follow_up_time: document.getElementById("f-followup").value.trim() ? ((document.getElementById("f-followup-time") || {}).value || "").trim().slice(0, 5) : "",
-        deal_value: Math.max(0, Number(document.getElementById("f-deal-value").value || 0)),
+        deal_value: Math.max(0, Number(String(document.getElementById("f-deal-value").value || "").replace(/,/g, "")) || 0),
         problem_found: problem,
         notes: document.getElementById("f-notes").value.trim(),
       };
