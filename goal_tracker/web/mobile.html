@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v355</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v356</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7329,7 +7329,11 @@
       qSearchResultsEl.classList.add("hidden");
       if (!lead) return;
       if (listViewMode === "focus") {
+        focusShowAll = true;
         focusLeadId = id;
+        const jumpSig = [listStatusFilter || "", listNicheFilter || "", listChannelFilter || "", "", "all"].join("|");
+        focusLastFilterSig = jumpSig;
+        focusStateByFilterSig[jumpSig] = { id, idx: 0 };
         qSearchEl.value = "";
         syncSearchClearBtns();
         renderList();
@@ -8379,7 +8383,8 @@
     }
 
     function getFocusQueue(allFiltered, today) {
-      if (focusShowAll || ["Lost", "Didn't Connect", "Replied", "Booked", "Won", "Called"].includes(listStatusFilter)) {
+      const qVal = (document.getElementById("q-search")?.value || "").trim();
+      if (focusShowAll || qVal || ["Lost", "Didn't Connect", "Replied", "Booked", "Won", "Called"].includes(listStatusFilter)) {
         return sortFocusQueue(allFiltered);
       }
       const due = allFiltered.filter((l) => {
