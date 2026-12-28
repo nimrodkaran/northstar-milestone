@@ -2262,6 +2262,18 @@
       border-top: 1px solid var(--border);
       padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px));
     }
+    body.os-nav-visible .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+      margin: 0;
+      padding: 7px 14px;
+      z-index: 42;
+    }
+    body.os-nav-visible #add-form {
+      padding-bottom: 68px;
+    }
     .sticky-inner {
       max-width: 532px;
       margin: 0 auto;
@@ -4725,7 +4737,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v371</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v372</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
