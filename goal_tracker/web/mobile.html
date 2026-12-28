@@ -405,8 +405,22 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(17, 17, 16, 0.12);
     }
     html.theme-light .sticky-bar {
-      background: rgba(244, 243, 239, 0.96) !important;
+      background: #ffffff !important;
       border-top-color: rgba(17, 17, 16, 0.1) !important;
+    }
+    html.theme-light .clear-btn {
+      background: #f2f1ec !important;
+      border-color: rgba(17, 17, 16, 0.16) !important;
+      color: #141412 !important;
+    }
+    html:not(.theme-light) .sticky-bar {
+      background: var(--surface) !important;
+      border-top-color: var(--border-strong) !important;
+    }
+    html:not(.theme-light) .clear-btn {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
+      color: #f5f4f0 !important;
     }
     html.theme-light .app-date-popover {
       background: #ffffff !important;
@@ -4747,7 +4761,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v373</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v374</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
