@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v350</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v351</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8014,7 +8014,7 @@
     let focusShowAll = false;
     let focusLeadId = null;
     let focusLastIdx = 0;
-    let focusUnfilteredState = null;
+    const focusStateByFilterSig = {};
     let focusLastFilterSig = "";
 
     const filterStBtnEl = document.getElementById("btn-filter-status");
@@ -8488,9 +8488,10 @@
         const filterSig = [listStatusFilter || "", listNicheFilter || "", listChannelFilter || "", q || "", focusShowAll ? "all" : "due"].join("|");
         if (filterSig !== focusLastFilterSig) {
           focusLastFilterSig = filterSig;
-          if (!hasFilters && focusUnfilteredState) {
-            focusLeadId = focusUnfilteredState.id;
-            focusLastIdx = focusUnfilteredState.idx;
+          const saved = focusStateByFilterSig[filterSig];
+          if (saved) {
+            focusLeadId = saved.id;
+            focusLastIdx = saved.idx;
           } else {
             focusLeadId = null;
             focusLastIdx = 0;
@@ -8501,9 +8502,7 @@
         const l = queue[idx];
         focusLeadId = l.id;
         focusLastIdx = idx;
-        if (!hasFilters) {
-          focusUnfilteredState = { id: l.id, idx };
-        }
+        focusStateByFilterSig[filterSig] = { id: l.id, idx };
         const buildFocusCardHtml = (cardLead) => {
           if (!cardLead) return `<div style="min-height:120px;"></div>`;
           const dcIso = dmyToIso(cardLead.date_contacted || "");
