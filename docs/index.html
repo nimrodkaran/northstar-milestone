@@ -39,6 +39,16 @@
       --red: #dc2626;
       color-scheme: light;
     }
+    html, body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input, textarea, [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
     html.theme-light body { background: var(--bg); color: var(--text); }
     html.theme-light header,
     html.theme-light .os-bottom-nav,
@@ -4805,7 +4815,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v382</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v383</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
