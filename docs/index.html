@@ -43,6 +43,10 @@
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    *, *::before, *::after {
+      -webkit-tap-highlight-color: transparent;
     }
     input, textarea, [contenteditable="true"] {
       -webkit-user-select: text;
@@ -4815,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v383</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v384</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13197,7 +13201,7 @@
         const am = Number(p.anchorMs) || 0;
         focusAnchorMs = am > 0 ? am : (focusKind === "stopwatch" ? Date.now() - focusElapsedSec * 1000 : Date.now() + focusRemainSec * 1000);
         if (focusKind === "stopwatch") focusElapsedSec = Math.max(0, Math.floor((Date.now() - focusAnchorMs) / 1000));
-        else focusRemainSec = Math.max(0, Math.ceil((focusAnchorMs - Date.now()) / 1000));
+        else focusRemainSec = Math.max(0, Math.floor((focusAnchorMs - Date.now()) / 1000));
         focusRunning = true;
         if (focusTickId) clearInterval(focusTickId);
         focusTickId = setInterval(tickFocusTimer, 500);
@@ -13247,7 +13251,7 @@
         updateFocusLivePill();
         return;
       }
-      focusRemainSec = Math.max(0, Math.ceil((focusAnchorMs - Date.now()) / 1000));
+      focusRemainSec = Math.max(0, Math.floor((focusAnchorMs - Date.now()) / 1000));
       if (cEl) cEl.textContent = fmtClockSmart(focusRemainSec);
       if (rEl && focusPresetMin > 0) {
         const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
@@ -13295,7 +13299,7 @@
           syncFocusNativeNotifications();
           updateFocusLivePill();
         } else {
-          const left = Math.ceil((focusAnchorMs - Date.now()) / 1000);
+          const left = Math.floor((focusAnchorMs - Date.now()) / 1000);
           if (left > 0) {
             focusRemainSec = left;
             focusRunning = true;
