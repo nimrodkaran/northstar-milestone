@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v358</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v359</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8481,9 +8481,11 @@
                   <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4;">Next ›</button>
                 </div>
               </div>
-              <div class="lead-item" style="padding:22px 16px; text-align:center; align-items:center; gap:10px;">
-                <div style="font-size:1.3rem;">${allFiltered.length || listStatusFilter === "__overdue__" ? "🎉" : "📭"}</div>
-                <div style="font-weight:700; font-size:0.98rem;">${allFiltered.length ? "All caught up for today!" : listStatusFilter === "__overdue__" ? "No overdue leads!" : listStatusFilter === "__added_today__" ? "No leads added today" : listStatusFilter ? `No ${esc(listStatusFilter)} leads` : "No matching leads"}</div>
+              <div class="lead-item" style="padding:26px 18px; text-align:center; align-items:center; gap:10px;">
+                ${allFiltered.length || listStatusFilter === "__overdue__"
+                  ? `<div style="width:44px; height:44px; border-radius:999px; background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.28); color:var(--sage); display:flex; align-items:center; justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>`
+                  : `<div style="width:44px; height:44px; border-radius:999px; background:rgba(128,128,120,0.1); border:1px solid var(--border-strong); color:var(--muted); display:flex; align-items:center; justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div>`}
+                <div style="font-weight:700; font-size:0.98rem;">${allFiltered.length ? "All Caught Up for Today!" : listStatusFilter === "__overdue__" ? "No Overdue Leads!" : listStatusFilter === "__added_today__" ? "No Leads Added Today" : listStatusFilter ? `No ${esc(listStatusFilter)} Leads` : "No Matching Leads"}</div>
                 <div class="lead-sub">${allFiltered.length ? "No To Call or Follow-up leads due right now." : "Try another filter or switch back to Total Leads."}</div>
                 ${allFiltered.length ? `<button id="btn-focus-browse-all" type="button" class="mini-btn active" style="margin-top:4px; padding:7px 14px;">Browse All ${allFiltered.length} Leads</button>` : ""}
               </div>
