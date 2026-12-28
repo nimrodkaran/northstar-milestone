@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v362</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v363</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12917,6 +12917,9 @@
       if (!document.hidden) applyPendingNativeFocusAction();
     });
     setTimeout(applyPendingNativeFocusAction, 350);
+    setInterval(() => {
+      if (!document.hidden) applyPendingNativeFocusAction();
+    }, 1000);
 
     function stopFocusInterval() {
       focusRunning = false;
@@ -12927,6 +12930,7 @@
       updateFocusLivePill();
     }
     function tickFocusTimer() {
+      if (typeof applyPendingNativeFocusAction === "function") applyPendingNativeFocusAction();
       if (!focusRunning || !focusAnchorMs) return;
       const cEl = document.getElementById("os-focus-clock");
       const rEl = document.getElementById("os-focus-ring");
