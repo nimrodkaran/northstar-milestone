@@ -3578,6 +3578,40 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .contact-edit-row.is-dragging {
+      opacity: 0.92;
+      background: var(--surface-2, #22221e);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+      position: relative;
+    }
+    html.theme-light .contact-edit-row.is-dragging {
+      background: #ffffff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(17, 17, 16, 0.1);
+    }
+    .contact-drag-handle {
+      width: 22px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      opacity: 0.55;
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+    }
+    .contact-drag-handle:active {
+      cursor: grabbing;
+      opacity: 0.95;
+      color: var(--text);
+    }
       padding: 8px 10px;
       border: 1px solid var(--border);
       background: var(--inset);
@@ -4665,7 +4699,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v363</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v364</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10276,7 +10310,8 @@
           ? `<button type="button" class="contact-edit-wa-btn ${waOn ? "active" : ""}" data-contact-wa-digits="${esc(waDigits)}" aria-pressed="${waOn ? "true" : "false"}" title="${waOn ? "Show WhatsApp link (tap to turn off)" : "WhatsApp link hidden (tap to enable)"}">${SOCIAL_ICONS.wa}</button>`
           : "";
         return `
-        <div class="contact-edit-row">
+        <div class="contact-edit-row" data-contact-row-idx="${idx}">
+          <span class="contact-drag-handle" data-contact-drag-idx="${idx}" aria-label="Drag to reorder" title="Drag to reorder"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
           <input type="text" class="contact-edit-inline" data-contact-edit-idx="${idx}" value="${esc(entry)}" autocomplete="off" aria-label="Edit contact entry" />
           ${waBtn}
           <button type="button" class="contact-edit-del" data-contact-del-idx="${idx}" aria-label="Remove contact entry" title="Remove"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
@@ -10431,6 +10466,74 @@
         e.target.blur();
       }
     });
+
+    // Touch/mouse drag-to-reorder contact entries (drag handle only)
+    (() => {
+      let dragRow = null;
+      let startIdx = -1;
+      let curIdx = -1;
+      let startY = 0;
+      const getRows = () => [...contactEditListEl.querySelectorAll(".contact-edit-row")];
+      const endDrag = async () => {
+        if (!dragRow) return;
+        dragRow.classList.remove("is-dragging");
+        dragRow.style.transform = "";
+        dragRow = null;
+        if (startIdx >= 0 && curIdx >= 0 && startIdx !== curIdx) {
+          const [moved] = contactEditEntries.splice(startIdx, 1);
+          contactEditEntries.splice(curIdx, 0, moved);
+          renderContactEditList();
+          await persistContactEditChanges("Contact order updated");
+        }
+        startIdx = -1;
+        curIdx = -1;
+      };
+      const moveDrag = (clientY) => {
+        if (!dragRow) return;
+        dragRow.style.transform = `translateY(${Math.round(clientY - startY)}px)`;
+        const rows = getRows();
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          if (r === dragRow) continue;
+          const rect = r.getBoundingClientRect();
+          const mid = rect.top + rect.height / 2;
+          if (i < curIdx && clientY < mid) {
+            contactEditListEl.insertBefore(dragRow, r);
+            curIdx = i;
+            startY = clientY;
+            dragRow.style.transform = "";
+            break;
+          } else if (i > curIdx && clientY > mid) {
+            contactEditListEl.insertBefore(dragRow, r.nextSibling);
+            curIdx = i;
+            startY = clientY;
+            dragRow.style.transform = "";
+            break;
+          }
+        }
+      };
+      contactEditListEl.addEventListener("touchstart", (e) => {
+        const handle = e.target.closest(".contact-drag-handle");
+        if (!handle || e.touches.length !== 1) return;
+        const row = handle.closest(".contact-edit-row");
+        if (!row) return;
+        const rows = getRows();
+        if (rows.length < 2) return;
+        startIdx = rows.indexOf(row);
+        curIdx = startIdx;
+        startY = e.touches[0].clientY;
+        dragRow = row;
+        dragRow.classList.add("is-dragging");
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (_e) {}
+      }, { passive: true });
+      contactEditListEl.addEventListener("touchmove", (e) => {
+        if (!dragRow || e.touches.length !== 1) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientY);
+      }, { passive: false });
+      contactEditListEl.addEventListener("touchend", endDrag, { passive: true });
+      contactEditListEl.addEventListener("touchcancel", endDrag, { passive: true });
+    })();
     contactEditListEl.addEventListener("focusout", async (e) => {
       const inp = e.target.closest(".contact-edit-inline");
       if (!inp) return;
