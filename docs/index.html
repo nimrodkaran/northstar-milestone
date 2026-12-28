@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v352</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v353</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8379,7 +8379,7 @@
     }
 
     function getFocusQueue(allFiltered, today) {
-      if (focusShowAll || listStatusFilter === "Lost") {
+      if (focusShowAll || ["Lost", "Didn't Connect", "Replied", "Booked", "Won", "Called"].includes(listStatusFilter)) {
         return sortFocusQueue(allFiltered);
       }
       const due = allFiltered.filter((l) => {
