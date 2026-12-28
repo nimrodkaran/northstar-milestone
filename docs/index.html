@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v348</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v349</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10956,7 +10956,7 @@
           if (currentMobileTab === "list" && (target.closest("#lead-sheet") || target.closest("#lead-focus"))) {
             return;
           }
-          if (target.closest(".kpi-primary-grid, .kpi-secondary-grid, .sheet-wrap")) {
+          if (target.closest(".kpi-primary-grid, .kpi-secondary-grid, .sheet-wrap, .os-hdrag-handle, .os-hm-scroll, .os-heatmap-wrap")) {
             return;
           }
         }
@@ -10979,7 +10979,25 @@
         if (Math.abs(dx) < MIN_SWIPE_X || Math.abs(dx) < Math.abs(dy) * 1.45) return;
 
         const curIdx = TAB_ORDER.indexOf(currentMobileTab);
-        if (curIdx === -1) return;
+        if (curIdx === -1) {
+          const osCfg = typeof OS_HDR_SUBTABS_CFG === "object" && OS_HDR_SUBTABS_CFG ? OS_HDR_SUBTABS_CFG[currentMobileTab] : null;
+          if (!osCfg) return;
+          const osCur = currentMobileTab === "goal" ? goalSubTab
+            : currentMobileTab === "habits" ? habitSubTab
+            : currentMobileTab === "networth" ? nwSubTab
+            : currentMobileTab === "focus" ? focusSubTab
+            : osCfg.keys[0];
+          const osIdx = Math.max(0, osCfg.keys.indexOf(osCur));
+          const osNextIdx = dx < 0 ? osIdx + 1 : osIdx - 1;
+          if (osNextIdx < 0 || osNextIdx >= osCfg.keys.length) return;
+          const nextVal = osCfg.keys[osNextIdx];
+          if (currentMobileTab === "goal") { goalSubTab = nextVal; renderGoalModule(); }
+          else if (currentMobileTab === "habits") { habitSubTab = nextVal; renderHabitsModule(); }
+          else if (currentMobileTab === "networth") { nwSubTab = nextVal; renderNetWorthModule(); }
+          else if (currentMobileTab === "focus") { focusSubTab = nextVal; renderFocusModule(); }
+          if (typeof syncOsHeaderSubtabs === "function") syncOsHeaderSubtabs();
+          return;
+        }
         const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
         if (nextIdx < 0 || nextIdx >= TAB_ORDER.length) return;
 
