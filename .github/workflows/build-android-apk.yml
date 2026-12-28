@@ -462,6 +462,11 @@ jobs:
           jtxt = main_java.read_text(encoding="utf-8")
           if "NorthstarOverlay" not in jtxt:
               imports = (
+                  "import android.app.Notification;\n"
+                  "import android.app.NotificationChannel;\n"
+                  "import android.app.NotificationManager;\n"
+                  "import android.app.PendingIntent;\n"
+                  "import android.content.Context;\n"
                   "import android.net.Uri;\n"
                   "import android.os.Build;\n"
                   "import android.provider.Settings;\n"
@@ -504,6 +509,51 @@ jobs:
                           Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse(u));
                           dial.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                           startActivity(dial);
+                      } catch (Exception ignored) {}
+                  }
+                  @JavascriptInterface
+                  public void startTimerNotification(String title, String kind, long anchorMs) {
+                      try {
+                          NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                          if (nm == null) return;
+                          String chId = "northstar_focus_live";
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              NotificationChannel ch = new NotificationChannel(chId, "Active Focus Timer", NotificationManager.IMPORTANCE_LOW);
+                              ch.setShowBadge(false);
+                              ch.enableVibration(false);
+                              ch.setSound(null, null);
+                              nm.createNotificationChannel(ch);
+                          }
+                          Intent open = new Intent(MainActivity.this, MainActivity.class);
+                          open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                          open.putExtra("northstar_shortcut", "focus");
+                          int pFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.FLAG_UPDATE_CURRENT;
+                          PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 99002, open, pFlags);
+                          boolean isTimer = "timer".equals(kind);
+                          String safeTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : (isTimer ? "Focus Timer" : "Focus Stopwatch");
+                          Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                  ? new Notification.Builder(MainActivity.this, chId)
+                                  : new Notification.Builder(MainActivity.this);
+                          nb.setSmallIcon(getApplicationInfo().icon)
+                                  .setContentTitle(safeTitle)
+                                  .setContentText(isTimer ? "Timer running · Tap to open" : "Stopwatch running · Tap to open")
+                                  .setOngoing(true)
+                                  .setOnlyAlertOnce(true)
+                                  .setShowWhen(true)
+                                  .setWhen(anchorMs)
+                                  .setUsesChronometer(true)
+                                  .setContentIntent(pi);
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                              nb.setChronometerCountDown(isTimer);
+                          }
+                          nm.notify(99002, nb.build());
+                      } catch (Exception ignored) {}
+                  }
+                  @JavascriptInterface
+                  public void stopTimerNotification() {
+                      try {
+                          NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                          if (nm != null) nm.cancel(99002);
                       } catch (Exception ignored) {}
                   }
               }

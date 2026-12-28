@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v360</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v361</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12821,10 +12821,60 @@
         try { window.NorthstarOverlay.show(focusRunning ? fmtClockSmart(sec) : "✦"); } catch (_e) {}
       }
     }
+    const FOCUS_RUNTIME_KEY = "northstar_focus_runtime_v1";
+    const FOCUS_DONE_NOTIF_ID = 99001;
+
+    function saveFocusRuntimeState() {
+      try {
+        localStorage.setItem(FOCUS_RUNTIME_KEY, JSON.stringify({
+          running: focusRunning,
+          kind: focusKind,
+          anchorMs: focusAnchorMs,
+          elapsedSec: focusElapsedSec,
+          remainSec: focusRemainSec,
+          presetMin: focusPresetMin,
+          label: focusTaskLabel,
+          category: focusCategory,
+        }));
+      } catch (_e) {}
+    }
+
+    function syncFocusNativeNotifications() {
+      const lbl = (focusTaskLabel || focusCategory || "Focus").trim();
+      const ov = window.NorthstarOverlay;
+      if (ov && typeof ov.startTimerNotification === "function" && typeof ov.stopTimerNotification === "function") {
+        try {
+          if (focusRunning && focusAnchorMs) {
+            ov.startTimerNotification(`Focus · ${lbl}`, focusKind, Math.round(focusAnchorMs));
+          } else {
+            ov.stopTimerNotification();
+          }
+        } catch (_e) {}
+      }
+      const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (ln) {
+        try {
+          ln.cancel({ notifications: [{ id: FOCUS_DONE_NOTIF_ID }] }).catch(() => {});
+          if (focusRunning && focusKind === "timer" && focusAnchorMs > Date.now() + 1000) {
+            ln.schedule({
+              notifications: [{
+                id: FOCUS_DONE_NOTIF_ID,
+                title: "Focus Session Complete",
+                body: `${lbl} (${focusPresetMin}m) finished`,
+                schedule: { at: new Date(focusAnchorMs), allowWhileIdle: true },
+              }],
+            }).catch(() => {});
+          }
+        } catch (_e) {}
+      }
+    }
+
     function stopFocusInterval() {
       focusRunning = false;
       focusAnchorMs = 0;
       if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+      saveFocusRuntimeState();
+      syncFocusNativeNotifications();
       updateFocusLivePill();
     }
     function tickFocusTimer() {
@@ -12866,8 +12916,55 @@
       }
       if (focusTickId) clearInterval(focusTickId);
       focusTickId = setInterval(tickFocusTimer, 500);
+      saveFocusRuntimeState();
+      syncFocusNativeNotifications();
       updateFocusLivePill();
     }
+
+    (function restoreFocusRuntimeState() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(FOCUS_RUNTIME_KEY) || "null"); } catch (_e) {}
+      if (!raw || typeof raw !== "object") return;
+      focusKind = raw.kind === "stopwatch" ? "stopwatch" : "timer";
+      if (Number(raw.presetMin) > 0) focusPresetMin = Number(raw.presetMin);
+      if (typeof raw.label === "string") focusTaskLabel = raw.label;
+      if (typeof raw.category === "string" && raw.category) focusCategory = raw.category;
+      if (raw.running && Number(raw.anchorMs) > 0) {
+        focusAnchorMs = Number(raw.anchorMs);
+        if (focusKind === "stopwatch") {
+          focusElapsedSec = Math.max(0, Math.floor((Date.now() - focusAnchorMs) / 1000));
+          focusRunning = true;
+          if (focusTickId) clearInterval(focusTickId);
+          focusTickId = setInterval(tickFocusTimer, 500);
+          syncFocusNativeNotifications();
+          updateFocusLivePill();
+        } else {
+          const left = Math.ceil((focusAnchorMs - Date.now()) / 1000);
+          if (left > 0) {
+            focusRemainSec = left;
+            focusRunning = true;
+            if (focusTickId) clearInterval(focusTickId);
+            focusTickId = setInterval(tickFocusTimer, 500);
+            syncFocusNativeNotifications();
+            updateFocusLivePill();
+          } else {
+            const doneMin = focusPresetMin;
+            focusRunning = false;
+            focusAnchorMs = 0;
+            focusRemainSec = focusPresetMin * 60;
+            saveFocusRuntimeState();
+            syncFocusNativeNotifications();
+            setTimeout(() => {
+              if (typeof logFocusSession === "function") logFocusSession(doneMin);
+              if (typeof showGlobalToast === "function") showGlobalToast(`Focus session complete (${doneMin}m)`, false);
+            }, 800);
+          }
+        }
+      } else {
+        focusElapsedSec = Math.max(0, Number(raw.elapsedSec) || 0);
+        focusRemainSec = Math.max(0, Number(raw.remainSec) || (focusPresetMin * 60));
+      }
+    })();
     function renderFocusModule() {
       const el = document.getElementById("view-focus");
       if (!el) return;
