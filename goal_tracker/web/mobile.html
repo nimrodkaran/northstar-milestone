@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v347</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v348</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13922,6 +13922,17 @@
       }
       await pushOsModule("habits", next);
       showHabitUndoToast(toastMsg, prevToggleSnap);
+    });
+
+    // Open tel: links in the standalone Android Dialer app (new task) inside Capacitor APK
+    document.addEventListener("click", (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+      if (!a) return;
+      const ov = window.NorthstarOverlay;
+      if (ov && typeof ov.openDialer === "function") {
+        e.preventDefault();
+        ov.openDialer(a.getAttribute("href") || "");
+      }
     });
 
     // --- Active Focus Pill click + inline Pause ---
