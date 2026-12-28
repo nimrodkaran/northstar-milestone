@@ -551,13 +551,14 @@
       flex-shrink: 0;
     }
     html.theme-light input[type="checkbox"]:checked,
+    html:not(.theme-light) input[type="checkbox"]:checked,
     input[type="checkbox"]:checked {
-      background-color: #059669;
-      border-color: #059669;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 8.3 6.6 11.1 12.2 5.2'/%3E%3C/svg%3E");
-      background-size: 12px 12px;
-      background-position: center;
-      background-repeat: no-repeat;
+      background-color: #059669 !important;
+      border-color: #059669 !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 8.3 6.6 11.1 12.2 5.2'/%3E%3C/svg%3E") !important;
+      background-size: 12px 12px !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
     }
     html:not(.theme-light) input[type="checkbox"] {
       -webkit-appearance: none;
@@ -4786,7 +4787,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v376</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v377</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
