@@ -826,14 +826,19 @@
       font-size: 0.7rem;
       font-weight: 600;
       color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       padding: 4px 8px;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
       touch-action: manipulation;
+    }
+    html.theme-light .stats-pill:not(.stats-pill-sage) {
+      background: rgba(17, 17, 16, 0.045);
+      border-color: rgba(17, 17, 16, 0.14);
+      color: #141412;
     }
     .stats-pill-sage {
       color: var(--sage);
@@ -4787,7 +4792,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v378</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v379</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>

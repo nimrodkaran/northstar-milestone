@@ -1,4 +1,4 @@
-const CACHE_NAME = "northstar-crm-v378";
+const CACHE_NAME = "northstar-crm-v379";
 const APP_SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
