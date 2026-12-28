@@ -372,6 +372,16 @@
       border-color: #dc2626 !important;
       color: #ffffff !important;
     }
+    html.theme-light #os-confirm-backdrop.is-neutral #os-cf-ok {
+      background: #141412 !important;
+      border-color: #141412 !important;
+      color: #ffffff !important;
+    }
+    html:not(.theme-light) #os-confirm-backdrop.is-neutral #os-cf-ok {
+      background: #ffffff !important;
+      border-color: #ffffff !important;
+      color: #000000 !important;
+    }
     html.theme-light .os-seg button.is-asset.active {
       background: #ecfdf5 !important;
       border: 1px solid rgba(5, 150, 105, 0.35) !important;
@@ -4795,7 +4805,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v381</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v382</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10848,9 +10858,8 @@
       }, { passive: true });
     })();
 
-    // Export filtered leads to CSV
-    document.getElementById("btn-export-csv").addEventListener("click", () => {
-      const { ordered } = getOrderedFilteredLeads();
+    // Export filtered leads to CSV (with confirmation modal)
+    function runExportCsv(ordered) {
       const cols = [
         "brand_name", "contact_name", "website_url", "niche", "channel",
         "contact_info", "country", "date_contacted", "problem_found", "status",
@@ -10874,6 +10883,30 @@
       a.remove();
       URL.revokeObjectURL(url);
       showGlobalToast(`Exported ${ordered.length} leads to CSV`, false);
+    }
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const { ordered } = getOrderedFilteredLeads();
+      const bd = document.getElementById("os-confirm-backdrop");
+      const tEl = document.getElementById("os-cf-title");
+      const sEl = document.getElementById("os-cf-sub");
+      const okEl = document.getElementById("os-cf-ok");
+      if (!bd || !okEl) {
+        runExportCsv(ordered);
+        return;
+      }
+      if (tEl) tEl.textContent = "Download CSV?";
+      if (sEl) sEl.textContent = `Export ${ordered.length} lead${ordered.length === 1 ? "" : "s"} from the CRM as a CSV file?`;
+      okEl.textContent = "Download";
+      bd.classList.add("is-neutral");
+      bd.classList.remove("hidden");
+      const clearNeutral = () => bd.classList.remove("is-neutral");
+      document.getElementById("os-cf-cancel")?.addEventListener("click", clearNeutral, { once: true });
+      bd.addEventListener("click", (ev) => { if (ev.target === bd) clearNeutral(); }, { once: true });
+      window.__osConfirmCb = () => {
+        clearNeutral();
+        runExportCsv(ordered);
+      };
     });
 
     document.getElementById("btn-f-date").addEventListener("click", (e) => {
