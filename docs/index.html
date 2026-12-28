@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v354</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v355</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -14901,6 +14901,9 @@
         if (bar && bar.dataset.remKey) markReminderDismissed(bar.dataset.remKey);
         if (bar) bar.classList.add("hidden");
         if (lid) {
+          if (typeof openQuickLeadModal === "function" && openQuickLeadModal(lid)) {
+            return;
+          }
           focusLeadId = lid;
           listViewMode = "focus";
           localStorage.setItem(VIEW_MODE_KEY, "focus");
