@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v356</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v357</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8784,14 +8784,19 @@
       }
     }
 
+    function getSelectableLeads() {
+      const { ordered, today } = getOrderedFilteredLeads();
+      return listViewMode === "focus" ? getFocusQueue(ordered, today) : ordered;
+    }
+
     function updateBulkBar() {
       const bar = document.getElementById("bulk-action-bar");
       const selBtn = document.getElementById("btn-toggle-select");
       const cntLbl = document.getElementById("bulk-count-lbl");
       const allBtn = document.getElementById("btn-bulk-all");
       if (allBtn) {
-        const { ordered } = getOrderedFilteredLeads();
-        const allSelected = ordered.length > 0 && ordered.every((l) => selectedLeadIds.has(l.id));
+        const selectable = getSelectableLeads();
+        const allSelected = selectable.length > 0 && selectable.every((l) => selectedLeadIds.has(l.id));
         allBtn.textContent = allSelected ? "Cancel" : "All";
       }
       if (selBtn) {
@@ -8849,10 +8854,14 @@
       renderList();
     });
     document.getElementById("btn-bulk-all").addEventListener("click", () => {
-      const { ordered } = getOrderedFilteredLeads();
-      const allSelected = ordered.length > 0 && ordered.every((l) => selectedLeadIds.has(l.id));
-      if (allSelected) selectedLeadIds.clear();
-      else ordered.forEach((l) => selectedLeadIds.add(l.id));
+      const selectable = getSelectableLeads();
+      const allSelected = selectable.length > 0 && selectable.every((l) => selectedLeadIds.has(l.id));
+      if (allSelected) {
+        selectedLeadIds.clear();
+      } else {
+        selectedLeadIds.clear();
+        selectable.forEach((l) => selectedLeadIds.add(l.id));
+      }
       updateBulkBar();
       renderList();
     });
