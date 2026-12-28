@@ -3656,24 +3656,34 @@
   }
   function scheduleModalNicheDetect() {
     const nicheInp = document.getElementById("lead-niche-input");
+    const brandInp = document.getElementById("lead-brand-input");
     if (!leadUrlInp || !nicheInp) return;
     if ((document.getElementById("lead-id-input") || {}).value) return;
-    if (nicheInp.value.trim()) return;
     const rawUrl = leadUrlInp.value.trim();
     if (!rawUrl || !rawUrl.includes(".")) return;
     if (_modalNicheTimer) clearTimeout(_modalNicheTimer);
     _modalNicheTimer = setTimeout(async () => {
       const targetUrl = leadUrlInp.value.trim();
-      if (!targetUrl || !targetUrl.includes(".") || nicheInp.value.trim()) return;
+      if (!targetUrl || !targetUrl.includes(".")) return;
       try {
         const res = await postAction({
           action: "detect_niche",
           url: targetUrl,
           allowed_niches: getDesktopLearnedNiches(),
         });
-        const found = res && res.niche ? String(res.niche).trim() : "";
-        if (found && !nicheInp.value.trim() && leadUrlInp.value.trim() === targetUrl) {
-          nicheInp.value = found;
+        if (leadUrlInp.value.trim() !== targetUrl) return;
+        const foundNiche = res && res.niche ? String(res.niche).trim() : "";
+        if (foundNiche && !nicheInp.value.trim()) {
+          nicheInp.value = foundNiche;
+        }
+        const foundBrand = res && res.brand ? String(res.brand).trim() : "";
+        if (brandInp && foundBrand) {
+          const curBrand = brandInp.value.trim();
+          const slugGuess = targetUrl.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split(".")[0].replace(/-/g, " ").toLowerCase();
+          if (!curBrand || curBrand.toLowerCase() === slugGuess || curBrand === brandInp.dataset.autoBrand) {
+            brandInp.value = foundBrand;
+            brandInp.dataset.autoBrand = foundBrand;
+          }
         }
       } catch (_err) {}
     }, 450);

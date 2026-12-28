@@ -73,7 +73,7 @@ _STOP_WORDS = {
     "net", "org", "xyz", "me", "us", "uk", "global", "direct", "home", "page",
 }
 
-_META_CACHE: dict[str, tuple[str, str]] = {}
+_META_CACHE: dict[str, tuple[str, str, str]] = {}
 
 
 def normalize_url(raw_url: str) -> str:
@@ -97,19 +97,69 @@ def extract_domain_text(raw_url: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", host).strip()
 
 
-def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str]:
-    """Fetch (title, description) from the first 64KB of a website's HTML."""
+def extract_brand_name(raw_url: str, site_name: str, title: str) -> str:
+    """Extract properly spaced brand name from og:site_name or <title>, sanity-checked against domain."""
+    url = normalize_url(raw_url)
+    host_slug = ""
+    if url:
+        try:
+            host = (urllib.parse.urlparse(url).hostname or "").lower()
+            host = re.sub(r"^www\.", "", host)
+            host_slug = re.sub(r"[^a-z0-9]", "", host.split(".")[0])
+        except Exception:
+            host_slug = ""
+
+    bad_names = {
+        "home", "homepage", "home page", "welcome", "index", "store", "shop",
+        "online store", "just a moment", "attention required", "access denied",
+        "403 forbidden", "404 not found", "loading", "coming soon",
+    }
+
+    def _clean(raw: str) -> str:
+        s = (raw or "").strip()
+        if not s:
+            return ""
+        s = re.sub(r"^(welcome to|official site of|official store of|official website of)\s+", "", s, flags=re.IGNORECASE).strip()
+        s = re.split(r"\s*(?:\||–|—|·|•|::|\s+-\s+|\s*:\s+)", s)[0].strip()
+        s = s.strip("\"'“”‘’").strip()
+        if not s or len(s) < 2 or len(s) > 48 or s.lower() in bad_names:
+            return ""
+        return s
+
+    def _matches_domain(cand: str) -> bool:
+        if not host_slug:
+            return True
+        c_slug = re.sub(r"[^a-z0-9]", "", cand.lower())
+        if not c_slug:
+            return False
+        if c_slug == host_slug or c_slug in host_slug or host_slug in c_slug:
+            return True
+        first_word = re.sub(r"[^a-z0-9]", "", cand.lower().split()[0])
+        return len(first_word) >= 3 and first_word in host_slug
+
+    sn = _clean(site_name)
+    if sn and _matches_domain(sn):
+        return sn
+    ti = _clean(title)
+    if ti and _matches_domain(ti):
+        return ti
+    return ""
+
+
+def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str, str]:
+    """Fetch (title, description, site_name) from the first 64KB of a website's HTML."""
     url = normalize_url(raw_url)
     if not url:
-        return ("", "")
+        return ("", "", "")
     parsed = urllib.parse.urlparse(url)
     host = (parsed.hostname or "").lower()
     if not host or "." not in host:
-        return ("", "")
+        return ("", "", "")
     if host in _META_CACHE:
         return _META_CACHE[host]
     title = ""
     desc = ""
+    site_name = ""
     try:
         req = urllib.request.Request(
             url,
@@ -124,12 +174,20 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str]:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             ctype = str(resp.headers.get("Content-Type") or "").lower()
             if ctype and "html" not in ctype and "xml" not in ctype:
-                _META_CACHE[host] = ("", "")
-                return ("", "")
+                _META_CACHE[host] = ("", "", "")
+                return ("", "", "")
             raw = resp.read(65536).decode("utf-8", errors="ignore")
         m_title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
         if m_title:
             title = html.unescape(re.sub(r"\s+", " ", m_title.group(1))).strip()
+        for pat in (
+            r'<meta[^>]+property=["\']og:site_name["\'][^>]+content=["\']([^"\']+)["\']',
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:site_name["\']',
+        ):
+            m_sn = re.search(pat, raw, re.IGNORECASE | re.DOTALL)
+            if m_sn:
+                site_name = html.unescape(re.sub(r"\s+", " ", m_sn.group(1))).strip()
+                break
         for pat in (
             r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',
             r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description["\']',
@@ -142,8 +200,8 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str]:
                 break
     except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         pass
-    result = (title[:300], desc[:500])
-    if title or desc:
+    result = (title[:300], desc[:500], site_name[:120])
+    if title or desc or site_name:
         _META_CACHE[host] = result
     return result
 
@@ -222,6 +280,27 @@ def match_niche_from_text(
     return canonical[best_key]
 
 
+def detect_site_info(
+    raw_url: str,
+    allowed_niches: Iterable[str],
+    leads: Optional[Iterable[dict[str, Any]]] = None,
+    fetch_metadata: bool = True,
+) -> dict[str, str]:
+    """Detect {'niche', 'brand'} from URL + HTML metadata."""
+    if not (raw_url or "").strip():
+        return {"niche": "", "brand": ""}
+    if not fetch_metadata:
+        return {
+            "niche": match_niche_from_text(raw_url, "", "", allowed_niches, leads=leads),
+            "brand": "",
+        }
+    title, desc, site_name = fetch_site_metadata(raw_url)
+    return {
+        "niche": match_niche_from_text(raw_url, title, desc, allowed_niches, leads=leads),
+        "brand": extract_brand_name(raw_url, site_name, title),
+    }
+
+
 def detect_niche_for_url(
     raw_url: str,
     allowed_niches: Iterable[str],
@@ -229,10 +308,4 @@ def detect_niche_for_url(
     fetch_metadata: bool = True,
 ) -> str:
     """Detect a niche strictly from allowed_niches using URL + optional HTML metadata."""
-    if not (raw_url or "").strip():
-        return ""
-    # Try instant domain/learned match first if metadata fetch is disabled
-    if not fetch_metadata:
-        return match_niche_from_text(raw_url, "", "", allowed_niches, leads=leads)
-    title, desc = fetch_site_metadata(raw_url)
-    return match_niche_from_text(raw_url, title, desc, allowed_niches, leads=leads)
+    return detect_site_info(raw_url, allowed_niches, leads=leads, fetch_metadata=fetch_metadata)["niche"]

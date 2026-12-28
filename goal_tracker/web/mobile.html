@@ -4795,7 +4795,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v380</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v381</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6396,26 +6396,62 @@
       return bestScore >= 2 ? (canonical.get(bestK) || "") : "";
     }
 
+    function extractPhoneBrandFromMeta(rawUrl, siteName, title) {
+      let hostSlug = "";
+      try {
+        hostSlug = (cleanDomain(rawUrl || "").toLowerCase().split(".")[0] || "").replace(/[^a-z0-9]/g, "");
+      } catch (_e) {}
+      const bad = new Set(["home", "homepage", "home page", "welcome", "index", "store", "shop", "online store", "just a moment", "attention required", "access denied", "403 forbidden", "404 not found", "loading", "coming soon"]);
+      const cleanCand = (raw) => {
+        let s = String(raw || "").trim();
+        if (!s) return "";
+        s = s.replace(/^(welcome to|official site of|official store of|official website of)\s+/i, "").trim();
+        s = s.split(/\s*(?:\||–|—|·|•|::|\s+-\s+|\s*:\s+)/)[0].trim();
+        s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+        if (!s || s.length < 2 || s.length > 48 || bad.has(s.toLowerCase())) return "";
+        return s;
+      };
+      const matches = (cand) => {
+        if (!hostSlug) return true;
+        const cSlug = cand.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!cSlug) return false;
+        if (cSlug === hostSlug || cSlug.includes(hostSlug) || hostSlug.includes(cSlug)) return true;
+        const firstWord = (cand.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z0-9]/g, "");
+        return firstWord.length >= 3 && hostSlug.includes(firstWord);
+      };
+      const sn = cleanCand(siteName);
+      if (sn && matches(sn)) return sn;
+      const ti = cleanCand(title);
+      if (ti && matches(ti)) return ti;
+      return "";
+    }
+
     function schedulePhoneNicheDetect() {
       const urlEl = document.getElementById("f-url");
       const nicheEl = document.getElementById("f-niche");
+      const brandEl = document.getElementById("f-brand");
       if (!urlEl || !nicheEl) return;
       if (editingLeadId) return;
-      if (nicheEl.value.trim()) return;
       const rawUrl = urlEl.value.trim();
       if (!rawUrl || !rawUrl.includes(".")) return;
       const allowed = getLearnedNiches();
-      const instant = matchNicheFromText(rawUrl, "", "", allowed);
-      if (instant) {
-        nicheEl.value = instant;
-        if (typeof renderNicheMenu === "function") renderNicheMenu();
-        return;
+      if (!nicheEl.value.trim()) {
+        const instant = matchNicheFromText(rawUrl, "", "", allowed);
+        if (instant) {
+          nicheEl.value = instant;
+          if (typeof renderNicheMenu === "function") renderNicheMenu();
+        }
       }
       if (_phoneNicheTimer) clearTimeout(_phoneNicheTimer);
       _phoneNicheTimer = setTimeout(async () => {
         const targetUrl = urlEl.value.trim();
-        if (!targetUrl || !targetUrl.includes(".") || editingLeadId || nicheEl.value.trim()) return;
+        if (!targetUrl || !targetUrl.includes(".") || editingLeadId) return;
         const host = cleanDomain(targetUrl).toLowerCase();
+        const slugGuess = (host.split(".")[0] || "").replace(/-/g, " ").toLowerCase();
+        const curBrand = brandEl ? brandEl.value.trim() : "";
+        const needBrand = Boolean(brandEl && (!curBrand || curBrand.toLowerCase() === slugGuess || curBrand === brandEl.dataset.autoBrand));
+        const needNiche = !nicheEl.value.trim();
+        if (!needBrand && !needNiche) return;
         let meta = _phoneNicheMetaCache.get(host);
         if (!meta && typeof SB_URL === "string" && SB_URL) {
           try {
@@ -6432,16 +6468,33 @@
             clearTimeout(to);
             if (resp.ok) {
               const data = await resp.json().catch(() => ({}));
-              meta = { title: String(data.title || ""), description: String(data.description || "") };
-              if (meta.title || meta.description) _phoneNicheMetaCache.set(host, meta);
+              meta = {
+                title: String(data.title || ""),
+                description: String(data.description || ""),
+                site_name: String(data.site_name || ""),
+                brand: String(data.brand || ""),
+              };
+              if (meta.title || meta.description || meta.site_name || meta.brand) _phoneNicheMetaCache.set(host, meta);
             }
           } catch (_e) {}
         }
-        if (meta && !nicheEl.value.trim() && urlEl.value.trim() === targetUrl) {
-          const found = matchNicheFromText(targetUrl, meta.title, meta.description, getLearnedNiches());
-          if (found) {
-            nicheEl.value = found;
-            if (typeof renderNicheMenu === "function") renderNicheMenu();
+        if (meta && urlEl.value.trim() === targetUrl) {
+          if (!nicheEl.value.trim()) {
+            const found = matchNicheFromText(targetUrl, meta.title, meta.description, getLearnedNiches());
+            if (found) {
+              nicheEl.value = found;
+              if (typeof renderNicheMenu === "function") renderNicheMenu();
+            }
+          }
+          if (brandEl) {
+            const cb = brandEl.value.trim();
+            if (!cb || cb.toLowerCase() === slugGuess || cb === brandEl.dataset.autoBrand) {
+              const foundBrand = meta.brand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
+              if (foundBrand) {
+                brandEl.value = foundBrand;
+                brandEl.dataset.autoBrand = foundBrand;
+              }
+            }
           }
         }
       }, 450);

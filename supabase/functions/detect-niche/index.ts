@@ -27,6 +27,50 @@ function decodeHtml(s: string): string {
     .trim();
 }
 
+function extractBrandName(rawUrl: string, siteName: string, title: string): string {
+  let hostSlug = "";
+  try {
+    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
+    hostSlug = (host.split(".")[0] || "").replace(/[^a-z0-9]/g, "");
+  } catch (_e) {}
+
+  const badNames = new Set([
+    "home", "homepage", "home page", "welcome", "index", "store", "shop",
+    "online store", "just a moment", "attention required", "access denied",
+    "403 forbidden", "404 not found", "loading", "coming soon",
+  ]);
+  const cleanCandidate = (raw: string): string => {
+    let s = String(raw || "").trim();
+    if (!s) return "";
+    // Remove leading "Welcome to " / "Buy " / "Shop "
+    s = s.replace(/^(welcome to|official site of|official store of|official website of)\s+/i, "").trim();
+    // Trim trailing separators & taglines: "Brand | Tagline", "Brand - Tagline"
+    s = s.split(/\s*(?:\||–|—|·|•|::|\s+-\s+|\s*:\s+)/)[0].trim();
+    // Remove wrapping quotes
+    s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+    if (!s || s.length < 2 || s.length > 48) return "";
+    if (badNames.has(s.toLowerCase())) return "";
+    return s;
+  };
+  const matchesDomain = (cand: string): boolean => {
+    if (!hostSlug) return true;
+    const cSlug = cand.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!cSlug) return false;
+    if (cSlug === hostSlug || cSlug.includes(hostSlug) || hostSlug.includes(cSlug)) return true;
+    // Check if the first word of the candidate appears inside the domain slug
+    const firstWord = (cand.toLowerCase().split(/\s+/)[0] || "").replace(/[^a-z0-9]/g, "");
+    if (firstWord.length >= 3 && hostSlug.includes(firstWord)) return true;
+    return false;
+  };
+
+  const sn = cleanCandidate(siteName);
+  if (sn && matchesDomain(sn)) return sn;
+  const ti = cleanCandidate(title);
+  if (ti && matchesDomain(ti)) return ti;
+  return "";
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -92,11 +136,25 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return new Response(JSON.stringify({ title, description }), {
+    let site_name = "";
+    const snPats = [
+      /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i,
+      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name["']/i,
+    ];
+    for (const pat of snPats) {
+      const m = html.match(pat);
+      if (m && m[1]) {
+        site_name = decodeHtml(m[1]).slice(0, 120);
+        break;
+      }
+    }
+    const brand = extractBrandName(normalized, site_name, title);
+
+    return new Response(JSON.stringify({ title, description, site_name, brand }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   } catch (_err) {
-    return new Response(JSON.stringify({ title: "", description: "" }), {
+    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "" }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }

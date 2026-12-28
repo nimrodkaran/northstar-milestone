@@ -633,7 +633,9 @@ class FloatingLeadWindow(Gtk.Window):
         if not self._brand.get_text().strip():
             brand_part = host.split(".")[0] if host else ""
             if brand_part:
-                self._brand.set_text(brand_part.replace("-", " ").title())
+                guess = brand_part.replace("-", " ").title()
+                self._auto_brand_guess = guess
+                self._brand.set_text(guess)
 
     def _sync_open_url_btn(self) -> None:
         has_url = bool(self._url.get_text().strip())
@@ -947,7 +949,11 @@ class FloatingLeadWindow(Gtk.Window):
     def _schedule_niche_detect(self) -> None:
         if self._loading_lead or self._editing_lead_id:
             return
-        if self._niche.get_text().strip():
+        cur_brand = self._brand.get_text().strip()
+        auto_guess = str(getattr(self, "_auto_brand_guess", "") or "").strip()
+        need_niche = not self._niche.get_text().strip()
+        need_brand = (not cur_brand) or (auto_guess and cur_brand == auto_guess)
+        if not need_niche and not need_brand:
             return
         raw_url = self._url.get_text().strip()
         if not raw_url or "." not in raw_url:
@@ -963,25 +969,32 @@ class FloatingLeadWindow(Gtk.Window):
         def _kickoff() -> bool:
             self._niche_detect_tid = None
             target_url = self._url.get_text().strip()
-            if not target_url or "." not in target_url or self._niche.get_text().strip():
+            if not target_url or "." not in target_url:
                 return False
             allowed = self._get_learned_niches()
             leads = self._get_leads() if callable(self._get_leads) else []
             import threading
-            from goal_tracker.niche_detect import detect_niche_for_url
+            from goal_tracker.niche_detect import detect_site_info
 
             def _worker() -> None:
-                found = detect_niche_for_url(target_url, allowed, leads=leads, fetch_metadata=True)
-                if not found:
+                info = detect_site_info(target_url, allowed, leads=leads, fetch_metadata=True)
+                found_niche = info.get("niche", "")
+                found_brand = info.get("brand", "")
+                if not found_niche and not found_brand:
                     return
                 def _apply() -> bool:
                     if (
                         not self._loading_lead
                         and not self._editing_lead_id
-                        and not self._niche.get_text().strip()
                         and self._url.get_text().strip() == target_url
                     ):
-                        self._niche.set_text(found)
+                        if found_niche and not self._niche.get_text().strip():
+                            self._niche.set_text(found_niche)
+                        cb = self._brand.get_text().strip()
+                        ag = str(getattr(self, "_auto_brand_guess", "") or "").strip()
+                        if found_brand and ((not cb) or (ag and cb == ag)):
+                            self._auto_brand_guess = found_brand
+                            self._brand.set_text(found_brand)
                     return False
                 GLib.idle_add(_apply)
 
