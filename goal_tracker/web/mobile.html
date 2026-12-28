@@ -550,13 +550,31 @@
       place-content: center;
       flex-shrink: 0;
     }
-    html.theme-light input[type="checkbox"]:checked {
+    html.theme-light input[type="checkbox"]:checked,
+    input[type="checkbox"]:checked {
       background-color: #059669;
       border-color: #059669;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 8.3 6.6 11.1 12.2 5.2'/%3E%3C/svg%3E");
       background-size: 12px 12px;
       background-position: center;
       background-repeat: no-repeat;
+    }
+    html:not(.theme-light) input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px !important;
+      height: 16px !important;
+      min-width: 16px !important;
+      min-height: 16px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box;
+      background-color: #1a1a17;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 4px;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
     }
     html.theme-light .hdr-gear-btn {
       background: #f2f1ec !important;
@@ -4768,7 +4786,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v375</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v376</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
