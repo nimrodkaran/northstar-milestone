@@ -4665,7 +4665,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v361</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v362</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12868,6 +12868,55 @@
         } catch (_e) {}
       }
     }
+
+    function applyPendingNativeFocusAction() {
+      const ov = window.NorthstarOverlay;
+      if (!ov || typeof ov.consumePendingFocusAction !== "function") return;
+      let raw = "";
+      try { raw = String(ov.consumePendingFocusAction() || ""); } catch (_e) {}
+      if (!raw) return;
+      let p = null;
+      try { p = JSON.parse(raw); } catch (_e) {}
+      if (!p || !p.action) return;
+      const act = String(p.action);
+      if (p.kind === "stopwatch" || p.kind === "timer") focusKind = p.kind;
+      if (act === "pause") {
+        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+        focusRunning = false;
+        focusAnchorMs = 0;
+        const sec = Math.max(0, Number(p.frozenSec) || 0);
+        if (focusKind === "stopwatch") focusElapsedSec = sec;
+        else focusRemainSec = sec;
+        saveFocusRuntimeState();
+        updateFocusLivePill();
+        if (typeof renderFocusModule === "function") renderFocusModule();
+      } else if (act === "resume") {
+        const am = Number(p.anchorMs) || 0;
+        focusAnchorMs = am > 0 ? am : (focusKind === "stopwatch" ? Date.now() - focusElapsedSec * 1000 : Date.now() + focusRemainSec * 1000);
+        if (focusKind === "stopwatch") focusElapsedSec = Math.max(0, Math.floor((Date.now() - focusAnchorMs) / 1000));
+        else focusRemainSec = Math.max(0, Math.ceil((focusAnchorMs - Date.now()) / 1000));
+        focusRunning = true;
+        if (focusTickId) clearInterval(focusTickId);
+        focusTickId = setInterval(tickFocusTimer, 500);
+        saveFocusRuntimeState();
+        updateFocusLivePill();
+        if (typeof renderFocusModule === "function") renderFocusModule();
+      } else if (act === "reset") {
+        if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
+        focusRunning = false;
+        focusAnchorMs = 0;
+        if (focusKind === "stopwatch") focusElapsedSec = 0;
+        else focusRemainSec = focusPresetMin * 60;
+        saveFocusRuntimeState();
+        syncFocusNativeNotifications();
+        updateFocusLivePill();
+        if (typeof renderFocusModule === "function") renderFocusModule();
+      }
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) applyPendingNativeFocusAction();
+    });
+    setTimeout(applyPendingNativeFocusAction, 350);
 
     function stopFocusInterval() {
       focusRunning = false;
