@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v389</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v390</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9752,9 +9752,20 @@
       }
       const { ordered, today } = getOrderedFilteredLeads();
       const queue = getFocusQueue(ordered, today);
-      let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
-      if (idx < 0) idx = 0;
-      const curLead = queue[idx];
+      const rawIdx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : -1;
+      const pinnedMissing = Boolean(focusPinnedActiveId && !queue.some((l) => l.id === focusPinnedActiveId));
+      let idx = rawIdx >= 0 ? rawIdx : 0;
+      const curLead = rawIdx >= 0 ? queue[rawIdx] : null;
+      const nextTargetLead = () => {
+        if (!queue.length) return null;
+        if (pinnedMissing) return queue[Math.max(0, Math.min(focusLastIdx, queue.length - 1))];
+        return queue[(idx + 1) % queue.length];
+      };
+      const prevTargetLead = () => {
+        if (!queue.length) return null;
+        const baseIdx = pinnedMissing ? focusLastIdx : idx;
+        return baseIdx > 0 ? queue[Math.min(baseIdx - 1, queue.length - 1)] : null;
+      };
 
       if (e.target && e.target.id === "btn-focus-first" && queue.length > 0) {
         focusPinnedActiveId = null;
@@ -9763,15 +9774,18 @@
         renderList();
         return;
       }
-      if (e.target && e.target.id === "btn-focus-prev" && idx > 0) {
+      if (e.target && e.target.id === "btn-focus-prev") {
+        const pt = prevTargetLead();
+        if (!pt) return;
         focusPinnedActiveId = null;
-        focusLeadId = queue[idx - 1].id;
+        focusLeadId = pt.id;
         renderList();
         return;
       }
-      if (e.target && e.target.id === "btn-focus-next" && (queue.length > 1 || focusPinnedActiveId)) {
+      if (e.target && e.target.id === "btn-focus-next" && (queue.length > 1 || pinnedMissing)) {
+        const nt = nextTargetLead();
         focusPinnedActiveId = null;
-        if (queue.length > 0) focusLeadId = queue[(idx + 1) % queue.length].id;
+        if (nt) focusLeadId = nt.id;
         renderList();
         return;
       }
@@ -9779,7 +9793,7 @@
       if (dockBtn && (curLead || focusPinnedActiveId)) {
         const act = dockBtn.getAttribute("data-focus-act");
         const activeLead = (focusPinnedActiveId && (dashData.leads || []).find((x) => x.id === focusPinnedActiveId)) || curLead;
-        const nextLead = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
+        const nextLead = nextTargetLead();
         if (act === "next") {
           focusPinnedActiveId = null;
           if (nextLead) focusLeadId = nextLead.id;
@@ -10887,24 +10901,28 @@
         const commitSwipe = Math.abs(dx) > 68 || fastFlick;
         const { ordered, today } = getOrderedFilteredLeads();
         const queue = getFocusQueue(ordered, today);
-        if (queue.length <= 1 || !commitSwipe) {
+        const pinnedMissing = Boolean(focusPinnedActiveId && !queue.some((l) => l.id === focusPinnedActiveId));
+        if ((queue.length <= 1 && !pinnedMissing) || !commitSwipe) {
           snapTrack(track, -33.3333);
           return;
         }
-        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
+        let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : -1;
         if (idx < 0) idx = 0;
+        const baseIdx = pinnedMissing ? focusLastIdx : idx;
         if (dx < 0) {
-          const nextId = queue[(idx + 1) % queue.length].id;
+          const nextObj = queue.length
+            ? (pinnedMissing ? queue[Math.max(0, Math.min(focusLastIdx, queue.length - 1))] : queue[(idx + 1) % queue.length])
+            : null;
           snapTrack(track, -66.6667, () => {
             focusPinnedActiveId = null;
-            focusLeadId = nextId;
+            if (nextObj) focusLeadId = nextObj.id;
             renderList();
           });
-        } else if (idx > 0) {
-          const prevId = queue[idx - 1].id;
+        } else if (baseIdx > 0 && queue.length) {
+          const prevObj = queue[Math.min(baseIdx - 1, queue.length - 1)];
           snapTrack(track, 0, () => {
             focusPinnedActiveId = null;
-            focusLeadId = prevId;
+            focusLeadId = prevObj.id;
             renderList();
           });
         } else {
