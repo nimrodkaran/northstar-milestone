@@ -33,6 +33,13 @@ html, body {
   height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
   font-family: var(--font-sans);
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;

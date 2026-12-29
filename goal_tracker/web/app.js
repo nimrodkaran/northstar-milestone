@@ -703,7 +703,7 @@
       else if (isFocus) renderFocus(currentGoalState.focus);
       else if (isLeads) renderLeads(currentGoalState.leads);
     }
-    els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
+    if (els.nwHeaderSnapshotBtn) els.nwHeaderSnapshotBtn.classList.toggle("hidden", true);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
     if (els.focusSetGoalBtn) els.focusSetGoalBtn.classList.toggle("hidden", !isFocus);
     if (els.leadsExportBtn) els.leadsExportBtn.classList.toggle("hidden", !isLeads);
@@ -6250,9 +6250,9 @@
       ? `Recorded for ${nw.current_month_label}`
       : `${nw.current_month_label} pending`;
     els.nwSnapshotBtn.disabled = false;
-    els.nwHeaderSnapshotBtn.disabled = false;
+    if (els.nwHeaderSnapshotBtn) els.nwHeaderSnapshotBtn.disabled = false;
     els.nwSnapshotBtn.textContent = nw.has_current_month_snapshot ? "Update Snapshot" : "+ Record Snapshot";
-    els.nwHeaderSnapshotBtn.textContent = nw.has_current_month_snapshot ? "Update Snapshot" : "Record Snapshot";
+    if (els.nwHeaderSnapshotBtn) els.nwHeaderSnapshotBtn.textContent = nw.has_current_month_snapshot ? "Update Snapshot" : "Record Snapshot";
     renderNetWorthChart(nw.snapshots);
 
     const snapsDesc = nw.snapshots_newest_first || [];
@@ -6437,7 +6437,7 @@
     const overwrite = Boolean(currentNetWorthDash && currentNetWorthDash.has_current_month_snapshot);
     postAction({ action: "nw_create_snapshot", overwrite });
   });
-  els.nwHeaderSnapshotBtn.addEventListener("click", () => {
+  if (els.nwHeaderSnapshotBtn) els.nwHeaderSnapshotBtn.addEventListener("click", () => {
     const overwrite = Boolean(currentNetWorthDash && currentNetWorthDash.has_current_month_snapshot);
     postAction({ action: "nw_create_snapshot", overwrite });
   });
@@ -6791,7 +6791,7 @@
           : "";
         return `
         <div class="dc-edit-row" draggable="true" data-dc-idx="${i}" style="display:flex; align-items:center; gap:8px;">
-          <span class="dc-drag-handle" title="Drag to reorder" style="cursor:grab; color:rgba(255,255,255,0.38); font-size:13px; line-height:1; user-select:none; flex-shrink:0; letter-spacing:-1px;">⋮⋮</span>
+          <span class="dc-drag-handle" title="Drag to reorder" aria-label="Drag to reorder" style="cursor:grab; color:rgba(255,255,255,0.34); display:inline-flex; align-items:center; justify-content:center; width:18px; height:24px; flex-shrink:0; border-radius:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
           <span class="dc-edit-val" style="flex:1; min-width:0;">${escapeHtml(entry)}</span>
           <div class="dc-edit-actions">
             ${waBtn}
