@@ -7915,7 +7915,7 @@
       const [y, m, d] = iso.split("-").map(Number);
       if (!y || !m || !d) return "Select target date";
       const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
     };
     const syncEgDisplay = () => {
       if (egTxt && egInp) egTxt.textContent = fmtFullDate(egInp.value);
@@ -7987,6 +7987,11 @@
     if (openEditGoalBtn) openEditGoalBtn.addEventListener("click", () => {
       egPanel?.classList.add("hidden");
       setTimeout(syncEgDisplay, 25);
+    });
+    document.addEventListener("click", (e) => {
+      if (egPanel && !egPanel.classList.contains("hidden") && !e.target.closest("#edit-date-cal-panel") && !e.target.closest("#edit-date-display")) {
+        egPanel.classList.add("hidden");
+      }
     });
   })();
 
