@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#111110" />
-  <script>try{if(localStorage.getItem("northstar_theme_v1")==="light"){document.documentElement.classList.add("theme-light");}if(localStorage.getItem("northstar_return_settings_once_v1")==="1"){document.documentElement.classList.remove("add-tab-active");document.documentElement.classList.add("boot-settings");}}catch(_e){}</script>
+  <script>try{if(localStorage.getItem("northstar_theme_v1")==="light"){document.documentElement.classList.add("theme-light");}if(localStorage.getItem("northstar_return_settings_once_v1")==="1"){document.documentElement.classList.remove("add-tab-active");document.documentElement.classList.add("boot-settings");}var _s=localStorage.getItem("northstar_sb_session_v1");if(_s&&JSON.parse(_s).access_token){document.documentElement.classList.add("boot-signedin");}}catch(_e){}</script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -65,6 +65,15 @@
     }
     html.boot-settings #view-settings {
       display: block !important;
+    }
+    html.boot-signedin #cloud-signin-form {
+      display: none !important;
+    }
+    html.boot-signedin #cloud-signedin-panel {
+      display: flex !important;
+    }
+    html.boot-signedin #cloud-auth-badge {
+      visibility: hidden;
     }
     html.theme-light body { background: var(--bg); color: var(--text); }
     html.theme-light header,
@@ -4868,7 +4877,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v408</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v409</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5829,6 +5838,7 @@
       const signInForm = document.getElementById("cloud-signin-form");
       const s = getSbSession();
       const signedIn = Boolean(s && s.access_token);
+      document.documentElement.classList.remove("boot-signedin");
       if (signedInPanel) signedInPanel.classList.toggle("hidden", !signedIn);
       if (signInForm) signInForm.classList.toggle("hidden", signedIn);
       if (emailDisp) emailDisp.textContent = (s && s.email) || "";
