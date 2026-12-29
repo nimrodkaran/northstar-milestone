@@ -5031,7 +5031,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v430</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v431</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5178,9 +5178,8 @@
           <div class="os-eyebrow" style="margin-bottom:5px; font-size:0.58rem;">Category</div>
           <div style="display:grid; grid-template-columns:1fr auto; gap:7px; align-items:center;">
             <input id="os-hb-cat-input" class="os-input" type="text" placeholder="Type category..." style="height:38px;" />
-            <button type="button" id="os-hb-cat-btn" class="os-input" style="height:38px; padding:0 11px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:0.8rem; color:var(--text); white-space:nowrap;">
-              <span>Pick</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            <button type="button" id="os-hb-cat-btn" class="os-input" aria-label="Choose category" style="width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           </div>
         </div>
@@ -14756,14 +14755,26 @@
     });
     document.getElementById("os-hb-cat-btn")?.addEventListener("click", (e) => {
       const btn = e.currentTarget;
-      const cats = ["Work", "Health", "Focus", "Other"];
-      if (typeof openOsPickMenu === "function") {
-        openOsPickMenu(btn, cats, hbFormCat || "Work", (val) => {
-          hbFormCat = val;
-          const catInp = document.getElementById("os-hb-cat-input");
-          if (catInp) catInp.value = val;
-        });
+      const baseCats = ["Work", "Health", "Focus", "Other"];
+      const seen = new Set(baseCats.map((c) => c.toLowerCase()));
+      const cats = baseCats.slice();
+      const habits = (osState && osState.habits && Array.isArray(osState.habits.habits)) ? osState.habits.habits : [];
+      habits.forEach((h) => {
+        const c = String((h && h.category) || "").trim();
+        if (c && !seen.has(c.toLowerCase())) {
+          seen.add(c.toLowerCase());
+          cats.push(c);
+        }
+      });
+      const typed = String(hbFormCat || "").trim();
+      if (typed && !seen.has(typed.toLowerCase())) {
+        cats.push(typed);
       }
+      openOsPickModal(btn, cats, hbFormCat || "Work", (val) => {
+        hbFormCat = val || "Work";
+        const catInp = document.getElementById("os-hb-cat-input");
+        if (catInp) catInp.value = hbFormCat;
+      });
     });
     document.getElementById("os-hb-save")?.addEventListener("click", async () => {
       const name = String(((document.getElementById("os-hb-name") || {}).value) || "").trim();
