@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v417</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v418</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5074,18 +5074,22 @@
     </div>
   </div>
 
-  <div id="script-sheet-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Objection Cheat-Sheet" style="z-index:186;">
+  <div id="script-sheet-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Script" style="z-index:186;">
     <div class="os-num-card" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <div class="os-num-title">Objection Cheat-Sheet</div>
-        <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
+        <div class="os-num-title">Script</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button id="script-mode-toggle" type="button" class="mini-btn" style="padding:4px 9px;">Edit</button>
+          <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
+        </div>
       </div>
       <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0;">
         <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
         <button type="button" data-script-tab="decision">Decision-Maker</button>
       </div>
+      <div id="script-vars-hint" class="hidden" style="font-size:0.68rem; color:var(--muted); line-height:1.3;">Auto-fill tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
       <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:52vh; padding-right:2px;"></div>
-      <button id="script-add-card" type="button" class="mini-btn" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
+      <button id="script-add-card" type="button" class="mini-btn hidden" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
     </div>
   </div>
 
@@ -15816,19 +15820,42 @@
     const SCRIPTS_STORAGE_KEY = "northstar_scripts_v1";
     const DEFAULT_SCRIPTS = {
       gatekeeper: [
-        { id: "gk1", title: "Direct ask", body: "Hey, quick question — who handles your email marketing or retention? Would love to pass over one quick thing I noticed on your checkout/signup." },
-        { id: "gk2", title: "\"What is this regarding?\"", body: "Just calling about a couple of quick gaps on your website's email capture that might be costing signups. Is the founder or marketing lead around?" },
+        { id: "gk0", title: "Opener", body: "Hi, quick question — I was looking at {brand}'s store ({niche}) and noticed {problem}. Who handles email marketing or retention there?" },
+        { id: "gk2", title: "\"What is this regarding?\"", body: "Just calling about a quick email capture gap I spotted on {brand} — {problem}. Is the founder or marketing lead around?" },
         { id: "gk3", title: "\"Send an email\"", body: "Happy to! What's the best email to reach them directly so it doesn't sit in the general inbox?" },
       ],
       decision: [
-        { id: "dm1", title: "\"Not interested\"", body: "Totally fair — before I let you go, are you already happy with what % of store revenue comes from email right now?" },
-        { id: "dm2", title: "\"Send me an email\"", body: "I'll keep it to 3 lines. Should I focus on signup capture, welcome flow, or abandoned cart?" },
-        { id: "dm3", title: "\"We do it in-house\"", body: "Nice, most brands we help do too. I just noticed one quick leak on your store — mind if I send a 60-sec walkthrough?" },
+        { id: "dm0", title: "Opener", body: "Hey {contact}, calling about {brand}. I was checking your {niche} store and noticed {problem} — mind if I take 20 seconds?" },
+        { id: "dm1", title: "\"Not interested\"", body: "Totally fair — before I let you go, are you already happy with what % of {brand}'s revenue comes from email right now?" },
+        { id: "dm2", title: "\"Send me an email\"", body: "I'll keep it to 3 lines. Should I focus on {problem}, welcome flow, or abandoned cart?" },
+        { id: "dm3", title: "\"We do it in-house\"", body: "Nice, most brands we help do too. I just noticed {problem} on {brand} — mind if I send a 60-sec walkthrough?" },
         { id: "dm4", title: "\"Too busy right now\"", body: "Got it, I'll be out of your hair in 10 seconds. Better to try you Thursday afternoon or Friday morning?" },
       ],
     };
     let scriptActiveTab = "gatekeeper";
+    let scriptEditMode = false;
     let scriptSyncTimer = null;
+    function getActiveFocusLeadForScript() {
+      const leads = Array.isArray(dashData && dashData.leads) ? dashData.leads : [];
+      if (focusLeadId) {
+        const hit = leads.find((x) => x.id === focusLeadId);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    function applyScriptVars(text, lead) {
+      const raw = String(text || "");
+      const brand = (lead && String(lead.brand_name || "").trim()) || "your brand";
+      const contactRaw = lead ? String(lead.contact_name || "").trim() : "";
+      const contact = contactRaw ? contactRaw.split(/[,/]/)[0].trim().split(/\s+/)[0] : "there";
+      const niche = (lead && String(lead.niche || "").trim()) || "your";
+      const problem = (lead && String(lead.problem_found || "").trim()) || "a quick gap on your signup flow";
+      return raw
+        .replace(/\{brand\}/gi, brand)
+        .replace(/\{contact\}/gi, contact)
+        .replace(/\{niche\}/gi, niche)
+        .replace(/\{problem\}/gi, problem);
+    }
     function loadScriptsData() {
       try {
         if (osState && osState.scripts && Array.isArray(osState.scripts.gatekeeper) && Array.isArray(osState.scripts.decision)) {
@@ -15859,23 +15886,45 @@
       if (!box) return;
       const data = loadScriptsData();
       const list = data[scriptActiveTab] || [];
+      const lead = getActiveFocusLeadForScript();
       document.querySelectorAll("#script-tab-seg [data-script-tab]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-script-tab") === scriptActiveTab);
       });
-      box.innerHTML = list.map((item, idx) => `
-        <div class="script-card" data-sc-idx="${idx}">
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" value="${esc(item.title || "")}" placeholder="Objection title..." data-sc-field="title" />
-            <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete" style="padding:5px 8px; color:var(--red);">✕</button>
+      const modeBtn = document.getElementById("script-mode-toggle");
+      if (modeBtn) {
+        modeBtn.textContent = scriptEditMode ? "Preview" : "Edit";
+        modeBtn.classList.toggle("active", scriptEditMode);
+      }
+      document.getElementById("script-vars-hint")?.classList.toggle("hidden", !scriptEditMode);
+      document.getElementById("script-add-card")?.classList.toggle("hidden", !scriptEditMode);
+      if (scriptEditMode) {
+        box.innerHTML = list.map((item, idx) => `
+          <div class="script-card" data-sc-idx="${idx}">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-field="title" />
+              <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete" style="padding:5px 8px; color:var(--red);">✕</button>
+            </div>
+            <textarea placeholder="Write your line (use {brand}, {contact}, {niche}, {problem})..." data-sc-field="body">${esc(item.body || "")}</textarea>
           </div>
-          <textarea placeholder="Your reply..." data-sc-field="body">${esc(item.body || "")}</textarea>
-        </div>
-      `).join("");
+        `).join("");
+      } else {
+        box.innerHTML = list.map((item) => `
+          <div class="script-card" style="gap:4px;">
+            <div style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">${esc(applyScriptVars(item.title || "Untitled", lead))}</div>
+            <div style="font-size:0.86rem; line-height:1.42; color:var(--text); white-space:pre-wrap;">${esc(applyScriptVars(item.body || "", lead))}</div>
+          </div>
+        `).join("");
+      }
     }
     function openScriptSheetModal() {
+      scriptEditMode = false;
       renderScriptCards();
       document.getElementById("script-sheet-backdrop")?.classList.remove("hidden");
     }
+    document.getElementById("script-mode-toggle")?.addEventListener("click", () => {
+      scriptEditMode = !scriptEditMode;
+      renderScriptCards();
+    });
     document.getElementById("script-sheet-close")?.addEventListener("click", () => {
       if (scriptSyncTimer) {
         clearTimeout(scriptSyncTimer);
