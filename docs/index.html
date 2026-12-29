@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v416</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v417</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9134,13 +9134,15 @@
                   <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
                 </div>
               </div>
-              <div style="display:flex; align-items:center; gap:5px;">
-                <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="padding:4px 8px;">Script</button>
-                <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="padding:4px 8px;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
-                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">«</button>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">« First</button>
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
                 <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
               </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="width:100%; padding:6px 10px; font-size:0.74rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">Script</button>
+              <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="width:100%; padding:6px 10px; font-size:0.74rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
             </div>
             ${renderCallSprintBarHtml()}
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
