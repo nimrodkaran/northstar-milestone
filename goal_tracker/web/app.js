@@ -1886,20 +1886,20 @@
             <div class="dfocus-topbar">
               <div class="dfocus-top-group">
                 <span class="dfocus-count-pill">0 / 0</span>
-                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);">
-                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-due-btn" style="padding:3px 9px;">Due</button>
-                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "active" : ""}" id="dfocus-all-btn" style="padding:3px 9px;">All</button>
+                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" class="btn-mini" id="dfocus-due-btn" style="padding:3px 10px; ${desktopFocusShowAll ? "border-color:transparent; background:transparent; color:rgba(255,255,255,0.55);" : "background:#f5f4f0; border-color:#f5f4f0; color:#11110f; font-weight:700;"}">Due</button>
+                  <button type="button" class="btn-mini" id="dfocus-all-btn" style="padding:3px 10px; ${desktopFocusShowAll ? "background:#f5f4f0; border-color:#f5f4f0; color:#11110f; font-weight:700;" : "border-color:transparent; background:transparent; color:rgba(255,255,255,0.55);"}">All</button>
                 </div>
+              </div>
+              <div class="dfocus-top-group">
+                <button type="button" class="btn-mini" id="dfocus-script-btn" style="padding:4px 12px;">Script</button>
+                <button type="button" class="btn-mini" id="dfocus-sprint-btn" style="padding:4px 12px; ${window._dSprint && window._dSprint.active ? "background:rgba(52,211,153,0.16); border-color:rgba(52,211,153,0.45); color:#34d399; font-weight:700;" : ""}">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
               </div>
               <div class="dfocus-top-group">
                 <button type="button" class="btn-mini" disabled style="opacity:0.4;">« First</button>
                 <button type="button" class="btn-mini" disabled style="opacity:0.4;">‹ Prev</button>
                 <button type="button" class="btn-mini" disabled style="opacity:0.4;">Next ›</button>
               </div>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button type="button" class="btn-mini" id="dfocus-script-btn" style="width:100%; padding:6px 10px;">Script</button>
-              <button type="button" class="btn-mini ${window._dSprint && window._dSprint.active ? "active" : ""}" id="dfocus-sprint-btn" style="width:100%; padding:6px 10px;">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
             </div>
             ${renderSprintBar()}
             <div class="dfocus-empty">
@@ -1922,20 +1922,20 @@
             <div class="dfocus-topbar">
               <div class="dfocus-top-group">
                 <span class="dfocus-count-pill">${idx + 1} / ${queue.length}</span>
-                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);">
-                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-due-btn" style="padding:3px 9px;">Due</button>
-                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "active" : ""}" id="dfocus-all-btn" style="padding:3px 9px;">All</button>
+                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" class="btn-mini" id="dfocus-due-btn" style="padding:3px 10px; ${desktopFocusShowAll ? "border-color:transparent; background:transparent; color:rgba(255,255,255,0.55);" : "background:#f5f4f0; border-color:#f5f4f0; color:#11110f; font-weight:700;"}">Due</button>
+                  <button type="button" class="btn-mini" id="dfocus-all-btn" style="padding:3px 10px; ${desktopFocusShowAll ? "background:#f5f4f0; border-color:#f5f4f0; color:#11110f; font-weight:700;" : "border-color:transparent; background:transparent; color:rgba(255,255,255,0.55);"}">All</button>
                 </div>
+              </div>
+              <div class="dfocus-top-group">
+                <button type="button" class="btn-mini" id="dfocus-script-btn" style="padding:4px 12px;">Script</button>
+                <button type="button" class="btn-mini" id="dfocus-sprint-btn" style="padding:4px 12px; ${window._dSprint && window._dSprint.active ? "background:rgba(52,211,153,0.16); border-color:rgba(52,211,153,0.45); color:#34d399; font-weight:700;" : ""}">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
               </div>
               <div class="dfocus-top-group">
                 <button type="button" class="btn-mini" id="dfocus-first-btn" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ""}>« First</button>
                 <button type="button" class="btn-mini" id="dfocus-prev-btn" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ""}>‹ Prev</button>
                 <button type="button" class="btn-mini" id="dfocus-next-btn" ${idx >= queue.length - 1 ? 'disabled style="opacity:0.4;"' : ""}>Next ›</button>
               </div>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button type="button" class="btn-mini" id="dfocus-script-btn" style="width:100%; padding:6px 10px;">Script</button>
-              <button type="button" class="btn-mini ${window._dSprint && window._dSprint.active ? "active" : ""}" id="dfocus-sprint-btn" style="width:100%; padding:6px 10px;">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
             </div>
             ${renderSprintBar()}
             <div class="dfocus-progress"><div class="dfocus-progress-fill" style="width:${pct}%;"></div></div>
