@@ -72,9 +72,6 @@
     html.boot-signedin #cloud-signedin-panel {
       display: flex !important;
     }
-    html.boot-signedin #cloud-auth-badge {
-      visibility: hidden;
-    }
     html.theme-light body { background: var(--bg); color: var(--text); }
     html.theme-light header,
     html.theme-light .os-bottom-nav,
@@ -4803,6 +4800,7 @@
               <input id="cloud-auth-password" type="password" autocomplete="current-password" placeholder="Password" style="padding:10px 12px; border-radius:9px; border:1px solid var(--border-strong); background:var(--inset); color:var(--text); font-size:0.86rem;" />
               <button id="btn-cloud-signin" type="button" class="mini-btn active" style="padding:10px 14px; font-size:0.82rem;">Sign In &amp; Connect</button>
             </div>
+            <script>try{var _rs=localStorage.getItem("northstar_sb_session_v1");var _sj=_rs?JSON.parse(_rs):null;if(_sj&&_sj.access_token){var _be=document.getElementById("cloud-auth-badge");if(_be){_be.textContent="Signed in";_be.style.color="var(--sage)";}var _ee=document.getElementById("cloud-auth-email-display");if(_ee&&_sj.email){_ee.textContent=_sj.email;}var _le=document.getElementById("settings-last-synced");if(_le){_le.textContent="Not synced yet in this session";}}}catch(_e){}</script>
             <div id="cloud-auth-msg" style="font-size:0.75rem; color:var(--muted);"></div>
           </div>
 
@@ -4877,7 +4875,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v409</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v410</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
