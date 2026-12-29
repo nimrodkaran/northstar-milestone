@@ -3131,6 +3131,7 @@
       els.editTitle.value = currentGoalState.title;
       els.editAmount.value = currentGoalState.raw_target_amount;
       els.editDate.value = currentGoalState.raw_target_date;
+      if (window._syncEditGoalDateDisplay) window._syncEditGoalDateDisplay();
     }
     els.modalError.className = "feedback feedback-error hidden";
     els.editModal.classList.remove("hidden");
@@ -5625,6 +5626,7 @@
   });
   if (closeHabitAddBtn) closeHabitAddBtn.addEventListener("click", closeHabitAddModal);
   if (cancelHabitAddBtn) cancelHabitAddBtn.addEventListener("click", closeHabitAddModal);
+  if (habitAddModal) habitAddModal.addEventListener("click", (e) => { if (e.target === habitAddModal) closeHabitAddModal(); });
 
   els.habitTypeToggle.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-habit-type]");
@@ -7914,6 +7916,10 @@
     const syncEgDisplay = () => {
       if (egTxt && egInp) egTxt.textContent = fmtFullDate(egInp.value);
     };
+    window._syncEditGoalDateDisplay = () => {
+      egPanel?.classList.add("hidden");
+      syncEgDisplay();
+    };
     const renderEgCal = () => {
       if (!egTitle || !egGrid) return;
       const monthName = new Date(viewY, viewM, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -7927,7 +7933,7 @@
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = `${viewY}-${String(viewM + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const active = iso === curIso;
-        html += `<button type="button" data-eg-day="${iso}" style="height:28px; border-radius:7px; border:1px solid ${active ? "#ffffff" : "transparent"}; background:${active ? "#ffffff" : "transparent"}; color:${active ? "#000000" : "#f5f4f0"}; font-size:12px; font-weight:${active ? "700" : "500"}; cursor:pointer;">${day}</button>`;
+        html += `<button type="button" class="eg-cal-day ${active ? "active" : ""}" data-eg-day="${iso}">${day}</button>`;
       }
       egGrid.innerHTML = html;
     };
