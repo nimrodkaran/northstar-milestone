@@ -4882,7 +4882,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v412</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v413</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -6690,12 +6690,24 @@
       }
     });
 
+    function problemOrderRank(text) {
+      const s = String(text || "").toLowerCase();
+      if (/pop[\s-]?up/.test(s)) return 0;
+      if (/incentive/.test(s)) return 1;
+      if (/footer/.test(s)) return 2;
+      if (/spam/.test(s)) return 3;
+      if (/double[\s-]?opt/.test(s)) return 4;
+      if (/welcome/.test(s)) return 5;
+      return 100;
+    }
+
     function toggleProblemValue(val) {
       const inp = document.getElementById("f-problem");
       const parts = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
       const idx = parts.findIndex((x) => x.toLowerCase() === val.toLowerCase());
       if (idx >= 0) parts.splice(idx, 1);
       else parts.push(val);
+      parts.sort((a, b) => problemOrderRank(a) - problemOrderRank(b));
       inp.value = parts.join(", ");
       syncProblemChips();
     }
