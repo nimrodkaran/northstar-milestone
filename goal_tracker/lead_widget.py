@@ -27,15 +27,33 @@ PROBLEM_PRESETS = (
 PRIMARY_PROBLEMS = (
     ("No popup", "No signup popup"),
     ("No incentive", "No incentive"),
-    ("No welcome", "No welcome flow"),
     ("No footer", "No footer form"),
+    ("No welcome", "No welcome flow"),
 )
 EXTRA_PROBLEMS = (
+    "Landed in spam",
+    "Double opt-in",
     "Weak abandoned cart",
     "No SMS",
-    "Double opt-in",
-    "Landed in spam",
 )
+
+
+def _problem_order_rank(text: str) -> int:
+    import re
+    s = str(text or "").lower()
+    if re.search(r"pop[\s-]?up", s):
+        return 0
+    if "incentive" in s:
+        return 1
+    if "footer" in s:
+        return 2
+    if "spam" in s:
+        return 3
+    if re.search(r"double[\s-]?opt", s):
+        return 4
+    if "welcome" in s:
+        return 5
+    return 100
 
 NICHE_PRESETS = ("Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances")
 
@@ -980,7 +998,8 @@ class FloatingLeadWindow(Gtk.Window):
                 info = detect_site_info(target_url, allowed, leads=leads, fetch_metadata=True)
                 found_niche = info.get("niche", "")
                 found_brand = info.get("brand", "")
-                if not found_niche and not found_brand:
+                has_footer = info.get("has_footer_form", None)
+                if not found_niche and not found_brand and has_footer is None:
                     return
                 def _apply() -> bool:
                     if (
@@ -995,6 +1014,14 @@ class FloatingLeadWindow(Gtk.Window):
                         if found_brand and ((not cb) or (ag and cb == ag)):
                             self._auto_brand_guess = found_brand
                             self._brand.set_text(found_brand)
+                        if has_footer is False:
+                            start, end = self._problem_buf.get_bounds()
+                            cur_p = self._problem_buf.get_text(start, end, True)
+                            if "footer" not in cur_p.lower():
+                                self._apply_problem_toggle(True, "No footer form")
+                                for tb in self._prob_buttons:
+                                    if (tb.get_tooltip_text() or "").lower() == "no footer form":
+                                        tb.set_active(True)
                     return False
                 GLib.idle_add(_apply)
 
@@ -1116,6 +1143,7 @@ class FloatingLeadWindow(Gtk.Window):
                 parts.append(text)
         else:
             parts = [p for p in parts if p.lower() != text.lower()]
+        parts.sort(key=_problem_order_rank)
         self._problem_buf.set_text(", ".join(parts))
 
     def _refresh_search_store(self) -> None:
