@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v421</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v422</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5078,7 +5078,7 @@
     <div class="os-num-card" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div class="os-num-title">Script</div>
-        <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
+        <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;" aria-label="Close">✕</button>
       </div>
       <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0;">
         <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
@@ -5092,9 +5092,12 @@
 
   <div id="os-num-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:185;">
     <div class="os-num-card">
-      <div class="os-num-head">
-        <div id="os-num-title" class="os-num-title">Set Value</div>
-        <div id="os-num-sub" class="os-num-sub"></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div class="os-num-head">
+          <div id="os-num-title" class="os-num-title">Set Value</div>
+          <div id="os-num-sub" class="os-num-sub"></div>
+        </div>
+        <button id="os-num-close-x" type="button" class="mini-btn" style="padding:4px 9px; flex-shrink:0;" aria-label="Close">✕</button>
       </div>
       <div class="os-num-field">
         <span id="os-num-prefix" class="os-num-affix hidden">$</span>
@@ -5117,7 +5120,10 @@
     <div class="os-num-card" style="max-width:360px;">
       <div class="os-num-head" style="flex-direction:row; justify-content:space-between; align-items:center;">
         <div id="os-hb-title" class="os-num-title">New Habit</div>
-        <button type="button" id="os-hb-del" class="os-chip-btn hidden" style="height:26px; padding:0 9px; font-size:0.7rem; color:var(--red); border-color:rgba(248,113,113,0.35);">Delete</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="os-hb-del" class="os-chip-btn hidden" style="height:26px; padding:0 9px; font-size:0.7rem; color:var(--red); border-color:rgba(248,113,113,0.35);">Delete</button>
+          <button type="button" id="os-hb-close-x" class="mini-btn" style="padding:4px 9px;" aria-label="Close">✕</button>
+        </div>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <input id="os-hb-name" class="os-input" type="text" placeholder="Habit name (e.g. Read 20 pages)" style="height:40px;" />
@@ -5167,9 +5173,12 @@
   </div>
   <div id="os-goal-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
     <div class="os-num-card" style="max-width:360px;">
-      <div class="os-num-head">
-        <div class="os-num-title">Edit Goal</div>
-        <div class="os-num-sub">Update your target and deadline</div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div class="os-num-head">
+          <div class="os-num-title">Edit Goal</div>
+          <div class="os-num-sub">Update your target and deadline</div>
+        </div>
+        <button type="button" id="os-gl-close-x" class="mini-btn" style="padding:4px 9px; flex-shrink:0;" aria-label="Close">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <div>
@@ -16167,6 +16176,22 @@
     });
     document.getElementById("sprint-setup-close")?.addEventListener("click", () => document.getElementById("sprint-setup-backdrop")?.classList.add("hidden"));
     document.getElementById("sprint-setup-cancel")?.addEventListener("click", () => document.getElementById("sprint-setup-backdrop")?.classList.add("hidden"));
+    document.getElementById("sprint-setup-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "sprint-setup-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("sprint-score-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "sprint-score-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("os-num-close-x")?.addEventListener("click", () => {
+      if (typeof closeOsNumModal === "function") closeOsNumModal();
+      else document.getElementById("os-num-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-hb-close-x")?.addEventListener("click", () => {
+      document.getElementById("os-habit-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-gl-close-x")?.addEventListener("click", () => {
+      document.getElementById("os-goal-backdrop")?.classList.add("hidden");
+    });
     document.getElementById("sprint-setup-start")?.addEventListener("click", () => {
       const now = Date.now();
       callSprintState = {
