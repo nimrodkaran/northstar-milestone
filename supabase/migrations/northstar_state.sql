@@ -3,7 +3,7 @@
 
 create table if not exists public.northstar_state (
   user_id uuid not null references auth.users(id) on delete cascade,
-  module text not null check (module in ('goal', 'net_worth', 'habits', 'focus')),
+  module text not null check (module in ('goal', 'net_worth', 'habits', 'focus', 'scripts')),
   payload jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   primary key (user_id, module)
