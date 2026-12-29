@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v388</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v389</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8577,37 +8577,24 @@
     updateViewToggleUI();
 
     function sortFocusQueue(list, useAllOrder = false) {
-      if (useAllOrder) {
-        const rank = {
-          "Booked": 1,
-          "Replied": 2,
-          "To Call": 3,
-          "Follow-up": 4,
-          "Called": 5,
-          "Didn't Connect": 6,
-          "Won": 7,
-          "Lost": 8,
-        };
-        return list.slice().sort((a, b) => {
-          const pa = Boolean(a.pinned) ? 0 : 1;
-          const pb = Boolean(b.pinned) ? 0 : 1;
-          if (pa !== pb) return pa - pb;
-          const ra = rank[a.status] || 9;
-          const rb = rank[b.status] || 9;
-          return ra - rb;
-        });
-      }
-      const toCall = [];
-      const followUps = [];
-      const rest = [];
-      list.forEach((l) => {
-        if (l.status === "To Call") toCall.push(l);
-        else if (l.status === "Follow-up" || dmyToIso(l.follow_up_date || "")) followUps.push(l);
-        else rest.push(l);
+      const rank = {
+        "Booked": 1,
+        "Replied": 2,
+        "To Call": 3,
+        "Follow-up": 4,
+        "Called": 5,
+        "Didn't Connect": 6,
+        "Won": 7,
+        "Lost": 8,
+      };
+      return list.slice().sort((a, b) => {
+        const pa = Boolean(a.pinned) ? 0 : 1;
+        const pb = Boolean(b.pinned) ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        const ra = useAllOrder ? (rank[a.status] || 9) : (rank[a.status] && rank[a.status] <= 4 ? rank[a.status] : 5);
+        const rb = useAllOrder ? (rank[b.status] || 9) : (rank[b.status] && rank[b.status] <= 4 ? rank[b.status] : 5);
+        return ra - rb;
       });
-      const ordered = [...toCall, ...followUps, ...rest];
-      ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
-      return ordered;
     }
 
     function getFocusQueue(allFiltered, today) {
@@ -8616,6 +8603,10 @@
         return sortFocusQueue(allFiltered, focusShowAll);
       }
       const due = allFiltered.filter((l) => {
+        if (l.status === "Booked" || l.status === "Replied") {
+          const fuIso = dmyToIso(l.follow_up_date || "");
+          return !fuIso || fuIso <= today;
+        }
         if (l.status === "To Call") {
           const dcIso = dmyToIso(l.date_contacted || "");
           return !dcIso || dcIso <= today;
@@ -8623,7 +8614,7 @@
         const fuIso = dmyToIso(l.follow_up_date || "");
         return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso <= today);
       });
-      return sortFocusQueue(due);
+      return sortFocusQueue(due, false);
     }
 
     function getOrderedFilteredLeads() {
