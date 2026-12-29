@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v390</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v391</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8815,7 +8815,7 @@
             </div>`;
         };
         const prevLeadObj = idx > 0 ? queue[idx - 1] : null;
-        const nextLeadObj = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
+        const nextLeadObj = idx < queue.length - 1 ? queue[idx + 1] : null;
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
           <div class="focus-wrap">
@@ -8830,7 +8830,7 @@
               <div style="display:flex; align-items:center; gap:6px;">
                 <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">« First</button>
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
-                <button id="btn-focus-next" type="button" class="mini-btn" ${queue.length <= 1 ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
+                <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
@@ -9759,7 +9759,7 @@
       const nextTargetLead = () => {
         if (!queue.length) return null;
         if (pinnedMissing) return queue[Math.max(0, Math.min(focusLastIdx, queue.length - 1))];
-        return queue[(idx + 1) % queue.length];
+        return idx < queue.length - 1 ? queue[idx + 1] : null;
       };
       const prevTargetLead = () => {
         if (!queue.length) return null;
@@ -9782,8 +9782,9 @@
         renderList();
         return;
       }
-      if (e.target && e.target.id === "btn-focus-next" && (queue.length > 1 || pinnedMissing)) {
+      if (e.target && e.target.id === "btn-focus-next") {
         const nt = nextTargetLead();
+        if (!nt && !pinnedMissing) return;
         focusPinnedActiveId = null;
         if (nt) focusLeadId = nt.id;
         renderList();
@@ -10874,8 +10875,8 @@
         let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : 0;
         if (idx < 0) idx = 0;
         let offsetPx = dx;
-        if (queue.length <= 1 || (dx > 0 && idx <= 0)) {
-          offsetPx = dx * 0.22; // soft rubber-band resistance at start
+        if (queue.length <= 1 || (dx > 0 && idx <= 0) || (dx < 0 && idx >= queue.length - 1)) {
+          offsetPx = dx * 0.22; // soft rubber-band resistance at ends
         }
         activeTrack.style.transform = `translate3d(calc(-33.3333% + ${offsetPx}px), 0, 0)`;
       }, { passive: true });
@@ -10911,8 +10912,12 @@
         const baseIdx = pinnedMissing ? focusLastIdx : idx;
         if (dx < 0) {
           const nextObj = queue.length
-            ? (pinnedMissing ? queue[Math.max(0, Math.min(focusLastIdx, queue.length - 1))] : queue[(idx + 1) % queue.length])
+            ? (pinnedMissing ? queue[Math.max(0, Math.min(focusLastIdx, queue.length - 1))] : (idx < queue.length - 1 ? queue[idx + 1] : null))
             : null;
+          if (!nextObj && !pinnedMissing) {
+            snapTrack(track, -33.3333);
+            return;
+          }
           snapTrack(track, -66.6667, () => {
             focusPinnedActiveId = null;
             if (nextObj) focusLeadId = nextObj.id;
