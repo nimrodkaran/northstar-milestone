@@ -4824,7 +4824,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v394</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v395</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8998,7 +8998,6 @@
           <div class="lead-footer">
             <div class="lead-footer-btns">
               ${touches >= 4 && ["Called", "Didn't Connect", "Follow-up"].includes(l.status) ? `<button type="button" class="mini-btn danger" data-status-id="${esc(l.id)}" data-next-st="Lost" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
-              ${l.status === "To Call" ? `<button type="button" class="mini-btn" data-status-id="${esc(l.id)}" data-next-st="Called">Called</button>` : ""}
               <button type="button" class="mini-btn" data-copy-id="${esc(l.id)}">Copy</button>
               <button type="button" class="mini-btn" data-edit-id="${esc(l.id)}">Edit</button>
             </div>
