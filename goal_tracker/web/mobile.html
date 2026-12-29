@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v418</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v419</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5087,6 +5087,7 @@
         <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
         <button type="button" data-script-tab="decision">Decision-Maker</button>
       </div>
+      <div id="script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
       <div id="script-vars-hint" class="hidden" style="font-size:0.68rem; color:var(--muted); line-height:1.3;">Auto-fill tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
       <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:52vh; padding-right:2px;"></div>
       <button id="script-add-card" type="button" class="mini-btn hidden" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
@@ -15833,6 +15834,7 @@
       ],
     };
     let scriptActiveTab = "gatekeeper";
+    let scriptSelectedIdx = -1;
     let scriptEditMode = false;
     let scriptSyncTimer = null;
     function getActiveFocusLeadForScript() {
@@ -15897,6 +15899,20 @@
       }
       document.getElementById("script-vars-hint")?.classList.toggle("hidden", !scriptEditMode);
       document.getElementById("script-add-card")?.classList.toggle("hidden", !scriptEditMode);
+      const quickEl = document.getElementById("script-quick-tabs");
+      if (quickEl) {
+        if (scriptEditMode || !list.length) {
+          quickEl.innerHTML = "";
+          quickEl.classList.add("hidden");
+        } else {
+          if (scriptSelectedIdx >= list.length) scriptSelectedIdx = -1;
+          const shortLbl = (t) => String(t || "Card").replace(/^["“”]+|["“”]+$/g, "").trim();
+          quickEl.innerHTML =
+            `<button type="button" class="mini-btn ${scriptSelectedIdx === -1 ? "active" : ""}" data-sc-pick="-1" style="padding:4px 9px; font-size:0.7rem; border-radius:999px;">All</button>` +
+            list.map((item, idx) => `<button type="button" class="mini-btn ${scriptSelectedIdx === idx ? "active" : ""}" data-sc-pick="${idx}" style="padding:4px 9px; font-size:0.7rem; border-radius:999px;">${esc(shortLbl(item.title))}</button>`).join("");
+          quickEl.classList.remove("hidden");
+        }
+      }
       if (scriptEditMode) {
         box.innerHTML = list.map((item, idx) => `
           <div class="script-card" data-sc-idx="${idx}">
@@ -15908,7 +15924,8 @@
           </div>
         `).join("");
       } else {
-        box.innerHTML = list.map((item) => `
+        const viewList = scriptSelectedIdx >= 0 && list[scriptSelectedIdx] ? [list[scriptSelectedIdx]] : list;
+        box.innerHTML = viewList.map((item) => `
           <div class="script-card" style="gap:4px;">
             <div style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">${esc(applyScriptVars(item.title || "Untitled", lead))}</div>
             <div style="font-size:0.86rem; line-height:1.42; color:var(--text); white-space:pre-wrap;">${esc(applyScriptVars(item.body || "", lead))}</div>
@@ -15918,9 +15935,16 @@
     }
     function openScriptSheetModal() {
       scriptEditMode = false;
+      scriptSelectedIdx = -1;
       renderScriptCards();
       document.getElementById("script-sheet-backdrop")?.classList.remove("hidden");
     }
+    document.getElementById("script-quick-tabs")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sc-pick]");
+      if (!b) return;
+      scriptSelectedIdx = Number(b.getAttribute("data-sc-pick"));
+      renderScriptCards();
+    });
     document.getElementById("script-mode-toggle")?.addEventListener("click", () => {
       scriptEditMode = !scriptEditMode;
       renderScriptCards();
@@ -15940,6 +15964,7 @@
       const b = e.target.closest("[data-script-tab]");
       if (!b) return;
       scriptActiveTab = b.getAttribute("data-script-tab") || "gatekeeper";
+      scriptSelectedIdx = -1;
       renderScriptCards();
     });
     document.getElementById("script-cards-list")?.addEventListener("input", (e) => {
