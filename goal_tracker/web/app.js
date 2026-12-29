@@ -1073,7 +1073,7 @@
         return va.localeCompare(vb) * mult;
       });
     } else {
-      if (!activeStVal && !leadsBucketFilter && leadsViewMode === "cards") {
+      if (!activeStVal && !leadsBucketFilter && leadsActiveView === "tabs") {
         const rank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4, "Called": 5, "Didn't Connect": 6, "Won": 7, "Lost": 8 };
         filtered.sort((a, b) => {
           const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
