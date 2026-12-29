@@ -1702,8 +1702,15 @@
       from { opacity: 0.01; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes tabFadeIn {
+      from { opacity: 0.01; }
+      to { opacity: 1; }
+    }
     main > section:not(.hidden) {
       animation: tabEnter 0.14s ease-out;
+    }
+    main > section#view-add:not(.hidden) {
+      animation: tabFadeIn 0.12s ease-out;
     }
     .hidden { display: none !important; }
     .stack {
@@ -4848,7 +4855,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v404</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v405</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
