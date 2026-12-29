@@ -3636,7 +3636,7 @@
       align-self: flex-start;
     }
     .focus-progress-track {
-      height: 5px;
+      height: 7px;
       border-radius: 999px;
       background: var(--inset);
       border: 1px solid var(--border);
@@ -5031,7 +5031,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v425</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v426</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12480,7 +12480,7 @@
               <div style="font-size:0.76rem; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums;">of ${fmtUsd(targetAmt)} target</div>
             </div>
           </div>
-          <div class="os-bar-track" style="position:relative; height:5px; overflow:hidden; background:rgba(255,255,255,0.065);">
+          <div class="os-bar-track" style="position:relative; height:7px; overflow:hidden; background:rgba(255,255,255,0.065);">
             <div class="os-bar-fill" style="width:${pct.toFixed(1)}%; height:100%; border-radius:999px; transition:width 0.25s ease;"></div>
           </div>
           <div class="os-stat-rail">
@@ -12909,7 +12909,7 @@
               <span class="os-eyebrow">Today's Check-In</span>
               <span class="os-card-outline-pill" style="background:transparent; border:1px solid rgba(255,255,255,0.28); border-radius:999px; padding:4px 10px; display:inline-flex; align-items:center; font-size:0.7rem; font-weight:700; color:#ffffff; font-variant-numeric:tabular-nums;">${doneToday} / ${schedToday} · ${overallPct}%</span>
             </div>
-            <div class="os-bar-track" style="height:5px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
+            <div class="os-bar-track" style="height:7px; background:rgba(255,255,255,0.065);"><div class="os-bar-fill" style="width:${overallPct}%; transition:width 0.2s ease;"></div></div>
             <div class="os-seg" style="width:100%; display:grid; grid-template-columns:repeat(${cats.length},1fr); min-width:0; height:32px; padding:2px; align-items:center;">${cats.map((c) => `<button type="button" class="${habitFilterCat === c ? "active" : ""}" data-os-hcat="${esc(c)}" style="height:26px; padding:0 4px; font-size:0.74rem; white-space:nowrap;">${esc(c)}</button>`).join("")}</div>
           </div>
           <div class="os-habit-list" style="border:none; border-radius:0; background:transparent;">${rowsHtml || `<div class="os-empty-hint" style="padding:14px;">No active habits in this category.</div>`}</div>
@@ -13002,7 +13002,7 @@
             <span style="color:var(--muted); font-weight:700;">=</span>
             <div><div class="os-eyebrow" style="font-size:0.54rem;">Net Worth</div><div style="font-size:1.15rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums;">${fmtUsd(net)}</div></div>
           </div>
-          ${goalTarget > 0 ? `<div class="os-bar-track" style="height:4px; border-radius:999px; border:none; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:${pct.toFixed(1)}%; background:var(--sage); border-radius:999px; transition:width 0.25s ease;"></div></div><div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo` : "Goal reached"}</span></div>` : ""}
+          ${goalTarget > 0 ? `<div class="os-bar-track" style="height:7px; border-radius:999px; border:none; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:${pct.toFixed(1)}%; background:var(--sage); border-radius:999px; transition:width 0.25s ease;"></div></div><div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); font-variant-numeric:tabular-nums;"><span>${fmtUsd(rem)} left</span><span>${reqMo > 0 ? `${fmtUsd(reqMo)}/mo` : "Goal reached"}</span></div>` : ""}
           <div class="os-stat-rail">
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Previous</div><div class="os-stat-val">${prevVal !== null ? fmtUsd(prevVal) : "—"}</div></div>
             <div class="os-stat-rail-cell"><div class="os-eyebrow">Current</div><div class="os-stat-val">${fmtUsd(net)}</div></div>
