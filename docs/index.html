@@ -5031,7 +5031,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v427</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v428</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5147,8 +5147,8 @@
       <div id="os-num-preview" class="os-num-preview"></div>
       <div id="os-num-presets" class="os-num-presets hidden"></div>
       <div class="os-num-actions">
-        <button type="button" id="os-num-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
-        <button type="button" id="os-num-ok" class="os-btn-solid os-num-btn">Save</button>
+        <button type="button" id="os-num-cancel" class="os-num-btn cancel">Cancel</button>
+        <button type="button" id="os-num-ok" class="os-num-btn save">Save</button>
       </div>
     </div>
   </div>
@@ -5193,8 +5193,8 @@
         </div>
       </div>
       <div class="os-num-actions">
-        <button type="button" id="os-hb-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
-        <button type="button" id="os-hb-save" class="os-btn-solid os-num-btn">Save</button>
+        <button type="button" id="os-hb-cancel" class="os-num-btn cancel">Cancel</button>
+        <button type="button" id="os-hb-save" class="os-num-btn save">Save</button>
       </div>
     </div>
   </div>
@@ -5240,8 +5240,8 @@
         </div>
       </div>
       <div class="os-num-actions">
-        <button type="button" id="os-gl-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
-        <button type="button" id="os-gl-save" class="os-btn-solid os-num-btn">Save</button>
+        <button type="button" id="os-gl-cancel" class="os-num-btn cancel">Cancel</button>
+        <button type="button" id="os-gl-save" class="os-num-btn save">Save</button>
       </div>
     </div>
   </div>
@@ -5387,14 +5387,17 @@
   </div>
   <div id="os-snap-note-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true">
     <div class="os-num-card" style="max-width:340px;">
-      <div class="os-num-head">
-        <div id="os-sn-title" class="os-num-title">Record Snapshot</div>
-        <div class="os-num-sub">Add an optional note for this month</div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div class="os-num-head">
+          <div id="os-sn-title" class="os-num-title">Record Snapshot</div>
+          <div class="os-num-sub">Add an optional note for this month</div>
+        </div>
+        <button type="button" id="os-sn-close-x" class="mini-btn" style="padding:4px 9px; flex-shrink:0;" aria-label="Close">✕</button>
       </div>
       <input id="os-sn-note" class="os-input" type="text" placeholder="e.g. Closed first retainer, paid off card" style="height:40px;" />
       <div class="os-num-actions">
-        <button type="button" id="os-sn-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
-        <button type="button" id="os-sn-save" class="os-btn-solid os-num-btn">Save</button>
+        <button type="button" id="os-sn-cancel" class="os-num-btn cancel">Cancel</button>
+        <button type="button" id="os-sn-save" class="os-num-btn save">Save</button>
       </div>
     </div>
   </div>
@@ -16270,6 +16273,9 @@
     });
     document.getElementById("os-gl-close-x")?.addEventListener("click", () => {
       document.getElementById("os-goal-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("os-sn-close-x")?.addEventListener("click", () => {
+      document.getElementById("os-snap-note-backdrop")?.classList.add("hidden");
     });
     document.getElementById("sprint-setup-start")?.addEventListener("click", () => {
       const now = Date.now();
