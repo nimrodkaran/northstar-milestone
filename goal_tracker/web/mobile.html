@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v391</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v392</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8644,7 +8644,7 @@
         if (!q) return true;
         return [l.brand_name, l.website_url, l.contact_name, l.niche, l.contact_info, l.problem_found, l.notes].some((v) => String(v || "").toLowerCase().includes(q));
       });
-      const ordered = allFiltered.slice();
+      let ordered = allFiltered.slice();
       if (listSortMode === "newest" || (listSortMode === "sheet" && listStatusFilter === "__added_today__")) {
         ordered.reverse();
       } else if (listSortMode === "followup") {
@@ -8655,6 +8655,8 @@
         });
       } else if (listSortMode === "touches") {
         ordered.sort((a, b) => Number(b.touch_count || 0) - Number(a.touch_count || 0));
+      } else if (listSortMode === "sheet" && listViewMode === "card" && !listStatusFilter) {
+        ordered = sortFocusQueue(ordered, true);
       }
       ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
       return { ordered, allFiltered, today, q };
