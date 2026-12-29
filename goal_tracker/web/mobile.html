@@ -4869,7 +4869,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v398</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v399</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8528,13 +8528,55 @@
       });
     }
 
-    document.getElementById("btn-toggle-filters").addEventListener("click", () => {
-      listFiltersOpen = !listFiltersOpen;
-      syncCrmDrawerStack("filters", listFiltersOpen);
-      const drawer = document.getElementById("list-filters-drawer");
-      if (drawer) drawer.classList.toggle("hidden", !listFiltersOpen);
-      renderFilterDropdowns();
-    });
+    {
+      const toggleFiltersBtn = document.getElementById("btn-toggle-filters");
+      let lpTimer = null;
+      let lpFired = false;
+      const cancelLp = () => {
+        if (lpTimer) {
+          clearTimeout(lpTimer);
+          lpTimer = null;
+        }
+      };
+      toggleFiltersBtn.addEventListener("pointerdown", () => {
+        lpFired = false;
+        const hasAny = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || listSortMode !== "sheet");
+        if (!hasAny) return;
+        cancelLp();
+        lpTimer = setTimeout(() => {
+          lpTimer = null;
+          lpFired = true;
+          const statusChanged = Boolean(listStatusFilter);
+          listStatusFilter = "";
+          listNicheFilter = "";
+          listChannelFilter = "";
+          listSortMode = "sheet";
+          closeFormDropdowns();
+          if (statusChanged) renderKpis();
+          renderFilterDropdowns();
+          renderList();
+          if (navigator.vibrate) try { navigator.vibrate(25); } catch (_e) {}
+          showGlobalToast("Filters cleared");
+        }, 480);
+      });
+      toggleFiltersBtn.addEventListener("pointerup", cancelLp);
+      toggleFiltersBtn.addEventListener("pointercancel", cancelLp);
+      toggleFiltersBtn.addEventListener("pointerleave", cancelLp);
+      toggleFiltersBtn.addEventListener("contextmenu", (e) => {
+        if (lpFired || lpTimer) e.preventDefault();
+      });
+      toggleFiltersBtn.addEventListener("click", () => {
+        if (lpFired) {
+          lpFired = false;
+          return;
+        }
+        listFiltersOpen = !listFiltersOpen;
+        syncCrmDrawerStack("filters", listFiltersOpen);
+        const drawer = document.getElementById("list-filters-drawer");
+        if (drawer) drawer.classList.toggle("hidden", !listFiltersOpen);
+        renderFilterDropdowns();
+      });
+    }
 
     filterStBtnEl.addEventListener("click", (e) => {
       e.stopPropagation();
