@@ -4875,11 +4875,11 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v410</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v411</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
-              <span style="color:#34d399; font-weight:600;">RLS &amp; Supabase Auth</span>
+              <span style="color:var(--sage); font-weight:600;">RLS &amp; Supabase Auth</span>
             </div>
             <button id="btn-settings-weekly-recap" type="button" class="mini-btn" style="margin-top:4px; width:100%; padding:8px 12px; font-size:0.78rem;">Weekly OS Recap</button>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
@@ -5524,7 +5524,7 @@
           toggleBtn.disabled = false;
           if (perm.display === "granted" && isNativeNotifsEnabled()) {
             badge.textContent = "Active";
-            badge.style.color = "#34d399";
+            badge.style.color = "var(--sage)";
             toggleBtn.textContent = "Disable Notifications";
             toggleBtn.classList.remove("active");
             if (testBtn) testBtn.classList.remove("hidden");
@@ -5568,7 +5568,7 @@
         const sub = await reg.pushManager.getSubscription();
         if (sub) {
           badge.textContent = "Active";
-          badge.style.color = "#34d399";
+          badge.style.color = "var(--sage)";
           toggleBtn.textContent = "Disable Notifications";
           toggleBtn.classList.remove("active");
           if (testBtn) testBtn.classList.remove("hidden");
@@ -5600,7 +5600,7 @@
           }
           setNativeNotifsEnabled(true);
           await syncNativeCallbackNotifications();
-          if (msgEl) { msgEl.textContent = "Native call-back notifications enabled!"; msgEl.style.color = "#34d399"; }
+          if (msgEl) { msgEl.textContent = "Native call-back notifications enabled!"; msgEl.style.color = "var(--sage)"; }
         } catch (_e) {
           if (msgEl) { msgEl.textContent = "Could not enable native notifications."; msgEl.style.color = "#fca5a5"; }
         }
@@ -5652,7 +5652,7 @@
       }
       if (msgEl) {
         msgEl.textContent = "Notifications enabled on this device!";
-        msgEl.style.color = "#34d399";
+        msgEl.style.color = "var(--sage)";
       }
       await refreshPushStatusUI();
     }
@@ -5707,7 +5707,7 @@
               schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
             }],
           });
-          if (msgEl) { msgEl.textContent = "Test notification sent! Check your notification shade."; msgEl.style.color = "#34d399"; }
+          if (msgEl) { msgEl.textContent = "Test notification sent! Check your notification shade."; msgEl.style.color = "var(--sage)"; }
         } catch (_e) {
           if (msgEl) { msgEl.textContent = "Could not schedule test notification."; msgEl.style.color = "#fca5a5"; }
         } finally {
@@ -5733,7 +5733,7 @@
         } else {
           if (msgEl) {
             msgEl.textContent = `Sent to ${data.sent || 0} device(s)!`;
-            msgEl.style.color = "#34d399";
+            msgEl.style.color = "var(--sage)";
           }
         }
       } catch (_e) {
@@ -5857,7 +5857,7 @@
       }
       if (badgeEl) {
         badgeEl.textContent = signedIn ? "Signed in" : "Not signed in";
-        badgeEl.style.color = signedIn ? "#34d399" : "var(--muted)";
+        badgeEl.style.color = signedIn ? "var(--sage)" : "var(--muted)";
       }
       const pMsg = document.getElementById("push-status-msg");
       if (pMsg) { delete pMsg.dataset.sticky; pMsg.textContent = ""; }
