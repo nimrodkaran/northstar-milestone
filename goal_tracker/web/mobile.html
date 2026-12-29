@@ -180,6 +180,50 @@
       border-color: #141412 !important;
       color: #ffffff !important;
     }
+    .active-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.1;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .active-filter-chip .afc-x {
+      font-size: 0.8rem;
+      opacity: 0.65;
+      line-height: 1;
+    }
+    .active-filter-chip.is-clear-all {
+      background: transparent;
+      border-style: dashed;
+      border-color: rgba(248, 113, 113, 0.45);
+      color: var(--red);
+    }
+    html.theme-light .active-filter-chip {
+      background: #f0efe9;
+      border-color: rgba(17, 17, 16, 0.16);
+      color: #141412;
+    }
+    html.theme-light .active-filter-chip.is-clear-all {
+      background: transparent;
+      border-color: rgba(220, 38, 38, 0.4);
+      color: #dc2626;
+    }
     html.theme-light .search-wrap input {
       background: #ffffff !important;
       border-color: rgba(17, 17, 16, 0.14) !important;
@@ -4699,6 +4743,7 @@
               </div>
             </div>
           </div>
+          <div id="active-filter-chips" class="active-filter-chips hidden"></div>
         </div>
         <div id="lead-list" class="lead-list"></div>
         <div id="lead-sheet" class="sheet-wrap hidden"></div>
@@ -4824,7 +4869,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v397</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v398</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8425,8 +8470,63 @@
         fBtn.classList.toggle("active", listFiltersOpen || activeCount > 0);
         fBtn.setAttribute("aria-expanded", listFiltersOpen ? "true" : "false");
       }
+      const afcEl = document.getElementById("active-filter-chips");
+      if (afcEl) {
+        const chips = [];
+        if (listStatusFilter) {
+          const stLabel = listStatusFilter === "__added_today__" ? "Added Today"
+            : listStatusFilter === "__overdue__" ? "Overdue"
+            : listStatusFilter === "__no_fu__" ? "No Follow-up"
+            : listStatusFilter;
+          chips.push(`<button type="button" class="active-filter-chip" data-clear-filter="status"><span>${esc(stLabel)}</span><span class="afc-x" aria-hidden="true">×</span></button>`);
+        }
+        if (listNicheFilter) {
+          chips.push(`<button type="button" class="active-filter-chip" data-clear-filter="niche"><span>${esc(listNicheFilter)}</span><span class="afc-x" aria-hidden="true">×</span></button>`);
+        }
+        if (listChannelFilter) {
+          chips.push(`<button type="button" class="active-filter-chip" data-clear-filter="channel">${channelLabelHtml(listChannelFilter)}<span class="afc-x" aria-hidden="true">×</span></button>`);
+        }
+        if (listSortMode !== "sheet") {
+          chips.push(`<button type="button" class="active-filter-chip" data-clear-filter="sort"><span>${esc(curSort.label)}</span><span class="afc-x" aria-hidden="true">×</span></button>`);
+        }
+        if (chips.length >= 2) {
+          chips.push(`<button type="button" class="active-filter-chip is-clear-all" data-clear-filter="all">Clear All</button>`);
+        }
+        afcEl.innerHTML = chips.join("");
+        afcEl.classList.toggle("hidden", chips.length === 0);
+      }
     }
     renderFilterDropdowns();
+
+    const activeFilterChipsEl = document.getElementById("active-filter-chips");
+    if (activeFilterChipsEl) {
+      activeFilterChipsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-clear-filter]");
+        if (!btn) return;
+        const kind = btn.getAttribute("data-clear-filter");
+        let statusChanged = false;
+        if (kind === "all") {
+          if (listStatusFilter) statusChanged = true;
+          listStatusFilter = "";
+          listNicheFilter = "";
+          listChannelFilter = "";
+          listSortMode = "sheet";
+        } else if (kind === "status") {
+          listStatusFilter = "";
+          statusChanged = true;
+        } else if (kind === "niche") {
+          listNicheFilter = "";
+        } else if (kind === "channel") {
+          listChannelFilter = "";
+        } else if (kind === "sort") {
+          listSortMode = "sheet";
+        }
+        closeFormDropdowns();
+        if (statusChanged) renderKpis();
+        renderFilterDropdowns();
+        renderList();
+      });
+    }
 
     document.getElementById("btn-toggle-filters").addEventListener("click", () => {
       listFiltersOpen = !listFiltersOpen;
