@@ -541,6 +541,18 @@
     html.theme-light .kpi-card [style*="color:#f472b6"],
     html.theme-light .kpi-card [style*="color: #f472b6"] { color: #be185d !important; }
     html.theme-light .kpi-card.kpi-muted { border-color: rgba(17, 17, 16, 0.14); background: rgba(17, 17, 16, 0.045); }
+    html.theme-light .ana-hero-card.purple { border-color: rgba(109, 40, 217, 0.32); background: rgba(139, 92, 246, 0.07); }
+    html.theme-light .ana-hero-card.blue { border-color: rgba(37, 99, 235, 0.32); background: rgba(59, 130, 246, 0.07); }
+    html.theme-light .ana-hero-card.amber { border-color: rgba(180, 83, 9, 0.35); background: rgba(245, 158, 11, 0.08); }
+    html.theme-light .ana-hero-card.sage { border-color: rgba(5, 150, 105, 0.32); background: rgba(16, 185, 129, 0.07); }
+    html.theme-light .ana-hero-card.purple .ana-hero-val { color: #6d28d9 !important; }
+    html.theme-light .ana-hero-card.blue .ana-hero-val { color: #2563eb !important; }
+    html.theme-light .ana-hero-card.amber .ana-hero-val { color: #b45309 !important; }
+    html.theme-light .funnel-fill.is-pink { background: #be185d !important; }
+    html.theme-light .funnel-fill.is-purple { background: #6d28d9 !important; }
+    html.theme-light .funnel-fill.is-blue { background: #2563eb !important; }
+    html.theme-light .funnel-fill.is-amber { background: #b45309 !important; }
+    html.theme-light .funnel-fill.is-sage { background: #059669 !important; }
     .os-hdr-subtabs { display: none; }
     body.os-module-active .os-hdr-subtabs { display: block; }
     .tabs.os-hdr-tabs-2 {
@@ -3936,6 +3948,9 @@
       gap: 3px;
     }
     .ana-hero-card.gold { border-color: var(--gold-border); background: rgba(245, 244, 240, 0.08); }
+    .ana-hero-card.purple { border-color: rgba(167, 139, 250, 0.38); background: rgba(167, 139, 250, 0.08); }
+    .ana-hero-card.blue { border-color: rgba(96, 165, 250, 0.38); background: rgba(96, 165, 250, 0.08); }
+    .ana-hero-card.amber { border-color: rgba(245, 158, 11, 0.38); background: rgba(245, 158, 11, 0.08); }
     .ana-hero-card.sage { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06); }
     .ana-hero-lbl {
       font-family: ui-monospace, monospace;
@@ -4824,7 +4839,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v400</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v401</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7699,11 +7714,11 @@
         .reduce((s, l) => s + Number(l.deal_value || 0), 0);
 
       const stages = [
-        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#a78bfa" },
-        { label: "Contacted", val: contacted.length, pctTxt: pct(contacted.length, total), w: barW(contacted.length, total), color: "var(--gold)" },
-        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contacted.length), w: barW(repliedPlus.length, contacted.length), color: "#60a5fa" },
-        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contacted.length), w: barW(bookedPlus.length, contacted.length), color: "#f59e0b" },
-        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contacted.length), w: barW(wonLeads.length, contacted.length), color: "var(--sage)" },
+        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#f472b6", cls: "is-pink" },
+        { label: "Contacted", val: contacted.length, pctTxt: pct(contacted.length, total), w: barW(contacted.length, total), color: "#a78bfa", cls: "is-purple" },
+        { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contacted.length), w: barW(repliedPlus.length, contacted.length), color: "#60a5fa", cls: "is-blue" },
+        { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contacted.length), w: barW(bookedPlus.length, contacted.length), color: "#f59e0b", cls: "is-amber" },
+        { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contacted.length), w: barW(wonLeads.length, contacted.length), color: "var(--sage)", cls: "is-sage" },
       ];
 
       const touchBuckets = [0, 1, 2, 3, 4].map((n) => {
@@ -7786,19 +7801,19 @@
 
       box.innerHTML = `
         <div class="ana-hero-grid">
-          <div class="ana-hero-card">
+          <div class="ana-hero-card purple">
             <div class="ana-hero-lbl">Contacted</div>
             <div class="ana-hero-val" style="color:#a78bfa;">${pct(contacted.length, total)}</div>
             <div class="ana-hero-sub">${contacted.length} of ${total} leads</div>
           </div>
-          <div class="ana-hero-card gold">
+          <div class="ana-hero-card blue">
             <div class="ana-hero-lbl">Reply Rate</div>
-            <div class="ana-hero-val" style="color:var(--gold);">${pct(repliedPlus.length, contacted.length)}</div>
+            <div class="ana-hero-val" style="color:#60a5fa;">${pct(repliedPlus.length, contacted.length)}</div>
             <div class="ana-hero-sub">${repliedPlus.length} replied · ${bookedPlus.length} booked+</div>
           </div>
-          <div class="ana-hero-card">
+          <div class="ana-hero-card amber">
             <div class="ana-hero-lbl">Open Pipeline</div>
-            <div class="ana-hero-val" style="color:#60a5fa;">$${Math.round(pipeVal).toLocaleString()}</div>
+            <div class="ana-hero-val" style="color:#fbbf24;">$${Math.round(pipeVal).toLocaleString()}</div>
             <div class="ana-hero-sub">${bookedPlus.length - wonLeads.length} booked · ${totalTouches} touches</div>
           </div>
           <div class="ana-hero-card sage">
@@ -7817,7 +7832,7 @@
             ${stages.map((st) => `
               <div class="funnel-row">
                 <div class="funnel-top"><span>${st.label}</span><span>${st.val} <span style="color:var(--muted);">(${st.pctTxt})</span></span></div>
-                <div class="funnel-track"><div class="funnel-fill" style="width:${st.w}%; background:${st.color};"></div></div>
+                <div class="funnel-track"><div class="funnel-fill ${st.cls || ""}" style="width:${st.w}%; background:${st.color};"></div></div>
               </div>`).join("")}
           </div>
         </div>
