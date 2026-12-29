@@ -8492,3 +8492,78 @@ tr:hover .sheet-pin-btn,
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* =========================================================
+   Desktop Dark-Mode Parity Polish (matches mobile dark mode)
+   ========================================================= */
+/* Solid white / black text active Problem Found chips */
+.lm-prob-chip.active,
+.lead-problem-chip.active,
+.card-inline-chips .btn-mini.active {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 700;
+}
+
+/* Solid white / black text active primary/save/toggle mini-buttons */
+.card-inline-actions .btn-mini.active,
+.btn-mini.btn-mini-solid,
+.btn-primary,
+.os-num-preset-btn.active {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+/* Pure white card headings & matched Notes/Problem box background */
+.eyebrow,
+.ana-sec-title,
+.lead-card-box-lbl {
+  color: #ffffff;
+}
+.lead-card-notes,
+.lead-card-problem {
+  background: var(--bg-inset) !important;
+}
+
+/* Bold Add Lead inputs */
+#lead-brand-input,
+#lead-contact-name-input,
+#lead-url-input,
+#lead-date-input,
+#lead-followup-input,
+#lead-deal-input {
+  font-weight: 700;
+}
+
+/* Crisp green checkboxes matching mobile */
+input[type="checkbox"]:checked {
+  accent-color: #059669;
+}
+
+/* High-contrast white toasts in dark mode */
+.toast-banner,
+.global-toast,
+#toast-banner {
+  background: #f5f4f0 !important;
+  color: #11110f !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Active Focus/Leads toolbar controls mirror */
+.dfocus-topbar .btn-mini.active,
+.leads-toolbar .btn-mini.active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+/* Matching dark-mode 6-dot drag handle hover */
+.dc-drag-handle:hover {
+  color: rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.06);
+}
+.dc-drag-handle:active {
+  cursor: grabbing !important;
+}
