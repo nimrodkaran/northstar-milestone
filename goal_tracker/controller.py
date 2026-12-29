@@ -662,8 +662,16 @@ class GoalController:
             if not isinstance(allowed, list):
                 allowed = []
             leads_list = [l.to_dict() for l in (self.leads_state.leads or [])]
-            info = detect_site_info(raw_url, allowed, leads=leads_list, fetch_metadata=True) if raw_url else {"niche": "", "brand": ""}
-            return {"ok": True, "scope": "lead_inline", "niche": info["niche"], "brand": info["brand"], "render": False}
+            info = detect_site_info(raw_url, allowed, leads=leads_list, fetch_metadata=True) if raw_url else {"niche": "", "brand": "", "has_footer_form": None, "esp": ""}
+            return {
+                "ok": True,
+                "scope": "lead_inline",
+                "niche": info.get("niche", ""),
+                "brand": info.get("brand", ""),
+                "has_footer_form": info.get("has_footer_form", None),
+                "esp": info.get("esp", ""),
+                "render": False,
+            }
 
         if action == "habit_toggle":
             day_str = str(payload.get("date", ""))

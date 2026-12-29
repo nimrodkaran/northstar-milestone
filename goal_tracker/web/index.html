@@ -191,10 +191,6 @@
           Set Daily Goal
         </button>
 
-        <button id="leads-script-btn" class="btn btn-secondary hidden" type="button">
-          Script
-        </button>
-
         <button id="leads-export-btn" class="btn btn-secondary hidden" type="button">
           Export CSV
         </button>
@@ -1515,10 +1511,11 @@
           <div class="lm-prob-chips">
             <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No signup popup">No popup</button>
             <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No incentive">No incentive</button>
-            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No welcome flow">No welcome</button>
             <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No footer form">No footer</button>
+            <button type="button" class="lm-prob-chip lead-problem-chip" data-problem="No welcome flow">No welcome</button>
             <button id="lead-modal-extra-prob-btn" type="button" class="lm-prob-chip" aria-expanded="false">+4 ▾</button>
           </div>
+          <div id="lead-audit-hint" class="hidden" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11.5px; color:rgba(255,255,255,0.65);"></div>
         </div>
 
         <details id="lead-more-details" class="lead-more-details lm-details">
@@ -1750,6 +1747,50 @@
         <div id="desktop-script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         <div id="desktop-script-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:48vh; padding-right:2px;"></div>
         <button id="desktop-script-add" class="btn btn-secondary" type="button" style="width:100%;">+ Add Card</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="desktop-sprint-setup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Start Call Sprint">
+    <div class="modal-card" style="max-width:360px; width:90vw;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">Start Call Sprint</h2>
+        <button id="dsprint-setup-close" class="btn btn-secondary" type="button" style="padding:4px 10px;">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="font-size:12.5px; color:rgba(255,255,255,0.6);">Tracks dials, connects, follow-ups, booked calls, and pace while you work in Focus mode.</div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;" id="dsprint-min-group">
+          <button type="button" class="btn btn-secondary" data-dsprint-min="15">15m</button>
+          <button type="button" class="btn btn-secondary" data-dsprint-min="30">30m</button>
+          <button type="button" class="btn btn-primary" data-dsprint-min="45">45m</button>
+          <button type="button" class="btn btn-secondary" data-dsprint-min="60">60m</button>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="dsprint-setup-cancel" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="dsprint-setup-start" class="btn btn-primary" type="button">Start Sprint</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="desktop-sprint-score-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sprint Scorecard">
+    <div class="modal-card" style="max-width:360px; width:90vw;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">Sprint Scorecard</h2>
+        <span id="dss-dur" style="font-family:ui-monospace,monospace; font-size:12px; font-weight:700; color:#34d399;">0m</span>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px;"><div style="font-size:10.5px; color:rgba(255,255,255,0.5); text-transform:uppercase;">Dials</div><div id="dss-dials" style="font-size:20px; font-weight:800;">0</div></div>
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px;"><div style="font-size:10.5px; color:rgba(255,255,255,0.5); text-transform:uppercase;">Connects</div><div id="dss-connects" style="font-size:20px; font-weight:800; color:#34d399;">0</div></div>
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px;"><div style="font-size:10.5px; color:rgba(255,255,255,0.5); text-transform:uppercase;">Follow-ups</div><div id="dss-fu" style="font-size:20px; font-weight:800;">0</div></div>
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px;"><div style="font-size:10.5px; color:rgba(255,255,255,0.5); text-transform:uppercase;">Booked</div><div id="dss-booked" style="font-size:20px; font-weight:800; color:#fbbf24;">0</div></div>
+        </div>
+        <div id="dss-pace" style="font-size:12px; color:rgba(255,255,255,0.6); text-align:center;">Pace: 0 dials/hr</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="dss-close" class="btn btn-secondary" type="button">Close</button>
+          <button id="dss-log" class="btn btn-primary" type="button">Log to Focus</button>
+        </div>
       </div>
     </div>
   </div>

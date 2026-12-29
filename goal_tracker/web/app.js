@@ -706,7 +706,6 @@
     els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
     if (els.focusSetGoalBtn) els.focusSetGoalBtn.classList.toggle("hidden", !isFocus);
-    if (els.leadsScriptBtn) els.leadsScriptBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsExportBtn) els.leadsExportBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsFloatBtn) els.leadsFloatBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsAddBtn) els.leadsAddBtn.classList.toggle("hidden", !isLeads);
@@ -1074,7 +1073,16 @@
         return va.localeCompare(vb) * mult;
       });
     } else {
-      filtered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+      if (!activeStVal && !leadsBucketFilter && leadsViewMode === "cards") {
+        const rank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4, "Called": 5, "Didn't Connect": 6, "Won": 7, "Lost": 8 };
+        filtered.sort((a, b) => {
+          const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
+          if (pb) return pb;
+          return (rank[a.status] ?? 9) - (rank[b.status] ?? 9);
+        });
+      } else {
+        filtered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+      }
     }
     document.querySelectorAll(".sortable-th").forEach((th) => {
       const f = th.getAttribute("data-sort");
@@ -1487,12 +1495,12 @@
         ? [
             { label: "No popup", full: "No signup popup" },
             { label: "No incentive", full: "No incentive" },
-            { label: "No welcome", full: "No welcome flow" },
             { label: "No footer", full: "No footer form" },
+            { label: "No welcome", full: "No welcome flow" },
+            { label: "Spam", full: "Landed in spam" },
+            { label: "Double opt-in", full: "Double opt-in" },
             { label: "Weak cart", full: "Weak abandoned cart" },
             { label: "No SMS", full: "No SMS" },
-            { label: "Double opt-in", full: "Double opt-in" },
-            { label: "Spam", full: "Landed in spam" },
           ]
         : [
             { label: "Left voicemail", full: "Left voicemail" },
@@ -1523,6 +1531,9 @@
           const idx = cur.findIndex((x) => x.toLowerCase() === c.full.toLowerCase());
           if (idx >= 0) cur.splice(idx, 1);
           else cur.push(c.full);
+          if (field === "problem_found") {
+            cur.sort((a, b) => desktopProblemOrderRank(a) - desktopProblemOrderRank(b));
+          }
           ta.value = cur.join(", ");
           syncInlineChips();
           ta.focus();
@@ -1794,7 +1805,7 @@
         <div class="lead-card-footer">
           <div class="lead-card-footer-btns">
             ${touches >= 4 && (l.status === "Called" || l.status === "Didn't Connect" || l.status === "Follow-up") ? `<button class="btn-mini btn-mini-danger" type="button" data-lead-mark-lost="${escapeHtml(l.id)}" title="Max 4 touches reached — mark Lost">Mark Lost</button>` : ""}
-            ${(l.status === "To Call" || primaryLabel === "Done Today") ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
+            ${primaryLabel === "Done Today" ? `<button class="btn-mini" type="button" data-lead-called="${escapeHtml(l.id)}">${primaryLabel}</button>` : ""}
             <button class="btn-mini" type="button" data-lead-send-phone="${escapeHtml(l.id)}" title="Send call-back notification to phone">To Phone</button>
             <button class="btn-mini" type="button" data-copy-lead-summary="${escapeHtml(l.id)}">Copy</button>
             <button class="btn-mini" type="button" data-lead-edit="${escapeHtml(l.id)}">Edit</button>
@@ -1817,33 +1828,56 @@
       }
     }
 
-    // 2b. Desktop Focus Mode (To Call due today/earlier FIRST, then Follow-ups due today/overdue)
+    // 2b. Desktop Focus Mode (segmented Due | All, priority order, « First, Script, Sprint)
     const focusEl = document.getElementById("leads-view-focus");
     if (focusEl) {
       const todayIsoStr = dash.today_str || localIsoDate(0);
+      const dueRank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4 };
+      const allRank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4, "Called": 5, "Didn't Connect": 6, "Won": 7, "Lost": 8 };
       const getFocusQueue = (list) => {
         const ordered = desktopFocusShowAll
-          ? list.slice()
-          : (() => {
-              const toCallList = [];
-              const fuList = [];
-              list.forEach((l) => {
-                if (l.status === "Won" || l.status === "Lost") return;
-                const dc = String(l.date_contacted || "").slice(0, 10);
-                const fu = String(l.follow_up_date || "").slice(0, 10);
-                if (l.status === "To Call" && (!dc || dc <= todayIsoStr)) {
-                  toCallList.push(l);
-                } else if (fu && fu <= todayIsoStr) {
-                  fuList.push(l);
-                }
-              });
-              return [...toCallList, ...fuList];
-            })();
-        ordered.sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+          ? list.slice().sort((a, b) => {
+              const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
+              if (pb) return pb;
+              return (allRank[a.status] ?? 9) - (allRank[b.status] ?? 9);
+            })
+          : list.filter((l) => {
+              if (l.status === "Won" || l.status === "Lost") return false;
+              const dc = String(l.date_contacted || "").slice(0, 10);
+              const fu = String(l.follow_up_date || "").slice(0, 10);
+              if (l.status === "Booked" || l.status === "Replied") return !fu || fu <= todayIsoStr;
+              if (l.status === "To Call" && (!dc || dc <= todayIsoStr)) return true;
+              if (l.status === "Follow-up" && fu && fu <= todayIsoStr) return true;
+              return Boolean(fu && fu <= todayIsoStr);
+            }).sort((a, b) => {
+              const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
+              if (pb) return pb;
+              return (dueRank[a.status] ?? 9) - (dueRank[b.status] ?? 9);
+            });
         return ordered;
       };
       const baseList = getFilteredLeads();
       const queue = getFocusQueue(baseList);
+      const renderSprintBar = () => {
+        if (!window._dSprint || !window._dSprint.active) return "";
+        const s = window._dSprint;
+        const rem = Math.max(0, Math.floor((s.endMs - Date.now()) / 1000));
+        const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+        const ss = String(rem % 60).padStart(2, "0");
+        const elapsedHrs = Math.max(1 / 60, (Date.now() - s.startMs) / 3600000);
+        const pace = Math.round(s.dials / elapsedHrs);
+        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 11px; border-radius:10px; border:1px solid rgba(52,211,153,0.35); background:rgba(52,211,153,0.08); font-size:12px;">
+          <div style="display:flex; align-items:center; gap:10px; color:rgba(255,255,255,0.75);">
+            <span id="dfocus-sprint-clock" style="font-family:ui-monospace,monospace; font-weight:800; color:#34d399;">${mm}:${ss}</span>
+            <span><b style="color:#fff;">${s.dials}</b> dials</span>
+            <span><b style="color:#fff;">${s.connects}</b> conn</span>
+            <span><b style="color:#fff;">${s.followups}</b> fu</span>
+            <span><b style="color:#fff;">${s.booked}</b> bk</span>
+            <span>${pace}/hr</span>
+          </div>
+          <button type="button" class="btn-mini" id="dfocus-sprint-end-btn">End</button>
+        </div>`;
+      };
       if (!queue.length) {
         desktopFocusLeadId = null;
         desktopFocusLastIdx = 0;
@@ -1852,17 +1886,26 @@
             <div class="dfocus-topbar">
               <div class="dfocus-top-group">
                 <span class="dfocus-count-pill">0 / 0</span>
-                <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-scope-btn">${desktopFocusShowAll ? "All Leads" : "Due &amp; To Call"}</button>
+                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-due-btn" style="padding:3px 9px;">Due</button>
+                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "active" : ""}" id="dfocus-all-btn" style="padding:3px 9px;">All</button>
+                </div>
               </div>
               <div class="dfocus-top-group">
+                <button type="button" class="btn-mini" disabled style="opacity:0.4;">« First</button>
                 <button type="button" class="btn-mini" disabled style="opacity:0.4;">‹ Prev</button>
                 <button type="button" class="btn-mini" disabled style="opacity:0.4;">Next ›</button>
               </div>
             </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" class="btn-mini" id="dfocus-script-btn" style="width:100%; padding:6px 10px;">Script</button>
+              <button type="button" class="btn-mini ${window._dSprint && window._dSprint.active ? "active" : ""}" id="dfocus-sprint-btn" style="width:100%; padding:6px 10px;">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
+            </div>
+            ${renderSprintBar()}
             <div class="dfocus-empty">
               <div style="font-size:1.6rem;">🎉</div>
               <div style="font-weight:700; font-size:1.05rem;">All caught up for today!</div>
-              <div style="font-size:0.84rem; color:var(--text-muted);">No To Call or Follow-up leads due right now.</div>
+              <div style="font-size:0.84rem; color:var(--text-muted);">No Booked, Replied, To Call, or Follow-up leads due right now.</div>
               ${baseList.length ? `<button type="button" class="btn-mini active" id="dfocus-browse-all-btn" style="margin-top:4px; padding:7px 14px;">Browse All ${baseList.length} Leads</button>` : ""}
             </div>
           </div>`;
@@ -1879,13 +1922,22 @@
             <div class="dfocus-topbar">
               <div class="dfocus-top-group">
                 <span class="dfocus-count-pill">${idx + 1} / ${queue.length}</span>
-                <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-scope-btn">${desktopFocusShowAll ? "All Leads" : "Due &amp; To Call"}</button>
+                <div style="display:inline-flex; gap:2px; padding:2px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "" : "active"}" id="dfocus-due-btn" style="padding:3px 9px;">Due</button>
+                  <button type="button" class="btn-mini ${desktopFocusShowAll ? "active" : ""}" id="dfocus-all-btn" style="padding:3px 9px;">All</button>
+                </div>
               </div>
               <div class="dfocus-top-group">
+                <button type="button" class="btn-mini" id="dfocus-first-btn" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ""}>« First</button>
                 <button type="button" class="btn-mini" id="dfocus-prev-btn" ${idx <= 0 ? 'disabled style="opacity:0.4;"' : ""}>‹ Prev</button>
-                <button type="button" class="btn-mini" id="dfocus-next-btn" ${queue.length <= 1 ? 'disabled style="opacity:0.4;"' : ""}>Next ›</button>
+                <button type="button" class="btn-mini" id="dfocus-next-btn" ${idx >= queue.length - 1 ? 'disabled style="opacity:0.4;"' : ""}>Next ›</button>
               </div>
             </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" class="btn-mini" id="dfocus-script-btn" style="width:100%; padding:6px 10px;">Script</button>
+              <button type="button" class="btn-mini ${window._dSprint && window._dSprint.active ? "active" : ""}" id="dfocus-sprint-btn" style="width:100%; padding:6px 10px;">${window._dSprint && window._dSprint.active ? "Sprint ●" : "Sprint"}</button>
+            </div>
+            ${renderSprintBar()}
             <div class="dfocus-progress"><div class="dfocus-progress-fill" style="width:${pct}%;"></div></div>
             ${cardHtml}
             <div class="dfocus-dock">
@@ -1899,41 +1951,77 @@
       if (!focusEl.dataset.bound) {
         focusEl.dataset.bound = "1";
         focusEl.addEventListener("click", (ev) => {
-          if (ev.target.closest("#dfocus-scope-btn") || ev.target.closest("#dfocus-browse-all-btn")) {
-            desktopFocusShowAll = Boolean(ev.target.closest("#dfocus-browse-all-btn")) ? true : !desktopFocusShowAll;
+          if (ev.target.closest("#dfocus-due-btn")) {
+            desktopFocusShowAll = false;
             desktopFocusLeadId = null;
             desktopFocusLastIdx = 0;
             renderLeads(currentLeadsDash);
             return;
           }
+          if (ev.target.closest("#dfocus-all-btn") || ev.target.closest("#dfocus-browse-all-btn")) {
+            desktopFocusShowAll = true;
+            desktopFocusLeadId = null;
+            desktopFocusLastIdx = 0;
+            renderLeads(currentLeadsDash);
+            return;
+          }
+          if (ev.target.closest("#dfocus-script-btn")) {
+            if (typeof window.openDesktopScriptForLead === "function") {
+              window.openDesktopScriptForLead(desktopFocusLeadId || "");
+            }
+            return;
+          }
+          if (ev.target.closest("#dfocus-sprint-btn")) {
+            if (window._dSprint && window._dSprint.active) window.endDesktopSprint();
+            else document.getElementById("desktop-sprint-setup-modal")?.classList.remove("hidden");
+            return;
+          }
+          if (ev.target.closest("#dfocus-sprint-end-btn")) {
+            if (typeof window.endDesktopSprint === "function") window.endDesktopSprint();
+            return;
+          }
           const tStr = (currentLeadsDash && currentLeadsDash.today_str) || localIsoDate(0);
           const curBase = getFilteredLeads();
-          const qNow = (desktopFocusShowAll ? curBase.slice() : (() => {
-            const tc = [];
-            const fu = [];
-            curBase.forEach((l) => {
-              if (l.status === "Won" || l.status === "Lost") return;
-              const dc = String(l.date_contacted || "").slice(0, 10);
-              const f = String(l.follow_up_date || "").slice(0, 10);
-              if (l.status === "To Call" && (!dc || dc <= tStr)) tc.push(l);
-              else if (f && f <= tStr) fu.push(l);
-            });
-            return [...tc, ...fu];
-          })()).sort((a, b) => (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0));
+          const dRank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4 };
+          const aRank = { "Booked": 1, "Replied": 2, "To Call": 3, "Follow-up": 4, "Called": 5, "Didn't Connect": 6, "Won": 7, "Lost": 8 };
+          const qNow = desktopFocusShowAll
+            ? curBase.slice().sort((a, b) => {
+                const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
+                if (pb) return pb;
+                return (aRank[a.status] ?? 9) - (aRank[b.status] ?? 9);
+              })
+            : curBase.filter((l) => {
+                if (l.status === "Won" || l.status === "Lost") return false;
+                const dc = String(l.date_contacted || "").slice(0, 10);
+                const f = String(l.follow_up_date || "").slice(0, 10);
+                if (l.status === "Booked" || l.status === "Replied") return !f || f <= tStr;
+                if (l.status === "To Call" && (!dc || dc <= tStr)) return true;
+                if (l.status === "Follow-up" && f && f <= tStr) return true;
+                return Boolean(f && f <= tStr);
+              }).sort((a, b) => {
+                const pb = (Boolean(b.pinned) ? 1 : 0) - (Boolean(a.pinned) ? 1 : 0);
+                if (pb) return pb;
+                return (dRank[a.status] ?? 9) - (dRank[b.status] ?? 9);
+              });
           if (!qNow.length) return;
           let i = desktopFocusLeadId ? qNow.findIndex((x) => x.id === desktopFocusLeadId) : 0;
           if (i < 0) i = Math.max(0, Math.min(desktopFocusLastIdx, qNow.length - 1));
           const lead = qNow[i];
+          if (ev.target.closest("#dfocus-first-btn")) {
+            desktopFocusLeadId = qNow[0].id;
+            desktopFocusLastIdx = 0;
+            renderLeads(currentLeadsDash);
+            return;
+          }
           if (ev.target.closest("#dfocus-prev-btn") && i > 0) {
             desktopFocusLeadId = qNow[i - 1].id;
             desktopFocusLastIdx = i - 1;
             renderLeads(currentLeadsDash);
             return;
           }
-          if (ev.target.closest("#dfocus-next-btn") && qNow.length > 1) {
-            const ni = (i + 1) % qNow.length;
-            desktopFocusLeadId = qNow[ni].id;
-            desktopFocusLastIdx = ni;
+          if (ev.target.closest("#dfocus-next-btn") && i < qNow.length - 1) {
+            desktopFocusLeadId = qNow[i + 1].id;
+            desktopFocusLastIdx = i + 1;
             renderLeads(currentLeadsDash);
             return;
           }
@@ -1949,6 +2037,11 @@
             const nextStatus = statusMap[act];
             if (nextStatus) {
               desktopFocusLastIdx = i;
+              if (window._dSprint && window._dSprint.active) {
+                window._dSprint.dials += 1;
+                if (["Replied", "Booked", "Won"].includes(nextStatus)) window._dSprint.connects += 1;
+                if (nextStatus === "Booked") window._dSprint.booked += 1;
+              }
               postAction({
                 action: "lead_update",
                 id: lead.id,
@@ -2021,8 +2114,8 @@
         .reduce((s, l) => s + Number(l.deal_value || 0), 0);
 
       const stages = [
-        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#a78bfa" },
-        { label: "Contacted", val: contactedLeads.length, pctTxt: pct(contactedLeads.length, total), w: barW(contactedLeads.length, total), color: "var(--gold)" },
+        { label: "Total Leads", val: total, pctTxt: "100%", w: total > 0 ? 100 : 0, color: "#f472b6" },
+        { label: "Contacted", val: contactedLeads.length, pctTxt: pct(contactedLeads.length, total), w: barW(contactedLeads.length, total), color: "#a78bfa" },
         { label: "Replied+", val: repliedPlus.length, pctTxt: pct(repliedPlus.length, contactedLeads.length), w: barW(repliedPlus.length, contactedLeads.length), color: "#60a5fa" },
         { label: "Booked+", val: bookedPlus.length, pctTxt: pct(bookedPlus.length, contactedLeads.length), w: barW(bookedPlus.length, contactedLeads.length), color: "#f59e0b" },
         { label: "Won", val: wonLeads.length, pctTxt: pct(wonLeads.length, contactedLeads.length), w: barW(wonLeads.length, contactedLeads.length), color: "var(--sage)" },
@@ -2108,19 +2201,19 @@
 
       analyticsEl.innerHTML = `
         <div class="ana-hero-grid">
-          <div class="ana-hero-card">
+          <div class="ana-hero-card" style="border-color:rgba(167,139,250,0.38); background:rgba(167,139,250,0.08);">
             <div class="ana-hero-lbl">Contacted</div>
             <div class="ana-hero-val" style="color:#a78bfa;">${pct(contactedLeads.length, total)}</div>
             <div class="ana-hero-sub">${contactedLeads.length} of ${total} leads</div>
           </div>
-          <div class="ana-hero-card gold">
+          <div class="ana-hero-card" style="border-color:rgba(96,165,250,0.38); background:rgba(96,165,250,0.08);">
             <div class="ana-hero-lbl">Reply Rate</div>
-            <div class="ana-hero-val" style="color:var(--gold);">${pct(repliedPlus.length, contactedLeads.length)}</div>
+            <div class="ana-hero-val" style="color:#60a5fa;">${pct(repliedPlus.length, contactedLeads.length)}</div>
             <div class="ana-hero-sub">${repliedPlus.length} replied · ${bookedPlus.length} booked+</div>
           </div>
-          <div class="ana-hero-card">
+          <div class="ana-hero-card" style="border-color:rgba(245,158,11,0.38); background:rgba(245,158,11,0.08);">
             <div class="ana-hero-lbl">Open Pipeline</div>
-            <div class="ana-hero-val" style="color:#60a5fa;">$${Math.round(pipeVal).toLocaleString()}</div>
+            <div class="ana-hero-val" style="color:#fbbf24;">$${Math.round(pipeVal).toLocaleString()}</div>
             <div class="ana-hero-sub">${bookedPlus.length - wonLeads.length} booked · ${totalTouches} touches</div>
           </div>
           <div class="ana-hero-card sage">
@@ -3495,7 +3588,17 @@
     "Facebook": '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1877F2"/><path fill="#fff" d="M15.4 12.8l.4-2.7h-2.6V8.4c0-.7.4-1.4 1.5-1.4h1.2V4.7s-1.1-.2-2.1-.2c-2.1 0-3.5 1.3-3.5 3.6v2H8v2.7h2.3v6.5h2.9v-6.5h2.2z"/></svg>',
     "Other": '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
   };
-  const DESKTOP_EXTRA_PROBLEMS = ["No SMS", "Weak abandoned cart", "Double opt-in", "Landed in spam"];
+  function desktopProblemOrderRank(text) {
+    const s = String(text || "").toLowerCase();
+    if (/pop[\s-]?up/.test(s)) return 0;
+    if (/incentive/.test(s)) return 1;
+    if (/footer/.test(s)) return 2;
+    if (/spam/.test(s)) return 3;
+    if (/double[\s-]?opt/.test(s)) return 4;
+    if (/welcome/.test(s)) return 5;
+    return 100;
+  }
+  const DESKTOP_EXTRA_PROBLEMS = ["Landed in spam", "Double opt-in", "Weak abandoned cart", "No SMS"];
   const DESKTOP_STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
 
   function updateModalChannelBtn() {
@@ -3686,6 +3789,30 @@
             brandInp.value = foundBrand;
             brandInp.dataset.autoBrand = foundBrand;
           }
+        }
+        const hintEl = document.getElementById("lead-audit-hint");
+        const pills = [];
+        if (res && res.has_footer_form === false) {
+          const pInp = document.getElementById("lead-problem-input");
+          if (pInp) {
+            const parts = pInp.value.split(",").map((s) => s.trim()).filter(Boolean);
+            if (!parts.some((x) => /footer/i.test(x))) {
+              parts.push("No footer form");
+              parts.sort((a, b) => desktopProblemOrderRank(a) - desktopProblemOrderRank(b));
+              pInp.value = parts.join(", ");
+              syncProblemChipStates();
+            }
+          }
+          pills.push('<span style="padding:2px 8px; border-radius:999px; border:1px solid rgba(245,158,11,0.35); background:rgba(245,158,11,0.08); color:#fbbf24; font-weight:600;">No footer form detected</span>');
+        } else if (res && res.has_footer_form === true) {
+          pills.push('<span style="padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04);">Footer form found</span>');
+        }
+        if (res && res.esp) {
+          pills.push(`<span style="padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04);">ESP: ${escapeHtml(res.esp)}</span>`);
+        }
+        if (hintEl) {
+          hintEl.innerHTML = pills.join("");
+          hintEl.classList.toggle("hidden", pills.length === 0);
         }
       } catch (_err) {}
     }, 450);
@@ -4001,6 +4128,7 @@
         } else {
           parts.push(val);
         }
+        parts.sort((a, b) => desktopProblemOrderRank(a) - desktopProblemOrderRank(b));
         inp.value = parts.join(", ");
         syncProblemChipStates();
       }
@@ -5248,6 +5376,7 @@
     els.leadsExportBtn.addEventListener("click", () => {
       if (!currentLeadsDash || !currentLeadsDash.leads) return;
       const exportList = getFilteredLeads();
+      if (!window.confirm(`Download CSV of ${exportList.length} CRM leads?`)) return;
       const cols = ["brand_name", "contact_name", "website_url", "niche", "channel", "contact_info", "country", "date_contacted", "problem_found", "status", "touch_count", "follow_up_date", "deal_value", "last_outcome", "notes"];
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const csv = [cols.join(","), ...exportList.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
@@ -7569,15 +7698,114 @@
   }
 
   const dScriptModal = document.getElementById("desktop-script-modal");
+  window.openDesktopScriptForLead = (leadId) => {
+    if (!dScriptModal) return;
+    dScriptData = null;
+    dScriptEditIdx = -1;
+    dScriptPick = -1;
+    renderDesktopScriptModal();
+    const selEl = document.getElementById("desktop-script-lead-sel");
+    if (selEl && leadId) {
+      selEl.value = leadId;
+      renderDesktopScriptModal();
+    }
+    dScriptModal.classList.remove("hidden");
+  };
   if (els.leadsScriptBtn && dScriptModal) {
     els.leadsScriptBtn.addEventListener("click", () => {
-      dScriptData = null; // Refresh from latest synced state
-      dScriptEditIdx = -1;
-      dScriptPick = -1;
-      renderDesktopScriptModal();
-      dScriptModal.classList.remove("hidden");
+      window.openDesktopScriptForLead(desktopFocusLeadId || "");
     });
   }
+
+  // Desktop Call Sprint Setup + Scorecard
+  let dSprintMin = 45;
+  let dSprintTick = null;
+  let dLastSprint = null;
+  window._dSprint = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("northstar_dsprint_v1") || "null");
+      if (s && s.active && Number(s.endMs) > Date.now()) return s;
+    } catch (_e) {}
+    return null;
+  })();
+  function saveDesktopSprint() {
+    try {
+      if (window._dSprint) localStorage.setItem("northstar_dsprint_v1", JSON.stringify(window._dSprint));
+      else localStorage.removeItem("northstar_dsprint_v1");
+    } catch (_e) {}
+  }
+  function startDesktopSprintTick() {
+    if (dSprintTick) clearInterval(dSprintTick);
+    if (!window._dSprint || !window._dSprint.active) return;
+    dSprintTick = setInterval(() => {
+      if (!window._dSprint || !window._dSprint.active) {
+        clearInterval(dSprintTick);
+        dSprintTick = null;
+        return;
+      }
+      const rem = window._dSprint.endMs - Date.now();
+      if (rem <= 0) {
+        window.endDesktopSprint();
+        return;
+      }
+      const sec = Math.max(0, Math.floor(rem / 1000));
+      const cl = document.getElementById("dfocus-sprint-clock");
+      if (cl) cl.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    }, 1000);
+  }
+  window.endDesktopSprint = () => {
+    if (dSprintTick) { clearInterval(dSprintTick); dSprintTick = null; }
+    if (!window._dSprint) return;
+    const s = window._dSprint;
+    const elapsedMin = Math.max(1, Math.round((Math.min(Date.now(), s.endMs) - s.startMs) / 60000));
+    const pace = Math.round((s.dials / Math.max(1, elapsedMin)) * 60);
+    dLastSprint = { ...s, elapsedMin, pace };
+    window._dSprint = null;
+    saveDesktopSprint();
+    const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setT("dss-dur", `${elapsedMin}m`);
+    setT("dss-dials", s.dials);
+    setT("dss-connects", s.connects);
+    setT("dss-fu", s.followups);
+    setT("dss-booked", s.booked);
+    setT("dss-pace", `Pace: ${pace} dials/hr`);
+    document.getElementById("desktop-sprint-score-modal")?.classList.remove("hidden");
+    renderLeads(currentLeadsDash);
+  };
+  document.querySelectorAll("[data-dsprint-min]").forEach((b) => {
+    b.addEventListener("click", () => {
+      dSprintMin = Number(b.getAttribute("data-dsprint-min") || 45);
+      document.querySelectorAll("[data-dsprint-min]").forEach((x) => {
+        x.classList.toggle("btn-primary", x === b);
+        x.classList.toggle("btn-secondary", x !== b);
+      });
+    });
+  });
+  document.getElementById("dsprint-setup-close")?.addEventListener("click", () => document.getElementById("desktop-sprint-setup-modal")?.classList.add("hidden"));
+  document.getElementById("dsprint-setup-cancel")?.addEventListener("click", () => document.getElementById("desktop-sprint-setup-modal")?.classList.add("hidden"));
+  document.getElementById("dsprint-setup-start")?.addEventListener("click", () => {
+    const now = Date.now();
+    window._dSprint = { active: true, startMs: now, endMs: now + dSprintMin * 60000, dials: 0, connects: 0, followups: 0, booked: 0 };
+    saveDesktopSprint();
+    document.getElementById("desktop-sprint-setup-modal")?.classList.add("hidden");
+    startDesktopSprintTick();
+    renderLeads(currentLeadsDash);
+  });
+  document.getElementById("dss-close")?.addEventListener("click", () => document.getElementById("desktop-sprint-score-modal")?.classList.add("hidden"));
+  document.getElementById("dss-log")?.addEventListener("click", () => {
+    if (!dLastSprint) return;
+    const sp = dLastSprint;
+    dLastSprint = null;
+    document.getElementById("desktop-sprint-score-modal")?.classList.add("hidden");
+    postAction({
+      action: "focus_log_session",
+      duration_seconds: Math.round(sp.elapsedMin * 60),
+      task_name: `Call Sprint (${sp.dials} dials, ${sp.booked} booked)`,
+      category: "Outreach",
+      mode: "timer",
+    });
+  });
+  if (window._dSprint && window._dSprint.active) startDesktopSprintTick();
   document.getElementById("desktop-script-close")?.addEventListener("click", () => {
     dScriptModal?.classList.add("hidden");
   });

@@ -74,6 +74,7 @@ _STOP_WORDS = {
 }
 
 _META_CACHE: dict[str, tuple[str, str, str]] = {}
+_AUDIT_CACHE: dict[str, tuple[Optional[bool], str]] = {}
 
 
 def normalize_url(raw_url: str) -> str:
@@ -176,15 +177,16 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str, s
             if ctype and "html" not in ctype and "xml" not in ctype:
                 _META_CACHE[host] = ("", "", "")
                 return ("", "", "")
-            raw = resp.read(65536).decode("utf-8", errors="ignore")
-        m_title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
+            raw = resp.read(524288).decode("utf-8", errors="ignore")
+        head_raw = raw[:65536]
+        m_title = re.search(r"<title[^>]*>(.*?)</title>", head_raw, re.IGNORECASE | re.DOTALL)
         if m_title:
             title = html.unescape(re.sub(r"\s+", " ", m_title.group(1))).strip()
         for pat in (
             r'<meta[^>]+property=["\']og:site_name["\'][^>]+content=["\']([^"\']+)["\']',
             r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:site_name["\']',
         ):
-            m_sn = re.search(pat, raw, re.IGNORECASE | re.DOTALL)
+            m_sn = re.search(pat, head_raw, re.IGNORECASE | re.DOTALL)
             if m_sn:
                 site_name = html.unescape(re.sub(r"\s+", " ", m_sn.group(1))).strip()
                 break
@@ -194,10 +196,37 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str, s
             r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
             r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description["\']',
         ):
-            m_desc = re.search(pat, raw, re.IGNORECASE | re.DOTALL)
+            m_desc = re.search(pat, head_raw, re.IGNORECASE | re.DOTALL)
             if m_desc:
                 desc = html.unescape(re.sub(r"\s+", " ", m_desc.group(1))).strip()
                 break
+        # Check footer newsletter form + informational ESP (never assumes popup presence)
+        has_footer_form: Optional[bool] = None
+        footers = re.findall(r"<footer\b[^>]*>.*?</footer>", raw, re.IGNORECASE | re.DOTALL)
+        if footers:
+            joined = "\n".join(footers)
+            if re.search(r'<input[^>]+type=["\']email["\']', joined, re.IGNORECASE):
+                has_footer_form = True
+            elif re.search(r'<input[^>]+(?:name|id|placeholder|aria-label)=["\'][^"\']*(?:email|e-mail|newsletter|subscribe)[^"\']*["\']', joined, re.IGNORECASE):
+                has_footer_form = True
+            else:
+                has_footer_form = False
+                for form_html in re.findall(r"<form\b.*?</form>", joined, re.IGNORECASE | re.DOTALL):
+                    if re.search(r'action=["\'][^"\']*\/search', form_html, re.IGNORECASE):
+                        continue
+                    if re.search(r"(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up|contact\[email\]|contact_email)", form_html, re.IGNORECASE):
+                        has_footer_form = True
+                        break
+        esp = ""
+        if re.search(r"klaviyo\.com|static\.klaviyo|_learnq", raw, re.IGNORECASE):
+            esp = "Klaviyo"
+        elif re.search(r"omnisend\.com|omnisnippet", raw, re.IGNORECASE):
+            esp = "Omnisend"
+        elif re.search(r"privy\.com|widget\.privy", raw, re.IGNORECASE):
+            esp = "Privy"
+        elif re.search(r"attn\.tv|attentivemobile\.com", raw, re.IGNORECASE):
+            esp = "Attentive"
+        _AUDIT_CACHE[host] = (has_footer_form, esp)
     except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         pass
     result = (title[:300], desc[:500], site_name[:120])
@@ -295,9 +324,18 @@ def detect_site_info(
             "brand": "",
         }
     title, desc, site_name = fetch_site_metadata(raw_url)
+    host = ""
+    try:
+        norm = raw_url.strip() if re.match(r"^https?://", raw_url.strip(), re.I) else f"https://{raw_url.strip()}"
+        host = (urllib.parse.urlparse(norm).hostname or "").lower().removeprefix("www.")
+    except Exception:
+        host = ""
+    has_footer_form, esp = _AUDIT_CACHE.get(host, (None, ""))
     return {
         "niche": match_niche_from_text(raw_url, title, desc, allowed_niches, leads=leads),
         "brand": extract_brand_name(raw_url, site_name, title),
+        "has_footer_form": has_footer_form,
+        "esp": esp,
     }
 
 
