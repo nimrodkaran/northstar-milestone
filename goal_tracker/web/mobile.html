@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v387</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v388</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8576,7 +8576,27 @@
     });
     updateViewToggleUI();
 
-    function sortFocusQueue(list) {
+    function sortFocusQueue(list, useAllOrder = false) {
+      if (useAllOrder) {
+        const rank = {
+          "Booked": 1,
+          "Replied": 2,
+          "To Call": 3,
+          "Follow-up": 4,
+          "Called": 5,
+          "Didn't Connect": 6,
+          "Won": 7,
+          "Lost": 8,
+        };
+        return list.slice().sort((a, b) => {
+          const pa = Boolean(a.pinned) ? 0 : 1;
+          const pb = Boolean(b.pinned) ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          const ra = rank[a.status] || 9;
+          const rb = rank[b.status] || 9;
+          return ra - rb;
+        });
+      }
       const toCall = [];
       const followUps = [];
       const rest = [];
@@ -8593,7 +8613,7 @@
     function getFocusQueue(allFiltered, today) {
       const qVal = (document.getElementById("q-search")?.value || "").trim();
       if (focusShowAll || qVal || ["Lost", "Didn't Connect", "Replied", "Booked", "Won", "Called"].includes(listStatusFilter)) {
-        return sortFocusQueue(allFiltered);
+        return sortFocusQueue(allFiltered, focusShowAll);
       }
       const due = allFiltered.filter((l) => {
         if (l.status === "To Call") {
