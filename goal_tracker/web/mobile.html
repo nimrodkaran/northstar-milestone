@@ -151,6 +151,115 @@
       border-color: rgba(5, 150, 105, 0.42) !important;
       color: #059669 !important;
     }
+    .f-audit-hint {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .f-audit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--inset);
+      font-weight: 600;
+    }
+    .f-audit-pill.is-warn {
+      color: #d97706;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .focus-sprint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    html.theme-light .focus-sprint-bar {
+      border-color: rgba(5, 150, 105, 0.35);
+      background: rgba(5, 150, 105, 0.08);
+    }
+    .focus-sprint-timer {
+      font-family: ui-monospace, monospace;
+      font-weight: 800;
+      color: var(--sage);
+      font-variant-numeric: tabular-nums;
+    }
+    .focus-sprint-stats {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .focus-sprint-stats b {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .script-card {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .script-card input,
+    .script-card textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+    .script-card input { font-weight: 700; }
+    .script-card textarea { min-height: 62px; resize: vertical; line-height: 1.35; }
+    .sprint-score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .sprint-score-box {
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sprint-score-lbl {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .sprint-score-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
     html.theme-light .mini-btn.active {
       background: #141412;
       border-color: #141412;
@@ -4646,6 +4755,7 @@
               <label for="f-problem">Problem Found *</label>
               <textarea id="f-problem" rows="1" required autocomplete="off"></textarea>
               <div id="f-prob-chips" class="prob-chips-row"></div>
+              <div id="f-audit-hint" class="f-audit-hint hidden"></div>
             </div>
 
             <details id="more-fields" class="details-box">
@@ -4882,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v414</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v415</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -4923,6 +5033,61 @@
       <span>Focus</span>
     </button>
   </nav>
+
+  <div id="sprint-setup-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Start Call Sprint" style="z-index:186;">
+    <div class="os-num-card" style="max-width:340px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="os-num-title">Start Call Sprint</div>
+        <button id="sprint-setup-close" type="button" class="mini-btn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div style="font-size:0.78rem; color:var(--muted);">Silently tracks dials, connects, follow-ups, booked calls, and pace while you work in Focus mode.</div>
+      <div class="os-num-presets" style="margin-top:4px;">
+        <button type="button" class="os-num-preset-btn" data-sprint-min="15">15m</button>
+        <button type="button" class="os-num-preset-btn" data-sprint-min="30">30m</button>
+        <button type="button" class="os-num-preset-btn active" data-sprint-min="45">45m</button>
+        <button type="button" class="os-num-preset-btn" data-sprint-min="60">60m</button>
+      </div>
+      <div class="os-num-actions" style="margin-top:6px;">
+        <button id="sprint-setup-cancel" type="button" class="os-num-btn cancel">Cancel</button>
+        <button id="sprint-setup-start" type="button" class="os-num-btn save">Start Sprint</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sprint-score-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Call Sprint Scorecard" style="z-index:186;">
+    <div class="os-num-card" style="max-width:350px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="os-num-title">Sprint Scorecard</div>
+        <span id="sprint-score-dur" style="font-family:ui-monospace,monospace; font-size:0.74rem; font-weight:700; color:var(--sage);">0m</span>
+      </div>
+      <div class="sprint-score-grid">
+        <div class="sprint-score-box"><span class="sprint-score-lbl">Dials</span><span id="ss-dials" class="sprint-score-val">0</span></div>
+        <div class="sprint-score-box"><span class="sprint-score-lbl">Connects</span><span id="ss-connects" class="sprint-score-val" style="color:var(--sage);">0</span></div>
+        <div class="sprint-score-box"><span class="sprint-score-lbl">Follow-ups</span><span id="ss-fu" class="sprint-score-val">0</span></div>
+        <div class="sprint-score-box"><span class="sprint-score-lbl">Booked</span><span id="ss-booked" class="sprint-score-val" style="color:#d97706;">0</span></div>
+      </div>
+      <div id="ss-pace-line" style="font-size:0.76rem; color:var(--muted); text-align:center;">Pace: 0 dials/hr</div>
+      <div class="os-num-actions">
+        <button id="sprint-score-close" type="button" class="os-num-btn cancel">Close</button>
+        <button id="sprint-score-log" type="button" class="os-num-btn save">Log to Focus</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="script-sheet-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Objection Cheat-Sheet" style="z-index:186;">
+    <div class="os-num-card" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div class="os-num-title">Objection Cheat-Sheet</div>
+        <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
+      </div>
+      <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0;">
+        <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
+        <button type="button" data-script-tab="decision">Decision-Maker</button>
+      </div>
+      <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:52vh; padding-right:2px;"></div>
+      <button id="script-add-card" type="button" class="mini-btn" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
+    </div>
+  </div>
 
   <div id="os-num-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" style="z-index:185;">
     <div class="os-num-card">
@@ -6562,8 +6727,10 @@
                 description: String(data.description || ""),
                 site_name: String(data.site_name || ""),
                 brand: String(data.brand || ""),
+                has_footer_form: (data.has_footer_form === true || data.has_footer_form === false) ? data.has_footer_form : null,
+                esp: String(data.esp || ""),
               };
-              if (meta.title || meta.description || meta.site_name || meta.brand) _phoneNicheMetaCache.set(host, meta);
+              if (meta.title || meta.description || meta.site_name || meta.brand || meta.has_footer_form !== null || meta.esp) _phoneNicheMetaCache.set(host, meta);
             }
           } catch (_e) {}
         }
@@ -6584,6 +6751,25 @@
                 brandEl.dataset.autoBrand = foundBrand;
               }
             }
+          }
+          const auditHintEl = document.getElementById("f-audit-hint");
+          const hintPills = [];
+          if (meta.has_footer_form === false) {
+            const probInp = document.getElementById("f-problem");
+            const curParts = probInp ? probInp.value.split(",").map((s) => s.trim()).filter(Boolean) : [];
+            if (probInp && !curParts.some((x) => /footer/i.test(x))) {
+              toggleProblemValue("No footer form");
+            }
+            hintPills.push(`<span class="f-audit-pill is-warn">No footer form detected</span>`);
+          } else if (meta.has_footer_form === true) {
+            hintPills.push(`<span class="f-audit-pill">Footer form found</span>`);
+          }
+          if (meta.esp) {
+            hintPills.push(`<span class="f-audit-pill">ESP: ${esc(meta.esp)}</span>`);
+          }
+          if (auditHintEl) {
+            auditHintEl.innerHTML = hintPills.join("");
+            auditHintEl.classList.toggle("hidden", hintPills.length === 0);
           }
         }
       }, 450);
@@ -8948,12 +9134,15 @@
                   <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
                 </div>
               </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">« First</button>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="padding:4px 8px;">Script</button>
+                <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="padding:4px 8px;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
+                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">«</button>
                 <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
                 <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
               </div>
             </div>
+            ${renderCallSprintBarHtml()}
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
             ${isPinnedOutOfQueue ? `<div style="display:flex; align-items:center; justify-content:center; gap:6px; padding:6px 10px; border-radius:9px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#d97706; font-size:0.72rem; font-weight:600;"><span>Saved · Moved out of queue</span><span style="opacity:0.55;">·</span><span>Tap Next when done</span></div>` : ""}
             <div class="focus-carousel-viewport">
@@ -9672,6 +9861,9 @@
       if (lead) {
         mobileUndoStack.push({ type: "update", prevLead: JSON.parse(JSON.stringify(lead)) });
         if (mobileUndoStack.length > 20) mobileUndoStack.shift();
+        if (typeof recordCallSprintAction === "function" && body && (body.status || body.log_touch)) {
+          recordCallSprintAction(lead.status, body.status || lead.status, Boolean(body.log_touch));
+        }
       }
       await commitSheetBody(body);
       if (toastMsg) showGlobalToast(toastMsg, Boolean(lead));
@@ -9887,6 +10079,18 @@
         return baseIdx > 0 ? queue[Math.min(baseIdx - 1, queue.length - 1)] : null;
       };
 
+      if (e.target && e.target.id === "btn-focus-script") {
+        if (typeof openScriptSheetModal === "function") openScriptSheetModal();
+        return;
+      }
+      if (e.target && e.target.id === "btn-focus-sprint") {
+        if (typeof openCallSprintSetupOrEnd === "function") openCallSprintSetupOrEnd();
+        return;
+      }
+      if (e.target && e.target.id === "btn-focus-sprint-end") {
+        if (typeof endCallSprint === "function") endCallSprint();
+        return;
+      }
       if (e.target && e.target.id === "btn-focus-first" && queue.length > 0) {
         focusPinnedActiveId = null;
         focusLeadId = queue[0].id;
@@ -11281,7 +11485,10 @@
         const openBackdrops = [
           "os-confirm-backdrop",
           "os-pick-backdrop",
-          "os-num-backdrop",
+          "sprint-setup-backdrop",
+        "sprint-score-backdrop",
+        "script-sheet-backdrop",
+        "os-num-backdrop",
           "os-time-backdrop",
           "os-date-backdrop",
           "os-stones-backdrop",
@@ -11378,6 +11585,9 @@
       const openBackdrops = [
         "os-confirm-backdrop",
         "os-pick-backdrop",
+        "sprint-setup-backdrop",
+        "sprint-score-backdrop",
+        "script-sheet-backdrop",
         "os-num-backdrop",
         "os-time-backdrop",
         "os-date-backdrop",
@@ -15601,6 +15811,232 @@
         fetchLeads(false);
       }, 300000);
     }
+    const SCRIPTS_STORAGE_KEY = "northstar_scripts_v1";
+    const DEFAULT_SCRIPTS = {
+      gatekeeper: [
+        { id: "gk1", title: "Direct ask", body: "Hey, quick question — who handles your email marketing or retention? Would love to pass over one quick thing I noticed on your checkout/signup." },
+        { id: "gk2", title: "\"What is this regarding?\"", body: "Just calling about a couple of quick gaps on your website's email capture that might be costing signups. Is the founder or marketing lead around?" },
+        { id: "gk3", title: "\"Send an email\"", body: "Happy to! What's the best email to reach them directly so it doesn't sit in the general inbox?" },
+      ],
+      decision: [
+        { id: "dm1", title: "\"Not interested\"", body: "Totally fair — before I let you go, are you already happy with what % of store revenue comes from email right now?" },
+        { id: "dm2", title: "\"Send me an email\"", body: "I'll keep it to 3 lines. Should I focus on signup capture, welcome flow, or abandoned cart?" },
+        { id: "dm3", title: "\"We do it in-house\"", body: "Nice, most brands we help do too. I just noticed one quick leak on your store — mind if I send a 60-sec walkthrough?" },
+        { id: "dm4", title: "\"Too busy right now\"", body: "Got it, I'll be out of your hair in 10 seconds. Better to try you Thursday afternoon or Friday morning?" },
+      ],
+    };
+    let scriptActiveTab = "gatekeeper";
+    function loadScriptsData() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SCRIPTS_STORAGE_KEY) || "null");
+        if (raw && Array.isArray(raw.gatekeeper) && Array.isArray(raw.decision)) return raw;
+      } catch (_e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_SCRIPTS));
+    }
+    function saveScriptsData(data) {
+      try { localStorage.setItem(SCRIPTS_STORAGE_KEY, JSON.stringify(data)); } catch (_e) {}
+    }
+    function renderScriptCards() {
+      const box = document.getElementById("script-cards-list");
+      if (!box) return;
+      const data = loadScriptsData();
+      const list = data[scriptActiveTab] || [];
+      document.querySelectorAll("#script-tab-seg [data-script-tab]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-script-tab") === scriptActiveTab);
+      });
+      box.innerHTML = list.map((item, idx) => `
+        <div class="script-card" data-sc-idx="${idx}">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" value="${esc(item.title || "")}" placeholder="Objection title..." data-sc-field="title" />
+            <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete" style="padding:5px 8px; color:var(--red);">✕</button>
+          </div>
+          <textarea placeholder="Your reply..." data-sc-field="body">${esc(item.body || "")}</textarea>
+        </div>
+      `).join("");
+    }
+    function openScriptSheetModal() {
+      renderScriptCards();
+      document.getElementById("script-sheet-backdrop")?.classList.remove("hidden");
+    }
+    document.getElementById("script-sheet-close")?.addEventListener("click", () => {
+      document.getElementById("script-sheet-backdrop")?.classList.add("hidden");
+    });
+    document.getElementById("script-sheet-backdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "script-sheet-backdrop") e.target.classList.add("hidden");
+    });
+    document.getElementById("script-tab-seg")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-script-tab]");
+      if (!b) return;
+      scriptActiveTab = b.getAttribute("data-script-tab") || "gatekeeper";
+      renderScriptCards();
+    });
+    document.getElementById("script-cards-list")?.addEventListener("input", (e) => {
+      const card = e.target.closest("[data-sc-idx]");
+      const field = e.target.getAttribute("data-sc-field");
+      if (!card || !field) return;
+      const idx = Number(card.getAttribute("data-sc-idx"));
+      const data = loadScriptsData();
+      if (!data[scriptActiveTab] || !data[scriptActiveTab][idx]) return;
+      data[scriptActiveTab][idx][field] = e.target.value;
+      saveScriptsData(data);
+    });
+    document.getElementById("script-cards-list")?.addEventListener("click", (e) => {
+      const del = e.target.closest("[data-sc-del]");
+      if (!del) return;
+      const idx = Number(del.getAttribute("data-sc-del"));
+      const data = loadScriptsData();
+      if (data[scriptActiveTab]) {
+        data[scriptActiveTab].splice(idx, 1);
+        saveScriptsData(data);
+        renderScriptCards();
+      }
+    });
+    document.getElementById("script-add-card")?.addEventListener("click", () => {
+      const data = loadScriptsData();
+      if (!data[scriptActiveTab]) data[scriptActiveTab] = [];
+      data[scriptActiveTab].push({ id: `sc_${Date.now()}`, title: "", body: "" });
+      saveScriptsData(data);
+      renderScriptCards();
+      const box = document.getElementById("script-cards-list");
+      if (box) box.scrollTop = box.scrollHeight;
+    });
+
+    const SPRINT_STORAGE_KEY = "northstar_call_sprint_v1";
+    let callSprintSelectedMin = 45;
+    let callSprintTickId = null;
+    let lastCompletedSprint = null;
+    let callSprintState = (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem(SPRINT_STORAGE_KEY) || "null");
+        if (s && s.active && Number(s.endMs) > Date.now()) return s;
+      } catch (_e) {}
+      return null;
+    })();
+    function saveCallSprint() {
+      try {
+        if (callSprintState) localStorage.setItem(SPRINT_STORAGE_KEY, JSON.stringify(callSprintState));
+        else localStorage.removeItem(SPRINT_STORAGE_KEY);
+      } catch (_e) {}
+    }
+    function formatSprintClock(msLeft) {
+      const sec = Math.max(0, Math.floor(msLeft / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    function renderCallSprintBarHtml() {
+      if (!callSprintState || !callSprintState.active) return "";
+      const rem = Math.max(0, callSprintState.endMs - Date.now());
+      const elapsedHrs = Math.max(1 / 60, (Date.now() - callSprintState.startMs) / 3600000);
+      const pace = Math.round(callSprintState.dials / elapsedHrs);
+      return `<div class="focus-sprint-bar">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span class="focus-sprint-timer" id="focus-sprint-clock">${formatSprintClock(rem)}</span>
+          <div class="focus-sprint-stats">
+            <span><b>${callSprintState.dials}</b> dials</span>
+            <span><b>${callSprintState.connects}</b> conn</span>
+            <span><b>${callSprintState.followups}</b> fu</span>
+            <span><b>${callSprintState.booked}</b> bk</span>
+            <span>${pace}/hr</span>
+          </div>
+        </div>
+        <button id="btn-focus-sprint-end" type="button" class="mini-btn" style="padding:3px 8px; font-size:0.68rem;">End</button>
+      </div>`;
+    }
+    function ensureCallSprintTicker() {
+      if (callSprintTickId) clearInterval(callSprintTickId);
+      if (!callSprintState || !callSprintState.active) return;
+      callSprintTickId = setInterval(() => {
+        if (!callSprintState || !callSprintState.active) {
+          clearInterval(callSprintTickId);
+          callSprintTickId = null;
+          return;
+        }
+        const rem = callSprintState.endMs - Date.now();
+        if (rem <= 0) {
+          endCallSprint();
+          return;
+        }
+        const cl = document.getElementById("focus-sprint-clock");
+        if (cl) cl.textContent = formatSprintClock(rem);
+      }, 1000);
+    }
+    function recordCallSprintAction(prevStatus, nextStatus, didTouch) {
+      if (!callSprintState || !callSprintState.active) return;
+      const callStatuses = ["Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
+      if (!didTouch && prevStatus === nextStatus) return;
+      if (!callStatuses.includes(nextStatus) && !didTouch) return;
+      callSprintState.dials += 1;
+      if (["Replied", "Booked", "Won"].includes(nextStatus)) callSprintState.connects += 1;
+      if (nextStatus === "Follow-up") callSprintState.followups += 1;
+      if (nextStatus === "Booked") callSprintState.booked += 1;
+      saveCallSprint();
+    }
+    function openCallSprintSetupOrEnd() {
+      if (callSprintState && callSprintState.active) {
+        endCallSprint();
+        return;
+      }
+      document.getElementById("sprint-setup-backdrop")?.classList.remove("hidden");
+    }
+    function endCallSprint() {
+      if (callSprintTickId) { clearInterval(callSprintTickId); callSprintTickId = null; }
+      if (!callSprintState) return;
+      const s = callSprintState;
+      const elapsedMin = Math.max(1, Math.round((Math.min(Date.now(), s.endMs) - s.startMs) / 60000));
+      const pace = Math.round((s.dials / Math.max(1, elapsedMin)) * 60);
+      lastCompletedSprint = { ...s, elapsedMin, pace };
+      callSprintState = null;
+      saveCallSprint();
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt("sprint-score-dur", `${elapsedMin}m`);
+      setTxt("ss-dials", s.dials);
+      setTxt("ss-connects", s.connects);
+      setTxt("ss-fu", s.followups);
+      setTxt("ss-booked", s.booked);
+      setTxt("ss-pace-line", `Pace: ${pace} dials/hr`);
+      document.getElementById("sprint-score-backdrop")?.classList.remove("hidden");
+      if (listViewMode === "focus") renderList();
+    }
+    document.querySelectorAll("[data-sprint-min]").forEach((b) => {
+      b.addEventListener("click", () => {
+        callSprintSelectedMin = Number(b.getAttribute("data-sprint-min") || 45);
+        document.querySelectorAll("[data-sprint-min]").forEach((x) => x.classList.toggle("active", x === b));
+      });
+    });
+    document.getElementById("sprint-setup-close")?.addEventListener("click", () => document.getElementById("sprint-setup-backdrop")?.classList.add("hidden"));
+    document.getElementById("sprint-setup-cancel")?.addEventListener("click", () => document.getElementById("sprint-setup-backdrop")?.classList.add("hidden"));
+    document.getElementById("sprint-setup-start")?.addEventListener("click", () => {
+      const now = Date.now();
+      callSprintState = {
+        active: true,
+        targetMin: callSprintSelectedMin,
+        startMs: now,
+        endMs: now + callSprintSelectedMin * 60000,
+        dials: 0,
+        connects: 0,
+        followups: 0,
+        booked: 0,
+      };
+      saveCallSprint();
+      document.getElementById("sprint-setup-backdrop")?.classList.add("hidden");
+      ensureCallSprintTicker();
+      if (listViewMode === "focus") renderList();
+      showGlobalToast(`Call Sprint started (${callSprintSelectedMin}m)`);
+    });
+    document.getElementById("sprint-score-close")?.addEventListener("click", () => document.getElementById("sprint-score-backdrop")?.classList.add("hidden"));
+    document.getElementById("sprint-score-log")?.addEventListener("click", async () => {
+      if (!lastCompletedSprint) return;
+      const sp = lastCompletedSprint;
+      lastCompletedSprint = null;
+      document.getElementById("sprint-score-backdrop")?.classList.add("hidden");
+      if (typeof logFocusSession === "function") {
+        await logFocusSession(sp.elapsedMin, `Call Sprint (${sp.dials} dials, ${sp.booked} booked)`, "Outreach");
+      }
+      showGlobalToast(`Logged ${sp.elapsedMin}m Call Sprint to Focus`);
+    });
+    if (callSprintState && callSprintState.active) ensureCallSprintTicker();
+
   </script>
 </body>
 </html>

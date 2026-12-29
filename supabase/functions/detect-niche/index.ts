@@ -112,13 +112,39 @@ Deno.serve(async (req: Request) => {
       const ctype = (resp.headers.get("content-type") || "").toLowerCase();
       if (resp.ok && (!ctype || ctype.includes("html") || ctype.includes("xml"))) {
         const txt = await resp.text();
-        html = txt.slice(0, 65536);
+        html = txt.slice(0, 524288);
       }
     } finally {
       clearTimeout(timer);
     }
 
-    const mTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const detectFooterForm = (rawHtml: string): boolean | null => {
+      if (!rawHtml) return null;
+      const footers = rawHtml.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi);
+      if (!footers || !footers.length) return null;
+      const joined = footers.join("\n");
+      if (/<input[^>]+type=["']email["']/i.test(joined)) return true;
+      if (/<input[^>]+(?:name|id|placeholder|aria-label)=["'][^"']*(?:email|e-mail|newsletter|subscribe)[^"']*["']/i.test(joined)) return true;
+      const forms = joined.match(/<form\b[\s\S]*?<\/form>/gi) || [];
+      for (const f of forms) {
+        if (/action=["'][^"']*\/search/i.test(f)) continue;
+        if (/(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up)/i.test(f)) return true;
+        if (/contact\[email\]|contact_email/i.test(f)) return true;
+      }
+      return false;
+    };
+
+    const detectEsp = (rawHtml: string): string => {
+      if (!rawHtml) return "";
+      if (/klaviyo\.com|static\.klaviyo|_learnq/i.test(rawHtml)) return "Klaviyo";
+      if (/omnisend\.com|omnisnippet/i.test(rawHtml)) return "Omnisend";
+      if (/privy\.com|widget\.privy/i.test(rawHtml)) return "Privy";
+      if (/attn\.tv|attentivemobile\.com/i.test(rawHtml)) return "Attentive";
+      return "";
+    };
+
+    const headSlice = html.slice(0, 65536);
+    const mTitle = headSlice.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = mTitle ? decodeHtml(mTitle[1]).slice(0, 300) : "";
 
     let description = "";
@@ -129,7 +155,7 @@ Deno.serve(async (req: Request) => {
       /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i,
     ];
     for (const pat of metaPats) {
-      const m = html.match(pat);
+      const m = headSlice.match(pat);
       if (m && m[1]) {
         description = decodeHtml(m[1]).slice(0, 500);
         break;
@@ -142,19 +168,21 @@ Deno.serve(async (req: Request) => {
       /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name["']/i,
     ];
     for (const pat of snPats) {
-      const m = html.match(pat);
+      const m = headSlice.match(pat);
       if (m && m[1]) {
         site_name = decodeHtml(m[1]).slice(0, 120);
         break;
       }
     }
     const brand = extractBrandName(normalized, site_name, title);
+    const has_footer_form = detectFooterForm(html);
+    const esp = detectEsp(html);
 
-    return new Response(JSON.stringify({ title, description, site_name, brand }), {
+    return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   } catch (_err) {
-    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "" }), {
+    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "", has_footer_form: null, esp: "" }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }
