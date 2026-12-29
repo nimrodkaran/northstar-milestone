@@ -8037,13 +8037,17 @@ tr:hover .sheet-pin-btn,
 
 /* Desktop CRM Focus Mode */
 #leads-view-focus {
-  padding: 18px 20px 22px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 42px;
 }
 
 .dfocus-wrap {
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
