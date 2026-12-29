@@ -5031,7 +5031,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v431</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v432</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10022,7 +10022,10 @@
       rowMenuLeadId = lead.id;
       rowMenuMode = mode === "card" ? "card" : "sheet";
       const isCard = rowMenuMode === "card";
-      if (rowEditBtn) rowEditBtn.textContent = isCard ? "Edit Lead" : "Edit Full Details";
+      if (rowEditBtn) {
+        rowEditBtn.classList.toggle("hidden", isCard);
+        rowEditBtn.textContent = "Edit Full Details";
+      }
       sheetOnlyRowActs.forEach((act) => {
         const el = rowActionBackdrop.querySelector(`[data-row-act="${act}"]`);
         if (el) el.classList.toggle("hidden", isCard);
