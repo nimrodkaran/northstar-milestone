@@ -5031,7 +5031,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v428</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v429</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5176,11 +5176,12 @@
         </div>
         <div>
           <div class="os-eyebrow" style="margin-bottom:5px; font-size:0.58rem;">Category</div>
-          <div class="os-seg" id="os-hb-cat-pills" style="grid-template-columns:repeat(4,1fr);">
-            <button type="button" class="active" data-os-hb-cat="Work">Work</button>
-            <button type="button" data-os-hb-cat="Health">Health</button>
-            <button type="button" data-os-hb-cat="Focus">Focus</button>
-            <button type="button" data-os-hb-cat="Other">Other</button>
+          <div style="display:grid; grid-template-columns:1fr auto; gap:7px; align-items:center;">
+            <input id="os-hb-cat-input" class="os-input" type="text" placeholder="Type category..." style="height:38px;" />
+            <button type="button" id="os-hb-cat-btn" class="os-input" style="height:38px; padding:0 11px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:0.8rem; color:var(--text); white-space:nowrap;">
+              <span>Pick</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
         </div>
         <div>
@@ -5346,8 +5347,8 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
       </button>
       <div class="os-num-actions">
-        <button type="button" id="os-fs-cancel" class="os-btn-ghost os-num-btn">Cancel</button>
-        <button type="button" id="os-fs-save" class="os-btn-solid os-num-btn">Save</button>
+        <button type="button" id="os-fs-cancel" class="os-num-btn cancel">Cancel</button>
+        <button type="button" id="os-fs-save" class="os-num-btn save">Save</button>
       </div>
     </div>
   </div>
@@ -5379,8 +5380,8 @@
           <input id="os-qs-min" class="os-input" type="number" inputmode="numeric" placeholder="Mins" style="height:38px;" />
         </div>
         <div class="os-num-actions">
-          <button type="button" id="os-qs-reset" class="os-btn-ghost os-num-btn">Clear</button>
-          <button type="button" id="os-qs-save" class="os-btn-solid os-num-btn">Add</button>
+          <button type="button" id="os-qs-reset" class="os-num-btn cancel">Clear</button>
+          <button type="button" id="os-qs-save" class="os-num-btn save">Add</button>
         </div>
       </div>
     </div>
@@ -14639,9 +14640,8 @@
       document.querySelectorAll("#os-hb-type-seg [data-os-hb-type]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-os-hb-type") === hbFormType);
       });
-      document.querySelectorAll("#os-hb-cat-pills [data-os-hb-cat]").forEach((b) => {
-        b.classList.toggle("active", b.getAttribute("data-os-hb-cat") === hbFormCat);
-      });
+      const catInp = document.getElementById("os-hb-cat-input");
+      if (catInp && catInp.value !== (hbFormCat || "")) catInp.value = hbFormCat || "";
       document.querySelectorAll("#os-hb-cad-pills [data-os-hb-cad]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-os-hb-cad") === hbFormCad);
       });
@@ -14750,6 +14750,20 @@
           showHabitUndoToast(`Deleted ${delName}`, prevSnap);
         }
       };
+    });
+    document.getElementById("os-hb-cat-input")?.addEventListener("input", (e) => {
+      hbFormCat = e.target.value;
+    });
+    document.getElementById("os-hb-cat-btn")?.addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      const cats = ["Work", "Health", "Focus", "Other"];
+      if (typeof openOsPickMenu === "function") {
+        openOsPickMenu(btn, cats, hbFormCat || "Work", (val) => {
+          hbFormCat = val;
+          const catInp = document.getElementById("os-hb-cat-input");
+          if (catInp) catInp.value = val;
+        });
+      }
     });
     document.getElementById("os-hb-save")?.addEventListener("click", async () => {
       const name = String(((document.getElementById("os-hb-name") || {}).value) || "").trim();
