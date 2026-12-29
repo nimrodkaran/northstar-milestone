@@ -3506,6 +3506,36 @@
       font-weight: 600;
     }
     .os-wk-box.is-future { opacity: 0.3; pointer-events: none; }
+    .row-sheet-backdrop.is-popover {
+      background: transparent;
+      display: block;
+    }
+    .row-sheet-backdrop.is-popover .row-sheet-menu {
+      position: fixed;
+      width: 204px;
+      max-width: calc(100vw - 16px);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px;
+      gap: 2px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    html.theme-light .row-sheet-backdrop.is-popover .row-sheet-menu {
+      background: #ffffff;
+      border-color: rgba(17, 17, 16, 0.14);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+    }
+    .row-sheet-backdrop.is-popover .row-sheet-title {
+      padding: 5px 9px 6px;
+      font-size: 0.72rem;
+    }
+    .row-sheet-backdrop.is-popover .row-sheet-btn {
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      text-align: left;
+    }
     .row-sheet-backdrop {
       position: fixed;
       inset: 0;
@@ -5031,7 +5061,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v432</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v433</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9816,7 +9846,7 @@
       const rowBtn = e.target.closest("[data-row-lead-id]");
       if (rowBtn) {
         const lead = (dashData.leads || []).find((l) => l.id === rowBtn.getAttribute("data-row-lead-id"));
-        if (lead) openRowMenu(lead, "card");
+        if (lead) openRowMenu(lead, "card", rowBtn);
         return;
       }
       const decBtn = e.target.closest("[data-touch-dec-id]");
@@ -10017,7 +10047,7 @@
         rowDeleteBtn.classList.remove("confirming");
       }
     }
-    function openRowMenu(lead, mode = "sheet") {
+    function openRowMenu(lead, mode = "sheet", anchorEl = null) {
       if (!lead) return;
       rowMenuLeadId = lead.id;
       rowMenuMode = mode === "card" ? "card" : "sheet";
@@ -10032,7 +10062,28 @@
       });
       resetDeleteConfirm();
       document.getElementById("row-action-title").textContent = `${lead.brand_name || "Lead"}`;
-      rowActionBackdrop.classList.remove("hidden");
+      const menuEl = rowActionBackdrop.querySelector(".row-sheet-menu");
+      if (anchorEl && menuEl) {
+        rowActionBackdrop.classList.add("is-popover");
+        rowActionBackdrop.classList.remove("hidden");
+        const rect = anchorEl.getBoundingClientRect();
+        const mw = menuEl.offsetWidth || 204;
+        const mh = menuEl.offsetHeight || 160;
+        let left = rect.right - mw;
+        if (left < 8) left = 8;
+        if (left + mw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - mw - 8);
+        let top = rect.bottom + 6;
+        if (top + mh > window.innerHeight - 12) top = Math.max(8, rect.top - mh - 6);
+        menuEl.style.left = `${Math.round(left)}px`;
+        menuEl.style.top = `${Math.round(top)}px`;
+      } else {
+        rowActionBackdrop.classList.remove("is-popover");
+        if (menuEl) {
+          menuEl.style.left = "";
+          menuEl.style.top = "";
+        }
+        rowActionBackdrop.classList.remove("hidden");
+      }
     }
     function closeRowMenu() {
       resetDeleteConfirm();
