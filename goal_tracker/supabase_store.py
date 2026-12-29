@@ -656,6 +656,7 @@ class SupabaseLeadsSync:
             "net_worth": base / "net_worth.json",
             "habits": base / "habits.json",
             "focus": base / "focus.json",
+            "scripts": base / "scripts.json",
         }
 
     def _get_user_id_from_session(self, cfg: dict[str, str]) -> str:

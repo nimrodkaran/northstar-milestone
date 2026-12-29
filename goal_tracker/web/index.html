@@ -191,6 +191,10 @@
           Set Daily Goal
         </button>
 
+        <button id="leads-script-btn" class="btn btn-secondary hidden" type="button">
+          Script
+        </button>
+
         <button id="leads-export-btn" class="btn btn-secondary hidden" type="button">
           Export CSV
         </button>
@@ -1724,6 +1728,28 @@
           <button id="focus-qs-clear-btn" class="btn btn-secondary" type="button">Clear</button>
           <button id="focus-qs-save-btn" class="btn btn-primary" type="button">Add</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="desktop-script-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Script">
+    <div class="modal-card" style="max-width:560px; width:92vw; max-height:84vh; display:flex; flex-direction:column;">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h2 style="margin:0;">Script</h2>
+        <button id="desktop-script-close" class="btn btn-secondary" type="button" style="padding:5px 12px;">Done</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; overflow:hidden; padding-top:10px;">
+        <div style="display:flex; gap:6px; background:rgba(255,255,255,0.04); padding:4px; border-radius:10px; border:1px solid rgba(255,255,255,0.08);">
+          <button type="button" class="btn btn-secondary desktop-sc-tab active" data-dsc-tab="gatekeeper" style="flex:1;">Gatekeeper</button>
+          <button type="button" class="btn btn-secondary desktop-sc-tab" data-dsc-tab="decision" style="flex:1;">Decision-Maker</button>
+        </div>
+        <div id="desktop-script-lead-row" style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:12px; color:rgba(255,255,255,0.55); white-space:nowrap;">Lead:</span>
+          <select id="desktop-script-lead-sel" class="select-input" style="flex:1; height:32px; font-size:12.5px;"></select>
+        </div>
+        <div id="desktop-script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div id="desktop-script-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:48vh; padding-right:2px;"></div>
+        <button id="desktop-script-add" class="btn btn-secondary" type="button" style="width:100%;">+ Add Card</button>
       </div>
     </div>
   </div>

@@ -260,6 +260,7 @@ class GoalController:
             ],
             "habits": habits_dash,
             "focus": compute_focus_dashboard(self.focus_state),
+            "scripts": self._load_scripts(),
             "leads": compute_leads_dashboard(self.leads_state),
             "habit_correlation": habit_correlation,
             "roadmap": compute_roadmap(self.state, now=now),
@@ -297,12 +298,49 @@ class GoalController:
             if before_total < stone.amount <= after_total
         ]
 
+    def _scripts_path(self) -> Path:
+        return Path.home() / ".local" / "share" / "goal-countdown-app" / "scripts.json"
+
+    def _load_scripts(self) -> dict[str, Any]:
+        default_scripts = {
+            "gatekeeper": [
+                {"id": "gk0", "title": "Opener", "body": "Hi, quick question — I was looking at {brand}'s store ({niche}) and noticed {problem}. Who handles email marketing or retention there?"},
+                {"id": "gk2", "title": '"What is this regarding?"', "body": "Just calling about a quick email capture gap I spotted on {brand} — {problem}. Is the founder or marketing lead around?"},
+                {"id": "gk3", "title": '"Send an email"', "body": "Happy to! What's the best email to reach them directly so it doesn't sit in the general inbox?"},
+            ],
+            "decision": [
+                {"id": "dm0", "title": "Opener", "body": "Hey {contact}, calling about {brand}. I was checking your {niche} store and noticed {problem} — mind if I take 20 seconds?"},
+                {"id": "dm1", "title": '"Not interested"', "body": "Totally fair — before I let you go, are you already happy with what % of {brand}'s revenue comes from email right now?"},
+                {"id": "dm2", "title": '"Send me an email"', "body": "I'll keep it to 3 lines. Should I focus on {problem}, welcome flow, or abandoned cart?"},
+                {"id": "dm3", "title": '"We do it in-house"', "body": "Nice, most brands we help do too. I just noticed {problem} on {brand} — mind if I send a 60-sec walkthrough?"},
+                {"id": "dm4", "title": '"Too busy right now"', "body": "Got it, I'll be out of your hair in 10 seconds. Better to try you Thursday afternoon or Friday morning?"},
+            ],
+        }
+        p = self._scripts_path()
+        if p.exists():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("gatekeeper"), list) and isinstance(data.get("decision"), list):
+                    return data
+            except Exception:
+                pass
+        return default_scripts
+
     def handle_bridge_action(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Handle a JSON command sent from the WebKit2 frontend."""
         action = str(payload.get("action") or "")
 
         if action == "ready":
             return {"ok": True, "render": True, "quiet": True}
+
+        if action == "save_scripts":
+            scripts = payload.get("scripts")
+            if isinstance(scripts, dict) and isinstance(scripts.get("gatekeeper"), list) and isinstance(scripts.get("decision"), list):
+                p = self._scripts_path()
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(json.dumps(scripts, indent=2), encoding="utf-8")
+                return {"ok": True, "render": True, "quiet": True}
+            return {"ok": False, "render": False, "quiet": True}
 
         if action == "add_income":
             before = self._snapshot_gamification()

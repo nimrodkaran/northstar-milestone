@@ -100,6 +100,7 @@
     leadsSyncBtn: document.getElementById("leads-sync-btn"),
     leadsSyncLabel: document.getElementById("leads-sync-label"),
     leadsLastSynced: document.getElementById("leads-last-synced"),
+    leadsScriptBtn: document.getElementById("leads-script-btn"),
     leadsExportBtn: document.getElementById("leads-export-btn"),
     leadsFloatBtn: document.getElementById("leads-float-btn"),
     leadsAddBtn: document.getElementById("leads-add-btn"),
@@ -705,6 +706,7 @@
     els.nwHeaderSnapshotBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
     if (els.focusSetGoalBtn) els.focusSetGoalBtn.classList.toggle("hidden", !isFocus);
+    if (els.leadsScriptBtn) els.leadsScriptBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsExportBtn) els.leadsExportBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsFloatBtn) els.leadsFloatBtn.classList.toggle("hidden", !isLeads);
     if (els.leadsAddBtn) els.leadsAddBtn.classList.toggle("hidden", !isLeads);
@@ -7441,5 +7443,222 @@
     resetFocusQsForm();
     renderFocusQsModalList();
     postAction({ action: "focus_set_quick_starts", quick_starts: currentFocusQuickStarts });
+  });
+
+  // Desktop Call Script Modal (synced via Supabase northstar_state module: "scripts")
+  let dScriptTab = "gatekeeper";
+  let dScriptPick = -1;
+  let dScriptEditIdx = -1;
+  let dScriptData = null;
+
+  function dScriptFallback() {
+    return {
+      gatekeeper: [
+        { id: "gk0", title: "Opener", body: "Hi, quick question — I was looking at {brand}'s store ({niche}) and noticed {problem}. Who handles email marketing or retention there?" },
+        { id: "gk2", title: '"What is this regarding?"', body: "Just calling about a quick email capture gap I spotted on {brand} — {problem}. Is the founder or marketing lead around?" },
+        { id: "gk3", title: '"Send an email"', body: "Happy to! What's the best email to reach them directly so it doesn't sit in the general inbox?" },
+      ],
+      decision: [
+        { id: "dm0", title: "Opener", body: "Hey {contact}, calling about {brand}. I was checking your {niche} store and noticed {problem} — mind if I take 20 seconds?" },
+        { id: "dm1", title: '"Not interested"', body: "Totally fair — before I let you go, are you already happy with what % of {brand}'s revenue comes from email right now?" },
+        { id: "dm2", title: '"Send me an email"', body: "I'll keep it to 3 lines. Should I focus on {problem}, welcome flow, or abandoned cart?" },
+        { id: "dm3", title: '"We do it in-house"', body: "Nice, most brands we help do too. I just noticed {problem} on {brand} — mind if I send a 60-sec walkthrough?" },
+        { id: "dm4", title: '"Too busy right now"', body: "Got it, I'll be out of your hair in 10 seconds. Better to try you Thursday afternoon or Friday morning?" },
+      ],
+    };
+  }
+
+  function getDesktopScriptData() {
+    if (dScriptData && Array.isArray(dScriptData.gatekeeper) && Array.isArray(dScriptData.decision)) {
+      return dScriptData;
+    }
+    const fromState = currentGoalState && currentGoalState.scripts;
+    if (fromState && Array.isArray(fromState.gatekeeper) && Array.isArray(fromState.decision)) {
+      dScriptData = JSON.parse(JSON.stringify(fromState));
+      return dScriptData;
+    }
+    dScriptData = dScriptFallback();
+    return dScriptData;
+  }
+
+  function getDesktopScriptLeads() {
+    return (currentLeadsDash && Array.isArray(currentLeadsDash.leads)) ? currentLeadsDash.leads : [];
+  }
+
+  function applyDesktopScriptVars(text, lead) {
+    const brand = (lead && String(lead.brand_name || "").trim()) || "your brand";
+    const cRaw = lead ? String(lead.contact_name || "").trim() : "";
+    const contact = cRaw ? cRaw.split(/[,/]/)[0].trim().split(/\s+/)[0] : "there";
+    const niche = (lead && String(lead.niche || "").trim()) || "your";
+    const problem = (lead && String(lead.problem_found || "").trim()) || "a quick gap on your signup flow";
+    return String(text || "")
+      .replace(/\{brand\}/gi, brand)
+      .replace(/\{contact\}/gi, contact)
+      .replace(/\{niche\}/gi, niche)
+      .replace(/\{problem\}/gi, problem);
+  }
+
+  function escScriptHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderDesktopScriptModal() {
+    const listEl = document.getElementById("desktop-script-list");
+    const quickEl = document.getElementById("desktop-script-quick-tabs");
+    const selEl = document.getElementById("desktop-script-lead-sel");
+    if (!listEl) return;
+
+    const leads = getDesktopScriptLeads();
+    if (selEl) {
+      const prev = selEl.value;
+      selEl.innerHTML = `<option value="">Generic (no lead selected)</option>` +
+        leads.map((l) => `<option value="${escScriptHtml(l.id)}">${escScriptHtml(l.brand_name || "Untitled")}${l.niche ? ` · ${escScriptHtml(l.niche)}` : ""}</option>`).join("");
+      if (prev && leads.some((l) => l.id === prev)) selEl.value = prev;
+    }
+    const activeLead = (selEl && selEl.value) ? leads.find((l) => l.id === selEl.value) : null;
+
+    document.querySelectorAll(".desktop-sc-tab").forEach((b) => {
+      const on = b.getAttribute("data-dsc-tab") === dScriptTab;
+      b.classList.toggle("btn-primary", on);
+      b.classList.toggle("btn-secondary", !on);
+    });
+
+    const data = getDesktopScriptData();
+    const list = data[dScriptTab] || [];
+    if (dScriptPick >= list.length) dScriptPick = -1;
+
+    if (quickEl) {
+      const shortLbl = (t) => String(t || "Card").replace(/^["“”]+|["“”]+$/g, "").trim();
+      quickEl.innerHTML =
+        `<button type="button" class="btn ${dScriptPick === -1 ? "btn-primary" : "btn-secondary"}" data-dsc-pick="-1" style="padding:4px 10px; font-size:12px; border-radius:999px;">All</button>` +
+        list.map((item, idx) => `<button type="button" class="btn ${dScriptPick === idx ? "btn-primary" : "btn-secondary"}" data-dsc-pick="${idx}" style="padding:4px 10px; font-size:12px; border-radius:999px;">${escScriptHtml(shortLbl(item.title))}</button>`).join("");
+    }
+
+    const viewIndices = dScriptPick >= 0 && list[dScriptPick] ? [dScriptPick] : list.map((_, i) => i);
+    listEl.innerHTML = viewIndices.map((idx) => {
+      const item = list[idx];
+      if (idx === dScriptEditIdx) {
+        return `
+          <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:11px; padding:11px; display:flex; flex-direction:column; gap:7px;" data-dsc-inline="${idx}">
+            <div style="font-size:11px; color:rgba(255,255,255,0.5);">Tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
+            <input type="text" class="text-input" data-dsc-field="title" value="${escScriptHtml(item.title || "")}" placeholder="Opener / objection title..." />
+            <textarea class="text-input" data-dsc-field="body" rows="3" style="resize:vertical; line-height:1.4;" placeholder="Write your line...">${escScriptHtml(item.body || "")}</textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <button type="button" class="btn btn-secondary" data-dsc-del="${idx}" style="padding:5px 10px; font-size:12px; color:#f87171;">Delete</button>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary" data-dsc-cancel="1" style="padding:5px 11px; font-size:12px;">Cancel</button>
+                <button type="button" class="btn btn-primary" data-dsc-save="${idx}" style="padding:5px 13px; font-size:12px;">Save</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      return `
+        <div data-dsc-edit="${idx}" role="button" tabindex="0" style="background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); border-radius:11px; padding:11px 13px; display:flex; flex-direction:column; gap:5px; cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11.5px; font-weight:800; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.04em;">${escScriptHtml(applyDesktopScriptVars(item.title || "Untitled", activeLead))}</span>
+            <span style="font-size:11px; color:rgba(255,255,255,0.4);">✎</span>
+          </div>
+          <div style="font-size:13.5px; line-height:1.48; color:#f5f4f0; white-space:pre-wrap;">${escScriptHtml(applyDesktopScriptVars(item.body || "", activeLead))}</div>
+        </div>`;
+    }).join("");
+  }
+
+  function saveDesktopScriptData() {
+    const data = getDesktopScriptData();
+    postAction({ action: "save_scripts", scripts: data });
+  }
+
+  const dScriptModal = document.getElementById("desktop-script-modal");
+  if (els.leadsScriptBtn && dScriptModal) {
+    els.leadsScriptBtn.addEventListener("click", () => {
+      dScriptData = null; // Refresh from latest synced state
+      dScriptEditIdx = -1;
+      dScriptPick = -1;
+      renderDesktopScriptModal();
+      dScriptModal.classList.remove("hidden");
+    });
+  }
+  document.getElementById("desktop-script-close")?.addEventListener("click", () => {
+    dScriptModal?.classList.add("hidden");
+  });
+  dScriptModal?.addEventListener("click", (e) => {
+    if (e.target === dScriptModal) dScriptModal.classList.add("hidden");
+  });
+  document.getElementById("desktop-script-lead-sel")?.addEventListener("change", () => {
+    renderDesktopScriptModal();
+  });
+  document.querySelectorAll(".desktop-sc-tab").forEach((b) => {
+    b.addEventListener("click", () => {
+      dScriptTab = b.getAttribute("data-dsc-tab") || "gatekeeper";
+      dScriptPick = -1;
+      dScriptEditIdx = -1;
+      renderDesktopScriptModal();
+    });
+  });
+  document.getElementById("desktop-script-quick-tabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dsc-pick]");
+    if (!b) return;
+    dScriptPick = Number(b.getAttribute("data-dsc-pick"));
+    dScriptEditIdx = -1;
+    renderDesktopScriptModal();
+  });
+  document.getElementById("desktop-script-list")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-dsc-cancel]")) {
+      dScriptEditIdx = -1;
+      renderDesktopScriptModal();
+      return;
+    }
+    const delBtn = e.target.closest("[data-dsc-del]");
+    if (delBtn) {
+      const idx = Number(delBtn.getAttribute("data-dsc-del"));
+      const data = getDesktopScriptData();
+      data[dScriptTab].splice(idx, 1);
+      dScriptEditIdx = -1;
+      dScriptPick = -1;
+      saveDesktopScriptData();
+      renderDesktopScriptModal();
+      return;
+    }
+    const saveBtn = e.target.closest("[data-dsc-save]");
+    if (saveBtn) {
+      const idx = Number(saveBtn.getAttribute("data-dsc-save"));
+      const card = saveBtn.closest("[data-dsc-inline]");
+      const t = card?.querySelector('[data-dsc-field="title"]');
+      const b = card?.querySelector('[data-dsc-field="body"]');
+      const data = getDesktopScriptData();
+      if (data[dScriptTab][idx]) {
+        if (t) data[dScriptTab][idx].title = t.value;
+        if (b) data[dScriptTab][idx].body = b.value;
+        saveDesktopScriptData();
+      }
+      dScriptEditIdx = -1;
+      renderDesktopScriptModal();
+      return;
+    }
+    const editCard = e.target.closest("[data-dsc-edit]");
+    if (editCard) {
+      dScriptEditIdx = Number(editCard.getAttribute("data-dsc-edit"));
+      renderDesktopScriptModal();
+      const ta = document.querySelector(`[data-dsc-inline="${dScriptEditIdx}"] [data-dsc-field="body"]`);
+      if (ta) {
+        ta.focus();
+        try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (_e) {}
+      }
+    }
+  });
+  document.getElementById("desktop-script-add")?.addEventListener("click", () => {
+    const data = getDesktopScriptData();
+    data[dScriptTab].push({ id: `sc_${Date.now()}`, title: "", body: "" });
+    dScriptPick = -1;
+    dScriptEditIdx = data[dScriptTab].length - 1;
+    saveDesktopScriptData();
+    renderDesktopScriptModal();
+    const inp = document.querySelector(`[data-dsc-inline="${dScriptEditIdx}"] [data-dsc-field="title"]`);
+    if (inp) inp.focus();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && dScriptModal && !dScriptModal.classList.contains("hidden")) {
+      dScriptModal.classList.add("hidden");
+    }
   });
 })();
