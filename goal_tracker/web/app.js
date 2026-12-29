@@ -1942,12 +1942,6 @@
             ${renderSprintBar()}
             <div class="dfocus-progress"><div class="dfocus-progress-fill" style="width:${pct}%;"></div></div>
             ${cardHtml}
-            <div class="dfocus-dock">
-              <button type="button" class="dfocus-act-btn muted" data-dfocus-act="noans">No Ans</button>
-              <button type="button" class="dfocus-act-btn blue" data-dfocus-act="replied">Replied</button>
-              <button type="button" class="dfocus-act-btn amber" data-dfocus-act="booked">Booked</button>
-              <button type="button" class="dfocus-act-btn red" data-dfocus-act="lost">Lost</button>
-            </div>
           </div>`;
       }
       if (!focusEl.dataset.bound) {
