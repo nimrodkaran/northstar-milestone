@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v385</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v386</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8227,6 +8227,7 @@
     let focusLastIdx = 0;
     const focusStateByFilterSig = {};
     let focusLastFilterSig = "";
+    let focusPinnedActiveId = null;
 
     const filterStBtnEl = document.getElementById("btn-filter-status");
     const filterStMenuEl = document.getElementById("filter-status-menu");
@@ -8668,11 +8669,38 @@
       }
 
       if (listViewMode === "focus") {
-        const queue = getFocusQueue(ordered, today);
+        let queue = getFocusQueue(ordered, today);
         const hasFilters = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || q);
+        const filterSig = [listStatusFilter || "", listNicheFilter || "", listChannelFilter || "", q || "", focusShowAll ? "all" : "due"].join("|");
+        if (filterSig !== focusLastFilterSig) {
+          focusLastFilterSig = filterSig;
+          focusPinnedActiveId = null;
+          const saved = focusStateByFilterSig[filterSig];
+          if (saved) {
+            focusLeadId = saved.id;
+            focusLastIdx = saved.idx;
+          } else {
+            focusLeadId = null;
+            focusLastIdx = 0;
+          }
+        }
+        let isPinnedOutOfQueue = false;
+        if (focusPinnedActiveId && !queue.some((x) => x.id === focusPinnedActiveId)) {
+          const pinnedObj = (dashData.leads || []).find((x) => x.id === focusPinnedActiveId);
+          if (pinnedObj) {
+            queue = queue.slice();
+            const insIdx = Math.max(0, Math.min(focusLastIdx, queue.length));
+            queue.splice(insIdx, 0, pinnedObj);
+            focusLeadId = pinnedObj.id;
+            isPinnedOutOfQueue = true;
+          } else {
+            focusPinnedActiveId = null;
+          }
+        }
         if (!queue.length) {
           focusLeadId = null;
           focusLastIdx = 0;
+          focusPinnedActiveId = null;
           focusEl.innerHTML = `
             <div class="focus-wrap">
               <div class="focus-topbar">
@@ -8703,24 +8731,15 @@
             </div>`;
           return;
         }
-        const filterSig = [listStatusFilter || "", listNicheFilter || "", listChannelFilter || "", q || "", focusShowAll ? "all" : "due"].join("|");
-        if (filterSig !== focusLastFilterSig) {
-          focusLastFilterSig = filterSig;
-          const saved = focusStateByFilterSig[filterSig];
-          if (saved) {
-            focusLeadId = saved.id;
-            focusLastIdx = saved.idx;
-          } else {
-            focusLeadId = null;
-            focusLastIdx = 0;
-          }
-        }
         let idx = focusLeadId ? queue.findIndex((l) => l.id === focusLeadId) : -1;
         if (idx < 0) idx = Math.max(0, Math.min(focusLastIdx, queue.length - 1));
         const l = queue[idx];
         focusLeadId = l.id;
         focusLastIdx = idx;
-        focusStateByFilterSig[filterSig] = { id: l.id, idx };
+        focusPinnedActiveId = l.id;
+        if (!isPinnedOutOfQueue) {
+          focusStateByFilterSig[filterSig] = { id: l.id, idx };
+        }
         const buildFocusCardHtml = (cardLead) => {
           if (!cardLead) return `<div style="min-height:120px;"></div>`;
           const dcIso = dmyToIso(cardLead.date_contacted || "");
@@ -8804,6 +8823,7 @@
               </div>
             </div>
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
+            ${isPinnedOutOfQueue ? `<div style="display:flex; align-items:center; justify-content:center; gap:6px; padding:6px 10px; border-radius:9px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:#d97706; font-size:0.72rem; font-weight:600;"><span>Saved · Moved out of queue</span><span style="opacity:0.55;">·</span><span>Tap Next when done</span></div>` : ""}
             <div class="focus-carousel-viewport">
               <div id="focus-carousel-track" class="focus-carousel-track">
                 <div class="focus-carousel-slide">${buildFocusCardHtml(prevLeadObj)}</div>
@@ -9714,6 +9734,7 @@
           focusShowAll = nextShowAll;
           focusLeadId = null;
           focusLastIdx = 0;
+          focusPinnedActiveId = null;
           renderList();
         }
         return;
@@ -9724,24 +9745,28 @@
       if (idx < 0) idx = 0;
       const curLead = queue[idx];
 
-      if (e.target && e.target.id === "btn-focus-first" && idx > 0 && queue.length > 0) {
+      if (e.target && e.target.id === "btn-focus-first" && queue.length > 0) {
+        focusPinnedActiveId = null;
         focusLeadId = queue[0].id;
         focusLastIdx = 0;
         renderList();
         return;
       }
       if (e.target && e.target.id === "btn-focus-prev" && idx > 0) {
+        focusPinnedActiveId = null;
         focusLeadId = queue[idx - 1].id;
         renderList();
         return;
       }
-      if (e.target && e.target.id === "btn-focus-next" && queue.length > 1) {
-        focusLeadId = queue[(idx + 1) % queue.length].id;
+      if (e.target && e.target.id === "btn-focus-next" && (queue.length > 1 || focusPinnedActiveId)) {
+        focusPinnedActiveId = null;
+        if (queue.length > 0) focusLeadId = queue[(idx + 1) % queue.length].id;
         renderList();
         return;
       }
       const dockBtn = e.target.closest("[data-focus-act]");
       if (dockBtn && curLead) {
+        focusPinnedActiveId = null;
         const act = dockBtn.getAttribute("data-focus-act");
         const nextLead = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
         if (act === "next") {
@@ -10857,12 +10882,14 @@
         if (dx < 0) {
           const nextId = queue[(idx + 1) % queue.length].id;
           snapTrack(track, -66.6667, () => {
+            focusPinnedActiveId = null;
             focusLeadId = nextId;
             renderList();
           });
         } else if (idx > 0) {
           const prevId = queue[idx - 1].id;
           snapTrack(track, 0, () => {
+            focusPinnedActiveId = null;
             focusLeadId = prevId;
             renderList();
           });
