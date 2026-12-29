@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v420</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v421</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5078,19 +5078,15 @@
     <div class="os-num-card" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div class="os-num-title">Script</div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <button id="script-mode-toggle" type="button" class="mini-btn" style="padding:4px 9px;">Edit</button>
-          <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
-        </div>
+        <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;">Done</button>
       </div>
       <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0;">
         <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
         <button type="button" data-script-tab="decision">Decision-Maker</button>
       </div>
       <div id="script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
-      <div id="script-vars-hint" class="hidden" style="font-size:0.68rem; color:var(--muted); line-height:1.3;">Auto-fill tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
       <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:52vh; padding-right:2px;"></div>
-      <button id="script-add-card" type="button" class="mini-btn hidden" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
+      <button id="script-add-card" type="button" class="mini-btn" style="width:100%; padding:8px; margin-top:2px;">+ Add Card</button>
     </div>
   </div>
 
@@ -15899,7 +15895,6 @@
         modeBtn.classList.toggle("active", scriptEditMode);
       }
       document.getElementById("script-vars-hint")?.classList.toggle("hidden", !scriptEditMode);
-      document.getElementById("script-add-card")?.classList.toggle("hidden", !scriptEditMode);
       const quickEl = document.getElementById("script-quick-tabs");
       if (quickEl) {
         if (scriptEditMode || !list.length) {
@@ -15936,9 +15931,12 @@
                 <div style="font-size:0.66rem; color:var(--muted); line-height:1.25;">Tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
                 <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-inline-field="title" />
                 <textarea placeholder="Write your line..." data-sc-inline-field="body">${esc(item.body || "")}</textarea>
-                <div style="display:flex; justify-content:flex-end; gap:6px;">
-                  <button type="button" class="mini-btn" data-sc-inline-cancel="1" style="padding:5px 10px; font-size:0.74rem;">Cancel</button>
-                  <button type="button" class="mini-btn active" data-sc-inline-save="${idx}" style="padding:5px 12px; font-size:0.74rem;">Save</button>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete card" style="padding:5px 9px; font-size:0.74rem; color:var(--red);">Delete</button>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="mini-btn" data-sc-inline-cancel="1" style="padding:5px 10px; font-size:0.74rem;">Cancel</button>
+                    <button type="button" class="mini-btn active" data-sc-inline-save="${idx}" style="padding:5px 12px; font-size:0.74rem;">Save</button>
+                  </div>
                 </div>
               </div>
             `;
@@ -16044,6 +16042,8 @@
       if (data[scriptActiveTab]) {
         data[scriptActiveTab].splice(idx, 1);
         saveScriptsData(data, true);
+        scriptInlineEditIdx = -1;
+        scriptSelectedIdx = -1;
         renderScriptCards();
       }
     });
@@ -16052,9 +16052,14 @@
       if (!data[scriptActiveTab]) data[scriptActiveTab] = [];
       data[scriptActiveTab].push({ id: `sc_${Date.now()}`, title: "", body: "" });
       saveScriptsData(data, true);
+      scriptEditMode = false;
+      scriptSelectedIdx = -1;
+      scriptInlineEditIdx = data[scriptActiveTab].length - 1;
       renderScriptCards();
       const box = document.getElementById("script-cards-list");
       if (box) box.scrollTop = box.scrollHeight;
+      const inp = document.querySelector(`[data-sc-inline-idx="${scriptInlineEditIdx}"] [data-sc-inline-field="title"]`);
+      if (inp) inp.focus();
     });
 
     const SPRINT_STORAGE_KEY = "northstar_call_sprint_v1";
