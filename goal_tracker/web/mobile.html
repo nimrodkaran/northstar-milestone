@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v392</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v393</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -8240,8 +8240,6 @@
     const SORT_OPTIONS = [
       { key: "sheet", label: "Sheet Order" },
       { key: "newest", label: "Newest Added" },
-      { key: "followup", label: "Follow-up Due" },
-      { key: "touches", label: "Most Touches" },
     ];
 
     function renderEditableCardBox(lead, field, label, boxClass, placeholder) {
@@ -8407,6 +8405,7 @@
         return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fch="${esc(c)}">${c ? channelLabelHtml(c) : "<span>All Channels</span>"}<span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
       }).join("");
 
+      if (!SORT_OPTIONS.some((s) => s.key === listSortMode)) listSortMode = "sheet";
       const curSort = SORT_OPTIONS.find((s) => s.key === listSortMode) || SORT_OPTIONS[0];
       document.getElementById("btn-sort-leads-label").textContent = curSort.label;
       sortLeadsMenuEl.innerHTML = SORT_OPTIONS.map((s) => {
