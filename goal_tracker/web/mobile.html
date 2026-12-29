@@ -4992,7 +4992,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v415</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v416</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12197,7 +12197,7 @@
     // =========================================================
     const OS_CACHE_KEY = "northstar_os_state_v1";
     const OS_WM_KEY = "northstar_os_watermark_v1";
-    let osState = { goal: null, net_worth: null, habits: null, focus: null };
+    let osState = { goal: null, net_worth: null, habits: null, focus: null, scripts: null };
     let osLastPullAt = 0;
     let osCountdownTimer = null;
 
@@ -15826,15 +15826,31 @@
       ],
     };
     let scriptActiveTab = "gatekeeper";
+    let scriptSyncTimer = null;
     function loadScriptsData() {
+      try {
+        if (osState && osState.scripts && Array.isArray(osState.scripts.gatekeeper) && Array.isArray(osState.scripts.decision)) {
+          return osState.scripts;
+        }
+      } catch (_e) {}
       try {
         const raw = JSON.parse(localStorage.getItem(SCRIPTS_STORAGE_KEY) || "null");
         if (raw && Array.isArray(raw.gatekeeper) && Array.isArray(raw.decision)) return raw;
       } catch (_e) {}
       return JSON.parse(JSON.stringify(DEFAULT_SCRIPTS));
     }
-    function saveScriptsData(data) {
+    function saveScriptsData(data, immediate = false) {
       try { localStorage.setItem(SCRIPTS_STORAGE_KEY, JSON.stringify(data)); } catch (_e) {}
+      if (osState) osState.scripts = data;
+      if (scriptSyncTimer) clearTimeout(scriptSyncTimer);
+      if (immediate) {
+        if (typeof pushOsModule === "function") pushOsModule("scripts", data).catch(() => {});
+      } else {
+        scriptSyncTimer = setTimeout(() => {
+          scriptSyncTimer = null;
+          if (typeof pushOsModule === "function") pushOsModule("scripts", data).catch(() => {});
+        }, 800);
+      }
     }
     function renderScriptCards() {
       const box = document.getElementById("script-cards-list");
@@ -15859,6 +15875,11 @@
       document.getElementById("script-sheet-backdrop")?.classList.remove("hidden");
     }
     document.getElementById("script-sheet-close")?.addEventListener("click", () => {
+      if (scriptSyncTimer) {
+        clearTimeout(scriptSyncTimer);
+        scriptSyncTimer = null;
+        if (typeof pushOsModule === "function") pushOsModule("scripts", loadScriptsData()).catch(() => {});
+      }
       document.getElementById("script-sheet-backdrop")?.classList.add("hidden");
     });
     document.getElementById("script-sheet-backdrop")?.addEventListener("click", (e) => {
@@ -15887,7 +15908,7 @@
       const data = loadScriptsData();
       if (data[scriptActiveTab]) {
         data[scriptActiveTab].splice(idx, 1);
-        saveScriptsData(data);
+        saveScriptsData(data, true);
         renderScriptCards();
       }
     });
@@ -15895,7 +15916,7 @@
       const data = loadScriptsData();
       if (!data[scriptActiveTab]) data[scriptActiveTab] = [];
       data[scriptActiveTab].push({ id: `sc_${Date.now()}`, title: "", body: "" });
-      saveScriptsData(data);
+      saveScriptsData(data, true);
       renderScriptCards();
       const box = document.getElementById("script-cards-list");
       if (box) box.scrollTop = box.scrollHeight;
