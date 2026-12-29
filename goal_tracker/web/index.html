@@ -183,6 +183,10 @@
           + New Habit
         </button>
 
+        <button id="nw-goal-edit-btn" class="btn btn-secondary hidden" type="button" title="Set custom Net Worth target">
+          Set Goal
+        </button>
+
         <button id="focus-set-goal-btn" class="btn btn-secondary hidden" type="button">
           Set Daily Goal
         </button>
@@ -897,7 +901,6 @@
             <span class="eyebrow">NET WORTH POSITION</span>
             <div style="display:flex; align-items:center; gap:6px;">
               <span id="nw-goal-chip" class="percent-chip">0.0% of $1M</span>
-              <button id="nw-goal-edit-btn" type="button" class="btn-mini" title="Set custom Net Worth target">Set Goal</button>
             </div>
           </div>
           <div id="nw-goal-edit-row" class="nw-goal-edit-row hidden">
@@ -1038,17 +1041,26 @@
         </div>
 
         <div class="field-group">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <label for="edit-date">Target Date</label>
-            <span id="edit-date-human" style="font-size:12px; color:rgba(255,255,255,0.65); font-weight:600;"></span>
-          </div>
-          <input id="edit-date" type="date" required style="font-weight:700;" />
-          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">
-            <button type="button" class="btn-mini" data-eg-q="30">+30d</button>
-            <button type="button" class="btn-mini" data-eg-q="90">+90d</button>
-            <button type="button" class="btn-mini" data-eg-q="180">+6mo</button>
-            <button type="button" class="btn-mini" data-eg-q="365">+1yr</button>
-            <button type="button" class="btn-mini" data-eg-q="eoy">End of Yr</button>
+          <label for="edit-date-display">Target Date</label>
+          <input id="edit-date" type="date" required class="hidden" />
+          <button id="edit-date-display" type="button" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:9px; border:1px solid var(--border-strong); background:var(--bg-inset); color:#f5f4f0; font-size:0.9rem; font-weight:600; cursor:pointer; text-align:left;">
+            <span id="edit-date-display-text">Select target date</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.6; flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          </button>
+          <div id="edit-date-cal-panel" class="hidden" style="margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--border-strong); background:var(--bg-inset); display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <button type="button" id="eg-cal-prev" class="btn-mini" style="padding:3px 9px;">‹</button>
+              <span id="eg-cal-title" style="font-size:0.86rem; font-weight:700; color:#f5f4f0;"></span>
+              <button type="button" id="eg-cal-next" class="btn-mini" style="padding:3px 9px;">›</button>
+            </div>
+            <div id="eg-cal-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center;"></div>
+            <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:5px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+              <button type="button" class="btn-mini" data-eg-q="30" style="padding:5px 4px; font-size:11.5px;">+30d</button>
+              <button type="button" class="btn-mini" data-eg-q="90" style="padding:5px 4px; font-size:11.5px;">+90d</button>
+              <button type="button" class="btn-mini" data-eg-q="180" style="padding:5px 4px; font-size:11.5px;">+6mo</button>
+              <button type="button" class="btn-mini" data-eg-q="365" style="padding:5px 4px; font-size:11.5px;">+1yr</button>
+              <button type="button" class="btn-mini" data-eg-q="eoy" style="padding:5px 4px; font-size:11.5px;">End of Yr</button>
+            </div>
           </div>
         </div>
 
@@ -1579,57 +1591,61 @@
   </div>
 
   <div id="focus-goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="focus-goal-modal-title">
-    <div class="modal-card" style="max-width:350px; width:92vw; border-radius:16px; padding:18px 20px;">
-      <div class="modal-header" style="padding:0 0 10px; border-bottom:0;">
-        <h2 id="focus-goal-modal-title" style="font-size:16px; font-weight:700; margin:0;">Daily Focus Goal</h2>
+    <div class="modal-card" style="max-width:460px; width:92vw; border-radius:16px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="focus-goal-modal-title">Daily Focus Goal</h2>
+          <p class="modal-sub">Set your target minutes of deep focus per day.</p>
+        </div>
         <button id="close-focus-goal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
       </div>
-      <div class="modal-body" style="padding:0; display:flex; flex-direction:column; gap:12px;">
-        <div style="font-size:12px; color:var(--text-muted); line-height:1.4;">Target minutes of deep focus each day.</div>
+      <div class="modal-body" style="padding:0; display:flex; flex-direction:column; gap:14px;">
         <div style="display:flex; align-items:baseline; justify-content:center; gap:8px; background:var(--bg-inset); border:1px solid var(--border-strong); border-radius:11px; padding:12px 16px;">
           <input id="focus-goal-input" type="number" min="5" max="1440" value="120" style="width:76px; background:transparent; border:none; color:#ffffff; font-size:26px; font-weight:700; text-align:right; outline:none; font-variant-numeric:tabular-nums;" />
-          <span style="font-size:13px; color:var(--text-muted); font-weight:600;">min / day</span>
+          <span style="font-size:0.86rem; color:var(--text-muted); font-weight:600;">min / day</span>
         </div>
-        <div id="focus-goal-presets" style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button type="button" class="os-num-preset-btn" data-fg-preset="30" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">30m</button>
-          <button type="button" class="os-num-preset-btn" data-fg-preset="60" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">60m</button>
-          <button type="button" class="os-num-preset-btn" data-fg-preset="90" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">90m</button>
-          <button type="button" class="os-num-preset-btn" data-fg-preset="120" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">2h</button>
-          <button type="button" class="os-num-preset-btn" data-fg-preset="180" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">3h</button>
-          <button type="button" class="os-num-preset-btn" data-fg-preset="240" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">4h</button>
+        <div id="focus-goal-presets" style="display:grid; grid-template-columns:repeat(6,1fr); gap:6px;">
+          <button type="button" class="os-num-preset-btn" data-fg-preset="30" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">30m</button>
+          <button type="button" class="os-num-preset-btn" data-fg-preset="60" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">60m</button>
+          <button type="button" class="os-num-preset-btn" data-fg-preset="90" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">90m</button>
+          <button type="button" class="os-num-preset-btn" data-fg-preset="120" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">2h</button>
+          <button type="button" class="os-num-preset-btn" data-fg-preset="180" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">3h</button>
+          <button type="button" class="os-num-preset-btn" data-fg-preset="240" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.8rem; font-weight:600; cursor:pointer;">4h</button>
         </div>
       </div>
-      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding:12px 0 0; border-top:1px solid rgba(255,255,255,0.08);">
-        <button id="cancel-focus-goal-btn" class="btn btn-secondary" type="button" style="height:38px;">Cancel</button>
-        <button id="save-focus-goal-btn" class="btn btn-primary" type="button" style="height:38px;">Save Goal</button>
+      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; padding-top:14px;">
+        <button id="cancel-focus-goal-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="save-focus-goal-btn" class="btn btn-primary" type="button">Save Goal</button>
       </div>
     </div>
   </div>
 
   <div id="nw-goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nw-goal-modal-title">
-    <div class="modal-card" style="max-width:360px; width:92vw; border-radius:16px; padding:18px 20px;">
-      <div class="modal-header" style="padding:0 0 10px; border-bottom:0;">
-        <h2 id="nw-goal-modal-title" style="font-size:16px; font-weight:700; margin:0;">Net Worth Goal</h2>
+    <div class="modal-card" style="max-width:480px; width:92vw; border-radius:16px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="nw-goal-modal-title">Net Worth Goal</h2>
+          <p class="modal-sub">Set a custom target, or clear to track your primary Goal.</p>
+        </div>
         <button id="close-nw-goal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
       </div>
-      <div class="modal-body" style="padding:0; display:flex; flex-direction:column; gap:12px;">
-        <div style="font-size:12px; color:var(--text-muted); line-height:1.4;">Set a custom target, or leave blank to use your primary goal.</div>
-        <div style="display:flex; align-items:center; gap:8px; background:var(--bg-inset); border:1px solid var(--border-strong); border-radius:11px; padding:11px 14px;">
+      <div class="modal-body" style="padding:0; display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; gap:8px; background:var(--bg-inset); border:1px solid var(--border-strong); border-radius:11px; padding:12px 16px;">
           <span style="font-size:20px; color:var(--text-muted); font-weight:700;">$</span>
           <input id="nw-goal-modal-input" type="text" inputmode="numeric" placeholder="0" style="flex:1; min-width:0; background:transparent; border:none; color:#ffffff; font-size:24px; font-weight:700; text-align:left; outline:none; font-variant-numeric:tabular-nums;" />
         </div>
-        <div id="nw-goal-presets" style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="50000" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">$50k</button>
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="100000" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">$100k</button>
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="250000" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">$250k</button>
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="500000" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">$500k</button>
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="1000000" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">$1M</button>
-          <button type="button" class="os-num-preset-btn" data-nwg-preset="" style="flex:1 0 28%; height:31px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:12px; font-weight:600; cursor:pointer;">Primary</button>
+        <div id="nw-goal-presets" style="display:grid; grid-template-columns:repeat(6,1fr); gap:6px;">
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="50000" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.78rem; font-weight:600; cursor:pointer;">$50k</button>
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="100000" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.78rem; font-weight:600; cursor:pointer;">$100k</button>
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="250000" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.78rem; font-weight:600; cursor:pointer;">$250k</button>
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="500000" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.78rem; font-weight:600; cursor:pointer;">$500k</button>
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="1000000" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.78rem; font-weight:600; cursor:pointer;">$1M</button>
+          <button type="button" class="os-num-preset-btn" data-nwg-preset="" title="Reset to match your main Goal target" style="height:34px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#cfcec8; font-size:0.75rem; font-weight:600; cursor:pointer;">Reset</button>
         </div>
       </div>
-      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding:12px 0 0; border-top:1px solid rgba(255,255,255,0.08);">
-        <button id="cancel-nw-goal-modal-btn" class="btn btn-secondary" type="button" style="height:38px;">Cancel</button>
-        <button id="save-nw-goal-modal-btn" class="btn btn-primary" type="button" style="height:38px;">Save Goal</button>
+      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; padding-top:14px;">
+        <button id="cancel-nw-goal-modal-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="save-nw-goal-modal-btn" class="btn btn-primary" type="button">Save Goal</button>
       </div>
     </div>
   </div>

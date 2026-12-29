@@ -704,6 +704,8 @@
       else if (isLeads) renderLeads(currentGoalState.leads);
     }
     if (els.nwHeaderSnapshotBtn) els.nwHeaderSnapshotBtn.classList.toggle("hidden", true);
+    const nwHeaderGoalBtn = document.getElementById("nw-goal-edit-btn");
+    if (nwHeaderGoalBtn) nwHeaderGoalBtn.classList.toggle("hidden", !isNetworth);
     els.focusAddHabitBtn.classList.toggle("hidden", !isHabits);
     if (els.focusSetGoalBtn) els.focusSetGoalBtn.classList.toggle("hidden", !isFocus);
     if (els.leadsExportBtn) els.leadsExportBtn.classList.toggle("hidden", !isLeads);
@@ -7897,36 +7899,95 @@
       mode: "timer",
     });
   });
-  // Edit Goal target date preview & quick presets (matches mobile)
+  // Edit Goal target date human display (e.g. Wednesday, September 1, 2027) + inline calendar with quick presets
   (() => {
     const egInp = document.getElementById("edit-date");
-    const egLbl = document.getElementById("edit-date-human");
-    const fmtEgHuman = (iso) => {
-      if (!iso) return "";
+    const egBtn = document.getElementById("edit-date-display");
+    const egTxt = document.getElementById("edit-date-display-text");
+    const egPanel = document.getElementById("edit-date-cal-panel");
+    const egTitle = document.getElementById("eg-cal-title");
+    const egGrid = document.getElementById("eg-cal-grid");
+    let viewY = new Date().getFullYear();
+    let viewM = new Date().getMonth();
+
+    const fmtFullDate = (iso) => {
+      if (!iso) return "Select target date";
       const [y, m, d] = iso.split("-").map(Number);
-      if (!y || !m || !d) return "";
+      if (!y || !m || !d) return "Select target date";
       const dt = new Date(y, m - 1, d);
-      const diff = Math.round((dt - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
-      const mon = dt.toLocaleString("en-US", { month: "short" });
-      const dd = String(d).padStart(2, "0");
-      return `${mon} ${dd}, ${y}${diff > 0 ? ` · ${diff}d` : ""}`;
+      return dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
     };
-    const syncEg = () => { if (egLbl && egInp) egLbl.textContent = fmtEgHuman(egInp.value); };
-    if (egInp) egInp.addEventListener("change", syncEg);
+    const syncEgDisplay = () => {
+      if (egTxt && egInp) egTxt.textContent = fmtFullDate(egInp.value);
+    };
+    const renderEgCal = () => {
+      if (!egTitle || !egGrid) return;
+      const monthName = new Date(viewY, viewM, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      egTitle.textContent = monthName;
+      const curIso = egInp ? egInp.value : "";
+      const firstDow = new Date(viewY, viewM, 1).getDay();
+      const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+      const dows = ["S", "M", "T", "W", "T", "F", "S"];
+      let html = dows.map((d) => `<span style="font-size:10.5px; color:var(--text-muted); font-weight:700; padding:3px 0;">${d}</span>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<span></span>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${viewY}-${String(viewM + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const active = iso === curIso;
+        html += `<button type="button" data-eg-day="${iso}" style="height:28px; border-radius:7px; border:1px solid ${active ? "#ffffff" : "transparent"}; background:${active ? "#ffffff" : "transparent"}; color:${active ? "#000000" : "#f5f4f0"}; font-size:12px; font-weight:${active ? "700" : "500"}; cursor:pointer;">${day}</button>`;
+      }
+      egGrid.innerHTML = html;
+    };
+    if (egBtn && egPanel) {
+      egBtn.addEventListener("click", () => {
+        const opening = egPanel.classList.contains("hidden");
+        if (opening) {
+          if (egInp && egInp.value) {
+            const [y, m] = egInp.value.split("-").map(Number);
+            if (y && m) { viewY = y; viewM = m - 1; }
+          }
+          renderEgCal();
+        }
+        egPanel.classList.toggle("hidden", !opening);
+      });
+    }
+    document.getElementById("eg-cal-prev")?.addEventListener("click", () => {
+      viewM -= 1;
+      if (viewM < 0) { viewM = 11; viewY -= 1; }
+      renderEgCal();
+    });
+    document.getElementById("eg-cal-next")?.addEventListener("click", () => {
+      viewM += 1;
+      if (viewM > 11) { viewM = 0; viewY += 1; }
+      renderEgCal();
+    });
+    egGrid?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-eg-day]");
+      if (!b || !egInp) return;
+      egInp.value = b.getAttribute("data-eg-day") || "";
+      syncEgDisplay();
+      egPanel?.classList.add("hidden");
+    });
     document.querySelectorAll("[data-eg-q]").forEach((b) => {
       b.addEventListener("click", () => {
         if (!egInp) return;
         const q = b.getAttribute("data-eg-q");
         const now = new Date();
-        let target;
-        if (q === "eoy") target = new Date(now.getFullYear(), 11, 31);
-        else target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(q || 30));
+        const target = q === "eoy"
+          ? new Date(now.getFullYear(), 11, 31)
+          : new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(q || 30));
         egInp.value = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
-        syncEg();
+        viewY = target.getFullYear();
+        viewM = target.getMonth();
+        syncEgDisplay();
+        renderEgCal();
+        egPanel?.classList.add("hidden");
       });
     });
     const openEditGoalBtn = document.getElementById("edit-goal-btn");
-    if (openEditGoalBtn) openEditGoalBtn.addEventListener("click", () => setTimeout(syncEg, 20));
+    if (openEditGoalBtn) openEditGoalBtn.addEventListener("click", () => {
+      egPanel?.classList.add("hidden");
+      setTimeout(syncEgDisplay, 25);
+    });
   })();
 
   if (window._dSprint && window._dSprint.active) startDesktopSprintTick();
