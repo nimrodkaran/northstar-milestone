@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#111110" />
-  <script>try{if(localStorage.getItem("northstar_theme_v1")==="light"){document.documentElement.classList.add("theme-light");}}catch(_e){}</script>
+  <script>try{if(localStorage.getItem("northstar_theme_v1")==="light"){document.documentElement.classList.add("theme-light");}if(localStorage.getItem("northstar_return_settings_once_v1")==="1"){document.documentElement.classList.remove("add-tab-active");document.documentElement.classList.add("boot-settings");}}catch(_e){}</script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -52,6 +52,14 @@
       -webkit-user-select: text;
       user-select: text;
       -webkit-touch-callout: default;
+    }
+    html.boot-settings #view-add,
+    html.boot-settings .tabs-outer,
+    html.boot-settings .sticky-bar {
+      display: none !important;
+    }
+    html.boot-settings #view-settings {
+      display: block !important;
     }
     html.theme-light body { background: var(--bg); color: var(--text); }
     html.theme-light header,
@@ -4855,7 +4863,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v406</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v407</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10042,6 +10050,7 @@
       if (tab !== "settings" && tab !== "lead-detail" && !(tab === "add" && editingLeadId)) {
         try { localStorage.setItem(MOBILE_TAB_KEY, tab); } catch (_e) {}
       }
+      document.documentElement.classList.remove("boot-settings");
       document.documentElement.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("list-tab-active", tab === "list");
