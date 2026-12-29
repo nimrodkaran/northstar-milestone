@@ -4819,7 +4819,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v386</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v387</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -9765,28 +9765,31 @@
         return;
       }
       const dockBtn = e.target.closest("[data-focus-act]");
-      if (dockBtn && curLead) {
-        focusPinnedActiveId = null;
+      if (dockBtn && (curLead || focusPinnedActiveId)) {
         const act = dockBtn.getAttribute("data-focus-act");
+        const activeLead = (focusPinnedActiveId && (dashData.leads || []).find((x) => x.id === focusPinnedActiveId)) || curLead;
         const nextLead = queue.length > 1 ? queue[(idx + 1) % queue.length] : null;
         if (act === "next") {
+          focusPinnedActiveId = null;
           if (nextLead) focusLeadId = nextLead.id;
           renderList();
           return;
         }
-        if (nextLead && nextLead.id !== curLead.id) focusLeadId = nextLead.id;
+        if (!activeLead) return;
+        focusPinnedActiveId = activeLead.id;
+        focusLeadId = activeLead.id;
         if (act === "called") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Called" }, `${curLead.brand_name} → Called`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Called" }, `${activeLead.brand_name} → Called`);
         } else if (act === "noans") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Didn't Connect" }, `${curLead.brand_name} → Didn't Connect`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Didn't Connect" }, `${activeLead.brand_name} → Didn't Connect`);
         } else if (act === "fu3") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${curLead.brand_name} → FU +3d`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Follow-up", follow_up_date: addDaysIso(3) }, `${activeLead.brand_name} → FU +3d`);
         } else if (act === "replied") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Replied" }, `${curLead.brand_name} → Replied`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Replied" }, `${activeLead.brand_name} → Replied`);
         } else if (act === "booked") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Booked" }, `${curLead.brand_name} → Booked`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Booked" }, `${activeLead.brand_name} → Booked`);
         } else if (act === "lost") {
-          await commitWithUndo(curLead, { id: curLead.id, log_touch: true, status: "Lost" }, `${curLead.brand_name} → Lost`);
+          await commitWithUndo(activeLead, { id: activeLead.id, log_touch: true, status: "Lost" }, `${activeLead.brand_name} → Lost`);
         }
         renderKpis();
         renderList();
