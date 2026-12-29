@@ -5064,7 +5064,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v434</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v435</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10105,12 +10105,23 @@
         closeRowMenu();
         return;
       }
-      if (act === "delete" && !deleteConfirmArmed) {
-        deleteConfirmArmed = true;
-        if (rowDeleteBtn) {
-          rowDeleteBtn.textContent = "Tap again to confirm delete";
-          rowDeleteBtn.classList.add("confirming");
-        }
+      if (act === "delete") {
+        closeRowMenu();
+        const bd = document.getElementById("os-confirm-backdrop");
+        const tEl = document.getElementById("os-cf-title");
+        const sEl = document.getElementById("os-cf-sub");
+        const okEl = document.getElementById("os-cf-ok");
+        if (bd) bd.classList.remove("is-neutral");
+        if (tEl) tEl.textContent = "Delete Lead?";
+        if (sEl) sEl.textContent = `Delete "${lead.brand_name || "this lead"}" from your CRM?`;
+        if (okEl) okEl.textContent = "Delete";
+        if (bd) bd.classList.remove("hidden");
+        window.__osConfirmCb = async () => {
+          mobileUndoStack.push({ type: "delete", lead: JSON.parse(JSON.stringify(lead)) });
+          if (mobileUndoStack.length > 20) mobileUndoStack.shift();
+          await commitSheetEndpoint("/api/leads/delete", { id: lead.id });
+          showGlobalToast(`Deleted ${lead.brand_name || "lead"}`, true);
+        };
         return;
       }
       closeRowMenu();
