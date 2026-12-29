@@ -85,10 +85,19 @@
     }
     html.theme-light .os-seg button.active,
     html.theme-light .view-toggle button.active,
-    html.theme-light .os-seg button[style*="rgba(255,255,255,0.1)"] {
+    html.theme-light .os-seg button[style*="rgba(255,255,255,0.1)"],
+    html.theme-light .ana-tab-btn.active,
+    html.theme-light #settings-default-view button.is-active,
+    html.theme-light .dp-time-preset.active,
+    html.theme-light .dp-time-ap.active {
       background: #ffffff !important;
+      border-color: rgba(17, 17, 16, 0.12) !important;
       color: #141412 !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    }
+    html.theme-light .ana-tabs {
+      background: #f0efe9 !important;
+      border-color: rgba(17, 17, 16, 0.09) !important;
     }
     html.theme-light .os-input,
     html.theme-light input,
@@ -4839,7 +4848,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v401</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v402</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -5715,6 +5724,7 @@
       const cur = getDefaultViewPref();
       document.querySelectorAll("[data-def-view]").forEach((btn) => {
         const active = btn.getAttribute("data-def-view") === cur;
+        btn.classList.toggle("is-active", active);
         btn.style.borderColor = active ? "var(--gold-border)" : "transparent";
         btn.style.background = active ? "var(--gold-soft)" : "transparent";
         btn.style.color = active ? "var(--gold)" : "var(--muted)";
