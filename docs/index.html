@@ -144,6 +144,13 @@
       border-color: rgba(17, 17, 16, 0.12);
       color: #141412;
     }
+    html.theme-light .os-chip-btn.is-sage,
+    html.theme-light .os-chip-btn[style*="rgba(52,211,153"],
+    html.theme-light .os-chip-btn[style*="rgba(52, 211, 153"] {
+      background: rgba(5, 150, 105, 0.1) !important;
+      border-color: rgba(5, 150, 105, 0.42) !important;
+      color: #059669 !important;
+    }
     html.theme-light .mini-btn.active {
       background: #141412;
       border-color: #141412;
@@ -4875,7 +4882,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v411</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v412</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13159,7 +13166,7 @@
       btn.textContent = on ? "On" : "Off";
       btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
       btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
-      btn.style.color = on ? "#34d399" : "";
+      btn.style.color = on ? "var(--sage)" : "";
     }
     document.getElementById("os-chime-toggle")?.addEventListener("click", () => {
       const next = !isFocusChimeEnabled();
