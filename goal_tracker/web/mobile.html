@@ -3515,7 +3515,7 @@
     }
     .row-sheet-backdrop.is-popover .row-sheet-menu {
       position: fixed;
-      width: 204px;
+      width: 168px;
       max-width: calc(100vw - 16px);
       background: var(--surface);
       border: 1px solid var(--border-strong);
@@ -3532,6 +3532,9 @@
     .row-sheet-backdrop.is-popover .row-sheet-title {
       padding: 5px 9px 6px;
       font-size: 0.72rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .row-sheet-backdrop.is-popover .row-sheet-btn {
       padding: 8px 10px;
@@ -10070,7 +10073,7 @@
         rowActionBackdrop.classList.add("is-popover");
         rowActionBackdrop.classList.remove("hidden");
         const rect = anchorEl.getBoundingClientRect();
-        const mw = menuEl.offsetWidth || 204;
+        const mw = menuEl.offsetWidth || 168;
         const mh = menuEl.offsetHeight || 160;
         let left = rect.right - mw;
         if (left < 8) left = 8;
