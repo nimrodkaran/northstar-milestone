@@ -8567,3 +8567,33 @@ input[type="checkbox"]:checked {
 .dc-drag-handle:active {
   cursor: grabbing !important;
 }
+
+/* Mobile-matched New Habit, Focus Goal & Net Worth Goal modal polish */
+#habit-add-modal .modal-card,
+#habit-edit-modal .modal-card {
+  max-width: 410px;
+  border-radius: 16px;
+}
+#habit-add-modal .type-toggle,
+#habit-edit-modal .type-toggle {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+#habit-add-modal .type-btn.active,
+#habit-edit-modal .type-btn.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 700;
+  border-radius: 7px;
+}
+#focus-goal-presets .os-num-preset-btn.active,
+#nw-goal-presets .os-num-preset-btn.active {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 700;
+}

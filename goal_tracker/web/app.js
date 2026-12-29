@@ -5580,16 +5580,33 @@
       const saveBtn = document.getElementById("save-focus-goal-btn");
       const closeModal = () => modal && modal.classList.add("hidden");
 
+      const syncFgPresets = () => {
+        const cur = parseInt((input && input.value) || "0", 10);
+        document.querySelectorAll("[data-fg-preset]").forEach((b) => {
+          b.classList.toggle("active", Number(b.getAttribute("data-fg-preset")) === cur);
+        });
+      };
       els.focusSetGoalBtn.addEventListener("click", () => {
         if (!modal) return;
+        const curGoal = currentGoalState && currentGoalState.focus ? Number(currentGoalState.focus.daily_goal_minutes || 120) : 120;
+        if (input) input.value = String(curGoal);
+        syncFgPresets();
         modal.classList.remove("hidden");
         if (input) {
           input.focus();
           input.select();
         }
       });
+      if (input) input.addEventListener("input", syncFgPresets);
+      document.querySelectorAll("[data-fg-preset]").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (input) input.value = b.getAttribute("data-fg-preset") || "120";
+          syncFgPresets();
+        });
+      });
       if (closeBtn) closeBtn.addEventListener("click", closeModal);
       if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+      if (modal) modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
       if (saveBtn) {
         saveBtn.addEventListener("click", () => {
           const mins = parseInt((input && input.value) || "120", 10);
@@ -6446,30 +6463,60 @@
   const nwGoalInput = document.getElementById("nw-goal-input");
   const nwGoalSaveBtn = document.getElementById("nw-goal-save-btn");
   const nwGoalCancelBtn = document.getElementById("nw-goal-cancel-btn");
-  if (nwGoalEditBtn && nwGoalEditRow && nwGoalInput) {
+  const nwGoalModal = document.getElementById("nw-goal-modal");
+  const nwGoalModalInput = document.getElementById("nw-goal-modal-input");
+  const closeNwGoalModal = () => nwGoalModal && nwGoalModal.classList.add("hidden");
+  const fmtNwGoalNum = (raw) => {
+    const d = String(raw || "").replace(/[^\d]/g, "");
+    return d ? Number(d).toLocaleString("en-US") : "";
+  };
+  const syncNwGoalPresets = () => {
+    const raw = nwGoalModalInput ? nwGoalModalInput.value.replace(/[^\d]/g, "") : "";
+    document.querySelectorAll("[data-nwg-preset]").forEach((b) => {
+      const pv = b.getAttribute("data-nwg-preset") || "";
+      b.classList.toggle("active", raw === pv);
+    });
+  };
+  if (nwGoalEditBtn && nwGoalModal && nwGoalModalInput) {
     nwGoalEditBtn.addEventListener("click", () => {
-      nwGoalEditRow.classList.toggle("hidden");
-      if (!nwGoalEditRow.classList.contains("hidden")) {
-        const cur = lastState && lastState.net_worth ? lastState.net_worth.custom_goal_target : 0;
-        nwGoalInput.value = cur > 0 ? String(Math.round(cur)) : "";
-        nwGoalInput.focus();
+      if (nwGoalEditRow) nwGoalEditRow.classList.add("hidden");
+      const cur = (currentNetWorthDash && Number(currentNetWorthDash.custom_goal_target || 0)) || 0;
+      nwGoalModalInput.value = cur > 0 ? Math.round(cur).toLocaleString("en-US") : "";
+      syncNwGoalPresets();
+      nwGoalModal.classList.remove("hidden");
+      setTimeout(() => { nwGoalModalInput.focus(); nwGoalModalInput.select(); }, 30);
+    });
+  }
+  if (nwGoalModalInput) {
+    nwGoalModalInput.addEventListener("input", () => {
+      const fmt = fmtNwGoalNum(nwGoalModalInput.value);
+      if (nwGoalModalInput.value !== fmt) nwGoalModalInput.value = fmt;
+      syncNwGoalPresets();
+    });
+    nwGoalModalInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        postAction({ action: "nw_set_goal", goal_target: nwGoalModalInput.value.replace(/[^\d]/g, "") });
+        closeNwGoalModal();
+      } else if (e.key === "Escape") {
+        closeNwGoalModal();
       }
     });
   }
-  if (nwGoalCancelBtn && nwGoalEditRow) {
-    nwGoalCancelBtn.addEventListener("click", () => nwGoalEditRow.classList.add("hidden"));
-  }
-  if (nwGoalSaveBtn && nwGoalEditRow && nwGoalInput) {
-    const saveNwGoal = () => {
-      postAction({ action: "nw_set_goal", goal_target: nwGoalInput.value.trim() });
-      nwGoalEditRow.classList.add("hidden");
-    };
-    nwGoalSaveBtn.addEventListener("click", saveNwGoal);
-    nwGoalInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); saveNwGoal(); }
-      else if (e.key === "Escape") nwGoalEditRow.classList.add("hidden");
+  document.querySelectorAll("[data-nwg-preset]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const pv = b.getAttribute("data-nwg-preset") || "";
+      if (nwGoalModalInput) nwGoalModalInput.value = pv ? Number(pv).toLocaleString("en-US") : "";
+      syncNwGoalPresets();
     });
-  }
+  });
+  document.getElementById("close-nw-goal-modal-btn")?.addEventListener("click", closeNwGoalModal);
+  document.getElementById("cancel-nw-goal-modal-btn")?.addEventListener("click", closeNwGoalModal);
+  document.getElementById("save-nw-goal-modal-btn")?.addEventListener("click", () => {
+    postAction({ action: "nw_set_goal", goal_target: (nwGoalModalInput ? nwGoalModalInput.value : "").replace(/[^\d]/g, "") });
+    closeNwGoalModal();
+  });
+  nwGoalModal?.addEventListener("click", (e) => { if (e.target === nwGoalModal) closeNwGoalModal(); });
   els.nwReminderSnapBtn.addEventListener("click", () => postAction({ action: "nw_create_snapshot" }));
   els.nwAssetsList.addEventListener("click", handleNwListClick);
   els.nwLiabilitiesList.addEventListener("click", handleNwListClick);
@@ -7850,6 +7897,38 @@
       mode: "timer",
     });
   });
+  // Edit Goal target date preview & quick presets (matches mobile)
+  (() => {
+    const egInp = document.getElementById("edit-date");
+    const egLbl = document.getElementById("edit-date-human");
+    const fmtEgHuman = (iso) => {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      if (!y || !m || !d) return "";
+      const dt = new Date(y, m - 1, d);
+      const diff = Math.round((dt - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
+      const mon = dt.toLocaleString("en-US", { month: "short" });
+      const dd = String(d).padStart(2, "0");
+      return `${mon} ${dd}, ${y}${diff > 0 ? ` · ${diff}d` : ""}`;
+    };
+    const syncEg = () => { if (egLbl && egInp) egLbl.textContent = fmtEgHuman(egInp.value); };
+    if (egInp) egInp.addEventListener("change", syncEg);
+    document.querySelectorAll("[data-eg-q]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!egInp) return;
+        const q = b.getAttribute("data-eg-q");
+        const now = new Date();
+        let target;
+        if (q === "eoy") target = new Date(now.getFullYear(), 11, 31);
+        else target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(q || 30));
+        egInp.value = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
+        syncEg();
+      });
+    });
+    const openEditGoalBtn = document.getElementById("edit-goal-btn");
+    if (openEditGoalBtn) openEditGoalBtn.addEventListener("click", () => setTimeout(syncEg, 20));
+  })();
+
   if (window._dSprint && window._dSprint.active) startDesktopSprintTick();
   document.getElementById("desktop-script-close")?.addEventListener("click", () => {
     dScriptModal?.classList.add("hidden");

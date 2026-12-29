@@ -1038,8 +1038,18 @@
         </div>
 
         <div class="field-group">
-          <label for="edit-date">Target Date</label>
-          <input id="edit-date" type="date" required />
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <label for="edit-date">Target Date</label>
+            <span id="edit-date-human" style="font-size:12px; color:rgba(255,255,255,0.65); font-weight:600;"></span>
+          </div>
+          <input id="edit-date" type="date" required style="font-weight:700;" />
+          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">
+            <button type="button" class="btn-mini" data-eg-q="30">+30d</button>
+            <button type="button" class="btn-mini" data-eg-q="90">+90d</button>
+            <button type="button" class="btn-mini" data-eg-q="180">+6mo</button>
+            <button type="button" class="btn-mini" data-eg-q="365">+1yr</button>
+            <button type="button" class="btn-mini" data-eg-q="eoy">End of Yr</button>
+          </div>
         </div>
 
         <div id="modal-error" class="feedback feedback-error hidden"></div>
@@ -1569,18 +1579,57 @@
   </div>
 
   <div id="focus-goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="focus-goal-modal-title">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="focus-goal-modal-title">Daily Focus Goal</h2>
+    <div class="modal-card" style="max-width:360px; width:92vw; border-radius:16px;">
+      <div class="modal-header" style="padding-bottom:10px;">
+        <h2 id="focus-goal-modal-title" style="font-size:17px; margin:0;">Daily Focus Goal</h2>
         <button id="close-focus-goal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
       </div>
-      <div class="modal-body">
-        <label class="field-label" for="focus-goal-input">Daily goal (minutes)</label>
-        <input id="focus-goal-input" class="text-input" type="number" min="5" max="1440" value="120" />
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="font-size:12px; color:var(--text-muted);">Set how many minutes of deep focus you aim for each day.</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; background:var(--bg-inset); border:1px solid var(--border-strong); border-radius:12px; padding:10px 14px;">
+          <input id="focus-goal-input" type="number" min="5" max="1440" value="120" style="width:110px; background:transparent; border:none; color:#ffffff; font-size:28px; font-weight:800; text-align:center; outline:none; font-variant-numeric:tabular-nums;" />
+          <span style="font-size:13px; color:var(--text-muted); font-weight:700;">min / day</span>
+        </div>
+        <div id="focus-goal-presets" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="30">30m</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="60">60m</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="90">90m</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="120">2h</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="180">3h</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-fg-preset="240">4h</button>
+        </div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button id="cancel-focus-goal-btn" class="btn btn-secondary" type="button">Cancel</button>
         <button id="save-focus-goal-btn" class="btn btn-primary" type="button">Save Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nw-goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nw-goal-modal-title">
+    <div class="modal-card" style="max-width:380px; width:92vw; border-radius:16px;">
+      <div class="modal-header" style="padding-bottom:10px;">
+        <h2 id="nw-goal-modal-title" style="font-size:17px; margin:0;">Net Worth Goal</h2>
+        <button id="close-nw-goal-modal-btn" class="icon-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="font-size:12px; color:var(--text-muted);">Set a custom Net Worth target, or leave blank to use your primary goal.</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:6px; background:var(--bg-inset); border:1px solid var(--border-strong); border-radius:12px; padding:10px 14px;">
+          <span style="font-size:24px; color:var(--text-muted); font-weight:700;">$</span>
+          <input id="nw-goal-modal-input" type="text" inputmode="numeric" placeholder="e.g. 250,000" style="width:180px; background:transparent; border:none; color:#ffffff; font-size:26px; font-weight:800; text-align:center; outline:none; font-variant-numeric:tabular-nums;" />
+        </div>
+        <div id="nw-goal-presets" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="50000">$50k</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="100000">$100k</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="250000">$250k</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="500000">$500k</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="1000000">$1M</button>
+          <button type="button" class="btn btn-secondary os-num-preset-btn" data-nwg-preset="">Primary</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="cancel-nw-goal-modal-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="save-nw-goal-modal-btn" class="btn btn-primary" type="button">Save Goal</button>
       </div>
     </div>
   </div>
