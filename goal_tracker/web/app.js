@@ -6790,8 +6790,9 @@
           ? `<button type="button" class="dc-edit-wa ${waOn ? "is-on" : ""}" data-dc-wa-digits="${escapeHtml(waDigits)}" title="${waOn ? "Disable WhatsApp link for this number" : "Enable WhatsApp link for this number"}" aria-pressed="${waOn ? "true" : "false"}">${dcWaIcon}</button>`
           : "";
         return `
-        <div class="dc-edit-row">
-          <span class="dc-edit-val">${escapeHtml(entry)}</span>
+        <div class="dc-edit-row" draggable="true" data-dc-idx="${i}" style="display:flex; align-items:center; gap:8px;">
+          <span class="dc-drag-handle" title="Drag to reorder" style="cursor:grab; color:rgba(255,255,255,0.38); font-size:13px; line-height:1; user-select:none; flex-shrink:0; letter-spacing:-1px;">⋮⋮</span>
+          <span class="dc-edit-val" style="flex:1; min-width:0;">${escapeHtml(entry)}</span>
           <div class="dc-edit-actions">
             ${waBtn}
             <button type="button" class="dc-edit-del" data-dc-del-idx="${i}" title="Remove">×</button>
@@ -6847,6 +6848,50 @@
 
     if (dcModal && !dcModal.dataset.bound) {
       dcModal.dataset.bound = "1";
+      let dcDragFrom = -1;
+      dcListEl.addEventListener("dragstart", (ev) => {
+        const row = ev.target.closest("[data-dc-idx]");
+        if (!row) return;
+        dcDragFrom = Number(row.getAttribute("data-dc-idx"));
+        row.style.opacity = "0.45";
+        if (ev.dataTransfer) {
+          ev.dataTransfer.effectAllowed = "move";
+          ev.dataTransfer.setData("text/plain", String(dcDragFrom));
+        }
+      });
+      dcListEl.addEventListener("dragend", () => {
+        dcDragFrom = -1;
+        dcListEl.querySelectorAll("[data-dc-idx]").forEach((r) => {
+          r.style.opacity = "";
+          r.style.boxShadow = "";
+        });
+      });
+      dcListEl.addEventListener("dragover", (ev) => {
+        const row = ev.target.closest("[data-dc-idx]");
+        if (!row || dcDragFrom < 0) return;
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+        dcListEl.querySelectorAll("[data-dc-idx]").forEach((r) => { r.style.boxShadow = ""; });
+        const rect = row.getBoundingClientRect();
+        const after = (ev.clientY - rect.top) > rect.height / 2;
+        row.style.boxShadow = after ? "0 2px 0 0 #f5f4f0" : "0 -2px 0 0 #f5f4f0";
+      });
+      dcListEl.addEventListener("drop", (ev) => {
+        const row = ev.target.closest("[data-dc-idx]");
+        if (!row || dcDragFrom < 0) return;
+        ev.preventDefault();
+        const targetIdx = Number(row.getAttribute("data-dc-idx"));
+        const rect = row.getBoundingClientRect();
+        const after = (ev.clientY - rect.top) > rect.height / 2;
+        let insertAt = targetIdx + (after ? 1 : 0);
+        if (dcDragFrom < insertAt) insertAt -= 1;
+        if (insertAt !== dcDragFrom && insertAt >= 0 && insertAt < dcEntries.length) {
+          const [moved] = dcEntries.splice(dcDragFrom, 1);
+          dcEntries.splice(insertAt, 0, moved);
+          renderDcList();
+        }
+        dcDragFrom = -1;
+      });
       dcListEl.addEventListener("click", (ev) => {
         const waToggle = ev.target.closest("[data-dc-wa-digits]");
         if (waToggle) {
