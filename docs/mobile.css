@@ -944,11 +944,16 @@
       line-height: 1.35;
     }
     header {
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
       z-index: 20;
       background: #181816;
       border-bottom: 1px solid var(--border);
+    }
+    .wrap {
+      padding-top: var(--hdr-h, 112px);
     }
     .header-inner {
       max-width: 560px;
@@ -2623,16 +2628,6 @@
     html.modal-scroll-locked,
     html.modal-scroll-locked body {
       overflow: hidden !important;
-    }
-    html.modal-scroll-locked header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-    }
-    html.modal-scroll-locked .wrap {
-      padding-top: var(--hdr-h, 112px);
     }
     .dropdown-menu.dropdown-menu-up {
       top: auto;

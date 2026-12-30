@@ -8506,7 +8506,7 @@
 
     const OS_HDR_SUBTABS_CFG = {
       goal: { labels: ["Overview", "Milestones"], keys: ["overview", "roadmap"] },
-      habits: { labels: ["Today", "Stats"], keys: ["today", "stats"] },
+      habits: { labels: ["Habits", "Stats"], keys: ["today", "stats"] },
       networth: { labels: ["Overview", "History"], keys: ["overview", "history"] },
       focus: { labels: ["Timer", "Stats"], keys: ["timer", "stats"] },
     };
