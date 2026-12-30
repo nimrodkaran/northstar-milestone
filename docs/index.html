@@ -181,12 +181,12 @@
       align-items: center;
       justify-content: center;
     }
-    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active) #hdr-crm-add-btn {
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(:has(#view-add:not(.hidden):not(.is-modal-open))) #hdr-crm-add-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active) header .hdr-kpi-group {
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(:has(#view-add:not(.hidden):not(.is-modal-open))) header .hdr-kpi-group {
       display: none !important;
     }
     #add-modal-hdr { display: none; }
@@ -5426,7 +5426,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v490</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v491</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
