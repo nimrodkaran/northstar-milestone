@@ -1471,7 +1471,7 @@
       );
     }
 
-    function persistCachedDash() {
+    function persistCachedDash(patchedLeadId = null) {
       try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
       updateHeaderStats();
       if (currentMobileTab === "list") {
@@ -1480,7 +1480,9 @@
           pendingListRenderAfterEdit = true;
         } else {
           pendingListRenderAfterEdit = false;
-          renderList();
+          if (!patchedLeadId || typeof patchLeadCardInPlace !== "function" || !patchLeadCardInPlace(patchedLeadId)) {
+            renderList();
+          }
         }
       } else {
         pendingListRenderAfterEdit = true;
@@ -1964,7 +1966,15 @@
           lead.activity_log = log.slice(-50);
         }
         lead.updated_at = nowIso;
-        persistCachedDash();
+        const canPatchInPlace = (
+          body.pinned === undefined &&
+          !(body.status !== undefined && activeStatusFilter) &&
+          !(body.channel !== undefined && activeChannelFilter) &&
+          !(body.channels !== undefined && activeChannelFilter) &&
+          !(body.niche !== undefined && activeNicheFilter) &&
+          !(qSearchEl && qSearchEl.value.trim())
+        );
+        persistCachedDash(canPatchInPlace ? lead.id : null);
         return lead;
       }
       return null;
@@ -3730,30 +3740,47 @@
         return;
       }
 
-      listEl.innerHTML = leads.map((l, idx) => {
-        const today = dashData.today_str || todayIso();
-        const dcIso = dmyToIso(l.date_contacted || "");
-        const fuIso = dmyToIso(l.follow_up_date || "");
-        const addedToday = isLeadAddedToday(l, today);
-        const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
-          ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
-          : "");
-        const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : fuBucket === "upcoming" ? "is-upcoming" : "";
-        const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
-        const chHtml = formatChannelsSubHtml(l);
-        const dealVal = Number(l.deal_value || 0);
-        const siteStr = String(l.website_url || "").trim();
-        const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
-        const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
-        const metaParts = [];
-        if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
-        if (chHtml) metaParts.push(chHtml);
-        const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
-        const contactHtml = buildContactLinks(l, false, true);
-        const touches = Number(l.touch_count || 0);
-        const staleDays = getStaleDays(l, today);
-        const isSel = selectedLeadIds.has(l.id);
-        return `
+      listEl.innerHTML = leads.map((l, idx) => buildLeadCardHtml(l, idx, dashData.today_str || todayIso())).join("");
+    }
+
+    function patchLeadCardInPlace(leadId) {
+      if (listViewMode !== "card" || !leadId) return false;
+      const listEl = document.getElementById("lead-list");
+      if (!listEl) return false;
+      const oldEl = listEl.querySelector(`.lead-item[data-lead-id="${CSS.escape(leadId)}"]`);
+      if (!oldEl) return false;
+      const lead = (dashData.leads || []).find((l) => l.id === leadId);
+      if (!lead) return false;
+      const numEl = oldEl.querySelector(".lead-num");
+      const parsedIdx = numEl ? Math.max(0, (parseInt(String(numEl.textContent || "").replace(/\D/g, ""), 10) || 1) - 1) : 0;
+      const today = dashData.today_str || todayIso();
+      oldEl.outerHTML = buildLeadCardHtml(lead, parsedIdx, today);
+      return true;
+    }
+
+    function buildLeadCardHtml(l, idx, today) {
+      const dcIso = dmyToIso(l.date_contacted || "");
+      const fuIso = dmyToIso(l.follow_up_date || "");
+      const addedToday = isLeadAddedToday(l, today);
+      const fuBucket = l.follow_up_bucket || (fuIso && l.status !== "Won" && l.status !== "Lost"
+        ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
+        : "");
+      const fuCls = fuBucket === "overdue" ? "is-overdue" : fuBucket === "today" ? "is-today" : fuBucket === "upcoming" ? "is-upcoming" : "";
+      const fuLabel = fuBucket === "overdue" ? " (Overdue)" : "";
+      const chHtml = formatChannelsSubHtml(l);
+      const dealVal = Number(l.deal_value || 0);
+      const siteStr = String(l.website_url || "").trim();
+      const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
+      const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
+      const metaParts = [];
+      if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
+      if (chHtml) metaParts.push(chHtml);
+      const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
+      const contactHtml = buildContactLinks(l, false, true);
+      const touches = Number(l.touch_count || 0);
+      const staleDays = getStaleDays(l, today);
+      const isSel = selectedLeadIds.has(l.id);
+      return `
         <div class="lead-item ${l.pinned ? "pinned" : ""} ${addedToday ? "is-today" : ""} ${isSel ? "is-selected" : ""}" data-lead-id="${esc(l.id)}">
           <div class="lead-top">
             <div class="lead-head">
@@ -3795,7 +3822,6 @@
             </div>
           </div>
         </div>`;
-      }).join("");
     }
 
     async function copyLeadSummary(lead) {
