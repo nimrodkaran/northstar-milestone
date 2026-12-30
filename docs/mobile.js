@@ -8506,8 +8506,8 @@
 
     const OS_HDR_SUBTABS_CFG = {
       goal: { labels: ["Target", "Roadmap"], keys: ["overview", "roadmap"] },
-      habits: { labels: ["Daily", "Progress"], keys: ["today", "stats"] },
-      networth: { labels: ["Balance", "Timeline"], keys: ["overview", "history"] },
+      habits: { labels: ["Daily", "Streaks"], keys: ["today", "stats"] },
+      networth: { labels: ["Balance", "History"], keys: ["overview", "history"] },
       focus: { labels: ["Timer", "Log"], keys: ["timer", "stats"] },
     };
     function syncOsHeaderSubtabs() {
