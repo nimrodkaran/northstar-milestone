@@ -2516,6 +2516,21 @@
     #card-status-menu {
       min-width: 142px;
     }
+    #os-pick-menu,
+    .dropdown-menu,
+    #card-status-menu,
+    .search-results,
+    .row-sheet-menu,
+    #script-cards-list,
+    .os-num-card {
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    html:has(#os-pick-backdrop:not(.hidden)) body,
+    html:has(.notif-lead-backdrop:not(.hidden)) body,
+    html:has(.row-sheet-backdrop:not(.hidden)) body {
+      overflow: hidden;
+    }
     .dropdown-menu.dropdown-menu-up {
       top: auto;
       bottom: calc(100% + 6px);
@@ -5283,7 +5298,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v473</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v474</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
