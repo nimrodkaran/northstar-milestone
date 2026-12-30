@@ -5777,6 +5777,7 @@
           if (done || myToken !== snapToken) return;
           done = true;
           isAnimating = false;
+          track.classList.remove("is-swiping");
           track.removeEventListener("transitionend", finish);
           if (cb) cb();
         };
@@ -5804,6 +5805,7 @@
           if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
           if (Math.abs(dx) > Math.abs(dy) * 1.1) {
             draggingHoriz = true;
+            activeTrack.classList.add("is-swiping");
             activeTrack.style.transition = "none";
           } else {
             tracking = false;

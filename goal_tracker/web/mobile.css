@@ -3993,8 +3993,13 @@
     }
     .focus-carousel-track {
       display: flex;
+      align-items: flex-start;
       width: 300%;
       transform: translate3d(-33.3333%, 0, 0);
+    }
+    .focus-carousel-track:not(.is-swiping) .focus-carousel-slide:not(:nth-child(2)) {
+      height: 0;
+      overflow: hidden;
     }
     .focus-topbar button,
     #os-bottom-nav button,
