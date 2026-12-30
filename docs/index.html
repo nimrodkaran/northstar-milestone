@@ -1772,18 +1772,24 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
-    /* Test: inverted 3-layer dark-mode palette on Net Worth & Focus pages */
+    /* Inverted 3-layer dark-mode palette on OS dashboards (Net Worth, Focus, Goal, Habits) */
     html:not(.theme-light) body:has(#view-networth:not(.hidden)),
-    html:not(.theme-light) body:has(#view-focus:not(.hidden)) {
+    html:not(.theme-light) body:has(#view-focus:not(.hidden)),
+    html:not(.theme-light) body:has(#view-goal:not(.hidden)),
+    html:not(.theme-light) body:has(#view-habits:not(.hidden)) {
       background: #1c1c1a !important;
     }
     html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-focus:not(.hidden)) header {
+    html:not(.theme-light) body:has(#view-focus:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-goal:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-habits:not(.hidden)) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
     html:not(.theme-light) #view-networth .os-card,
-    html:not(.theme-light) #view-focus .os-card {
+    html:not(.theme-light) #view-focus .os-card,
+    html:not(.theme-light) #view-goal .os-card,
+    html:not(.theme-light) #view-habits .os-card {
       background: #121210 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -1795,7 +1801,14 @@
     html:not(.theme-light) #view-focus .os-input:not(#os-focus-label),
     html:not(.theme-light) #view-focus .os-stat-rail,
     html:not(.theme-light) #view-focus .os-btn-ghost,
-    html:not(.theme-light) #view-focus [style*="background:#0b0b0a"] {
+    html:not(.theme-light) #view-focus [style*="background:#0b0b0a"],
+    html:not(.theme-light) #view-goal .os-cd-tile,
+    html:not(.theme-light) #view-goal .os-stat-rail,
+    html:not(.theme-light) #view-goal .os-input,
+    html:not(.theme-light) #view-goal .os-hstepper,
+    html:not(.theme-light) #view-goal [style*="background:#121210"],
+    html:not(.theme-light) #view-habits .os-stat-rail,
+    html:not(.theme-light) #view-habits .os-hstepper {
       background: #242422 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
     }
@@ -5145,7 +5158,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v448</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v449</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
