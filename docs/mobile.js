@@ -1968,10 +1968,10 @@
         lead.updated_at = nowIso;
         const canPatchInPlace = (
           body.pinned === undefined &&
-          !(body.status !== undefined && activeStatusFilter) &&
-          !(body.channel !== undefined && activeChannelFilter) &&
-          !(body.channels !== undefined && activeChannelFilter) &&
-          !(body.niche !== undefined && activeNicheFilter) &&
+          !(body.status !== undefined && listStatusFilter) &&
+          !(body.channel !== undefined && listChannelFilter) &&
+          !(body.channels !== undefined && listChannelFilter) &&
+          !(body.niche !== undefined && listNicheFilter) &&
           !(qSearchEl && qSearchEl.value.trim())
         );
         persistCachedDash(canPatchInPlace ? lead.id : null);
@@ -2981,6 +2981,9 @@
     const _savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
     let listViewMode = ["sheet", "focus"].includes(_savedViewMode) ? _savedViewMode : "card";
     let sheetLimit = 30;
+    let cardLimit = 30;
+    let lastCardFilterSig = "";
+    let cardSentinelObserver = null;
     let focusShowAll = false;
     let focusLeadId = null;
     let focusLastIdx = 0;
@@ -3355,6 +3358,7 @@
 
     document.getElementById("btn-mode-card").addEventListener("click", () => {
       listViewMode = "card";
+      cardLimit = 30;
       localStorage.setItem(VIEW_MODE_KEY, "card");
       updateViewToggleUI();
       renderList();
@@ -3740,7 +3744,52 @@
         return;
       }
 
-      listEl.innerHTML = leads.map((l, idx) => buildLeadCardHtml(l, idx, dashData.today_str || todayIso())).join("");
+      const today = dashData.today_str || todayIso();
+      const cardSig = `${listStatusFilter || ""}|${listNicheFilter || ""}|${listChannelFilter || ""}|${listSortMode || ""}|${qSearchEl ? qSearchEl.value.trim().toLowerCase() : ""}`;
+      if (cardSig !== lastCardFilterSig) {
+        lastCardFilterSig = cardSig;
+        cardLimit = 30;
+      }
+      if (cardSentinelObserver) {
+        cardSentinelObserver.disconnect();
+        cardSentinelObserver = null;
+      }
+      const visibleLeads = leads.slice(0, cardLimit);
+      const remaining = leads.length - visibleLeads.length;
+      const moreHtml = remaining > 0
+        ? `<div id="card-load-sentinel" style="padding:10px 0 4px; text-align:center;"><button id="btn-card-more" type="button" class="mini-btn" style="padding:6px 14px; font-size:0.74rem;">Show more (${remaining} left)</button></div>`
+        : "";
+      listEl.innerHTML = visibleLeads.map((l, idx) => buildLeadCardHtml(l, idx, today)).join("") + moreHtml;
+      if (remaining > 0) {
+        const sentinel = document.getElementById("card-load-sentinel");
+        const loadMoreCards = () => {
+          const curOrder = getOrderedFilteredLeads().ordered;
+          const start = cardLimit;
+          if (start >= curOrder.length) return;
+          cardLimit += 30;
+          const batch = curOrder.slice(start, cardLimit);
+          const sentEl = document.getElementById("card-load-sentinel");
+          if (!sentEl) return;
+          const tNow = dashData.today_str || todayIso();
+          sentEl.insertAdjacentHTML("beforebegin", batch.map((l, i) => buildLeadCardHtml(l, start + i, tNow)).join(""));
+          const leftNow = curOrder.length - cardLimit;
+          if (leftNow <= 0) {
+            if (cardSentinelObserver) { cardSentinelObserver.disconnect(); cardSentinelObserver = null; }
+            sentEl.remove();
+          } else {
+            const btn = document.getElementById("btn-card-more");
+            if (btn) btn.textContent = `Show more (${leftNow} left)`;
+          }
+        };
+        const moreBtn = document.getElementById("btn-card-more");
+        if (moreBtn) moreBtn.addEventListener("click", loadMoreCards);
+        if (sentinel && typeof IntersectionObserver === "function") {
+          cardSentinelObserver = new IntersectionObserver((entries) => {
+            if (entries.some((en) => en.isIntersecting)) loadMoreCards();
+          }, { rootMargin: "320px 0px" });
+          cardSentinelObserver.observe(sentinel);
+        }
+      }
     }
 
     function patchLeadCardInPlace(leadId) {
