@@ -1772,15 +1772,18 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
-    /* Test: inverted 3-layer dark-mode palette on Net Worth page only */
-    html:not(.theme-light) body:has(#view-networth:not(.hidden)) {
+    /* Test: inverted 3-layer dark-mode palette on Net Worth & Focus pages */
+    html:not(.theme-light) body:has(#view-networth:not(.hidden)),
+    html:not(.theme-light) body:has(#view-focus:not(.hidden)) {
       background: #1c1c1a !important;
     }
-    html:not(.theme-light) body:has(#view-networth:not(.hidden)) header {
+    html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-focus:not(.hidden)) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
-    html:not(.theme-light) #view-networth .os-card {
+    html:not(.theme-light) #view-networth .os-card,
+    html:not(.theme-light) #view-focus .os-card {
       background: #121210 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -1788,9 +1791,16 @@
     html:not(.theme-light) #view-networth .os-stat-rail,
     html:not(.theme-light) #view-networth .os-stat-box,
     html:not(.theme-light) #view-networth .os-seg.os-seg-2,
-    html:not(.theme-light) #view-networth .os-card > [style*="background:#121210"] {
+    html:not(.theme-light) #view-networth .os-card > [style*="background:#121210"],
+    html:not(.theme-light) #view-focus .os-input:not(#os-focus-label),
+    html:not(.theme-light) #view-focus .os-stat-rail,
+    html:not(.theme-light) #view-focus .os-btn-ghost,
+    html:not(.theme-light) #view-focus [style*="background:#0b0b0a"] {
       background: #242422 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    html:not(.theme-light) #view-focus circle[fill="#0b0b0a"] {
+      fill: #1c1c1a !important;
     }
     .os-milestone-row {
       display: flex;
@@ -5135,7 +5145,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v447</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v448</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
