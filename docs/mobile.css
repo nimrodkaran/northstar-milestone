@@ -943,6 +943,9 @@
       padding-bottom: 0;
       line-height: 1.35;
     }
+    html, body {
+      overscroll-behavior-y: none;
+    }
     header {
       position: fixed;
       top: 0;
@@ -4790,6 +4793,8 @@
     body.lead-detail-tab-active header { display: none !important; }
     body.settings-tab-active .wrap,
     body.lead-detail-tab-active .wrap { padding-top: 14px; }
+    body.settings-tab-active main,
+    body.lead-detail-tab-active main { padding-bottom: 14px !important; }
     .lead-detail-page {
       padding: 12px 0 28px;
       display: flex;
