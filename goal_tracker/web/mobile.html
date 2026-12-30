@@ -181,12 +181,12 @@
       align-items: center;
       justify-content: center;
     }
-    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(:has(#view-add:not(.hidden):not(.is-modal-open))) #hdr-crm-add-btn {
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(.add-tab-active) #hdr-crm-add-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(:has(#view-add:not(.hidden):not(.is-modal-open))) header .hdr-kpi-group {
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active):not(.add-tab-active) header .hdr-kpi-group {
       display: none !important;
     }
     #add-modal-hdr { display: none; }
@@ -1380,7 +1380,7 @@
     body.os-nav-visible main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     body.os-module-active header .tabs-outer:not(.os-hdr-subtabs) { display: none !important; }
     body.os-module-active header .hdr-kpi-group,
-    body:has(#view-analytics:not(.hidden)) header .hdr-kpi-group { display: none !important; }
+    body.analytics-tab-active header .hdr-kpi-group { display: none !important; }
     body.settings-tab-active .os-bottom-nav,
     body.lead-detail-tab-active .os-bottom-nav,
     body.kb-open .os-bottom-nav { display: none !important; }
@@ -1859,25 +1859,11 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
-    /* Inverted 3-layer dark-mode palette on OS dashboards, Settings, Add Lead & Analytics */
-    html:not(.theme-light) body:has(#view-networth:not(.hidden)),
-    html:not(.theme-light) body:has(#view-focus:not(.hidden)),
-    html:not(.theme-light) body:has(#view-goal:not(.hidden)),
-    html:not(.theme-light) body:has(#view-habits:not(.hidden)),
-    html:not(.theme-light) body:has(#view-settings:not(.hidden)),
-    html:not(.theme-light) body:has(#view-add:not(.hidden)),
-    html:not(.theme-light) body:has(#view-analytics:not(.hidden)),
-    html:not(.theme-light) body:has(#view-list:not(.hidden)) {
+    /* Inverted 3-layer dark-mode palette on OS dashboards, Settings, Add Lead, Analytics & Leads */
+    html:not(.theme-light) body {
       background: #1c1c1a !important;
     }
-    html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-focus:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-goal:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-habits:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-settings:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-add:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-list:not(.hidden)) header {
+    html:not(.theme-light) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -2646,12 +2632,8 @@
       max-height: 86dvh;
       overflow-y: auto;
     }
-    html:has(#os-pick-backdrop:not(.hidden)),
-    html:has(.notif-lead-backdrop:not(.hidden)),
-    html:has(.row-sheet-backdrop:not(.hidden)),
-    html:has(#os-pick-backdrop:not(.hidden)) body,
-    html:has(.notif-lead-backdrop:not(.hidden)) body,
-    html:has(.row-sheet-backdrop:not(.hidden)) body {
+    html.modal-scroll-locked,
+    html.modal-scroll-locked body {
       overflow: hidden !important;
     }
     .dropdown-menu.dropdown-menu-up {
@@ -5431,7 +5413,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v494</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v495</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7445,14 +7427,18 @@
     function persistCachedDash() {
       try { localStorage.setItem(CACHE_DASH_KEY, JSON.stringify(dashData)); } catch (_e) {}
       updateHeaderStats();
-      renderKpis();
-      if (isEditingLeadInline()) {
-        pendingListRenderAfterEdit = true;
+      if (currentMobileTab === "list") {
+        renderKpis();
+        if (isEditingLeadInline()) {
+          pendingListRenderAfterEdit = true;
+        } else {
+          pendingListRenderAfterEdit = false;
+          renderList();
+        }
       } else {
-        pendingListRenderAfterEdit = false;
-        renderList();
+        pendingListRenderAfterEdit = true;
       }
-      if (!document.getElementById("view-analytics").classList.contains("hidden")) {
+      if (currentMobileTab === "analytics") {
         renderAnalytics();
       }
     }
@@ -7464,8 +7450,9 @@
         dashData = JSON.parse(raw);
         updateHeaderStats();
         renderKpis();
-        renderList();
-        renderAnalytics();
+        if (currentMobileTab === "list") renderList();
+        else pendingListRenderAfterEdit = true;
+        if (currentMobileTab === "analytics") renderAnalytics();
       } catch (_e) {}
     }
 
@@ -10780,6 +10767,7 @@
       document.documentElement.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("add-tab-active", tab === "add");
       document.body.classList.toggle("list-tab-active", tab === "list");
+      document.body.classList.toggle("analytics-tab-active", tab === "analytics");
       document.body.classList.toggle("goal-tab-active", tab === "goal");
       document.body.classList.toggle("habits-tab-active", tab === "habits");
       document.body.classList.toggle("networth-tab-active", tab === "networth");
@@ -10825,6 +10813,11 @@
       if (vn) vn.classList.toggle("hidden", tab !== "networth");
       const vf = document.getElementById("view-focus");
       if (vf) vf.classList.toggle("hidden", tab !== "focus");
+      if (tab === "list" && pendingListRenderAfterEdit) {
+        pendingListRenderAfterEdit = false;
+        renderKpis();
+        renderList();
+      }
       if (tab !== "list" && selectMode) {
         selectMode = false;
         selectedLeadIds.clear();
@@ -13813,6 +13806,7 @@
       if (anyOpen && !bodyScrollLocked) {
         bodyLockedScrollY = window.scrollY || window.pageYOffset || 0;
         bodyScrollLocked = true;
+        document.documentElement.classList.add("modal-scroll-locked");
         document.body.style.position = "fixed";
         document.body.style.top = `-${bodyLockedScrollY}px`;
         document.body.style.left = "0";
@@ -13821,6 +13815,7 @@
       } else if (!anyOpen && bodyScrollLocked) {
         const y = bodyLockedScrollY;
         bodyScrollLocked = false;
+        document.documentElement.classList.remove("modal-scroll-locked");
         document.body.style.position = "";
         document.body.style.top = "";
         document.body.style.left = "";
@@ -14137,7 +14132,7 @@
         else focusRemainSec = sec;
         saveFocusRuntimeState();
         updateFocusLivePill();
-        if (typeof renderFocusModule === "function") renderFocusModule();
+        if (currentMobileTab === "focus" && typeof renderFocusModule === "function") renderFocusModule();
       } else if (act === "resume") {
         const am = Number(p.anchorMs) || 0;
         focusAnchorMs = am > 0 ? am : (focusKind === "stopwatch" ? Date.now() - focusElapsedSec * 1000 : Date.now() + focusRemainSec * 1000);
@@ -14148,7 +14143,7 @@
         focusTickId = setInterval(tickFocusTimer, 500);
         saveFocusRuntimeState();
         updateFocusLivePill();
-        if (typeof renderFocusModule === "function") renderFocusModule();
+        if (currentMobileTab === "focus" && typeof renderFocusModule === "function") renderFocusModule();
       } else if (act === "reset") {
         if (focusTickId) { clearInterval(focusTickId); focusTickId = null; }
         focusRunning = false;
@@ -14158,7 +14153,7 @@
         saveFocusRuntimeState();
         syncFocusNativeNotifications();
         updateFocusLivePill();
-        if (typeof renderFocusModule === "function") renderFocusModule();
+        if (currentMobileTab === "focus" && typeof renderFocusModule === "function") renderFocusModule();
       }
     }
     document.addEventListener("visibilitychange", () => {
