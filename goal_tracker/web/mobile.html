@@ -5282,7 +5282,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v471</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v472</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11161,7 +11161,6 @@
       const inp = document.getElementById("deal-modal-input");
       inp.value = Number(lead.deal_value || 0) > 0 ? String(Math.round(Number(lead.deal_value))) : "";
       dealBackdrop.classList.remove("hidden");
-      setTimeout(() => inp.focus(), 50);
     }
     document.getElementById("btn-deal-skip").addEventListener("click", () => {
       dealBackdrop.classList.add("hidden");
@@ -11253,7 +11252,6 @@
       contactEditInputEl.value = "";
       renderContactEditList();
       contactEditBackdrop.classList.remove("hidden");
-      setTimeout(() => contactEditInputEl.focus(), 50);
     }
 
     function closeContactEditModal() {
@@ -13529,7 +13527,6 @@
       };
       updateOsNumPreview();
       bd.classList.remove("hidden");
-      setTimeout(() => { inp.focus(); inp.select(); }, 40);
     }
     function closeOsNumModal() {
       const bd = document.getElementById("os-num-backdrop");
@@ -14290,7 +14287,6 @@
         if (tEl) tEl.textContent = existing ? `Update ${mk} Snapshot` : `Record ${mk} Snapshot`;
         if (nEl) nEl.value = (existing && existing.note) || "";
         document.getElementById("os-snap-note-backdrop")?.classList.remove("hidden");
-        setTimeout(() => { if (nEl) nEl.focus(); }, 40);
         return;
       }
       const delBtn = e.target.closest("[data-os-nw-del]");
@@ -14748,7 +14744,6 @@
       goalEditDateIso = g.target_date || todayIso();
       if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
       document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
-      setTimeout(() => { if (tEl) tEl.focus(); }, 40);
     }
     document.getElementById("hdr-goal-edit-btn")?.addEventListener("click", openGoalEditModal);
     document.getElementById("hdr-habit-add-btn")?.addEventListener("click", () => {
@@ -14972,7 +14967,6 @@
       }
       syncHabitModalUi();
       bd.classList.remove("hidden");
-      setTimeout(() => nameEl.focus(), 40);
     }
 
     function closeHabitFormModal() {
