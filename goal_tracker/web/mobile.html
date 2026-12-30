@@ -5431,7 +5431,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v493</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v494</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11671,7 +11671,7 @@
       };
       focusEl.addEventListener("touchstart", (e) => {
         if (isAnimating || listViewMode !== "focus" || e.touches.length !== 1) return;
-        if (e.target.closest("button, a, summary, input, textarea, select, [role='button']")) {
+        if (e.target.closest("input, textarea, select")) {
           tracking = false;
           return;
         }
@@ -11681,7 +11681,6 @@
         draggingHoriz = false;
         tracking = true;
         activeTrack = focusEl.querySelector("#focus-carousel-track");
-        if (activeTrack) activeTrack.style.transition = "none";
       }, { passive: true });
       focusEl.addEventListener("touchmove", (e) => {
         if (!tracking || isAnimating || listViewMode !== "focus" || !activeTrack || !e.touches.length) return;
@@ -11691,6 +11690,7 @@
           if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
           if (Math.abs(dx) > Math.abs(dy) * 1.1) {
             draggingHoriz = true;
+            activeTrack.style.transition = "none";
           } else {
             tracking = false;
             return;
