@@ -7934,25 +7934,9 @@
       const anyOpen = Boolean(document.querySelector(
         "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden)"
       ));
-      if (anyOpen && !bodyScrollLocked) {
-        bodyLockedScrollY = window.scrollY || window.pageYOffset || 0;
-        bodyScrollLocked = true;
-        document.documentElement.classList.add("modal-scroll-locked");
-        document.body.style.position = "fixed";
-        document.body.style.top = `-${bodyLockedScrollY}px`;
-        document.body.style.left = "0";
-        document.body.style.right = "0";
-        document.body.style.width = "100%";
-      } else if (!anyOpen && bodyScrollLocked) {
-        const y = bodyLockedScrollY;
-        bodyScrollLocked = false;
-        document.documentElement.classList.remove("modal-scroll-locked");
-        document.body.style.position = "";
-        document.body.style.top = "";
-        document.body.style.left = "";
-        document.body.style.right = "";
-        document.body.style.width = "";
-        try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (_e) { window.scrollTo(0, y); }
+      if (anyOpen !== bodyScrollLocked) {
+        bodyScrollLocked = anyOpen;
+        document.documentElement.classList.toggle("modal-scroll-locked", anyOpen);
       }
     }
     const scrollLockObserver = new MutationObserver(syncBodyScrollLock);
