@@ -6097,6 +6097,11 @@
           closeExitConfirm(true);
           return;
         }
+        const _vaModalCap = document.getElementById("view-add");
+        if (_vaModalCap && _vaModalCap.classList.contains("is-modal-open")) {
+          closeAddLeadModal();
+          return;
+        }
         const openBackdrops = [
           "os-confirm-backdrop",
           "os-pick-backdrop",
@@ -6195,6 +6200,11 @@
       if (allowAppExit) return;
       if (exitConfirmOpen) {
         closeExitConfirm(true);
+        return;
+      }
+      const _vaModalWeb = document.getElementById("view-add");
+      if (_vaModalWeb && _vaModalWeb.classList.contains("is-modal-open")) {
+        closeAddLeadModal();
         return;
       }
       const openBackdrops = [
