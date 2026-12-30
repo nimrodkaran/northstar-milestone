@@ -1772,6 +1772,18 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
+    /* Test: inverted 3-layer dark-mode palette on Net Worth page only */
+    html:not(.theme-light) body:has(#view-networth:not(.hidden)) {
+      background: #1c1c1a !important;
+    }
+    html:not(.theme-light) #view-networth .os-card {
+      background: #121210 !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    html:not(.theme-light) #view-networth .os-input {
+      background: #242422 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+    }
     .os-milestone-row {
       display: flex;
       align-items: center;
@@ -5115,7 +5127,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v444</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v445</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
