@@ -145,6 +145,7 @@
       color: #141412;
     }
     html.theme-light #hdr-goal-edit-btn,
+    html.theme-light #hdr-crm-add-btn,
     html.theme-light .hdr-os-action-btn {
       background: #141412 !important;
       border-color: #141412 !important;
@@ -157,6 +158,7 @@
       color: #000000 !important;
     }
     #hdr-goal-edit-btn,
+    #hdr-crm-add-btn,
     .hdr-os-action-btn {
       display: none;
       height: 30px;
@@ -178,6 +180,76 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active) #hdr-crm-add-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body:not(.os-module-active):not(.settings-tab-active):not(.lead-detail-tab-active) header .hdr-kpi-group {
+      display: none !important;
+    }
+    #add-modal-hdr { display: none; }
+    #view-add.is-modal-open {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(8, 8, 7, 0.78);
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overscroll-behavior: contain;
+    }
+    #view-add.is-modal-open #add-modal-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    #view-add.is-modal-open > #add-form {
+      width: min(440px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: #121210;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      gap: 10px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    html.theme-light #view-add.is-modal-open > #add-form {
+      background: #ffffff;
+      border-color: rgba(17, 17, 16, 0.12);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.18);
+    }
+    #view-add.is-modal-open .add-card {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+    #view-add.is-modal-open .sticky-bar {
+      position: sticky !important;
+      bottom: -14px !important;
+      left: auto !important;
+      right: auto !important;
+      margin: 4px -14px -14px !important;
+      padding: 10px 14px 12px !important;
+      border-radius: 0 0 16px 16px;
+      background: #121210 !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+    html.theme-light #view-add.is-modal-open .sticky-bar {
+      background: #ffffff !important;
+      border-top-color: rgba(17, 17, 16, 0.09) !important;
+    }
+    #view-add.is-modal-open .sticky-inner {
+      padding: 0 !important;
+      max-width: none !important;
     }
     html.theme-light .os-chip-btn.is-sage,
     html.theme-light .os-chip-btn[style*="rgba(52,211,153"],
@@ -4949,6 +5021,7 @@
           <button id="hdr-added-today" type="button" class="stats-pill stats-pill-sage" title="View leads added today">+0 Today</button>
           <button id="hdr-stats" type="button" class="stats-pill" title="View To Call leads">Call: 0 / 0</button>
         </div>
+        <button id="hdr-crm-add-btn" type="button" class="hdr-os-action-btn" title="Add Lead">Add Lead</button>
         <button id="hdr-goal-edit-btn" type="button" data-os-gedit="1" title="Edit Goal">Edit Goal</button>
         <button id="hdr-habit-add-btn" type="button" class="hdr-os-action-btn" title="New Habit">New Habit</button>
         <button id="hdr-nw-goal-btn" type="button" class="hdr-os-action-btn" title="Set Net Worth Goal">Set Goal</button>
@@ -4990,6 +5063,10 @@
     <main>
       <section id="view-add">
         <form id="add-form" class="stack" novalidate>
+          <div id="add-modal-hdr">
+            <div class="os-num-title" id="add-modal-title">Add Lead</div>
+            <button type="button" id="add-modal-close-x" class="mini-btn" style="padding:4px 9px;" aria-label="Close">✕</button>
+          </div>
           <div class="add-top">
             <div class="field">
               <div class="search-wrap">
@@ -5336,7 +5413,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v484</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v485</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10713,6 +10790,7 @@
       }
       const settingsHdrBtn = document.getElementById("btn-server-url");
       if (settingsHdrBtn) settingsHdrBtn.classList.toggle("active", tab === "settings");
+      document.getElementById("view-add").classList.remove("is-modal-open");
       document.getElementById("view-add").classList.toggle("hidden", tab !== "add");
       document.getElementById("view-list").classList.toggle("hidden", tab !== "list");
       document.getElementById("view-analytics").classList.toggle("hidden", tab !== "analytics");
@@ -13703,7 +13781,7 @@
     let bodyLockedScrollY = 0;
     function syncBodyScrollLock() {
       const anyOpen = Boolean(document.querySelector(
-        "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden)"
+        "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden), #view-add.is-modal-open"
       ));
       if (anyOpen && !bodyScrollLocked) {
         bodyLockedScrollY = window.scrollY || window.pageYOffset || 0;
@@ -14890,6 +14968,29 @@
         fBtn.title = lbl;
       }
     }
+    function openAddLeadModal() {
+      const va = document.getElementById("view-add");
+      if (!va) return;
+      const tEl = document.getElementById("add-modal-title");
+      if (tEl) tEl.textContent = (typeof editingLeadId !== "undefined" && editingLeadId) ? "Edit Lead" : "Add Lead";
+      va.classList.remove("hidden");
+      va.classList.add("is-modal-open");
+      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    }
+    function closeAddLeadModal() {
+      const va = document.getElementById("view-add");
+      if (!va) return;
+      va.classList.remove("is-modal-open");
+      if (currentMobileTab !== "add") va.classList.add("hidden");
+      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    }
+    document.getElementById("hdr-crm-add-btn")?.addEventListener("click", openAddLeadModal);
+    document.getElementById("add-modal-close-x")?.addEventListener("click", closeAddLeadModal);
+    document.getElementById("view-add")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "view-add" && e.target.classList.contains("is-modal-open")) {
+        closeAddLeadModal();
+      }
+    });
     document.getElementById("hdr-goal-edit-btn")?.addEventListener("click", openGoalEditModal);
     document.getElementById("hdr-habit-add-btn")?.addEventListener("click", () => {
       if (typeof openHabitFormModal === "function") openHabitFormModal(null);
