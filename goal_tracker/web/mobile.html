@@ -5336,7 +5336,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v482</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v483</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -12745,6 +12745,7 @@
     function renderGoalModule() {
       const el = document.getElementById("view-goal");
       if (!el) return;
+      if (typeof syncOsHeaderGoalButtons === "function") syncOsHeaderGoalButtons();
       const g = osState.goal;
       if (!g) {
         el.innerHTML = `<div class="os-card"><div class="os-eyebrow">Goal Countdown</div><div class="os-empty-hint">No goal synced yet. Run <code>northstar_state.sql</code> in Supabase SQL Editor and reopen your desktop app once to sync.</div></div>`;
@@ -13292,6 +13293,7 @@
     function renderNetWorthModule() {
       const el = document.getElementById("view-networth");
       if (!el) return;
+      if (typeof syncOsHeaderGoalButtons === "function") syncOsHeaderGoalButtons();
       const nw = osState.net_worth || { assets: [], liabilities: [], snapshots: [], goal_target: 0 };
       const assets = Array.isArray(nw.assets) ? nw.assets : [];
       const liabs = Array.isArray(nw.liabilities) ? nw.liabilities : [];
@@ -14166,6 +14168,7 @@
     function renderFocusModule() {
       const el = document.getElementById("view-focus");
       if (!el) return;
+      if (typeof syncOsHeaderGoalButtons === "function") syncOsHeaderGoalButtons();
       const st = getFocusStats();
       const pct = Math.min(100, (st.todayMin / st.goalMin) * 100);
       const dispSec = focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec;
@@ -14863,6 +14866,29 @@
       goalEditDateIso = g.target_date || todayIso();
       if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
       document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
+    }
+    function syncOsHeaderGoalButtons() {
+      const gBtn = document.getElementById("hdr-goal-edit-btn");
+      if (gBtn) {
+        const hasG = Number((osState.goal && osState.goal.target_amount) || 0) > 0;
+        const lbl = hasG ? "Edit Goal" : "Set Goal";
+        gBtn.textContent = lbl;
+        gBtn.title = lbl;
+      }
+      const nwBtn = document.getElementById("hdr-nw-goal-btn");
+      if (nwBtn) {
+        const hasNw = Number((osState.net_worth && osState.net_worth.goal_target) || 0) > 0;
+        const lbl = hasNw ? "Edit Goal" : "Set Goal";
+        nwBtn.textContent = lbl;
+        nwBtn.title = lbl;
+      }
+      const fBtn = document.getElementById("hdr-focus-goal-btn");
+      if (fBtn) {
+        const hasF = Number((osState.focus && osState.focus.daily_goal_minutes) || 0) > 0;
+        const lbl = hasF ? "Edit Goal" : "Set Goal";
+        fBtn.textContent = lbl;
+        fBtn.title = lbl;
+      }
     }
     document.getElementById("hdr-goal-edit-btn")?.addEventListener("click", openGoalEditModal);
     document.getElementById("hdr-habit-add-btn")?.addEventListener("click", () => {
