@@ -1916,7 +1916,7 @@
     html:not(.theme-light) #view-settings #push-status-badge[style*="--sage"],
     html:not(.theme-light) #view-settings #push-status-badge[style*="34d399"],
     html:not(.theme-light) #view-settings [style*="color:var(--sage)"] {
-      color: #059669 !important;
+      color: #10b981 !important;
     }
     html:not(.theme-light) #view-goal .os-cd-grid {
       border: 1px solid #ffffff !important;
@@ -2532,10 +2532,13 @@
       overscroll-behavior: contain;
       touch-action: pan-y;
     }
+    html:has(#os-pick-backdrop:not(.hidden)),
+    html:has(.notif-lead-backdrop:not(.hidden)),
+    html:has(.row-sheet-backdrop:not(.hidden)),
     html:has(#os-pick-backdrop:not(.hidden)) body,
     html:has(.notif-lead-backdrop:not(.hidden)) body,
     html:has(.row-sheet-backdrop:not(.hidden)) body {
-      overflow: hidden;
+      overflow: hidden !important;
     }
     .dropdown-menu.dropdown-menu-up {
       top: auto;
@@ -5304,7 +5307,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v475</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v476</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13646,6 +13649,21 @@
       }
       if (e.target && e.target.id === "os-pick-backdrop") closeOsPickModal();
     });
+    let osPickTouchY = 0;
+    document.getElementById("os-pick-backdrop")?.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length) osPickTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    document.getElementById("os-pick-backdrop")?.addEventListener("touchmove", (e) => {
+      const menu = e.target.closest("#os-pick-menu");
+      if (!menu) { e.preventDefault(); return; }
+      if (menu.scrollHeight <= menu.clientHeight) { e.preventDefault(); return; }
+      const curY = (e.touches && e.touches.length) ? e.touches[0].clientY : osPickTouchY;
+      const dy = curY - osPickTouchY;
+      osPickTouchY = curY;
+      const atTop = menu.scrollTop <= 0 && dy > 0;
+      const atBot = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 1 && dy < 0;
+      if (atTop || atBot) e.preventDefault();
+    }, { passive: false });
     window.addEventListener("scroll", () => {
       if (osPickAnchorEl) closeOsPickModal();
     }, { passive: true });
