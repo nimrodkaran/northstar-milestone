@@ -5319,7 +5319,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v477</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v478</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13677,8 +13677,38 @@
       if (atTop || atBot) e.preventDefault();
     }, { passive: false });
     window.addEventListener("scroll", () => {
-      if (osPickAnchorEl) closeOsPickModal();
+      if (!bodyScrollLocked && osPickAnchorEl) closeOsPickModal();
     }, { passive: true });
+
+    let bodyScrollLocked = false;
+    let bodyLockedScrollY = 0;
+    function syncBodyScrollLock() {
+      const anyOpen = Boolean(document.querySelector(
+        "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden)"
+      ));
+      if (anyOpen && !bodyScrollLocked) {
+        bodyLockedScrollY = window.scrollY || window.pageYOffset || 0;
+        bodyScrollLocked = true;
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${bodyLockedScrollY}px`;
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+      } else if (!anyOpen && bodyScrollLocked) {
+        const y = bodyLockedScrollY;
+        bodyScrollLocked = false;
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.left = "";
+        document.body.style.right = "";
+        document.body.style.width = "";
+        try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (_e) { window.scrollTo(0, y); }
+      }
+    }
+    const scrollLockObserver = new MutationObserver(syncBodyScrollLock);
+    document.querySelectorAll("#os-pick-backdrop, .notif-lead-backdrop, .row-sheet-backdrop").forEach((el) => {
+      scrollLockObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
 
     function fmtClockSmart(sec) {
       const s = Math.max(0, Math.floor(sec));
