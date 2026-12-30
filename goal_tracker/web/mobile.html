@@ -1868,12 +1868,15 @@
       background: #242422 !important;
     }
     html:not(.theme-light) #view-goal .os-cd-grid {
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border: 1px solid #ffffff !important;
       border-radius: 11px !important;
       overflow: hidden !important;
     }
     html:not(.theme-light) #view-goal .os-cd-tile {
       border: none !important;
+    }
+    html:not(.theme-light) #view-goal .os-cd-tile:not(:last-child) {
+      border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
     }
     html:not(.theme-light) .script-card input,
     html:not(.theme-light) .script-card textarea {
@@ -5226,7 +5229,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v461</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v462</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
