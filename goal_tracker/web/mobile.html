@@ -1800,6 +1800,9 @@
     html:not(.theme-light) #view-habits .os-card,
     html:not(.theme-light) #view-settings .card,
     html:not(.theme-light) #view-add .card,
+    html:not(.theme-light) #view-add .dropdown-menu,
+    html:not(.theme-light) #view-add .search-results,
+    html:not(.theme-light) #date-popover,
     html:not(.theme-light) #view-analytics .card,
     html:not(.theme-light) #view-analytics .ana-hero-card,
     html:not(.theme-light) .os-num-card {
@@ -1832,9 +1835,16 @@
     html:not(.theme-light) #view-add input,
     html:not(.theme-light) #view-add select,
     html:not(.theme-light) #view-add textarea,
+    html:not(.theme-light) #view-add .search-wrap input,
+    html:not(.theme-light) #view-add .dropdown-btn,
+    html:not(.theme-light) #view-add .inline-btn,
+    html:not(.theme-light) #view-add .date-picker-wrap,
+    html:not(.theme-light) #view-add .details-box,
     html:not(.theme-light) #view-add .prob-chip:not(.active),
     html:not(.theme-light) #view-add .mini-btn:not(.active),
     html:not(.theme-light) #view-add #btn-clear,
+    html:not(.theme-light) #date-popover .dp-nav,
+    html:not(.theme-light) #date-popover .dp-time-step,
     html:not(.theme-light) #view-analytics .touch-depth-cell,
     html:not(.theme-light) .os-num-card .os-input,
     html:not(.theme-light) .os-num-card .os-num-field,
@@ -1852,6 +1862,12 @@
     }
     html:not(.theme-light) #view-analytics .funnel-track {
       background: #242422 !important;
+    }
+    html:not(.theme-light) #view-add .details-box input,
+    html:not(.theme-light) #view-add .details-box textarea,
+    html:not(.theme-light) #view-add .details-box .date-picker-wrap {
+      background: #1c1c1a !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
     }
     html:not(.theme-light) #view-goal .os-cd-tile {
       border: 1px solid rgba(255, 255, 255, 0.3) !important;
@@ -5207,7 +5223,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v455</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v456</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
