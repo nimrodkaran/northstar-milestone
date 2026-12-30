@@ -1802,6 +1802,7 @@
     html:not(.theme-light) #view-add .card,
     html:not(.theme-light) #view-add .dropdown-menu,
     html:not(.theme-light) #view-add .search-results,
+    html:not(.theme-light) #os-pick-menu,
     html:not(.theme-light) #date-popover,
     html:not(.theme-light) #view-analytics .card,
     html:not(.theme-light) .os-num-card {
@@ -1864,8 +1865,13 @@
     html:not(.theme-light) #view-analytics .funnel-track {
       background: #242422 !important;
     }
+    html:not(.theme-light) #view-goal .os-cd-grid {
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border-radius: 11px !important;
+      overflow: hidden !important;
+    }
     html:not(.theme-light) #view-goal .os-cd-tile {
-      border: 1px solid rgba(255, 255, 255, 0.3) !important;
+      border: none !important;
     }
     html:not(.theme-light) .script-card input,
     html:not(.theme-light) .script-card textarea {
@@ -5218,7 +5224,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v459</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v460</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -14669,9 +14675,19 @@
       return reverted;
     }
 
-    document.getElementById("hdr-goal-edit-btn")?.addEventListener("click", () => {
-      document.querySelector("#view-goal [data-os-gedit]")?.click();
-    });
+    function openGoalEditModal() {
+      const g = osState.goal || {};
+      const tEl = document.getElementById("os-gl-title");
+      const aEl = document.getElementById("os-gl-amt");
+      const lEl = document.getElementById("os-gl-date-lbl");
+      if (tEl) tEl.value = g.title || "";
+      if (aEl) aEl.value = fmtCommaInput(String(g.target_amount || ""));
+      goalEditDateIso = g.target_date || todayIso();
+      if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
+      document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
+      setTimeout(() => { if (tEl) tEl.focus(); }, 40);
+    }
+    document.getElementById("hdr-goal-edit-btn")?.addEventListener("click", openGoalEditModal);
     document.getElementById("hdr-habit-add-btn")?.addEventListener("click", () => {
       if (typeof openHabitFormModal === "function") openHabitFormModal(null);
     });
@@ -14717,16 +14733,7 @@
         return;
       }
       if (e.target.closest("[data-os-gedit]")) {
-        const g = osState.goal || {};
-        const tEl = document.getElementById("os-gl-title");
-        const aEl = document.getElementById("os-gl-amt");
-        const lEl = document.getElementById("os-gl-date-lbl");
-        if (tEl) tEl.value = g.title || "";
-        if (aEl) aEl.value = fmtCommaInput(String(g.target_amount || ""));
-        goalEditDateIso = g.target_date || todayIso();
-        if (lEl) lEl.textContent = fmtPrettyIso(goalEditDateIso);
-        document.getElementById("os-goal-backdrop")?.classList.remove("hidden");
-        setTimeout(() => { if (tEl) tEl.focus(); }, 40);
+        openGoalEditModal();
         return;
       }
       const gSrc = e.target.closest("[data-os-gsrc]");
