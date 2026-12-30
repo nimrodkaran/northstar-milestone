@@ -1774,19 +1774,23 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
-    /* Inverted 3-layer dark-mode palette on OS dashboards (Net Worth, Focus, Goal, Habits) & Settings */
+    /* Inverted 3-layer dark-mode palette on OS dashboards, Settings, Add Lead & Analytics */
     html:not(.theme-light) body:has(#view-networth:not(.hidden)),
     html:not(.theme-light) body:has(#view-focus:not(.hidden)),
     html:not(.theme-light) body:has(#view-goal:not(.hidden)),
     html:not(.theme-light) body:has(#view-habits:not(.hidden)),
-    html:not(.theme-light) body:has(#view-settings:not(.hidden)) {
+    html:not(.theme-light) body:has(#view-settings:not(.hidden)),
+    html:not(.theme-light) body:has(#view-add:not(.hidden)),
+    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) {
       background: #1c1c1a !important;
     }
     html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-focus:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-goal:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-habits:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-settings:not(.hidden)) header {
+    html:not(.theme-light) body:has(#view-settings:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-add:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -1795,9 +1799,16 @@
     html:not(.theme-light) #view-goal .os-card,
     html:not(.theme-light) #view-habits .os-card,
     html:not(.theme-light) #view-settings .card,
+    html:not(.theme-light) #view-add .card,
+    html:not(.theme-light) #view-analytics .card,
+    html:not(.theme-light) #view-analytics .ana-hero-card,
     html:not(.theme-light) .os-num-card {
       background: #121210 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    html:not(.theme-light) #view-add .sticky-bar {
+      background: #121210 !important;
+      border-top-color: rgba(255, 255, 255, 0.08) !important;
     }
     html:not(.theme-light) #view-networth .os-input,
     html:not(.theme-light) #view-networth .os-stat-rail,
@@ -1818,6 +1829,13 @@
     html:not(.theme-light) #view-settings input,
     html:not(.theme-light) #view-settings .mini-btn:not(.active):not([data-def-view]),
     html:not(.theme-light) #view-settings .os-chip-btn:not(.is-on),
+    html:not(.theme-light) #view-add input,
+    html:not(.theme-light) #view-add select,
+    html:not(.theme-light) #view-add textarea,
+    html:not(.theme-light) #view-add .prob-chip:not(.active),
+    html:not(.theme-light) #view-add .mini-btn:not(.active),
+    html:not(.theme-light) #view-add #btn-clear,
+    html:not(.theme-light) #view-analytics .touch-depth-cell,
     html:not(.theme-light) .os-num-card .os-input,
     html:not(.theme-light) .os-num-card .os-num-field,
     html:not(.theme-light) .os-num-card .os-num-preset-btn:not(.active),
@@ -1831,6 +1849,12 @@
     html:not(.theme-light) #os-qs-list > div {
       background: #242422 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    html:not(.theme-light) #view-analytics .funnel-track {
+      background: #242422 !important;
+    }
+    html:not(.theme-light) #view-goal .os-cd-tile {
+      border: 1px solid rgba(255, 255, 255, 0.3) !important;
     }
     html:not(.theme-light) .script-card input,
     html:not(.theme-light) .script-card textarea {
@@ -5183,7 +5207,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v454</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v455</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
