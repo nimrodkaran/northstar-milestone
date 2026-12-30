@@ -120,6 +120,9 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+                  }
                   handleNorthstarShareIntent(getIntent());
               }
 
