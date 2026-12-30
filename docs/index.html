@@ -4015,7 +4015,12 @@
       display: flex;
       width: 300%;
       transform: translate3d(-33.3333%, 0, 0);
-      will-change: transform;
+    }
+    .focus-topbar button,
+    #os-bottom-nav button,
+    header button,
+    .focus-wrap button {
+      touch-action: manipulation;
     }
     .focus-carousel-slide {
       width: 33.3333%;
@@ -5426,7 +5431,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v492</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v493</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -11666,7 +11671,7 @@
       };
       focusEl.addEventListener("touchstart", (e) => {
         if (isAnimating || listViewMode !== "focus" || e.touches.length !== 1) return;
-        if (e.target.closest("input, textarea, select")) {
+        if (e.target.closest("button, a, summary, input, textarea, select, [role='button']")) {
           tracking = false;
           return;
         }
