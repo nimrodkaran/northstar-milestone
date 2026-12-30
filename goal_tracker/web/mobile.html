@@ -2478,6 +2478,11 @@
       left: auto;
       right: 0;
     }
+    #status-menu,
+    #filter-status-menu,
+    #sheet-status-menu {
+      min-width: 142px;
+    }
     .dropdown-menu.dropdown-menu-up {
       top: auto;
       bottom: calc(100% + 6px);
@@ -5245,7 +5250,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v465</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v466</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13551,13 +13556,18 @@
       }).join("");
       bd.classList.remove("hidden");
       const rect = anchorEl.getBoundingClientRect();
-      const menuW = Math.max(rect.width, 152);
-      menu.style.width = `${Math.min(menuW, window.innerWidth - 20)}px`;
+      menu.style.width = "max-content";
+      menu.style.minWidth = "118px";
+      menu.style.maxWidth = `${Math.min(210, window.innerWidth - 20)}px`;
       let left = rect.left;
-      if (left + menu.offsetWidth > window.innerWidth - 10) {
-        left = Math.max(10, window.innerWidth - menu.offsetWidth - 10);
+      const mw = menu.offsetWidth || 132;
+      if (left + mw > window.innerWidth - 10) {
+        left = Math.max(10, rect.right - mw);
       }
-      menu.style.left = `${left}px`;
+      if (left + mw > window.innerWidth - 10) {
+        left = Math.max(10, window.innerWidth - mw - 10);
+      }
+      menu.style.left = `${Math.round(left)}px`;
       const estH = Math.min(240, options.length * 38 + 12);
       const spaceBelow = window.innerHeight - rect.bottom - 76;
       if (spaceBelow >= estH || rect.top < estH) {
