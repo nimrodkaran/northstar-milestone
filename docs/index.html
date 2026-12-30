@@ -1736,14 +1736,23 @@
       border-color: rgba(245, 244, 240, 0.24);
       color: var(--text);
     }
-    html:not(.theme-light) .os-seg:has(button[data-os-fpreset]) {
-      background: rgba(255, 255, 255, 0.045);
-      border-color: rgba(255, 255, 255, 0.07);
+    html:not(.theme-light) .os-seg button[data-os-fpreset].active,
+    html:not(.theme-light) #os-hb-type-seg button.active,
+    html:not(.theme-light) .os-seg button[data-os-hb-cad].active,
+    html:not(.theme-light) #settings-theme-seg button.active,
+    html:not(.theme-light) #settings-default-view button.is-active {
+      background: #2d2d2c !important;
+      border-color: transparent !important;
+      color: #ffffff !important;
+      box-shadow: none !important;
     }
-    html:not(.theme-light) .os-seg button[data-os-fpreset].active {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: transparent;
-      color: var(--text);
+    html:not(.theme-light) #os-header-subtabs-seg .tab-slider {
+      background: #2d2d2c !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+    html:not(.theme-light) #os-header-subtabs-seg .tab-btn.active {
+      color: #ffffff !important;
     }
     .os-milestone-row {
       display: flex;
@@ -5088,7 +5097,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v440</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v441</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
