@@ -5361,8 +5361,22 @@
       const nextStatus = b.getAttribute("data-card-st");
       const lead = (dashData.leads || []).find((l) => l.id === leadId);
       const needsFollowUp = nextStatus === "Follow-up" && !(lead && String(lead.follow_up_date || "").trim());
+      const prevFocusAllMoved = listViewMode === "focus" && focusShowAll && leadId === focusLeadId;
+      const prevFocusIdx = focusLastIdx;
       closeCardStatusMenu();
       await commitWithUndo(lead, { id: leadId, status: nextStatus }, `${(lead && lead.brand_name) || "Lead"} → ${nextStatus}`);
+      if (prevFocusAllMoved) {
+        const { ordered: ordAfter, today: todAfter } = getOrderedFilteredLeads();
+        const qAfter = getFocusQueue(ordAfter, todAfter);
+        const newIdx = qAfter.findIndex((x) => x.id === leadId);
+        if (qAfter.length && newIdx >= 0 && newIdx !== prevFocusIdx) {
+          const stayIdx = Math.max(0, Math.min(prevFocusIdx, qAfter.length - 1));
+          focusLeadId = qAfter[stayIdx].id;
+          focusLastIdx = stayIdx;
+          focusPinnedActiveId = null;
+          renderList();
+        }
+      }
       if (needsFollowUp) {
         const freshAnchor = document.querySelector(`[data-card-status-id="${CSS.escape(leadId)}"]`) || document.getElementById("lead-count-hint");
         if (freshAnchor) {
