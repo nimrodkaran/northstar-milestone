@@ -1772,17 +1772,19 @@
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
     }
-    /* Inverted 3-layer dark-mode palette on OS dashboards (Net Worth, Focus, Goal, Habits) */
+    /* Inverted 3-layer dark-mode palette on OS dashboards (Net Worth, Focus, Goal, Habits) & Settings */
     html:not(.theme-light) body:has(#view-networth:not(.hidden)),
     html:not(.theme-light) body:has(#view-focus:not(.hidden)),
     html:not(.theme-light) body:has(#view-goal:not(.hidden)),
-    html:not(.theme-light) body:has(#view-habits:not(.hidden)) {
+    html:not(.theme-light) body:has(#view-habits:not(.hidden)),
+    html:not(.theme-light) body:has(#view-settings:not(.hidden)) {
       background: #1c1c1a !important;
     }
     html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-focus:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-goal:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-habits:not(.hidden)) header {
+    html:not(.theme-light) body:has(#view-habits:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-settings:not(.hidden)) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -1790,6 +1792,7 @@
     html:not(.theme-light) #view-focus .os-card,
     html:not(.theme-light) #view-goal .os-card,
     html:not(.theme-light) #view-habits .os-card,
+    html:not(.theme-light) #view-settings .card,
     html:not(.theme-light) .os-num-card {
       background: #121210 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
@@ -1810,6 +1813,9 @@
     html:not(.theme-light) #view-goal [style*="background:#121210"],
     html:not(.theme-light) #view-habits .os-stat-rail,
     html:not(.theme-light) #view-habits .os-hstepper,
+    html:not(.theme-light) #view-settings input,
+    html:not(.theme-light) #view-settings .mini-btn:not(.active):not([data-def-view]),
+    html:not(.theme-light) #view-settings .os-chip-btn:not(.is-on),
     html:not(.theme-light) .os-num-card .os-input,
     html:not(.theme-light) .os-num-card .os-num-field,
     html:not(.theme-light) .os-num-card .os-num-preset-btn:not(.active),
@@ -5165,7 +5171,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v450</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v451</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
