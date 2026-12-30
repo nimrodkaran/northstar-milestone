@@ -3744,7 +3744,6 @@
         return;
       }
 
-      const today = dashData.today_str || todayIso();
       const cardSig = `${listStatusFilter || ""}|${listNicheFilter || ""}|${listChannelFilter || ""}|${listSortMode || ""}|${qSearchEl ? qSearchEl.value.trim().toLowerCase() : ""}`;
       if (cardSig !== lastCardFilterSig) {
         lastCardFilterSig = cardSig;
