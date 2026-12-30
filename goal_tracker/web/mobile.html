@@ -1781,7 +1781,8 @@
     html:not(.theme-light) body:has(#view-habits:not(.hidden)),
     html:not(.theme-light) body:has(#view-settings:not(.hidden)),
     html:not(.theme-light) body:has(#view-add:not(.hidden)),
-    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) {
+    html:not(.theme-light) body:has(#view-analytics:not(.hidden)),
+    html:not(.theme-light) body:has(#view-list:not(.hidden)) {
       background: #1c1c1a !important;
     }
     html:not(.theme-light) body:has(#view-networth:not(.hidden)) header,
@@ -1790,7 +1791,8 @@
     html:not(.theme-light) body:has(#view-habits:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-settings:not(.hidden)) header,
     html:not(.theme-light) body:has(#view-add:not(.hidden)) header,
-    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) header {
+    html:not(.theme-light) body:has(#view-analytics:not(.hidden)) header,
+    html:not(.theme-light) body:has(#view-list:not(.hidden)) header {
       background: #121210 !important;
       border-bottom-color: rgba(255, 255, 255, 0.08) !important;
     }
@@ -1802,6 +1804,13 @@
     html:not(.theme-light) #view-add .card,
     html:not(.theme-light) #view-add .dropdown-menu,
     html:not(.theme-light) #view-add .search-results,
+    html:not(.theme-light) #view-list .lead-card,
+    html:not(.theme-light) #view-list .sheet-wrap,
+    html:not(.theme-light) #view-list .dropdown-menu,
+    html:not(.theme-light) #view-list .search-results,
+    html:not(.theme-light) .row-sheet-menu,
+    html:not(.theme-light) .bulk-bar,
+    html:not(.theme-light) .focus-dock,
     html:not(.theme-light) #os-pick-menu,
     html:not(.theme-light) #app-date-popover,
     html:not(.theme-light) #view-analytics .card,
@@ -1842,6 +1851,13 @@
     html:not(.theme-light) #view-add .prob-chip:not(.active),
     html:not(.theme-light) #view-add .mini-btn:not(.active),
     html:not(.theme-light) #view-add #btn-clear,
+    html:not(.theme-light) #view-list .search-wrap input,
+    html:not(.theme-light) #view-list .dropdown-btn,
+    html:not(.theme-light) #view-list .mini-btn:not(.active),
+    html:not(.theme-light) #view-list .card-editable-box,
+    html:not(.theme-light) #view-list .lead-notes,
+    html:not(.theme-light) .row-sheet-menu .row-sheet-btn:not([style*="fca5a5"]):not([style*="var(--red)"]),
+    html:not(.theme-light) .row-sheet-menu input,
     html:not(.theme-light) #app-date-popover .dp-nav,
     html:not(.theme-light) #app-date-popover .dp-time-group,
     html:not(.theme-light) #app-date-popover .dp-time-preset:not(.active),
@@ -5229,7 +5245,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v464</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v465</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
