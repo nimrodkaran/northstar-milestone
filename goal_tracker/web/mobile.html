@@ -5335,7 +5335,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v480</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v481</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -14629,28 +14629,25 @@
       }
     });
 
-    let kbBlurTimer = null;
-    function isTextInputEl(el) {
-      if (!el || !el.tagName) return false;
-      const tag = el.tagName.toLowerCase();
-      if (tag === "textarea") return !el.readOnly && !el.disabled;
-      if (tag !== "input") return false;
-      const t = String(el.type || "text").toLowerCase();
-      return !["checkbox", "radio", "button", "submit", "reset", "file", "hidden", "color", "range"].includes(t) && !el.readOnly && !el.disabled;
+    let kbBaseH = window.innerHeight || document.documentElement.clientHeight || 0;
+    function syncKbOpenState() {
+      const vvH = (window.visualViewport && window.visualViewport.height) || 0;
+      const winH = window.innerHeight || document.documentElement.clientHeight || 0;
+      const curH = vvH > 0 ? Math.min(vvH, winH || vvH) : winH;
+      if (curH > kbBaseH) kbBaseH = curH;
+      const kbVisible = kbBaseH > 0 && (kbBaseH - curH) > 120;
+      document.body.classList.toggle("kb-open", kbVisible);
     }
-    document.addEventListener("focusin", (e) => {
-      if (!isTextInputEl(e.target)) return;
-      if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
-      document.body.classList.add("kb-open");
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncKbOpenState);
+    }
+    window.addEventListener("resize", syncKbOpenState);
+    window.addEventListener("orientationchange", () => {
+      kbBaseH = 0;
+      setTimeout(syncKbOpenState, 250);
     });
     document.addEventListener("focusout", () => {
-      if (kbBlurTimer) clearTimeout(kbBlurTimer);
-      kbBlurTimer = setTimeout(() => {
-        kbBlurTimer = null;
-        if (!isTextInputEl(document.activeElement)) {
-          document.body.classList.remove("kb-open");
-        }
-      }, 90);
+      setTimeout(syncKbOpenState, 120);
     });
     document.getElementById("os-bottom-nav")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-os-nav]");
