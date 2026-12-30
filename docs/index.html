@@ -1776,11 +1776,18 @@
     html:not(.theme-light) body:has(#view-networth:not(.hidden)) {
       background: #1c1c1a !important;
     }
+    html:not(.theme-light) body:has(#view-networth:not(.hidden)) header {
+      background: #121210 !important;
+      border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
     html:not(.theme-light) #view-networth .os-card {
       background: #121210 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
-    html:not(.theme-light) #view-networth .os-input {
+    html:not(.theme-light) #view-networth .os-input,
+    html:not(.theme-light) #view-networth .os-stat-rail,
+    html:not(.theme-light) #view-networth .os-seg.os-seg-2,
+    html:not(.theme-light) #view-networth .os-card > [style*="background:#121210"] {
       background: #242422 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
     }
@@ -5127,7 +5134,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v445</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v446</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
