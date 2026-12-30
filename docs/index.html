@@ -1744,6 +1744,7 @@
     html:not(.theme-light) #settings-theme-seg,
     html:not(.theme-light) #settings-default-view,
     html:not(.theme-light) #os-hb-type-seg,
+    html:not(.theme-light) #script-tab-seg,
     html:not(.theme-light) .os-seg:has([data-os-fpreset]),
     html:not(.theme-light) .os-seg:has([data-os-gsrc]),
     html:not(.theme-light) .os-seg:has([data-os-hcat]),
@@ -1759,6 +1760,7 @@
     html:not(.theme-light) #settings-theme-seg button.active,
     html:not(.theme-light) #settings-default-view button.is-active,
     html:not(.theme-light) #os-hb-type-seg button.active,
+    html:not(.theme-light) #script-tab-seg button.active,
     html:not(.theme-light) .os-seg button[data-os-fpreset].active,
     html:not(.theme-light) .os-seg button[data-os-gsrc].active,
     html:not(.theme-light) .os-seg button[data-os-hcat].active,
@@ -1824,8 +1826,15 @@
     html:not(.theme-light) .os-num-card .os-hstepper,
     html:not(.theme-light) .os-num-card .mini-btn:not(.active),
     html:not(.theme-light) .os-num-card .dial-handoff-close,
+    html:not(.theme-light) .sprint-score-box,
+    html:not(.theme-light) .script-card,
     html:not(.theme-light) #os-qs-list > div {
       background: #242422 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    html:not(.theme-light) .script-card input,
+    html:not(.theme-light) .script-card textarea {
+      background: #1c1c1a !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
     }
     html:not(.theme-light) #view-focus circle[fill="#0b0b0a"] {
@@ -5174,7 +5183,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v453</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v454</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
