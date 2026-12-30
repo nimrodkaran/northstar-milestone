@@ -5418,7 +5418,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v487</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v488</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13786,7 +13786,7 @@
     let bodyLockedScrollY = 0;
     function syncBodyScrollLock() {
       const anyOpen = Boolean(document.querySelector(
-        "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden), #view-add.is-modal-open"
+        "#os-pick-backdrop:not(.hidden), .notif-lead-backdrop:not(.hidden), .row-sheet-backdrop:not(.hidden)"
       ));
       if (anyOpen && !bodyScrollLocked) {
         bodyLockedScrollY = window.scrollY || window.pageYOffset || 0;
@@ -14980,14 +14980,12 @@
       if (tEl) tEl.textContent = (typeof editingLeadId !== "undefined" && editingLeadId) ? "Edit Lead" : "Add Lead";
       va.classList.remove("hidden");
       va.classList.add("is-modal-open");
-      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
     }
     function closeAddLeadModal() {
       const va = document.getElementById("view-add");
       if (!va) return;
       va.classList.remove("is-modal-open");
       if (currentMobileTab !== "add") va.classList.add("hidden");
-      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
     }
     document.getElementById("hdr-crm-add-btn")?.addEventListener("click", openAddLeadModal);
     document.getElementById("add-modal-close-x")?.addEventListener("click", closeAddLeadModal);
