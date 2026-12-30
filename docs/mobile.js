@@ -7869,6 +7869,7 @@
         return `<button type="button" class="dropdown-opt ${active ? "active" : ""}" data-os-pick-val="${esc(opt)}" style="width:100%; border-radius:8px; padding:9px 11px; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>${esc(opt)}</span><span class="dropdown-check">${active ? "✓" : ""}</span></button>`;
       }).join("");
       bd.classList.remove("hidden");
+      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
       const rect = anchorEl.getBoundingClientRect();
       menu.style.width = "max-content";
       menu.style.minWidth = "118px";
@@ -7895,6 +7896,7 @@
     function closeOsPickModal() {
       const bd = document.getElementById("os-pick-backdrop");
       if (bd) bd.classList.add("hidden");
+      if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
       osPickModalCb = null;
       osPickAnchorEl = null;
     }

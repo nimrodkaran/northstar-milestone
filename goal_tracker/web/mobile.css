@@ -2624,6 +2624,16 @@
     html.modal-scroll-locked body {
       overflow: hidden !important;
     }
+    html.modal-scroll-locked header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+    }
+    html.modal-scroll-locked .wrap {
+      padding-top: var(--hdr-h, 112px);
+    }
     .dropdown-menu.dropdown-menu-up {
       top: auto;
       bottom: calc(100% + 6px);
