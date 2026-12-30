@@ -3665,14 +3665,6 @@
                 <div class="focus-carousel-slide">${buildFocusCardHtml(nextLeadObj)}</div>
               </div>
             </div>
-          </div>
-          <div class="focus-dock">
-            <div class="focus-dock-inner">
-              <button type="button" class="focus-act-btn muted" data-focus-act="noans">No Ans</button>
-              <button type="button" class="focus-act-btn blue" data-focus-act="replied">Replied</button>
-              <button type="button" class="focus-act-btn amber" data-focus-act="booked">Booked</button>
-              <button type="button" class="focus-act-btn red" data-focus-act="lost">Lost</button>
-            </div>
           </div>`;
         return;
       }
