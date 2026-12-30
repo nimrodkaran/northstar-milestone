@@ -1299,7 +1299,9 @@
     body.os-module-active header .tabs-outer:not(.os-hdr-subtabs) { display: none !important; }
     body.os-module-active header .hdr-kpi-group { display: none !important; }
     body.settings-tab-active .os-bottom-nav,
-    body.lead-detail-tab-active .os-bottom-nav { display: none !important; }
+    body.lead-detail-tab-active .os-bottom-nav,
+    body.kb-open .os-bottom-nav { display: none !important; }
+    body.kb-open.os-nav-visible .sticky-bar { bottom: 0 !important; }
     body.sheet-mode-active .os-bottom-nav { display: grid; }
     body.sheet-mode-active #view-list > .stack {
       flex: 0 0 auto !important;
@@ -5333,7 +5335,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v479</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v480</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -14627,6 +14629,29 @@
       }
     });
 
+    let kbBlurTimer = null;
+    function isTextInputEl(el) {
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName.toLowerCase();
+      if (tag === "textarea") return !el.readOnly && !el.disabled;
+      if (tag !== "input") return false;
+      const t = String(el.type || "text").toLowerCase();
+      return !["checkbox", "radio", "button", "submit", "reset", "file", "hidden", "color", "range"].includes(t) && !el.readOnly && !el.disabled;
+    }
+    document.addEventListener("focusin", (e) => {
+      if (!isTextInputEl(e.target)) return;
+      if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
+      document.body.classList.add("kb-open");
+    });
+    document.addEventListener("focusout", () => {
+      if (kbBlurTimer) clearTimeout(kbBlurTimer);
+      kbBlurTimer = setTimeout(() => {
+        kbBlurTimer = null;
+        if (!isTextInputEl(document.activeElement)) {
+          document.body.classList.remove("kb-open");
+        }
+      }, 90);
+    });
     document.getElementById("os-bottom-nav")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-os-nav]");
       if (!btn) return;
