@@ -200,6 +200,7 @@
       justify-content: center;
       padding: 14px;
       overscroll-behavior: contain;
+      touch-action: none;
     }
     #view-add.is-modal-open #add-modal-hdr {
       display: flex;
@@ -214,6 +215,7 @@
       max-height: 88dvh;
       overflow-y: auto;
       overscroll-behavior: contain;
+      touch-action: pan-y;
       background: #121210;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
@@ -5413,7 +5415,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v485</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v486</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -7646,7 +7648,7 @@
         if (res.status === 401 && isHostedRemote) {
           if (showFeedback) openCloudAuthModal("Session expired or RLS enabled. Please sign in.");
         } else if (showFeedback) {
-          showToast(`Supabase sync failed (${res.status}). Check key/login.`, false);
+          showGlobalToast(`Supabase sync failed (${res.status}). Check key/login.`, false);
           showGlobalToast(`Sync failed (${res.status})`, false);
         }
         return false;
@@ -7677,7 +7679,7 @@
         syncStateKind = "live";
         updateSyncLabel();
         if (showFeedback) {
-          showToast(`Synced ${rows.length} leads!`, true);
+          showGlobalToast(`Synced ${rows.length} leads!`, true);
           showGlobalToast(`Synced ${rows.length} leads`, false);
         }
       }
@@ -7755,11 +7757,11 @@
         lastSyncedAt = Date.now();
         syncStateKind = "live";
         updateSyncLabel();
-        if (showFeedback) showToast(`Synced ${(dashData.leads || []).length} leads!`, true);
+        if (showFeedback) showGlobalToast(`Synced ${(dashData.leads || []).length} leads!`, true);
       } catch (err) {
         syncStateKind = "off";
         updateSyncLabel();
-        if (showFeedback) showToast("Sync error: " + (err && err.message ? err.message : "offline"), false);
+        if (showFeedback) showGlobalToast("Sync error: " + (err && err.message ? err.message : "offline"), false);
       }
     }
 
@@ -7963,9 +7965,9 @@
       saveOfflineQueue(remaining);
       if (synced > 0) {
         await fetchLeads();
-        if (showFeedback) showToast(`Synced ${synced} offline change${synced === 1 ? "" : "s"}!`, true);
+        if (showFeedback) showGlobalToast(`Synced ${synced} offline change${synced === 1 ? "" : "s"}!`, true);
       } else if (showFeedback && remaining.length) {
-        showToast("Still offline — will auto-sync when connected.", false);
+        showGlobalToast("Still offline — will auto-sync when connected.", false);
       }
     }
 
@@ -12252,7 +12254,7 @@
         if (currentMobileTab === "list" && listViewMode === "sheet") return;
         if ((window.scrollY || 0) > 2) return;
         const t = e.target;
-        if (t && t.closest && t.closest("input, textarea, select, [data-os-hdrag], .dropdown-menu, .dp-popover, .row-sheet-backdrop, .notif-lead-backdrop, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
+        if (t && t.closest && t.closest("input, textarea, select, [data-os-hdrag], .dropdown-menu, .dp-popover, .row-sheet-backdrop, .notif-lead-backdrop, #view-add.is-modal-open, #contact-edit-backdrop, #history-backdrop, #bulk-status-backdrop, #exit-confirm-backdrop")) {
           return;
         }
         startX = e.touches[0].clientX;
