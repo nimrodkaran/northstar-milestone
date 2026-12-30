@@ -1736,36 +1736,41 @@
       border-color: rgba(245, 244, 240, 0.24);
       color: var(--text);
     }
+    /* Inverted dark-mode switchers: #2d2d2c track, #121210 active pill, #ffffff active text */
+    html:not(.theme-light) .tabs,
+    html:not(.theme-light) .view-toggle,
+    html:not(.theme-light) .ana-tabs,
+    html:not(.theme-light) .os-fkind-wrap,
+    html:not(.theme-light) #settings-theme-seg,
+    html:not(.theme-light) #settings-default-view,
+    html:not(.theme-light) #os-hb-type-seg,
+    html:not(.theme-light) .os-seg:has([data-os-fpreset]),
+    html:not(.theme-light) .os-seg:has([data-os-gsrc]),
+    html:not(.theme-light) .os-seg:has([data-os-hcat]),
+    html:not(.theme-light) .os-seg:has([data-os-gtab]),
+    html:not(.theme-light) .os-seg:has([data-os-hb-cad]) {
+      background: #2d2d2c !important;
+      border-color: rgba(255, 255, 255, 0.06) !important;
+    }
+    html:not(.theme-light) .tabs .tab-slider,
+    html:not(.theme-light) .view-toggle button.active,
+    html:not(.theme-light) .ana-tab-btn.active,
+    html:not(.theme-light) [data-os-fkind].is-active,
+    html:not(.theme-light) #settings-theme-seg button.active,
+    html:not(.theme-light) #settings-default-view button.is-active,
+    html:not(.theme-light) #os-hb-type-seg button.active,
     html:not(.theme-light) .os-seg button[data-os-fpreset].active,
     html:not(.theme-light) .os-seg button[data-os-gsrc].active,
     html:not(.theme-light) .os-seg button[data-os-hcat].active,
     html:not(.theme-light) .os-seg button[data-os-gtab].active,
-    html:not(.theme-light) #os-hb-type-seg button.active,
-    html:not(.theme-light) .os-seg button[data-os-hb-cad].active,
-    html:not(.theme-light) #settings-theme-seg button.active,
-    html:not(.theme-light) #settings-default-view button.is-active,
-    html:not(.theme-light) .ana-tab-btn.active {
-      background: #2d2d2c !important;
+    html:not(.theme-light) .os-seg button[data-os-hb-cad].active {
+      background: #121210 !important;
       border-color: transparent !important;
       color: #ffffff !important;
-      box-shadow: none !important;
-    }
-    html:not(.theme-light) .tabs .tab-slider {
-      background: #2d2d2c !important;
-      border-color: transparent !important;
       box-shadow: none !important;
     }
     html:not(.theme-light) .tabs .tab-btn.active {
       color: #ffffff !important;
-    }
-    html:not(.theme-light) .tabs:not(.os-hdr-tabs-2) {
-      background: #2d2d2c !important;
-      border-color: rgba(255, 255, 255, 0.06) !important;
-    }
-    html:not(.theme-light) .tabs:not(.os-hdr-tabs-2) .tab-slider {
-      background: #121210 !important;
-      border-color: transparent !important;
-      box-shadow: none !important;
     }
     .os-milestone-row {
       display: flex;
@@ -5110,7 +5115,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v443</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v444</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
