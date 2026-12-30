@@ -211,6 +211,8 @@
       border-bottom: 1px solid var(--border);
     }
     #view-add.is-modal-open > #add-form {
+      flex: none !important;
+      justify-content: flex-start !important;
       width: min(440px, 100%);
       max-height: 88dvh;
       overflow-y: auto;
@@ -219,9 +221,13 @@
       background: #121210;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
-      padding: 14px;
+      padding: 14px !important;
       gap: 10px;
       box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    html:not(.theme-light) #view-add.is-modal-open #add-edit-search {
+      background: #242422 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
     }
     html.theme-light #view-add.is-modal-open > #add-form {
       background: #ffffff;
@@ -5418,7 +5424,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v488</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v489</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
