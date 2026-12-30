@@ -3976,7 +3976,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding-bottom: 92px;
+      padding-bottom: 56px;
     }
     .focus-topbar {
       display: flex;
@@ -4043,7 +4043,7 @@
       bottom: calc(57px + env(safe-area-inset-bottom, 0px));
       padding: 8px 12px;
     }
-    body.os-nav-visible .focus-carousel-viewport { margin-bottom: 62px; }
+    body.os-nav-visible .focus-carousel-viewport { margin-bottom: 0; }
     html.theme-light .focus-dock {
       background: rgba(255, 255, 255, 0.96);
       border-top-color: var(--border);
