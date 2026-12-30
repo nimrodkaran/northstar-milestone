@@ -5067,7 +5067,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v437</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v438</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -13772,7 +13772,7 @@
       focusRemainSec = Math.max(0, Math.floor((focusAnchorMs - Date.now()) / 1000));
       if (cEl) cEl.textContent = fmtClockSmart(focusRemainSec);
       if (rEl && focusPresetMin > 0) {
-        const p = Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60));
+        const p = Math.max(0, Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)));
         rEl.setAttribute("stroke-dashoffset", (565.49 * (1 - p)).toFixed(2));
       }
       updateFocusLivePill();
@@ -13841,7 +13841,10 @@
         }
       } else {
         focusElapsedSec = Math.max(0, Number(raw.elapsedSec) || 0);
-        focusRemainSec = Math.max(0, Number(raw.remainSec) || (focusPresetMin * 60));
+        const maxSec = focusPresetMin * 60;
+        const savedRemain = Number(raw.remainSec);
+        focusRemainSec = (savedRemain > 0 && savedRemain <= maxSec) ? savedRemain : maxSec;
+        if (savedRemain !== focusRemainSec) saveFocusRuntimeState();
       }
     })();
     function renderFocusModule() {
@@ -13852,7 +13855,7 @@
       const dispSec = focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec;
       const timerPct = focusKind === "stopwatch"
         ? (focusElapsedSec % 3600) / 3600
-        : (focusPresetMin > 0 ? Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60)) : 0);
+        : (focusPresetMin > 0 ? Math.max(0, Math.min(1, (focusPresetMin * 60 - focusRemainSec) / (focusPresetMin * 60))) : 0);
       const ringCirc = 565.49;
       const ringOffset = ringCirc * (1 - timerPct);
       const recent = st.sessions.map((s, idx) => ({ s, idx })).slice(-8).reverse();
@@ -14158,9 +14161,9 @@
       const kBtn = e.target.closest("[data-os-fkind]");
       if (kBtn) {
         focusKind = kBtn.getAttribute("data-os-fkind") || "timer";
-        stopFocusInterval();
         focusRemainSec = focusPresetMin * 60;
         focusElapsedSec = 0;
+        stopFocusInterval();
         renderFocusModule();
         return;
       }
@@ -14168,8 +14171,8 @@
       if (pBtn) {
         focusKind = "timer";
         focusPresetMin = Number(pBtn.getAttribute("data-os-fpreset") || 25);
-        stopFocusInterval();
         focusRemainSec = focusPresetMin * 60;
+        stopFocusInterval();
         renderFocusModule();
         return;
       }
@@ -14190,18 +14193,18 @@
         const n = Math.round(Number((inp && inp.value) || 0));
         if (n >= 1 && n <= 360) {
           focusKind = "timer";
-          stopFocusInterval();
           focusPresetMin = n;
           focusRemainSec = n * 60;
+          stopFocusInterval();
           renderFocusModule();
         }
         return;
       }
       if (e.target.closest("#os-focus-clock") && focusKind === "timer") {
         openOsNumModal("Custom Timer", focusPresetMin, 1, 360, (n) => {
-          stopFocusInterval();
           focusPresetMin = n;
           focusRemainSec = n * 60;
+          stopFocusInterval();
           renderFocusModule();
         }, {
           subtitle: "Minutes per focus session",
