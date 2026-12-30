@@ -5426,7 +5426,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v491</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v492</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -10575,9 +10575,10 @@
         if (typeof endCallSprint === "function") endCallSprint();
         return;
       }
-      if (e.target && e.target.id === "btn-focus-first" && queue.length > 0) {
+      if (e.target && e.target.closest("#btn-focus-first") && queue.length > 0) {
+        if (typeof window._cancelFocusSwipe === "function") window._cancelFocusSwipe();
         focusPinnedActiveId = null;
-        focusLeadId = queue[0].id;
+        focusLeadId = null;
         focusLastIdx = 0;
         renderList();
         return;
@@ -11638,15 +11639,23 @@
       const focusEl = document.getElementById("lead-focus");
       if (!focusEl) return;
       focusEl.style.touchAction = "pan-y";
-      let sx = 0, sy = 0, tracking = false, draggingHoriz = false, startAtMs = 0, activeTrack = null, isAnimating = false;
+      let sx = 0, sy = 0, tracking = false, draggingHoriz = false, startAtMs = 0, activeTrack = null, isAnimating = false, snapToken = 0;
+      window._cancelFocusSwipe = () => {
+        snapToken += 1;
+        isAnimating = false;
+        tracking = false;
+        draggingHoriz = false;
+        activeTrack = null;
+      };
       const snapTrack = (track, targetPct, cb) => {
         if (!track) { if (cb) cb(); return; }
+        const myToken = ++snapToken;
         isAnimating = true;
         track.style.transition = "transform 0.12s cubic-bezier(0.25, 1, 0.5, 1)";
         track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
         let done = false;
         const finish = () => {
-          if (done) return;
+          if (done || myToken !== snapToken) return;
           done = true;
           isAnimating = false;
           track.removeEventListener("transitionend", finish);
