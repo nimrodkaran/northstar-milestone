@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>Northstar CRM · Mobile</title>
-  <link rel="stylesheet" href="./mobile.css?v=516" />
+  <link rel="stylesheet" href="./mobile.css?v=517" />
 </head>
 <body class="add-tab-active">
   <svg width="0" height="0" aria-hidden="true" style="position:absolute; width:0; height:0; overflow:hidden; pointer-events:none;"><defs><radialGradient id="ns-ig-g" cx="30%" cy="107%" r="150%"><stop offset="0%" stop-color="#fdf497"/><stop offset="5%" stop-color="#fdf497"/><stop offset="45%" stop-color="#fd5949"/><stop offset="60%" stop-color="#d6249f"/><stop offset="90%" stop-color="#285aeb"/></radialGradient></defs></svg>
@@ -468,7 +468,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v516</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v517</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -552,17 +552,17 @@
 
   <div id="script-sheet-backdrop" class="notif-lead-backdrop hidden" role="dialog" aria-modal="true" aria-label="Script" style="z-index:186;">
     <div class="os-num-card" style="max-width:400px; max-height:82vh; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
         <div class="os-num-title">Script</div>
         <button id="script-sheet-close" type="button" class="mini-btn" style="padding:4px 9px;" aria-label="Close">✕</button>
       </div>
-      <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0;">
+      <div class="os-seg os-seg-2" id="script-tab-seg" style="margin:2px 0; flex-shrink:0;">
         <button type="button" class="active" data-script-tab="gatekeeper">Gatekeeper</button>
         <button type="button" data-script-tab="decision">Decision-Maker</button>
       </div>
-      <div id="script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
-      <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height:52vh; padding-right:2px;"></div>
-      <button id="script-add-card" type="button" class="os-num-btn save" style="width:100%; margin-top:2px;">+ Add Card</button>
+      <div id="script-quick-tabs" style="display:flex; flex-wrap:wrap; gap:5px; flex-shrink:0;"></div>
+      <div id="script-cards-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1 1 auto; min-height:0; padding-right:2px;"></div>
+      <button id="script-add-card" type="button" class="os-num-btn save" style="width:100%; margin-top:2px; flex-shrink:0;">+ Add Card</button>
     </div>
   </div>
 
@@ -1005,6 +1005,6 @@
     <button id="btn-global-dismiss" type="button" class="global-toast-dismiss" aria-label="Dismiss notification" title="Dismiss">×</button>
   </div>
 
-  <script src="./mobile.js?v=516"></script>
+  <script src="./mobile.js?v=517"></script>
 </body>
 </html>
