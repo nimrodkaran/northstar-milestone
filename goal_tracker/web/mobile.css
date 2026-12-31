@@ -36,6 +36,16 @@
     *, *::before, *::after {
       -webkit-tap-highlight-color: transparent;
     }
+    button:not(:disabled):not(.dropdown-opt):not(.os-hdrag-handle):not(.os-hstep-btn):not(.os-check-circle) {
+      transition: transform 0.08s ease, opacity 0.08s ease;
+    }
+    button:not(:disabled):not(.dropdown-opt):not(.os-hdrag-handle):not(.os-hstep-btn):not(.os-check-circle):active {
+      transform: scale(0.96);
+      opacity: 0.82;
+    }
+    button.dropdown-opt:not(:disabled):active {
+      opacity: 0.72;
+    }
     input, textarea, [contenteditable="true"] {
       -webkit-user-select: text;
       user-select: text;
