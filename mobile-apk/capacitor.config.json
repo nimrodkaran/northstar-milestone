@@ -13,5 +13,11 @@
   "android": {
     "backgroundColor": "#111110",
     "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_northstar",
+      "iconColor": "#141412"
+    }
   }
 }

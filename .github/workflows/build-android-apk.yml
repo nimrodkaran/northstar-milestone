@@ -716,7 +716,7 @@ jobs:
                           : new Notification.Builder(this);
                   Notification n = nb.setContentTitle("Northstar Script Peek Active")
                           .setContentText("Tap bubble for Script Peek · Long-press to close")
-                          .setSmallIcon(android.R.drawable.ic_menu_compass)
+                          .setSmallIcon(R.drawable.ic_stat_northstar)
                           .setContentIntent(pi)
                           .setOngoing(true)
                           .build();
