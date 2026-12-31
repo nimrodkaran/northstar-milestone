@@ -575,6 +575,16 @@
       border-color: rgba(17, 17, 16, 0.14) !important;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14) !important;
     }
+    html.theme-light .dial-handoff-banner {
+      background: #ffffff;
+      border-color: rgba(5, 150, 105, 0.45);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+    }
+    html.theme-light .dial-handoff-call {
+      background: rgba(5, 150, 105, 0.1);
+      border-color: rgba(5, 150, 105, 0.42);
+      color: #059669;
+    }
     html.theme-light .dial-handoff-close {
       background: rgba(17, 17, 16, 0.06);
       color: #141412;
