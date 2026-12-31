@@ -304,6 +304,7 @@ jobs:
           import android.app.PendingIntent;
           import android.app.Service;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.graphics.Color;
           import android.graphics.PixelFormat;
           import android.graphics.Typeface;
@@ -311,24 +312,42 @@ jobs:
           import android.os.Build;
           import android.os.IBinder;
           import android.provider.Settings;
+          import android.text.TextUtils;
           import android.util.DisplayMetrics;
           import android.util.TypedValue;
           import android.view.Gravity;
           import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
           import android.widget.TextView;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
 
           public class FloatingBubbleService extends Service {{
               public static final String ACTION_UPDATE = "NORTHSTAR_BUBBLE_UPDATE";
+              public static final String ACTION_SCRIPT_UPDATED = "NORTHSTAR_SCRIPT_UPDATED";
               public static final String EXTRA_LABEL = "label";
+              public static final String PREFS_NAME = "northstar_script_peek";
+              public static final String PREFS_KEY = "payload_json";
+              public static volatile boolean isRunning = false;
               private static final String CHANNEL_ID = "northstar_overlay";
               private static final int NOTIF_ID = 44019;
 
               private WindowManager windowManager;
-              private WindowManager.LayoutParams params;
+              private WindowManager.LayoutParams bubbleParams;
+              private WindowManager.LayoutParams cardParams;
               private TextView bubbleView;
+              private LinearLayout cardView;
+              private TextView cardTitleView;
+              private TextView tabGateView;
+              private TextView tabDecisionView;
+              private LinearLayout scriptListLayout;
+              private boolean isExpanded = false;
+              private String activeTab = "gatekeeper";
               private int screenW = 1080;
+              private int screenH = 1920;
 
               @Override
               public void onCreate() {{
@@ -337,11 +356,18 @@ jobs:
                       stopSelf();
                       return;
                   }}
+                  isRunning = true;
                   startForegroundSilent();
                   windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
                   DisplayMetrics dm = getResources().getDisplayMetrics();
                   screenW = dm.widthPixels;
+                  screenH = dm.heightPixels;
 
+                  int winType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                          : WindowManager.LayoutParams.TYPE_PHONE;
+
+                  // Collapsed Bubble
                   bubbleView = new TextView(this);
                   bubbleView.setText("✦");
                   bubbleView.setTextColor(Color.parseColor("#f5f4f0"));
@@ -359,20 +385,17 @@ jobs:
                   bg.setStroke(dp(1), Color.parseColor("#44f5f4f0"));
                   bubbleView.setBackground(bg);
 
-                  int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                          : WindowManager.LayoutParams.TYPE_PHONE;
-                  params = new WindowManager.LayoutParams(
+                  bubbleParams = new WindowManager.LayoutParams(
                           WindowManager.LayoutParams.WRAP_CONTENT,
                           WindowManager.LayoutParams.WRAP_CONTENT,
-                          type,
+                          winType,
                           WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                   | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                           PixelFormat.TRANSLUCENT
                   );
-                  params.gravity = Gravity.TOP | Gravity.START;
-                  params.x = screenW - dp(72);
-                  params.y = dp(240);
+                  bubbleParams.gravity = Gravity.TOP | Gravity.START;
+                  bubbleParams.x = screenW - dp(72);
+                  bubbleParams.y = dp(240);
 
                   bubbleView.setOnTouchListener(new View.OnTouchListener() {{
                       private int initX, initY;
@@ -384,8 +407,8 @@ jobs:
                       public boolean onTouch(View v, MotionEvent e) {{
                           switch (e.getAction()) {{
                               case MotionEvent.ACTION_DOWN:
-                                  initX = params.x;
-                                  initY = params.y;
+                                  initX = bubbleParams.x;
+                                  initY = bubbleParams.y;
                                   touchX = e.getRawX();
                                   touchY = e.getRawY();
                                   downAt = System.currentTimeMillis();
@@ -395,9 +418,9 @@ jobs:
                                   int dx = (int) (e.getRawX() - touchX);
                                   int dy = (int) (e.getRawY() - touchY);
                                   if (Math.abs(dx) > dp(6) || Math.abs(dy) > dp(6)) moved = true;
-                                  params.x = initX + dx;
-                                  params.y = Math.max(dp(24), initY + dy);
-                                  windowManager.updateViewLayout(bubbleView, params);
+                                  bubbleParams.x = initX + dx;
+                                  bubbleParams.y = Math.max(dp(24), initY + dy);
+                                  try {{ windowManager.updateViewLayout(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
                                   return true;
                               case MotionEvent.ACTION_UP:
                                   long dur = System.currentTimeMillis() - downAt;
@@ -406,29 +429,273 @@ jobs:
                                       return true;
                                   }}
                                   if (!moved) {{
-                                      Intent launch = new Intent(FloatingBubbleService.this, MainActivity.class);
-                                      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                                      launch.putExtra("northstar_open_tab", "list");
-                                      startActivity(launch);
+                                      showScriptCard();
                                       return true;
                                   }}
                                   int mid = screenW / 2;
-                                  params.x = (params.x + bubbleView.getWidth() / 2 < mid) ? dp(8) : Math.max(dp(8), screenW - bubbleView.getWidth() - dp(8));
-                                  windowManager.updateViewLayout(bubbleView, params);
+                                  bubbleParams.x = (bubbleParams.x + bubbleView.getWidth() / 2 < mid) ? dp(8) : Math.max(dp(8), screenW - bubbleView.getWidth() - dp(8));
+                                  try {{ windowManager.updateViewLayout(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
                                   return true;
                           }}
                           return false;
                       }}
                   }});
 
-                  windowManager.addView(bubbleView, params);
+                  // Expanded Script Peek Card
+                  buildScriptCardView(winType);
+
+                  try {{ windowManager.addView(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
+              }}
+
+              private void buildScriptCardView(int winType) {{
+                  int cardW = Math.min(screenW - dp(24), dp(340));
+                  cardParams = new WindowManager.LayoutParams(
+                          cardW,
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          winType,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                  | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT
+                  );
+                  cardParams.gravity = Gravity.TOP | Gravity.START;
+                  cardParams.x = Math.max(dp(12), (screenW - cardW) / 2);
+                  cardParams.y = Math.max(dp(64), screenH / 8);
+
+                  cardView = new LinearLayout(this);
+                  cardView.setOrientation(LinearLayout.VERTICAL);
+                  cardView.setPadding(dp(12), dp(10), dp(12), dp(12));
+                  cardView.setElevation(dp(14));
+                  GradientDrawable cardBg = new GradientDrawable();
+                  cardBg.setColor(Color.parseColor("#F5121210"));
+                  cardBg.setCornerRadius(dp(16));
+                  cardBg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
+                  cardView.setBackground(cardBg);
+
+                  // Header (draggable)
+                  LinearLayout header = new LinearLayout(this);
+                  header.setOrientation(LinearLayout.HORIZONTAL);
+                  header.setGravity(Gravity.CENTER_VERTICAL);
+                  header.setPadding(dp(2), dp(0), dp(0), dp(8));
+
+                  cardTitleView = new TextView(this);
+                  cardTitleView.setText("Script Peek");
+                  cardTitleView.setTextColor(Color.parseColor("#FFFFFF"));
+                  cardTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                  cardTitleView.setTypeface(Typeface.DEFAULT_BOLD);
+                  cardTitleView.setSingleLine(true);
+                  cardTitleView.setEllipsize(TextUtils.TruncateAt.END);
+                  LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                  titleLp.rightMargin = dp(8);
+                  header.addView(cardTitleView, titleLp);
+
+                  TextView openAppBtn = makeHeaderIconBtn("↗");
+                  openAppBtn.setOnClickListener(v -> {{
+                      collapseToBubble();
+                      Intent launch = new Intent(FloatingBubbleService.this, MainActivity.class);
+                      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                      launch.putExtra("northstar_open_tab", "list");
+                      startActivity(launch);
+                  }});
+                  LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(dp(30), dp(30));
+                  openLp.rightMargin = dp(6);
+                  header.addView(openAppBtn, openLp);
+
+                  TextView closeBtn = makeHeaderIconBtn("✕");
+                  closeBtn.setOnClickListener(v -> collapseToBubble());
+                  header.addView(closeBtn, new LinearLayout.LayoutParams(dp(30), dp(30)));
+
+                  header.setOnTouchListener(new View.OnTouchListener() {{
+                      private int initX, initY;
+                      private float touchX, touchY;
+                      @Override
+                      public boolean onTouch(View v, MotionEvent e) {{
+                          switch (e.getAction()) {{
+                              case MotionEvent.ACTION_DOWN:
+                                  initX = cardParams.x;
+                                  initY = cardParams.y;
+                                  touchX = e.getRawX();
+                                  touchY = e.getRawY();
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  cardParams.x = initX + (int) (e.getRawX() - touchX);
+                                  cardParams.y = Math.max(dp(24), initY + (int) (e.getRawY() - touchY));
+                                  try {{ windowManager.updateViewLayout(cardView, cardParams); }} catch (Exception ignored) {{}}
+                                  return true;
+                          }}
+                          return false;
+                      }}
+                  }});
+                  cardView.addView(header);
+
+                  // Toggle Bar: Gatekeeper | Decision-Maker
+                  LinearLayout tabBar = new LinearLayout(this);
+                  tabBar.setOrientation(LinearLayout.HORIZONTAL);
+                  tabBar.setPadding(dp(3), dp(3), dp(3), dp(3));
+                  GradientDrawable trackBg = new GradientDrawable();
+                  trackBg.setColor(Color.parseColor("#242422"));
+                  trackBg.setCornerRadius(dp(10));
+                  tabBar.setBackground(trackBg);
+                  LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  tabBarLp.bottomMargin = dp(8);
+
+                  tabGateView = makeTabBtn("Gatekeeper", "gatekeeper");
+                  tabDecisionView = makeTabBtn("Decision-Maker", "decision");
+                  tabBar.addView(tabGateView, new LinearLayout.LayoutParams(0, dp(30), 1f));
+                  tabBar.addView(tabDecisionView, new LinearLayout.LayoutParams(0, dp(30), 1f));
+                  cardView.addView(tabBar, tabBarLp);
+
+                  // Scrollable body
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setVerticalScrollBarEnabled(true);
+                  int maxBodyH = Math.min((int) (screenH * 0.42f), dp(340));
+                  LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, maxBodyH);
+                  scriptListLayout = new LinearLayout(this);
+                  scriptListLayout.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(scriptListLayout, new ScrollView.LayoutParams(
+                          ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+                  cardView.addView(scroll, scrollLp);
+              }}
+
+              private TextView makeHeaderIconBtn(String label) {{
+                  TextView b = new TextView(this);
+                  b.setText(label);
+                  b.setTextColor(Color.parseColor("#F5F4F0"));
+                  b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                  b.setTypeface(Typeface.DEFAULT_BOLD);
+                  b.setGravity(Gravity.CENTER);
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setColor(Color.parseColor("#242422"));
+                  bg.setCornerRadius(dp(8));
+                  bg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
+                  b.setBackground(bg);
+                  return b;
+              }}
+
+              private TextView makeTabBtn(String label, String key) {{
+                  TextView b = new TextView(this);
+                  b.setText(label);
+                  b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                  b.setTypeface(Typeface.DEFAULT_BOLD);
+                  b.setGravity(Gravity.CENTER);
+                  b.setOnClickListener(v -> {{
+                      activeTab = key;
+                      renderScriptContent();
+                  }});
+                  return b;
+              }}
+
+              private void styleTab(TextView tv, boolean active) {{
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setCornerRadius(dp(8));
+                  if (active) {{
+                      bg.setColor(Color.parseColor("#FFFFFF"));
+                      tv.setTextColor(Color.parseColor("#000000"));
+                  }} else {{
+                      bg.setColor(Color.TRANSPARENT);
+                      tv.setTextColor(Color.parseColor("#A8A6A0"));
+                  }}
+                  tv.setBackground(bg);
+              }}
+
+              private void showScriptCard() {{
+                  if (isExpanded) return;
+                  renderScriptContent();
+                  try {{ windowManager.removeView(bubbleView); }} catch (Exception ignored) {{}}
+                  try {{ windowManager.addView(cardView, cardParams); }} catch (Exception ignored) {{}}
+                  isExpanded = true;
+              }}
+
+              private void collapseToBubble() {{
+                  if (!isExpanded) return;
+                  try {{ windowManager.removeView(cardView); }} catch (Exception ignored) {{}}
+                  try {{ windowManager.addView(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
+                  isExpanded = false;
+              }}
+
+              private void renderScriptContent() {{
+                  styleTab(tabGateView, "gatekeeper".equals(activeTab));
+                  styleTab(tabDecisionView, "decision".equals(activeTab));
+                  scriptListLayout.removeAllViews();
+                  SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                  String raw = sp.getString(PREFS_KEY, "");
+                  if (raw == null || raw.trim().isEmpty()) {{
+                      cardTitleView.setText("Script Peek");
+                      addEmptyMsg("Open Northstar CRM to sync your scripts.");
+                      return;
+                  }}
+                  try {{
+                      JSONObject obj = new JSONObject(raw);
+                      String brand = obj.optString("brand", "").trim();
+                      cardTitleView.setText(brand.isEmpty() ? "Script Peek" : brand);
+                      JSONArray arr = obj.optJSONArray(activeTab);
+                      if (arr == null || arr.length() == 0) {{
+                          addEmptyMsg("No cards in this tab yet.");
+                          return;
+                      }}
+                      for (int i = 0; i < arr.length(); i++) {{
+                          JSONObject item = arr.optJSONObject(i);
+                          if (item == null) continue;
+                          String title = item.optString("title", "").trim();
+                          String body = item.optString("body", "").trim();
+                          LinearLayout row = new LinearLayout(this);
+                          row.setOrientation(LinearLayout.VERTICAL);
+                          row.setPadding(dp(10), dp(8), dp(10), dp(9));
+                          GradientDrawable rbg = new GradientDrawable();
+                          rbg.setColor(Color.parseColor("#242422"));
+                          rbg.setCornerRadius(dp(10));
+                          rbg.setStroke(dp(1), Color.parseColor("#1FFFFFFF"));
+                          row.setBackground(rbg);
+                          LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                                  LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                          rlp.bottomMargin = dp(7);
+
+                          if (!title.isEmpty()) {{
+                              TextView tvTitle = new TextView(this);
+                              tvTitle.setText(title.toUpperCase());
+                              tvTitle.setTextColor(Color.parseColor("#A8A6A0"));
+                              tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+                              tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                              tvTitle.setLetterSpacing(0.04f);
+                              LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                                      LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                              tlp.bottomMargin = dp(3);
+                              row.addView(tvTitle, tlp);
+                          }}
+                          TextView tvBody = new TextView(this);
+                          tvBody.setText(body);
+                          tvBody.setTextColor(Color.parseColor("#F5F4F0"));
+                          tvBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                          tvBody.setLineSpacing(dp(2), 1f);
+                          row.addView(tvBody);
+                          scriptListLayout.addView(row, rlp);
+                      }}
+                  }} catch (Exception e) {{
+                      cardTitleView.setText("Script Peek");
+                      addEmptyMsg("Could not read scripts. Re-open Northstar CRM.");
+                  }}
+              }}
+
+              private void addEmptyMsg(String msg) {{
+                  TextView tv = new TextView(this);
+                  tv.setText(msg);
+                  tv.setTextColor(Color.parseColor("#A8A6A0"));
+                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                  tv.setGravity(Gravity.CENTER);
+                  tv.setPadding(dp(12), dp(24), dp(12), dp(24));
+                  scriptListLayout.addView(tv);
               }}
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {{
-                  if (intent != null && ACTION_UPDATE.equals(intent.getAction()) && bubbleView != null) {{
-                      String lbl = intent.getStringExtra(EXTRA_LABEL);
-                      bubbleView.setText((lbl != null && !lbl.trim().isEmpty()) ? lbl.trim() : "✦");
+                  if (intent != null) {{
+                      if (ACTION_UPDATE.equals(intent.getAction()) && bubbleView != null) {{
+                          String lbl = intent.getStringExtra(EXTRA_LABEL);
+                          bubbleView.setText((lbl != null && !lbl.trim().isEmpty()) ? lbl.trim() : "✦");
+                      }} else if (ACTION_SCRIPT_UPDATED.equals(intent.getAction()) && isExpanded) {{
+                          renderScriptContent();
+                      }}
                   }}
                   return START_STICKY;
               }}
@@ -447,8 +714,8 @@ jobs:
                   Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                           ? new Notification.Builder(this, CHANNEL_ID)
                           : new Notification.Builder(this);
-                  Notification n = nb.setContentTitle("Northstar Bubble Active")
-                          .setContentText("Tap bubble to return · Long-press bubble to close")
+                  Notification n = nb.setContentTitle("Northstar Script Peek Active")
+                          .setContentText("Tap bubble for Script Peek · Long-press to close")
                           .setSmallIcon(android.R.drawable.ic_menu_compass)
                           .setContentIntent(pi)
                           .setOngoing(true)
@@ -462,9 +729,11 @@ jobs:
 
               @Override
               public void onDestroy() {{
+                  isRunning = false;
                   super.onDestroy();
-                  if (windowManager != null && bubbleView != null) {{
-                      try {{ windowManager.removeView(bubbleView); }} catch (Exception ignored) {{}}
+                  if (windowManager != null) {{
+                      if (bubbleView != null) try {{ windowManager.removeView(bubbleView); }} catch (Exception ignored) {{}}
+                      if (cardView != null) try {{ windowManager.removeView(cardView); }} catch (Exception ignored) {{}}
                   }}
               }}
 
@@ -514,6 +783,20 @@ jobs:
                   @JavascriptInterface
                   public void hide() {
                       stopService(new Intent(MainActivity.this, FloatingBubbleService.class));
+                  }
+                  @JavascriptInterface
+                  public void setScriptData(String json) {
+                      try {
+                          getSharedPreferences(FloatingBubbleService.PREFS_NAME, MODE_PRIVATE)
+                              .edit()
+                              .putString(FloatingBubbleService.PREFS_KEY, json != null ? json : "")
+                              .apply();
+                          if (FloatingBubbleService.isRunning) {
+                              Intent i = new Intent(MainActivity.this, FloatingBubbleService.class);
+                              i.setAction(FloatingBubbleService.ACTION_SCRIPT_UPDATED);
+                              startService(i);
+                          }
+                      } catch (Exception ignored) {}
                   }
                   @JavascriptInterface
                   public void openDialer(String telUrl) {

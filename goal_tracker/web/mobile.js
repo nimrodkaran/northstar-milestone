@@ -9650,6 +9650,12 @@
     document.addEventListener("click", (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
       if (!a) return;
+      const cardEl = a.closest("[data-lead-id]");
+      if (cardEl && typeof syncScriptOverlayForLead === "function") {
+        const lid = cardEl.getAttribute("data-lead-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid) || null;
+        syncScriptOverlayForLead(lead);
+      }
       const ov = window.NorthstarOverlay;
       if (ov && typeof ov.openDialer === "function") {
         e.preventDefault();
@@ -10677,9 +10683,28 @@
       } catch (_e) {}
       return JSON.parse(JSON.stringify(DEFAULT_SCRIPTS));
     }
+    function syncScriptOverlayForLead(leadObj) {
+      const ov = window.NorthstarOverlay;
+      if (!ov || typeof ov.setScriptData !== "function") return;
+      try {
+        const data = loadScriptsData();
+        const lead = leadObj || getActiveFocusLeadForScript() || null;
+        const mapArr = (arr) => (Array.isArray(arr) ? arr : []).map((item) => ({
+          title: applyScriptVars(item.title || "", lead),
+          body: applyScriptVars(item.body || "", lead),
+        }));
+        const payload = {
+          brand: lead ? String(lead.brand_name || "").trim() : "",
+          gatekeeper: mapArr(data.gatekeeper),
+          decision: mapArr(data.decision),
+        };
+        ov.setScriptData(JSON.stringify(payload));
+      } catch (_e) {}
+    }
     function saveScriptsData(data, immediate = false) {
       try { localStorage.setItem(SCRIPTS_STORAGE_KEY, JSON.stringify(data)); } catch (_e) {}
       if (osState) osState.scripts = data;
+      syncScriptOverlayForLead(null);
       if (scriptSyncTimer) clearTimeout(scriptSyncTimer);
       if (immediate) {
         if (typeof pushOsModule === "function") pushOsModule("scripts", data).catch(() => {});
@@ -10696,6 +10721,7 @@
       const data = loadScriptsData();
       const list = data[scriptActiveTab] || [];
       const lead = getActiveFocusLeadForScript();
+      syncScriptOverlayForLead(lead);
       document.querySelectorAll("#script-tab-seg [data-script-tab]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-script-tab") === scriptActiveTab);
       });
