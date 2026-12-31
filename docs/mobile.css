@@ -245,6 +245,23 @@
       background: #ffffff !important;
       border-top-color: rgba(17, 17, 16, 0.09) !important;
     }
+    html.theme-light #view-add.is-modal-open .form-actions {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    html.theme-light #view-add.is-modal-open .clear-btn,
+    html.theme-light #view-add.is-modal-open .submit-btn {
+      height: 42px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      width: 100%;
+      padding: 0 12px;
+      background: #efefef !important;
+      border: 1px solid rgba(17, 17, 16, 0.28) !important;
+      color: #141412 !important;
+      box-shadow: none !important;
+    }
     #view-add.is-modal-open .sticky-inner {
       padding: 0 !important;
       max-width: none !important;
