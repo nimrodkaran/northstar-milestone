@@ -4276,6 +4276,8 @@
         inp.style.fontSize = getComputedStyle(brandSpan).fontSize;
         inp.setAttribute("data-editing", "1");
         inp.setAttribute("aria-label", "Edit brand name");
+        const brandRow = brandSpan.closest(".lead-brand-row");
+        if (brandRow) brandRow.classList.add("is-editing-brand");
         brandSpan.dataset.editing = "1";
         brandSpan.replaceWith(inp);
         inp.focus();
@@ -4285,6 +4287,7 @@
         const finishBrand = async (save) => {
           if (settled) return;
           settled = true;
+          if (brandRow) brandRow.classList.remove("is-editing-brand");
           const nextVal = inp.value.trim();
           const finalVal = save && nextVal ? nextVal : orig;
           delete brandSpan.dataset.editing;

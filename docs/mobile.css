@@ -3007,6 +3007,9 @@
       word-break: break-word;
       cursor: text;
     }
+    .lead-brand-row.is-editing-brand {
+      flex-wrap: nowrap;
+    }
     input.lead-brand-input {
       height: auto !important;
       font-family: inherit;
@@ -3018,9 +3021,10 @@
       border: 1px solid var(--gold);
       border-radius: 6px;
       padding: 2px 6px !important;
-      min-width: 120px;
+      flex: 1 1 0%;
+      min-width: 0;
       max-width: 100%;
-      width: auto;
+      width: 0;
       outline: none;
     }
     .lead-num {
