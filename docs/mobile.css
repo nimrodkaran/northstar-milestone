@@ -257,10 +257,17 @@
       font-weight: 700;
       width: 100%;
       padding: 0 12px;
-      background: #efefef !important;
-      border: 1px solid rgba(17, 17, 16, 0.28) !important;
-      color: #141412 !important;
       box-shadow: none !important;
+    }
+    html.theme-light #view-add.is-modal-open .clear-btn {
+      background: #f2f1ec !important;
+      border: 1px solid rgba(17, 17, 16, 0.14) !important;
+      color: #141412 !important;
+    }
+    html.theme-light #view-add.is-modal-open .submit-btn {
+      background: #141412 !important;
+      border: 1px solid #141412 !important;
+      color: #ffffff !important;
     }
     #view-add.is-modal-open .sticky-inner {
       padding: 0 !important;
@@ -3728,6 +3735,18 @@
       background: #f5f4f0;
       border: 1px solid #f5f4f0;
       color: #111110;
+      cursor: pointer;
+    }
+    html.theme-light .os-num-btn.cancel {
+      background: #f2f1ec;
+      border: 1px solid rgba(17, 17, 16, 0.14);
+      color: #141412;
+      cursor: pointer;
+    }
+    html.theme-light .os-num-btn.save {
+      background: #141412;
+      border: 1px solid #141412;
+      color: #ffffff;
       cursor: pointer;
     }
     .os-hcat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
