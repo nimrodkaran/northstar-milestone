@@ -2021,6 +2021,9 @@
     html:not(.theme-light) #view-settings [style*="color:var(--sage)"] {
       color: #10b981 !important;
     }
+    html.theme-light #view-settings #push-status-badge[style*="fca5a5"] {
+      color: #dc2626 !important;
+    }
     html:not(.theme-light) .contact-edit-row {
       background: #242422 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;

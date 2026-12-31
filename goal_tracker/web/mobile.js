@@ -10382,6 +10382,7 @@
       if (tBtn) tBtn.textContent = String(pref.time || "21:00");
       if (tog) {
         tog.textContent = pref.enabled ? "On" : "Off";
+        tog.classList.toggle("is-on", Boolean(pref.enabled));
         tog.style.background = pref.enabled ? "rgba(52,211,153,0.14)" : "";
         tog.style.borderColor = pref.enabled ? "rgba(52,211,153,0.4)" : "";
         tog.style.color = pref.enabled ? "var(--sage)" : "";
