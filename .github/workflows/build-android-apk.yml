@@ -107,7 +107,18 @@ jobs:
                       jtxt = re.sub(r"(package\s+[^;]+;\s*)", r"\1\nimport android.content.Intent;\nimport android.os.Bundle;\nimport org.json.JSONObject;\n", jtxt, count=1)
               helper = '''
               private void handleNorthstarShareIntent(Intent intent) {
-                  if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+                  if (intent == null) return;
+                  String openTab = intent.getStringExtra("northstar_open_tab");
+                  if (openTab != null && !openTab.isEmpty()) {
+                      intent.removeExtra("northstar_open_tab");
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          String q = JSONObject.quote(openTab);
+                          String js = "if(window.handleNativeOpenTab){window.handleNativeOpenTab(" + q + ");}else{window.__nsPendingOpenTab=" + q + ";}";
+                          this.bridge.getWebView().postDelayed(() -> this.bridge.getWebView().evaluateJavascript(js, null), 120);
+                      }
+                      return;
+                  }
+                  if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
                   if (!"text/plain".equals(intent.getType())) return;
                   String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                   String sharedTitle = intent.getStringExtra(Intent.EXTRA_SUBJECT);
@@ -397,6 +408,7 @@ jobs:
                                   if (!moved) {{
                                       Intent launch = new Intent(FloatingBubbleService.this, MainActivity.class);
                                       launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                                      launch.putExtra("northstar_open_tab", "list");
                                       startActivity(launch);
                                       return true;
                                   }}

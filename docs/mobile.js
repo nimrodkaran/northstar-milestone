@@ -4123,6 +4123,19 @@
       showGlobalToast(isIg ? "Instagram link added to Add Lead" : "Shared link loaded into Add Lead", false);
     }
     window.handleNativeShare = handleIncomingShare;
+    function handleNativeOpenTab(tab) {
+      const target = String(tab || "list");
+      try {
+        if (target === "list" && typeof closeAddLeadModal === "function") closeAddLeadModal();
+      } catch (_e) {}
+      if (typeof switchMobileTab === "function") switchMobileTab(target);
+    }
+    window.handleNativeOpenTab = handleNativeOpenTab;
+    if (window.__nsPendingOpenTab) {
+      const _pt = window.__nsPendingOpenTab;
+      window.__nsPendingOpenTab = null;
+      setTimeout(() => handleNativeOpenTab(_pt), 0);
+    }
 
     async function handleListActionClick(e) {
       const selChk = e.target.closest("[data-select-id]");
