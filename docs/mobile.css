@@ -2997,8 +2997,11 @@
     .lead-brand-row {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
+    }
+    .lead-brand-row .pin-btn {
+      flex-shrink: 0;
     }
     .lead-brand {
       font-weight: 700;
@@ -3006,6 +3009,8 @@
       color: var(--text);
       word-break: break-word;
       cursor: text;
+      flex: 0 1 auto;
+      min-width: 0;
     }
     .lead-brand-row.is-editing-brand {
       flex-wrap: nowrap;
@@ -3050,6 +3055,7 @@
       border-radius: 999px;
       padding: 2px 6px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .lead-sub {
       font-size: 0.8rem;
