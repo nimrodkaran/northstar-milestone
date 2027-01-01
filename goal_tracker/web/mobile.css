@@ -1037,10 +1037,10 @@
       gap: 4px;
     }
     .brand-title-sub {
-      font-weight: 600;
-      font-size: 0.72rem;
+      font-weight: 700;
+      font-size: 0.86rem;
       color: var(--muted);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
     }
     .header-actions {
