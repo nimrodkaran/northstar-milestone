@@ -717,9 +717,13 @@
       "Other": SOCIAL_ICONS.other,
     };
 
+    function channelDisplayName(ch) {
+      return ch === "Instagram DM" ? "Instagram" : String(ch || "");
+    }
+
     function channelLabelHtml(ch) {
       const icon = CHANNEL_ICON_MAP[ch] || "";
-      return `<span class="ch-opt-lbl">${icon}<span>${esc(ch)}</span></span>`;
+      return `<span class="ch-opt-lbl">${icon}<span>${esc(channelDisplayName(ch))}</span></span>`;
     }
 
     function formatChannelsSubHtml(lead) {
