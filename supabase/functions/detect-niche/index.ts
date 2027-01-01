@@ -226,11 +226,21 @@ Deno.serve(async (req: Request) => {
           const d = m[1] || m[2];
           if (d) addPhone("+" + d);
         }
-        // 3) mailto: links
+        // 3) Plain-text international phones (+91..., +1..., etc.) in visible text (scripts/styles/svgs stripped)
+        const visibleText = rawHtml
+          .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+          .replace(/<svg\b[\s\S]*?<\/svg>/gi, " ")
+          .replace(/<[^>]+>/g, " ");
+        for (const m of visibleText.matchAll(/\+\d{1,3}[\s\-().]*(?:\d[\s\-().]*){9,12}/g)) {
+          addPhone(m[0]);
+        }
+        // 4) mailto: links + plain-text emails in visible text
         for (const m of rawHtml.matchAll(/href=["']mailto:([^"']+)["']/gi)) addEmail(m[1]);
-        // 4) social links in hrefs
-        const socRe = /href=["'](https?:\/\/(?:www\.)?(?:instagram\.com|facebook\.com|linkedin\.com|youtube\.com|x\.com|twitter\.com|wa\.me)\/[^"'\s<>]{2,120})["']/gi;
-        for (const m of rawHtml.matchAll(socRe)) addSocial(m[1]);
+        for (const m of visibleText.matchAll(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)) addEmail(m[0]);
+        // 5) social links in hrefs & JSON-LD sameAs
+        const socRe = /https?:\/\/(?:www\.)?(?:instagram\.com|facebook\.com|linkedin\.com|youtube\.com|x\.com|twitter\.com|wa\.me)\/[^"'\s<>\\]{2,120}/gi;
+        for (const m of rawHtml.matchAll(socRe)) addSocial(m[0]);
       }
       return { phones, emails, socials };
     };
