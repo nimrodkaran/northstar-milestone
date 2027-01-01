@@ -4258,14 +4258,18 @@
         const lead = (dashData.leads || []).find((l) => l.id === lid);
         if (!lead) return;
         const orig = String(lead.contact_name || "");
+        const wrap = document.createElement("div");
+        wrap.className = "lead-contact-edit-wrap";
+        wrap.innerHTML = SOCIAL_ICONS.user;
         const ta = document.createElement("textarea");
         ta.className = "lead-contact-input";
         ta.rows = 1;
         ta.value = orig;
         ta.placeholder = "Contact name";
         ta.setAttribute("data-editing", "1");
+        wrap.appendChild(ta);
         cnameEl.dataset.editing = "1";
-        cnameEl.replaceWith(ta);
+        cnameEl.replaceWith(wrap);
         const measureEl = document.createElement("span");
         const cs = getComputedStyle(ta);
         measureEl.style.cssText = `position:fixed; left:-9999px; top:-9999px; visibility:hidden; white-space:pre; font-family:${cs.fontFamily}; font-size:${cs.fontSize}; font-weight:${cs.fontWeight}; letter-spacing:${cs.letterSpacing};`;
@@ -4274,11 +4278,11 @@
           const lines = String(ta.value || ta.placeholder || "").split("\n");
           const longest = lines.reduce((a, b) => (b.length > a.length ? b : a), "");
           measureEl.textContent = longest || "Contact name";
-          const parentW = ta.parentElement ? ta.parentElement.clientWidth - 28 : 260;
-          const desiredW = Math.ceil(measureEl.getBoundingClientRect().width) + 22;
-          ta.style.width = `${Math.max(88, Math.min(parentW, desiredW))}px`;
+          const parentW = wrap.parentElement ? wrap.parentElement.clientWidth - 62 : 230;
+          const desiredW = Math.ceil(measureEl.getBoundingClientRect().width) + 8;
+          ta.style.width = `${Math.max(76, Math.min(parentW, desiredW))}px`;
           ta.style.height = "auto";
-          ta.style.height = `${Math.min(96, Math.max(30, ta.scrollHeight))}px`;
+          ta.style.height = `${Math.min(96, Math.max(22, ta.scrollHeight))}px`;
         };
         autoSize();
         ta.addEventListener("input", autoSize);
@@ -4297,7 +4301,7 @@
           cnameEl.classList.toggle("is-empty", !formatted);
           const span = cnameEl.querySelector("span");
           if (span) span.textContent = formatted || "+ Add contact name";
-          ta.replaceWith(cnameEl);
+          wrap.replaceWith(cnameEl);
           if (save && nextVal !== orig.trim()) {
             await commitWithUndo(lead, { id: lid, contact_name: nextVal }, nextVal ? `Updated contact (${lead.brand_name || "lead"})` : "Cleared contact name");
           } else if (pendingListRenderAfterEdit) {
