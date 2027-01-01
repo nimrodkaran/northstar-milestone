@@ -3649,15 +3649,15 @@
                   <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
                 </div>
               </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""} title="Jump to first lead">« First</button>
-                <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4;'" : ""}>‹ Prev</button>
-                <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4;'" : ""}>Next ›</button>
+              <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="padding:5px 8px; font-size:0.7rem; white-space:nowrap;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
+                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.74rem;'" : "style='padding:5px 8px; font-size:0.74rem;'"} title="Jump to first lead" aria-label="Jump to first lead">«</button>
+                <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.7rem;'" : "style='padding:5px 8px; font-size:0.7rem;'"}>‹ Prev</button>
+                <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.7rem;'" : "style='padding:5px 8px; font-size:0.7rem;'"}>Next ›</button>
               </div>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div>
               <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="width:100%; padding:6px 10px; font-size:0.74rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">Script</button>
-              <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="width:100%; padding:6px 10px; font-size:0.74rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
             </div>
             ${renderCallSprintBarHtml()}
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
