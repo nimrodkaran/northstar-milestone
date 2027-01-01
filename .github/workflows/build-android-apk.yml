@@ -428,6 +428,7 @@ jobs:
                               case MotionEvent.ACTION_UP:
                                   long dur = System.currentTimeMillis() - downAt;
                                   if (!moved && dur > 700) {{
+                                      isRunning = false;
                                       stopSelf();
                                       return true;
                                   }}

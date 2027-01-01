@@ -8174,10 +8174,16 @@
       const on = isOverlayEnabled() && !!(window.NorthstarOverlay && window.NorthstarOverlay.hasPermission());
       setOverlayToggleVisual(on);
     }
+    window.renderOverlayToggleUi = renderOverlayToggleUi;
     renderOverlayToggleUi();
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) renderOverlayToggleUi();
     });
+    setInterval(() => {
+      if (!document.hidden && typeof currentMobileTab !== "undefined" && currentMobileTab === "settings") {
+        renderOverlayToggleUi();
+      }
+    }, 1000);
     document.getElementById("os-overlay-toggle")?.addEventListener("click", () => {
       if (!window.NorthstarOverlay) {
         showGlobalToast("Install the latest APK to enable Floating Bubble", true);
