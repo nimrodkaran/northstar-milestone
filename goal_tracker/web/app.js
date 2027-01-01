@@ -3756,6 +3756,7 @@
     }
     return niches;
   }
+  let _lastModalUrlHost = "";
   function scheduleModalNicheDetect() {
     const nicheInp = document.getElementById("lead-niche-input");
     const brandInp = document.getElementById("lead-brand-input");
@@ -3763,6 +3764,16 @@
     if ((document.getElementById("lead-id-input") || {}).value) return;
     const rawUrl = leadUrlInp.value.trim();
     if (!rawUrl || !rawUrl.includes(".")) return;
+    const normHost = rawUrl.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].toLowerCase();
+    if (normHost && normHost !== _lastModalUrlHost) {
+      _lastModalUrlHost = normHost;
+      const slugTitle = normHost.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      if (brandInp) {
+        brandInp.value = slugTitle;
+        brandInp.dataset.autoBrand = slugTitle;
+      }
+      nicheInp.value = "";
+    }
     if (_modalNicheTimer) clearTimeout(_modalNicheTimer);
     _modalNicheTimer = setTimeout(async () => {
       const targetUrl = leadUrlInp.value.trim();
@@ -3775,17 +3786,13 @@
         });
         if (leadUrlInp.value.trim() !== targetUrl) return;
         const foundNiche = res && res.niche ? String(res.niche).trim() : "";
-        if (foundNiche && !nicheInp.value.trim()) {
+        if (foundNiche) {
           nicheInp.value = foundNiche;
         }
         const foundBrand = res && res.brand ? String(res.brand).trim() : "";
         if (brandInp && foundBrand) {
-          const curBrand = brandInp.value.trim();
-          const slugGuess = targetUrl.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0].split(".")[0].replace(/-/g, " ").toLowerCase();
-          if (!curBrand || curBrand.toLowerCase() === slugGuess || curBrand === brandInp.dataset.autoBrand) {
-            brandInp.value = foundBrand;
-            brandInp.dataset.autoBrand = foundBrand;
-          }
+          brandInp.value = foundBrand;
+          brandInp.dataset.autoBrand = foundBrand;
         }
         const hintEl = document.getElementById("lead-audit-hint");
         const pills = [];
