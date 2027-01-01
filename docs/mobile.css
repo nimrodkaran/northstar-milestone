@@ -3179,6 +3179,19 @@
       font-size: 0.77rem;
       color: var(--muted);
     }
+    .lead-ch-edit-btn {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: none;
+      border: none;
+      padding: 1px 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
     .lead-item > .lead-sub-row {
       margin-top: -2px;
     }

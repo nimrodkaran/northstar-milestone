@@ -1560,7 +1560,7 @@
       if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]") && !e.target.closest("[data-card-dc-id]")) {
         closeDatePopover();
       }
-      if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]')) {
+      if (!e.target.closest("#sheet-channel-menu") && !e.target.closest('[data-cell-field="channel"]') && !e.target.closest("[data-card-ch-id]")) {
         closeSheetChannelMenu();
       }
       if (!e.target.closest("#card-status-menu") && !e.target.closest("[data-card-status-id]")) {
@@ -3620,7 +3620,7 @@
           const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
           const metaParts = [];
           if (cardLead.niche) metaParts.push(`<span>${esc(cardLead.niche)}</span>`);
-          if (chHtml) metaParts.push(chHtml);
+          metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(cardLead.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
           const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
           const contactHtml = buildContactLinks(cardLead, false, true);
           const isSel = selectedLeadIds.has(cardLead.id);
@@ -3858,7 +3858,7 @@
       const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
       const metaParts = [];
       if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
-      if (chHtml) metaParts.push(chHtml);
+      metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(l.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
       const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
       const contactHtml = buildContactLinks(l, false, true);
       const touches = Number(l.touch_count || 0);
@@ -5297,6 +5297,15 @@
       }).join("");
     }
 
+    document.addEventListener("click", (e) => {
+      const chBtn = e.target && e.target.closest ? e.target.closest("[data-card-ch-id]") : null;
+      if (!chBtn) return;
+      e.stopPropagation();
+      const lid = chBtn.getAttribute("data-card-ch-id");
+      const lead = (dashData.leads || []).find((l) => l.id === lid);
+      if (lead) openSheetChannelMenu(lead, chBtn);
+    });
+
     function openSheetChannelMenu(lead, cellEl) {
       if (!sheetChannelMenuEl || !lead || !cellEl) return;
       if (sheetChannelState && sheetChannelState.leadId === lead.id && !sheetChannelMenuEl.classList.contains("hidden")) {
@@ -6639,7 +6648,7 @@
       const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
       const metaParts = [];
       if (lead.niche) metaParts.push(`<span>${esc(lead.niche)}</span>`);
-      if (chHtml) metaParts.push(chHtml);
+      metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(lead.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
       const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
       const contactHtml = buildContactLinks(lead, false, true);
       bodyEl.innerHTML = `
