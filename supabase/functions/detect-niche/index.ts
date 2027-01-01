@@ -178,15 +178,73 @@ Deno.serve(async (req: Request) => {
         break;
       }
     }
+    const extractContacts = (rawHtml: string) => {
+      const phones: string[] = [];
+      const seenPhoneDigits = new Set<string>();
+      const addPhone = (raw: string) => {
+        const cleaned = decodeHtml(raw).replace(/^tel:/i, "").split("?")[0].trim();
+        const digits = cleaned.replace(/\D/g, "");
+        if (digits.length < 10 || digits.length > 15) return;
+        const tail = digits.slice(-10);
+        if (/^(\d)\1{9}$/.test(tail) || tail === "1234567890") return;
+        if (seenPhoneDigits.has(tail)) return;
+        seenPhoneDigits.add(tail);
+        const formatted = cleaned.replace(/[^\d+\s\-()]/g, "").trim();
+        if (formatted && phones.length < 5) phones.push(formatted);
+      };
+
+      const emails: string[] = [];
+      const seenEmails = new Set<string>();
+      const badEmail = /(?:sentry|wixpress|example\.|shopify\.com|noreply|no-reply|\.(?:png|jpe?g|gif|svg|webp|css|js|ico)$)/i;
+      const addEmail = (raw: string) => {
+        const e = decodeHtml(raw).replace(/^mailto:/i, "").split("?")[0].trim().toLowerCase();
+        if (!e || e.length > 80 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || badEmail.test(e)) return;
+        if (seenEmails.has(e)) return;
+        seenEmails.add(e);
+        if (emails.length < 4) emails.push(e);
+      };
+
+      const socials: string[] = [];
+      const seenSocials = new Set<string>();
+      const badSocial = /(?:\/(?:sharer|share|intent|privacy|policy|terms|login|signup|explore|dialog|hashtag|shopify|themes|plugins|p|reel|reels|stories|tv|watch|embed)\b|sharer\.php)/i;
+      const addSocial = (raw: string) => {
+        let u = decodeHtml(raw).split("?")[0].split("#")[0].replace(/\/+$/, "").trim();
+        if (!u) return;
+        u = u.replace(/^https?:\/\/(?:www\.)?/i, "");
+        if (badSocial.test("/" + u.split("/").slice(1).join("/"))) return;
+        const key = u.toLowerCase();
+        if (seenSocials.has(key)) return;
+        seenSocials.add(key);
+        if (socials.length < 6) socials.push(u);
+      };
+
+      if (rawHtml) {
+        // 1) tel: links
+        for (const m of rawHtml.matchAll(/href=["']tel:([^"']+)["']/gi)) addPhone(m[1]);
+        // 2) wa.me / whatsapp phone links
+        for (const m of rawHtml.matchAll(/(?:wa\.me\/(\d{10,15})|api\.whatsapp\.com\/send\/?\?[^"']*phone=(\d{10,15}))/gi)) {
+          const d = m[1] || m[2];
+          if (d) addPhone("+" + d);
+        }
+        // 3) mailto: links
+        for (const m of rawHtml.matchAll(/href=["']mailto:([^"']+)["']/gi)) addEmail(m[1]);
+        // 4) social links in hrefs
+        const socRe = /href=["'](https?:\/\/(?:www\.)?(?:instagram\.com|facebook\.com|linkedin\.com|youtube\.com|x\.com|twitter\.com|wa\.me)\/[^"'\s<>]{2,120})["']/gi;
+        for (const m of rawHtml.matchAll(socRe)) addSocial(m[1]);
+      }
+      return { phones, emails, socials };
+    };
+
     const brand = extractBrandName(normalized, site_name, title);
     const has_footer_form = detectFooterForm(html);
     const esp = detectEsp(html);
+    const contacts = extractContacts(html);
 
-    return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp }), {
+    return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp, contacts }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   } catch (_err) {
-    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "", has_footer_form: null, esp: "" }), {
+    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "", has_footer_form: null, esp: "", contacts: { phones: [], emails: [], socials: [] } }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }

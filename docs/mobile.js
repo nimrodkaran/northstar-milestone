@@ -853,6 +853,7 @@
             nicheEl.value = "";
             if (typeof renderNicheMenu === "function") renderNicheMenu();
           }
+          renderContactSuggestions(null);
         }
       } else if (brandEl && !brandEl.value.trim() && clean) {
         brandEl.value = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1170,6 +1171,83 @@
       return bestScore >= 2 ? (canonical.get(bestK) || "") : "";
     }
 
+    let _currentContactSuggestions = [];
+
+    function formatContactChipLabel(kind, val) {
+      const v = String(val || "").trim();
+      if (kind === "phone") return `☎ ${v}`;
+      if (kind === "email") return `✉ ${v}`;
+      const low = v.toLowerCase();
+      if (low.startsWith("instagram.com/")) return `IG · @${v.split("/")[1] || ""}`;
+      if (low.startsWith("facebook.com/")) return `FB · ${v.split("/")[1] || ""}`;
+      if (low.startsWith("linkedin.com/")) return `LI · ${v.split("/").slice(1).join("/")}`;
+      if (low.startsWith("youtube.com/")) return `YT · ${v.split("/").slice(1).join("/")}`;
+      if (low.startsWith("x.com/") || low.startsWith("twitter.com/")) return `X · @${v.split("/")[1] || ""}`;
+      if (low.startsWith("wa.me/")) return `WA · +${v.split("/")[1] || ""}`;
+      return v;
+    }
+
+    function syncContactSuggestionStates() {
+      const wrap = document.getElementById("f-contact-chips");
+      const infoEl = document.getElementById("f-info");
+      if (!wrap || !infoEl) return;
+      const curLow = String(infoEl.value || "").toLowerCase();
+      wrap.querySelectorAll(".contact-suggest-chip").forEach((btn) => {
+        const raw = String(btn.getAttribute("data-contact-val") || "").toLowerCase();
+        const digits = raw.replace(/\D/g, "");
+        const hit = raw && (curLow.includes(raw) || (digits.length >= 10 && curLow.replace(/\D/g, "").includes(digits.slice(-10))));
+        btn.classList.toggle("active", Boolean(hit));
+      });
+    }
+
+    function renderContactSuggestions(contacts) {
+      const wrap = document.getElementById("f-contact-chips");
+      if (!wrap) return;
+      const list = [];
+      if (contacts && typeof contacts === "object") {
+        (Array.isArray(contacts.phones) ? contacts.phones : []).forEach((v) => list.push({ kind: "phone", val: v }));
+        (Array.isArray(contacts.emails) ? contacts.emails : []).forEach((v) => list.push({ kind: "email", val: v }));
+        (Array.isArray(contacts.socials) ? contacts.socials : []).forEach((v) => list.push({ kind: "social", val: v }));
+      }
+      _currentContactSuggestions = list;
+      if (!list.length) {
+        wrap.innerHTML = "";
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.innerHTML = list.map((it) =>
+        `<button type="button" class="contact-suggest-chip" data-contact-val="${esc(it.val)}" title="${esc(it.val)}">${esc(formatContactChipLabel(it.kind, it.val))}</button>`
+      ).join("");
+      wrap.classList.remove("hidden");
+      syncContactSuggestionStates();
+    }
+
+    document.getElementById("f-contact-chips")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-contact-val]");
+      if (!btn) return;
+      const val = String(btn.getAttribute("data-contact-val") || "").trim();
+      const infoEl = document.getElementById("f-info");
+      if (!val || !infoEl) return;
+      const curParts = String(infoEl.value || "").split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+      const valLow = val.toLowerCase();
+      const valDigits = val.replace(/\D/g, "");
+      const existingIdx = curParts.findIndex((p) => {
+        const pl = p.toLowerCase();
+        const pd = p.replace(/\D/g, "");
+        return pl === valLow || (valDigits.length >= 10 && pd.length >= 10 && pd.slice(-10) === valDigits.slice(-10));
+      });
+      if (existingIdx >= 0) {
+        curParts.splice(existingIdx, 1);
+      } else {
+        curParts.push(val);
+      }
+      infoEl.value = curParts.join(", ");
+      autoResizeTextarea("f-info", 35, 150);
+      syncContactSuggestionStates();
+      checkDuplicate();
+    });
+    document.getElementById("f-info")?.addEventListener("input", syncContactSuggestionStates);
+
     function extractPhoneBrandFromMeta(rawUrl, siteName, title) {
       let hostSlug = "";
       try {
@@ -1262,8 +1340,9 @@
                 brand: String(data.brand || ""),
                 has_footer_form: (data.has_footer_form === true || data.has_footer_form === false) ? data.has_footer_form : null,
                 esp: String(data.esp || ""),
+                contacts: data.contacts && typeof data.contacts === "object" ? data.contacts : null,
               };
-              if (meta.title || meta.description || meta.site_name || meta.brand || meta.has_footer_form !== null || meta.esp) _phoneNicheMetaCache.set(host, meta);
+              if (meta.title || meta.description || meta.site_name || meta.brand || meta.has_footer_form !== null || meta.esp || meta.contacts) _phoneNicheMetaCache.set(host, meta);
             }
           } catch (_e) {}
         }
@@ -1304,6 +1383,7 @@
             auditHintEl.innerHTML = hintPills.join("");
             auditHintEl.classList.toggle("hidden", hintPills.length === 0);
           }
+          renderContactSuggestions(meta.contacts || null);
         }
       }, 450);
     }
@@ -1916,6 +1996,7 @@
       syncDateChips();
       syncProblemChips();
       syncUrlOpenBtn();
+      renderContactSuggestions(null);
       updateMoreSummary();
       document.getElementById("more-fields").open = false;
       document.getElementById("edit-banner").classList.add("hidden");
@@ -2205,6 +2286,7 @@
       syncDateChips();
       syncProblemChips();
       syncUrlOpenBtn();
+      renderContactSuggestions(null);
       updateMoreSummary();
       document.getElementById("more-fields").open = true;
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
