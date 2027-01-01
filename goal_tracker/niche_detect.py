@@ -125,6 +125,9 @@ def extract_brand_name(raw_url: str, site_name: str, title: str) -> str:
         s = s.strip("\"'“”‘’").strip()
         if not s or len(s) < 2 or len(s) > 48 or s.lower() in bad_names:
             return ""
+        bare = re.sub(r"^https?://", "", s, flags=re.IGNORECASE).split("/")[0].strip()
+        if re.match(r"^([a-z0-9-]+\.)+[a-z]{2,}$", bare, flags=re.IGNORECASE):
+            return ""
         return s
 
     def _matches_domain(cand: str) -> bool:

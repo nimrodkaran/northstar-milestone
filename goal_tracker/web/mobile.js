@@ -1134,13 +1134,14 @@
         hostSlug = (cleanDomain(rawUrl || "").toLowerCase().split(".")[0] || "").replace(/[^a-z0-9]/g, "");
       } catch (_e) {}
       const bad = new Set(["home", "homepage", "home page", "welcome", "index", "store", "shop", "online store", "just a moment", "attention required", "access denied", "403 forbidden", "404 not found", "loading", "coming soon"]);
+      const isDomainLike = (s) => /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(String(s || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, ""));
       const cleanCand = (raw) => {
         let s = String(raw || "").trim();
         if (!s) return "";
         s = s.replace(/^(welcome to|official site of|official store of|official website of)\s+/i, "").trim();
         s = s.split(/\s*(?:\||–|—|·|•|::|\s+-\s+|\s*:\s+)/)[0].trim();
         s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
-        if (!s || s.length < 2 || s.length > 48 || bad.has(s.toLowerCase())) return "";
+        if (!s || s.length < 2 || s.length > 48 || bad.has(s.toLowerCase()) || isDomainLike(s)) return "";
         return s;
       };
       const matches = (cand) => {
@@ -1223,7 +1224,9 @@
           if (brandEl) {
             const cb = brandEl.value.trim();
             if (!cb || cb.toLowerCase() === slugGuess || cb === brandEl.dataset.autoBrand) {
-              const foundBrand = meta.brand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
+              const rawMetaBrand = String(meta.brand || "").trim();
+              const safeMetaBrand = rawMetaBrand && !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(rawMetaBrand.replace(/^https?:\/\//i, "").replace(/\/.*$/, "")) ? rawMetaBrand : "";
+              const foundBrand = safeMetaBrand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
               if (foundBrand) {
                 brandEl.value = foundBrand;
                 brandEl.dataset.autoBrand = foundBrand;
