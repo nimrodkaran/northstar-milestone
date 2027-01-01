@@ -823,10 +823,19 @@
       }
     }
 
+    function syncUrlOpenBtn() {
+      const btn = document.getElementById("btn-open-url");
+      const urlEl = document.getElementById("f-url");
+      if (!btn || !urlEl) return;
+      const val = String(urlEl.value || "").trim();
+      btn.classList.toggle("hidden", !val || !val.includes("."));
+    }
+
     function applyCleanUrl(raw) {
       const urlEl = document.getElementById("f-url");
       const clean = cleanDomain(raw !== undefined ? raw : urlEl.value);
       urlEl.value = clean;
+      syncUrlOpenBtn();
       const brandEl = document.getElementById("f-brand");
       if (!brandEl.value.trim() && clean) {
         brandEl.value = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -884,13 +893,18 @@
       }
     });
 
+    document.getElementById("f-url").addEventListener("input", () => {
+      syncUrlOpenBtn();
+    });
     document.getElementById("f-url").addEventListener("paste", () => {
       setTimeout(() => applyCleanUrl(), 0);
     });
     document.getElementById("f-url").addEventListener("blur", () => {
       const urlEl = document.getElementById("f-url");
       if (urlEl.value.trim()) applyCleanUrl(urlEl.value);
+      syncUrlOpenBtn();
     });
+    syncUrlOpenBtn();
 
     const STATUSES = ["To Call", "Called", "Didn't Connect", "Follow-up", "Replied", "Booked", "Won", "Lost"];
     const NICHE_PRESETS = ["Skincare", "Apparel", "Face & Body Care", "Beauty", "Supplements", "Beverages", "Food", "Clothing Accessories", "Candy & Sweets", "Perfumes & Fragrances"];
@@ -929,7 +943,7 @@
       autoResizeTextarea("f-notes", 48, 160);
     }
 
-    document.getElementById("btn-paste-info").addEventListener("click", async () => {
+    document.getElementById("btn-paste-info")?.addEventListener("click", async () => {
       const infoEl = document.getElementById("f-info");
       const clip = await readClipboardText();
       if (clip && clip.trim()) {
@@ -1879,6 +1893,7 @@
       closeFormDropdowns();
       syncDateChips();
       syncProblemChips();
+      syncUrlOpenBtn();
       updateMoreSummary();
       document.getElementById("more-fields").open = false;
       document.getElementById("edit-banner").classList.add("hidden");
@@ -2167,6 +2182,7 @@
       renderChannels();
       syncDateChips();
       syncProblemChips();
+      syncUrlOpenBtn();
       updateMoreSummary();
       document.getElementById("more-fields").open = true;
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
