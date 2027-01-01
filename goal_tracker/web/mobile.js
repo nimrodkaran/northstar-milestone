@@ -3619,7 +3619,7 @@
           const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
           const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
           const metaParts = [];
-          if (cardLead.niche) metaParts.push(`<span>${esc(cardLead.niche)}</span>`);
+          metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-niche-id="${esc(cardLead.id)}" title="Tap to edit niche">${esc(cardLead.niche || "+ Niche")}</button>`);
           metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(cardLead.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
           const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
           const contactHtml = buildContactLinks(cardLead, false, true);
@@ -3857,7 +3857,7 @@
       const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
       const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
       const metaParts = [];
-      if (l.niche) metaParts.push(`<span>${esc(l.niche)}</span>`);
+      metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-niche-id="${esc(l.id)}" title="Tap to edit niche">${esc(l.niche || "+ Niche")}</button>`);
       metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(l.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
       const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
       const contactHtml = buildContactLinks(l, false, true);
@@ -5313,6 +5313,23 @@
     }
 
     document.addEventListener("click", (e) => {
+      const nBtn = e.target && e.target.closest ? e.target.closest("[data-card-niche-id]") : null;
+      if (nBtn) {
+        e.stopPropagation();
+        const lid = nBtn.getAttribute("data-card-niche-id");
+        const lead = (dashData.leads || []).find((l) => l.id === lid);
+        if (!lead || typeof openOsPickModal !== "function") return;
+        const curNiche = String(lead.niche || "").trim();
+        const opts = [...getLearnedNiches()];
+        if (curNiche && !opts.includes(curNiche)) opts.unshift(curNiche);
+        if (curNiche) opts.push("Clear");
+        openOsPickModal(nBtn, opts, curNiche, async (val) => {
+          const next = val === "Clear" ? "" : String(val || "").trim();
+          if (next === curNiche) return;
+          await commitWithUndo(lead, { id: lid, niche: next }, next ? `Niche → ${next}` : "Cleared niche");
+        });
+        return;
+      }
       const chBtn = e.target && e.target.closest ? e.target.closest("[data-card-ch-id]") : null;
       if (!chBtn) return;
       e.stopPropagation();
@@ -6662,7 +6679,7 @@
       const siteHref = siteStr ? (siteStr.startsWith("http") ? siteStr : `https://${siteStr}`) : "";
       const siteRowHtml = siteStr ? `<div class="lead-sub-row"><a class="lead-site-link" href="${esc(siteHref)}" target="_blank" rel="noopener noreferrer">${esc(siteStr)}</a></div>` : "";
       const metaParts = [];
-      if (lead.niche) metaParts.push(`<span>${esc(lead.niche)}</span>`);
+      metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-niche-id="${esc(lead.id)}" title="Tap to edit niche">${esc(lead.niche || "+ Niche")}</button>`);
       metaParts.push(`<button type="button" class="lead-ch-edit-btn" data-card-ch-id="${esc(lead.id)}" title="Tap to edit channels" aria-expanded="false">${chHtml || "<span>+ Channel</span>"}</button>`);
       const metaRowHtml = metaParts.length ? `<div class="lead-sub-row">${metaParts.join(`<span style="opacity:0.45;">·</span>`)}</div>` : "";
       const contactHtml = buildContactLinks(lead, false, true);
