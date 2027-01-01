@@ -852,6 +852,17 @@
       return "";
     }
 
+    document.getElementById("btn-open-url")?.addEventListener("click", () => {
+      const urlEl = document.getElementById("f-url");
+      const raw = String((urlEl && urlEl.value) || "").trim();
+      if (!raw || !raw.includes(".")) {
+        showToast("Enter a website URL first", true);
+        return;
+      }
+      const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      window.open(target, "_blank", "noopener,noreferrer");
+    });
+
     document.getElementById("btn-paste-url").addEventListener("click", async () => {
       const urlEl = document.getElementById("f-url");
       const clip = await readClipboardText();
