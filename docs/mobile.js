@@ -1604,34 +1604,38 @@
     }
 
     function updateSyncLabel() {
+      const btn = document.getElementById("btn-sync-status");
       const lbl = document.getElementById("sync-label");
       const dot = document.getElementById("sync-dot");
       if (!lbl || !dot) return;
       const pendCount = getPendingOsMods().length;
       if (syncStateKind === "busy") {
+        if (btn) btn.classList.remove("hidden");
         dot.className = "sync-dot busy";
         lbl.textContent = "Syncing...";
         return;
       }
       if (syncStateKind === "off") {
+        if (btn) btn.classList.remove("hidden");
         dot.className = pendCount ? "sync-dot pending" : "sync-dot off";
         lbl.textContent = pendCount ? `Offline · ${pendCount} pending` : "Offline · Tap to retry";
         return;
       }
       if (pendCount > 0) {
+        if (btn) btn.classList.remove("hidden");
         dot.className = "sync-dot pending";
         lbl.textContent = `${pendCount} pending · Tap to sync`;
         return;
       }
       if (!lastSyncedAt) {
+        if (btn) btn.classList.add("hidden");
         dot.className = "sync-dot";
-        lbl.textContent = "Tap to refresh";
+        lbl.textContent = "";
         return;
       }
-      const sec = Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000));
-      const ago = sec < 5 ? "just now" : sec < 60 ? `${sec}s ago` : `${Math.floor(sec / 60)}m ago`;
+      if (btn) btn.classList.add("hidden");
       dot.className = "sync-dot live";
-      lbl.textContent = `${ago} · ↻`;
+      lbl.textContent = "";
     }
     window.addEventListener("online", () => {
       syncStateKind = "idle";
