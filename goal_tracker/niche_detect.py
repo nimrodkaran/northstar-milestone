@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Iterable, Optional
+
+_DETECT_EDGE_URL = "https://avyvdcggmhumnxxkhlla.supabase.co/functions/v1/detect-niche"
 
 NICHE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "Skincare": (
@@ -150,7 +153,35 @@ def extract_brand_name(raw_url: str, site_name: str, title: str) -> str:
     return ""
 
 
-def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str, str]:
+def _fetch_via_edge_function(url: str, timeout: float = 5.0) -> tuple[str, str, str, Optional[bool], str]:
+    """Fallback to Supabase detect-niche edge function (Deno fetch) when urllib is blocked."""
+    try:
+        payload = json.dumps({"url": url}).encode("utf-8")
+        req = urllib.request.Request(
+            _DETECT_EDGE_URL,
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if getattr(resp, "status", 200) >= 400:
+                return ("", "", "", None, "")
+            data = json.loads(resp.read(131072).decode("utf-8", errors="ignore") or "{}")
+            has_ff = data.get("has_footer_form")
+            if has_ff not in (True, False):
+                has_ff = None
+            return (
+                str(data.get("title") or "").strip(),
+                str(data.get("description") or "").strip(),
+                str(data.get("site_name") or "").strip(),
+                has_ff,
+                str(data.get("esp") or "").strip(),
+            )
+    except Exception:
+        return ("", "", "", None, "")
+
+
+def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, str]:
     """Fetch (title, description, site_name) from the first 64KB of a website's HTML."""
     url = normalize_url(raw_url)
     if not url:
@@ -232,6 +263,14 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.0) -> tuple[str, str, s
         _AUDIT_CACHE[host] = (has_footer_form, esp)
     except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         pass
+    if not (title or desc or site_name):
+        et, ed, es, eff, eesp = _fetch_via_edge_function(url, timeout=5.0)
+        if et or ed or es or eff is not None or eesp:
+            title = et or title
+            desc = ed or desc
+            site_name = es or site_name
+            if host not in _AUDIT_CACHE or _AUDIT_CACHE[host] == (None, ""):
+                _AUDIT_CACHE[host] = (eff, eesp)
     result = (title[:300], desc[:500], site_name[:120])
     if title or desc or site_name:
         _META_CACHE[host] = result
