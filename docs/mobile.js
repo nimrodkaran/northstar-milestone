@@ -1556,7 +1556,7 @@
         const qr = document.getElementById("q-search-results");
         if (qr) qr.classList.add("hidden");
       }
-      if (!e.target.closest(".dropdown-wrap")) closeFormDropdowns();
+      if (!e.target.closest(".dropdown-wrap") && !e.target.closest("[data-card-ch-id]")) closeFormDropdowns();
       if (!e.target.closest("#app-date-popover") && !e.target.closest("#btn-f-date") && !e.target.closest("#btn-f-followup") && !e.target.closest('[data-cell-field="date_contacted"]') && !e.target.closest('[data-cell-field="follow_up_date"]') && !e.target.closest("[data-card-fu-id]") && !e.target.closest("[data-card-dc-id]")) {
         closeDatePopover();
       }
