@@ -52,6 +52,9 @@ function extractBrandName(rawUrl: string, siteName: string, title: string): stri
     if (!s || s.length < 2 || s.length > 48) return "";
     if (badNames.has(s.toLowerCase())) return "";
     if (/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(s.replace(/^https?:\/\//i, "").replace(/\/.*$/, ""))) return "";
+    if (s === s.toLowerCase() && /[a-z]/.test(s)) {
+      s = s.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    }
     return s;
   };
   const matchesDomain = (cand: string): boolean => {

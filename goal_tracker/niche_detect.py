@@ -131,6 +131,8 @@ def extract_brand_name(raw_url: str, site_name: str, title: str) -> str:
         bare = re.sub(r"^https?://", "", s, flags=re.IGNORECASE).split("/")[0].strip()
         if re.match(r"^([a-z0-9-]+\.)+[a-z]{2,}$", bare, flags=re.IGNORECASE):
             return ""
+        if s == s.lower() and re.search(r"[a-z]", s):
+            s = re.sub(r"\b[a-z]", lambda m: m.group(0).upper(), s)
         return s
 
     def _matches_domain(cand: str) -> bool:

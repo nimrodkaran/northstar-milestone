@@ -1142,6 +1142,9 @@
         s = s.split(/\s*(?:\||–|—|·|•|::|\s+-\s+|\s*:\s+)/)[0].trim();
         s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
         if (!s || s.length < 2 || s.length > 48 || bad.has(s.toLowerCase()) || isDomainLike(s)) return "";
+        if (s === s.toLowerCase() && /[a-z]/.test(s)) {
+          s = s.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+        }
         return s;
       };
       const matches = (cand) => {
@@ -1228,8 +1231,11 @@
               const safeMetaBrand = rawMetaBrand && !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(rawMetaBrand.replace(/^https?:\/\//i, "").replace(/\/.*$/, "")) ? rawMetaBrand : "";
               const foundBrand = safeMetaBrand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
               if (foundBrand) {
-                brandEl.value = foundBrand;
-                brandEl.dataset.autoBrand = foundBrand;
+                const displayBrand = (foundBrand === foundBrand.toLowerCase() && /[a-z]/.test(foundBrand))
+                  ? foundBrand.replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
+                  : foundBrand;
+                brandEl.value = displayBrand;
+                brandEl.dataset.autoBrand = displayBrand;
               }
             }
           }
