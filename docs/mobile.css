@@ -2656,6 +2656,16 @@
     #card-status-menu {
       min-width: 142px;
     }
+    #sort-leads-menu {
+      width: max-content;
+      min-width: max-content;
+      left: auto;
+      right: 0;
+    }
+    #sort-leads-menu .dropdown-opt {
+      white-space: nowrap;
+      gap: 10px;
+    }
     #os-pick-backdrop,
     .notif-lead-backdrop,
     .row-sheet-backdrop {
