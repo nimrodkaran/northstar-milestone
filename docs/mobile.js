@@ -3538,16 +3538,19 @@
           focusEl.innerHTML = `
             <div class="focus-wrap">
               <div class="focus-topbar">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span class="stats-pill">0 / 0</span>
+                <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                  <span class="stats-pill" style="font-size:0.68rem; padding:4px 7px; white-space:nowrap;">0 / 0</span>
                   <div class="view-toggle" role="group" aria-label="Focus queue scope" style="height:28px; grid-template-columns:repeat(2, 1fr);">
-                    <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 9px; font-size:0.7rem;">Due</button>
-                    <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
+                    <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 8px; font-size:0.68rem;">Due</button>
+                    <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 8px; font-size:0.68rem;">All</button>
                   </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4;">‹ Prev</button>
-                  <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4;">Next ›</button>
+                <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                  <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="height:30px; padding:0 7px; font-size:0.69rem; white-space:nowrap; display:inline-flex; align-items:center;">Script</button>
+                  <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="height:30px; padding:0 7px; font-size:0.69rem; white-space:nowrap; display:inline-flex; align-items:center;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
+                  <button id="btn-focus-first" type="button" class="mini-btn" disabled style="opacity:0.4; min-width:30px; height:30px; padding:0; font-size:0.9rem; line-height:1; display:inline-flex; align-items:center; justify-content:center;" title="Jump to first lead" aria-label="Jump to first lead">«</button>
+                  <button id="btn-focus-prev" type="button" class="mini-btn" disabled style="opacity:0.4; min-width:30px; height:30px; padding:0; font-size:1rem; line-height:1; display:inline-flex; align-items:center; justify-content:center;" title="Previous lead" aria-label="Previous lead">‹</button>
+                  <button id="btn-focus-next" type="button" class="mini-btn" disabled style="opacity:0.4; min-width:30px; height:30px; padding:0; font-size:1rem; line-height:1; display:inline-flex; align-items:center; justify-content:center;" title="Next lead" aria-label="Next lead">›</button>
                 </div>
               </div>
               <div class="lead-item" style="padding:26px 18px; text-align:center; align-items:center; gap:10px;">
