@@ -8152,6 +8152,12 @@
     const OVERLAY_PREF_KEY = "northstar_overlay_enabled_v1";
     let lastOverlayPushSec = -1;
     function isOverlayEnabled() {
+      const ov = window.NorthstarOverlay;
+      if (ov && typeof ov.isRunning === "function") {
+        const alive = !!ov.isRunning();
+        try { localStorage.setItem(OVERLAY_PREF_KEY, alive ? "1" : "0"); } catch (_e) {}
+        return alive;
+      }
       try { return localStorage.getItem(OVERLAY_PREF_KEY) === "1"; } catch (_e) { return false; }
     }
     function renderOverlayToggleUi() {
@@ -8159,11 +8165,15 @@
       if (!btn) return;
       const on = isOverlayEnabled() && !!(window.NorthstarOverlay && window.NorthstarOverlay.hasPermission());
       btn.textContent = on ? "On" : "Off";
+      btn.classList.toggle("is-on", on);
       btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
       btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
       btn.style.color = on ? "var(--sage)" : "";
     }
     renderOverlayToggleUi();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) renderOverlayToggleUi();
+    });
     document.getElementById("os-overlay-toggle")?.addEventListener("click", () => {
       if (!window.NorthstarOverlay) {
         showGlobalToast("Install the latest APK to enable Floating Bubble", true);
@@ -10693,8 +10703,16 @@
           title: applyScriptVars(item.title || "", targetLead),
           body: applyScriptVars(item.body || "", targetLead),
         }));
+        const metaParts = lead
+          ? [
+              String(lead.contact_name || "").trim(),
+              String(lead.niche || "").trim(),
+              String(lead.problem_found || "").trim(),
+            ].filter(Boolean)
+          : [];
         const payload = {
           brand: lead ? String(lead.brand_name || "").trim() : "",
+          meta: metaParts.join(" · "),
           gatekeeper: mapArr(data.gatekeeper, lead),
           decision: mapArr(data.decision, lead),
           generic: {
