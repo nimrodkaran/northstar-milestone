@@ -2638,7 +2638,7 @@
         return [...map.values()].sort((a, b) => b.total - a.total || b.replied - a.replied);
       };
 
-      const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]));
+      const chRows = buildBreakdown((l) => (Array.isArray(l.channels) && l.channels.length ? l.channels : [l.channel || "Cold Call"]).map(channelDisplayName));
       const nicheRows = buildBreakdown((l) => [String(l.niche || "").trim() || "Unspecified"]);
       const marketRows = buildBreakdown((l) => [l.country || inferCountryFromLead(l.contact_info, l.website_url) || "Unknown"]);
 
@@ -3735,7 +3735,8 @@
                   ? (fuIso < today ? "overdue" : fuIso === today ? "today" : "upcoming")
                   : "");
                 const fuColor = fuBucket === "overdue" ? "color:var(--red);" : fuBucket === "today" ? "color:var(--gold);" : "";
-                const chText = Array.isArray(l.channels) && l.channels.length ? l.channels.join(", ") : (l.channel || "");
+                const chArr = Array.isArray(l.channels) && l.channels.length ? l.channels : String(l.channel || "").split(",").map((s) => s.trim()).filter(Boolean);
+                const chText = chArr.map(channelDisplayName).join(", ");
                 const dealVal = Number(l.deal_value || 0);
                 return `
                   <tr data-lead-id="${esc(l.id)}">
