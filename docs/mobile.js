@@ -8151,9 +8151,19 @@
     }
     const OVERLAY_PREF_KEY = "northstar_overlay_enabled_v1";
     let lastOverlayPushSec = -1;
+    let overlayGraceUntil = 0;
+    function setOverlayToggleVisual(on) {
+      const btn = document.getElementById("os-overlay-toggle");
+      if (!btn) return;
+      btn.textContent = on ? "On" : "Off";
+      btn.classList.toggle("is-on", on);
+      btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
+      btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
+      btn.style.color = on ? "var(--sage)" : "";
+    }
     function isOverlayEnabled() {
       const ov = window.NorthstarOverlay;
-      if (ov && typeof ov.isRunning === "function") {
+      if (ov && typeof ov.isRunning === "function" && Date.now() > overlayGraceUntil) {
         const alive = !!ov.isRunning();
         try { localStorage.setItem(OVERLAY_PREF_KEY, alive ? "1" : "0"); } catch (_e) {}
         return alive;
@@ -8161,14 +8171,8 @@
       try { return localStorage.getItem(OVERLAY_PREF_KEY) === "1"; } catch (_e) { return false; }
     }
     function renderOverlayToggleUi() {
-      const btn = document.getElementById("os-overlay-toggle");
-      if (!btn) return;
       const on = isOverlayEnabled() && !!(window.NorthstarOverlay && window.NorthstarOverlay.hasPermission());
-      btn.textContent = on ? "On" : "Off";
-      btn.classList.toggle("is-on", on);
-      btn.style.background = on ? "rgba(52,211,153,0.14)" : "";
-      btn.style.borderColor = on ? "rgba(52,211,153,0.4)" : "";
-      btn.style.color = on ? "var(--sage)" : "";
+      setOverlayToggleVisual(on);
     }
     renderOverlayToggleUi();
     document.addEventListener("visibilitychange", () => {
@@ -8185,6 +8189,7 @@
         return;
       }
       const nextOn = !isOverlayEnabled();
+      overlayGraceUntil = Date.now() + 900;
       try { localStorage.setItem(OVERLAY_PREF_KEY, nextOn ? "1" : "0"); } catch (_e) {}
       if (nextOn) {
         const lbl = focusRunning ? fmtClockSmart(focusKind === "stopwatch" ? focusElapsedSec : focusRemainSec) : "✦";
@@ -8194,7 +8199,7 @@
         window.NorthstarOverlay.hide();
         showGlobalToast("Floating bubble off", false);
       }
-      renderOverlayToggleUi();
+      setOverlayToggleVisual(nextOn);
     });
 
     function updateFocusLivePill() {
