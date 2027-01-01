@@ -954,10 +954,7 @@
         [channelMenuEl, channelBtnEl],
         [statusMenuEl, statusBtnEl],
         [nicheMenuEl, nicheBtnEl],
-        [document.getElementById("filter-status-menu"), document.getElementById("btn-filter-status")],
-        [document.getElementById("filter-niche-menu"), document.getElementById("btn-filter-niche")],
-        [document.getElementById("filter-channel-menu"), document.getElementById("btn-filter-channel")],
-        [document.getElementById("sort-leads-menu"), document.getElementById("btn-sort-leads")],
+        [document.getElementById("sort-leads-menu"), document.getElementById("btn-toggle-filters")],
         [document.getElementById("extra-prob-menu"), document.getElementById("btn-extra-prob")],
       ].forEach(([menu, btn]) => {
         if (menu) menu.classList.add("hidden");
@@ -3006,13 +3003,6 @@
     let focusLastFilterSig = "";
     let focusPinnedActiveId = null;
 
-    const filterStBtnEl = document.getElementById("btn-filter-status");
-    const filterStMenuEl = document.getElementById("filter-status-menu");
-    const filterNicheBtnEl = document.getElementById("btn-filter-niche");
-    const filterNicheMenuEl = document.getElementById("filter-niche-menu");
-    const filterChBtnEl = document.getElementById("btn-filter-channel");
-    const filterChMenuEl = document.getElementById("filter-channel-menu");
-    const sortLeadsBtnEl = document.getElementById("btn-sort-leads");
     const sortLeadsMenuEl = document.getElementById("sort-leads-menu");
     const SORT_OPTIONS = [
       { key: "sheet", label: "Sheet Order" },
@@ -3142,61 +3132,21 @@
     }
 
     function renderFilterDropdowns() {
-      const today = dashData.today_str || todayIso();
-      const allLeads = dashData.leads || [];
-      const addedCount = allLeads.filter((l) => isLeadAddedToday(l, today)).length;
-      const overdueCount = allLeads.filter((l) => {
-        const fuIso = dmyToIso(l.follow_up_date || "");
-        return Boolean(fuIso && l.status !== "Won" && l.status !== "Lost" && fuIso < today);
-      }).length;
-      const noFuCount = allLeads.filter((l) => !dmyToIso(l.follow_up_date || "") && ["Called", "Didn't Connect", "Follow-up", "Replied"].includes(l.status)).length;
-      const stOpts = [
-        { val: "", label: "All Statuses" },
-        { val: "__added_today__", label: `Added Today (${addedCount})` },
-        { val: "__overdue__", label: `Overdue (${overdueCount})` },
-        { val: "__no_fu__", label: `No Follow-up (${noFuCount})` },
-        ...STATUSES.map((s) => ({ val: s, label: s })),
-      ];
-      const curSt = stOpts.find((o) => o.val === listStatusFilter) || stOpts[0];
-      document.getElementById("btn-filter-status-label").textContent = curSt.label;
-      filterStMenuEl.innerHTML = stOpts.map((o) => {
-        const on = o.val === listStatusFilter;
-        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fst="${esc(o.val)}"><span>${esc(o.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
-      }).join("");
-
-      const uniqueNiches = [...new Set(allLeads.map((l) => String(l.niche || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-      const nicheOpts = ["", ...uniqueNiches];
-      document.getElementById("btn-filter-niche-label").textContent = listNicheFilter || "All Niches";
-      filterNicheMenuEl.innerHTML = nicheOpts.map((n) => {
-        const on = n.toLowerCase() === listNicheFilter.toLowerCase();
-        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fni="${esc(n)}"><span>${esc(n || "All Niches")}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
-      }).join("");
-
-      const filterChLbl = document.getElementById("btn-filter-channel-label");
-      if (filterChLbl) {
-        if (listChannelFilter) filterChLbl.innerHTML = channelLabelHtml(listChannelFilter);
-        else filterChLbl.textContent = "All Channels";
-      }
-      const chOpts = ["", ...CHANNELS];
-      filterChMenuEl.innerHTML = chOpts.map((c) => {
-        const on = c === listChannelFilter;
-        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fch="${esc(c)}">${c ? channelLabelHtml(c) : "<span>All Channels</span>"}<span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
-      }).join("");
-
       if (!SORT_OPTIONS.some((s) => s.key === listSortMode)) listSortMode = "sheet";
-      const curSort = SORT_OPTIONS.find((s) => s.key === listSortMode) || SORT_OPTIONS[0];
-      document.getElementById("btn-sort-leads-label").textContent = curSort.label;
-      sortLeadsMenuEl.innerHTML = SORT_OPTIONS.map((s) => {
-        const on = s.key === listSortMode;
-        return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fsort="${esc(s.key)}"><span>${esc(s.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
-      }).join("");
+      if (sortLeadsMenuEl) {
+        sortLeadsMenuEl.innerHTML = SORT_OPTIONS.map((s) => {
+          const on = s.key === listSortMode;
+          return `<button type="button" class="dropdown-opt ${on ? "active" : ""}" data-fsort="${esc(s.key)}"><span>${esc(s.label)}</span><span class="dropdown-check">${on ? "✓" : ""}</span></button>`;
+        }).join("");
+      }
       const fBtn = document.getElementById("btn-toggle-filters");
       if (fBtn) {
-        const activeCount = (listStatusFilter ? 1 : 0) + (listNicheFilter ? 1 : 0) + (listChannelFilter ? 1 : 0) + (listSortMode !== "sheet" ? 1 : 0);
-        fBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>${activeCount ? `<span style="position:absolute; top:-2px; right:-2px; min-width:15px; height:15px; padding:0 3px; border-radius:999px; background:#dc2626; color:#fff; font-size:0.6rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center; line-height:1;">${activeCount}</span>` : ""}`;
-        fBtn.classList.toggle("active", listFiltersOpen || activeCount > 0);
-        fBtn.setAttribute("aria-expanded", listFiltersOpen ? "true" : "false");
-        fBtn.setAttribute("aria-label", activeCount ? `Filters (${activeCount} active)` : "Filters");
+        const isSorted = listSortMode !== "sheet";
+        const isOpen = sortLeadsMenuEl ? !sortLeadsMenuEl.classList.contains("hidden") : false;
+        fBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>${isSorted ? `<span style="position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:999px; background:#dc2626; border:1.5px solid var(--surface);"></span>` : ""}`;
+        fBtn.classList.toggle("active", isOpen || isSorted);
+        fBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        fBtn.setAttribute("aria-label", isSorted ? `Sort: ${listSortMode}` : "Sort leads");
       }
     }
     renderFilterDropdowns();
@@ -3211,129 +3161,61 @@
           lpTimer = null;
         }
       };
-      toggleFiltersBtn.addEventListener("pointerdown", () => {
-        lpFired = false;
-        const hasAny = Boolean(listStatusFilter || listNicheFilter || listChannelFilter || listSortMode !== "sheet");
-        if (!hasAny) return;
-        cancelLp();
-        lpTimer = setTimeout(() => {
-          lpTimer = null;
-          lpFired = true;
-          const statusChanged = Boolean(listStatusFilter);
-          listStatusFilter = "";
-          listNicheFilter = "";
-          listChannelFilter = "";
-          listSortMode = "sheet";
-          closeFormDropdowns();
-          if (statusChanged) renderKpis();
-          renderFilterDropdowns();
-          renderList();
-          if (navigator.vibrate) try { navigator.vibrate(25); } catch (_e) {}
-          showGlobalToast("Filters cleared");
-        }, 480);
-      });
-      toggleFiltersBtn.addEventListener("pointerup", cancelLp);
-      toggleFiltersBtn.addEventListener("pointercancel", cancelLp);
-      toggleFiltersBtn.addEventListener("pointerleave", cancelLp);
-      toggleFiltersBtn.addEventListener("contextmenu", (e) => {
-        if (lpFired || lpTimer) e.preventDefault();
-      });
-      toggleFiltersBtn.addEventListener("click", () => {
-        if (lpFired) {
+      if (toggleFiltersBtn) {
+        toggleFiltersBtn.addEventListener("pointerdown", () => {
           lpFired = false;
-          return;
-        }
-        listFiltersOpen = !listFiltersOpen;
-        syncCrmDrawerStack("filters", listFiltersOpen);
-        const drawer = document.getElementById("list-filters-drawer");
-        if (drawer) drawer.classList.toggle("hidden", !listFiltersOpen);
-        renderFilterDropdowns();
-      });
+          if (listSortMode === "sheet") return;
+          cancelLp();
+          lpTimer = setTimeout(() => {
+            lpTimer = null;
+            lpFired = true;
+            listSortMode = "sheet";
+            closeFormDropdowns();
+            renderFilterDropdowns();
+            renderList();
+            if (navigator.vibrate) try { navigator.vibrate(25); } catch (_e) {}
+            showGlobalToast("Reset to Sheet Order");
+          }, 480);
+        });
+        toggleFiltersBtn.addEventListener("pointerup", cancelLp);
+        toggleFiltersBtn.addEventListener("pointercancel", cancelLp);
+        toggleFiltersBtn.addEventListener("pointerleave", cancelLp);
+        toggleFiltersBtn.addEventListener("contextmenu", (e) => {
+          if (lpFired || lpTimer) e.preventDefault();
+        });
+        toggleFiltersBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (lpFired) {
+            lpFired = false;
+            return;
+          }
+          if (!sortLeadsMenuEl) return;
+          const willOpen = sortLeadsMenuEl.classList.contains("hidden");
+          closeFormDropdowns();
+          if (willOpen) {
+            renderFilterDropdowns();
+            sortLeadsMenuEl.classList.remove("hidden");
+            toggleFiltersBtn.setAttribute("aria-expanded", "true");
+            toggleFiltersBtn.classList.add("active");
+            fitDropdownMenu(sortLeadsMenuEl, toggleFiltersBtn);
+          } else {
+            renderFilterDropdowns();
+          }
+        });
+      }
     }
 
-    filterStBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = filterStMenuEl.classList.contains("hidden");
-      closeFormDropdowns();
-      if (willOpen) {
+    if (sortLeadsMenuEl) {
+      sortLeadsMenuEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const b = e.target.closest("[data-fsort]");
+        if (!b) return;
+        listSortMode = b.getAttribute("data-fsort") || "sheet";
+        closeFormDropdowns();
         renderFilterDropdowns();
-        filterStMenuEl.classList.remove("hidden");
-        filterStBtnEl.setAttribute("aria-expanded", "true");
-        fitDropdownMenu(filterStMenuEl, filterStBtnEl);
-      }
-    });
-    filterStMenuEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const b = e.target.closest("[data-fst]");
-      if (!b) return;
-      listStatusFilter = b.getAttribute("data-fst") || "";
-      closeFormDropdowns();
-      renderKpis();
-      renderList();
-    });
-
-    filterNicheBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = filterNicheMenuEl.classList.contains("hidden");
-      closeFormDropdowns();
-      if (willOpen) {
-        renderFilterDropdowns();
-        filterNicheMenuEl.classList.remove("hidden");
-        filterNicheBtnEl.setAttribute("aria-expanded", "true");
-        fitDropdownMenu(filterNicheMenuEl, filterNicheBtnEl);
-      }
-    });
-    filterNicheMenuEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const b = e.target.closest("[data-fni]");
-      if (!b) return;
-      listNicheFilter = b.getAttribute("data-fni") || "";
-      closeFormDropdowns();
-      renderFilterDropdowns();
-      renderList();
-    });
-
-    filterChBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = filterChMenuEl.classList.contains("hidden");
-      closeFormDropdowns();
-      if (willOpen) {
-        renderFilterDropdowns();
-        filterChMenuEl.classList.remove("hidden");
-        filterChBtnEl.setAttribute("aria-expanded", "true");
-        fitDropdownMenu(filterChMenuEl, filterChBtnEl);
-      }
-    });
-    filterChMenuEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const b = e.target.closest("[data-fch]");
-      if (!b) return;
-      listChannelFilter = b.getAttribute("data-fch") || "";
-      closeFormDropdowns();
-      renderFilterDropdowns();
-      renderList();
-    });
-
-    sortLeadsBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = sortLeadsMenuEl.classList.contains("hidden");
-      closeFormDropdowns();
-      if (willOpen) {
-        renderFilterDropdowns();
-        sortLeadsMenuEl.classList.remove("hidden");
-        sortLeadsBtnEl.setAttribute("aria-expanded", "true");
-        fitDropdownMenu(sortLeadsMenuEl, sortLeadsBtnEl);
-      }
-    });
-    sortLeadsMenuEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const b = e.target.closest("[data-fsort]");
-      if (!b) return;
-      listSortMode = b.getAttribute("data-fsort") || "sheet";
-      closeFormDropdowns();
-      renderFilterDropdowns();
-      renderList();
-    });
+        renderList();
+      });
+    }
 
     function syncSheetModeClass() {
       const isSheetActive = currentMobileTab === "list" && listViewMode === "sheet";

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>Northstar CRM · Mobile</title>
-  <link rel="stylesheet" href="./mobile.css?v=535" />
+  <link rel="stylesheet" href="./mobile.css?v=536" />
 </head>
 <body class="add-tab-active">
   <svg width="0" height="0" aria-hidden="true" style="position:absolute; width:0; height:0; overflow:hidden; pointer-events:none;"><defs><radialGradient id="ns-ig-g" cx="30%" cy="107%" r="150%"><stop offset="0%" stop-color="#fdf497"/><stop offset="5%" stop-color="#fdf497"/><stop offset="45%" stop-color="#fd5949"/><stop offset="60%" stop-color="#d6249f"/><stop offset="90%" stop-color="#285aeb"/></radialGradient></defs></svg>
@@ -290,7 +290,10 @@
               <input id="q-search" type="search" placeholder="Search brand, contact, niche..." />
               <button type="button" class="search-clear-btn hidden" data-clear-search="q-search" aria-label="Clear search">×</button>
             </div>
-            <button id="btn-toggle-filters" type="button" class="mini-btn" style="position:relative; height:35px; width:35px; padding:0; border-radius:8px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;" aria-expanded="false" aria-label="Filters" title="Filters"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
+            <div class="dropdown-wrap" style="flex:0 0 auto; position:relative;">
+              <button id="btn-toggle-filters" type="button" class="mini-btn" style="position:relative; height:35px; width:35px; padding:0; border-radius:8px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;" aria-expanded="false" aria-label="Sort leads" title="Sort leads"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
+              <div id="sort-leads-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
+            </div>
           </div>
           <div class="view-switch-row" style="align-items:center; gap:6px;">
             <div class="view-toggle" role="tablist" aria-label="Leads layout" style="flex:1; min-width:0; display:grid; grid-template-columns:repeat(3, 1fr);">
@@ -310,40 +313,6 @@
             </div>
           </div>
           <div id="q-search-results" class="search-results hidden"></div>
-          <div id="list-filters-drawer" class="stack hidden" style="gap:7px;">
-            <div class="row2" style="gap:7px;">
-              <div class="dropdown-wrap">
-                <button id="btn-filter-status" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                  <span id="btn-filter-status-label">All Statuses</span>
-                  <span class="chev">▾</span>
-                </button>
-                <div id="filter-status-menu" class="dropdown-menu hidden"></div>
-              </div>
-              <div class="dropdown-wrap">
-                <button id="btn-filter-niche" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                  <span id="btn-filter-niche-label">All Niches</span>
-                  <span class="chev">▾</span>
-                </button>
-                <div id="filter-niche-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
-              </div>
-            </div>
-            <div class="row2" style="gap:7px;">
-              <div class="dropdown-wrap">
-                <button id="btn-filter-channel" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                  <span id="btn-filter-channel-label">All Channels</span>
-                  <span class="chev">▾</span>
-                </button>
-                <div id="filter-channel-menu" class="dropdown-menu hidden"></div>
-              </div>
-              <div class="dropdown-wrap">
-                <button id="btn-sort-leads" type="button" class="dropdown-btn dropdown-btn-sm" aria-expanded="false">
-                  <span id="btn-sort-leads-label">Sheet Order</span>
-                  <span class="chev">▾</span>
-                </button>
-                <div id="sort-leads-menu" class="dropdown-menu dropdown-menu-right hidden"></div>
-              </div>
-            </div>
-          </div>
         </div>
         <div id="lead-list" class="lead-list"></div>
         <div id="lead-sheet" class="sheet-wrap hidden"></div>
@@ -470,7 +439,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Version</span>
-              <span style="color:var(--text); font-weight:600;">Northstar CRM v535</span>
+              <span style="color:var(--text); font-weight:600;">Northstar CRM v536</span>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
               <span>Security</span>
@@ -1007,6 +976,6 @@
     <button id="btn-global-dismiss" type="button" class="global-toast-dismiss" aria-label="Dismiss notification" title="Dismiss">×</button>
   </div>
 
-  <script src="./mobile.js?v=535"></script>
+  <script src="./mobile.js?v=536"></script>
 </body>
 </html>
