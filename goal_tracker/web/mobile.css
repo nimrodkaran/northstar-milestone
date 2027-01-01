@@ -3140,6 +3140,9 @@
     .lead-contact-name {
       display: inline-flex;
       align-items: center;
+      align-self: flex-start;
+      width: fit-content;
+      max-width: 100%;
       gap: 5px;
       font-size: 0.83rem;
       font-weight: 700;
