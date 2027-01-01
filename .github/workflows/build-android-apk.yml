@@ -149,119 +149,6 @@ jobs:
               print(f"Patched {java_file} for Share Sheet forwarding")
           PY
 
-      - name: Enable Android App Shortcuts (long-press icon)
-        run: |
-          python3 - <<'PY'
-          import pathlib, re
-
-          strings_file = pathlib.Path("android/app/src/main/res/values/strings.xml")
-          stxt = strings_file.read_text(encoding="utf-8")
-          entries = [
-              ('shortcut_add_short', '+ Lead'),
-              ('shortcut_add_long', 'Add Lead'),
-              ('shortcut_tocall_short', 'To Call'),
-              ('shortcut_tocall_long', 'To Call Leads'),
-              ('shortcut_habits_short', 'Habits'),
-              ('shortcut_habits_long', 'Habits Today'),
-              ('shortcut_focus_short', 'Focus'),
-              ('shortcut_focus_long', 'Start Focus'),
-          ]
-          add_lines = []
-          for k, v in entries:
-              if f'name="{k}"' not in stxt:
-                  add_lines.append(f'    <string name="{k}">{v}</string>')
-          if add_lines:
-              stxt = stxt.replace("</resources>", "\n".join(add_lines) + "\n</resources>", 1)
-              strings_file.write_text(stxt, encoding="utf-8")
-              print("Added shortcut labels to strings.xml")
-
-          xml_dir = pathlib.Path("android/app/src/main/res/xml")
-          xml_dir.mkdir(parents=True, exist_ok=True)
-          shortcuts_xml = '''<?xml version="1.0" encoding="utf-8"?>
-          <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-              <shortcut
-                  android:shortcutId="add_lead"
-                  android:enabled="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:shortcutShortLabel="@string/shortcut_add_short"
-                  android:shortcutLongLabel="@string/shortcut_add_long">
-                  <intent
-                      android:action="android.intent.action.VIEW"
-                      android:targetPackage="com.northstarcrm.app"
-                      android:targetClass="com.northstarcrm.app.MainActivity">
-                      <extra android:name="northstar_shortcut" android:value="add" />
-                  </intent>
-              </shortcut>
-              <shortcut
-                  android:shortcutId="to_call"
-                  android:enabled="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:shortcutShortLabel="@string/shortcut_tocall_short"
-                  android:shortcutLongLabel="@string/shortcut_tocall_long">
-                  <intent
-                      android:action="android.intent.action.VIEW"
-                      android:targetPackage="com.northstarcrm.app"
-                      android:targetClass="com.northstarcrm.app.MainActivity">
-                      <extra android:name="northstar_shortcut" android:value="tocall" />
-                  </intent>
-              </shortcut>
-              <shortcut
-                  android:shortcutId="habits_today"
-                  android:enabled="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:shortcutShortLabel="@string/shortcut_habits_short"
-                  android:shortcutLongLabel="@string/shortcut_habits_long">
-                  <intent
-                      android:action="android.intent.action.VIEW"
-                      android:targetPackage="com.northstarcrm.app"
-                      android:targetClass="com.northstarcrm.app.MainActivity">
-                      <extra android:name="northstar_shortcut" android:value="habits" />
-                  </intent>
-              </shortcut>
-              <shortcut
-                  android:shortcutId="start_focus"
-                  android:enabled="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:shortcutShortLabel="@string/shortcut_focus_short"
-                  android:shortcutLongLabel="@string/shortcut_focus_long">
-                  <intent
-                      android:action="android.intent.action.VIEW"
-                      android:targetPackage="com.northstarcrm.app"
-                      android:targetClass="com.northstarcrm.app.MainActivity">
-                      <extra android:name="northstar_shortcut" android:value="focus" />
-                  </intent>
-              </shortcut>
-          </shortcuts>
-          '''
-          (xml_dir / "shortcuts.xml").write_text(shortcuts_xml, encoding="utf-8")
-          print("Created res/xml/shortcuts.xml")
-
-          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
-          mtxt = manifest.read_text(encoding="utf-8")
-          meta = '            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />\n'
-          if "android.app.shortcuts" not in mtxt:
-              mtxt = mtxt.replace("</activity>", meta + "        </activity>", 1)
-              manifest.write_text(mtxt, encoding="utf-8")
-              print("Added android.app.shortcuts meta-data to AndroidManifest.xml")
-
-          for java_file in pathlib.Path("android/app/src/main/java").rglob("MainActivity.java"):
-              jtxt = java_file.read_text(encoding="utf-8")
-              if "northstar_shortcut" in jtxt:
-                  continue
-              shortcut_block = '''
-                  String nsShortcut = intent.getStringExtra("northstar_shortcut");
-                  if (nsShortcut != null && !nsShortcut.trim().isEmpty() && this.bridge != null && this.bridge.getWebView() != null) {
-                      String scJs = "window.handleNativeShortcut && window.handleNativeShortcut(" + JSONObject.quote(nsShortcut.trim()) + ");";
-                      this.bridge.getWebView().postDelayed(() -> this.bridge.getWebView().evaluateJavascript(scJs, null), 600);
-                      return;
-                  }'''
-              target = 'if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;'
-              if target in jtxt:
-                  jtxt = jtxt.replace(target, 'if (intent == null) return;' + shortcut_block + '\n                  if (!Intent.ACTION_SEND.equals(intent.getAction())) return;', 1)
-                  java_file.write_text(jtxt, encoding="utf-8")
-                  print(f"Patched {java_file} for App Shortcuts forwarding")
-          PY
-
       - name: Enable Floating Bubble Overlay (Display over other apps)
         run: |
           python3 - <<'PY'
@@ -748,7 +635,10 @@ jobs:
                           for (int i = 0; i < arr.length(); i++) {{
                               JSONObject ci = arr.optJSONObject(i);
                               if (ci == null) continue;
-                              String ct = ci.optString("title", "Card").replaceAll("^[\"\u201c\u201d]+|[\"\u201c\u201d]+$", "").trim();
+                              String ct = ci.optString("title", "Card").trim();
+                              while (ct.length() > 1 && (ct.charAt(0) == 34 || ct.charAt(0) == 8220 || ct.charAt(0) == 8221)) ct = ct.substring(1);
+                              while (ct.length() > 1 && (ct.charAt(ct.length() - 1) == 34 || ct.charAt(ct.length() - 1) == 8220 || ct.charAt(ct.length() - 1) == 8221)) ct = ct.substring(0, ct.length() - 1);
+                              ct = ct.trim();
                               if (ct.isEmpty()) ct = "Card " + (i + 1);
                               chipRowLayout.addView(makeFilterChip(ct, i, selectedChipIdx == i));
                           }}
