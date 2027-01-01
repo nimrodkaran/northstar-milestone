@@ -7964,6 +7964,7 @@
         return `<button type="button" class="dropdown-opt ${active ? "active" : ""}" data-os-pick-val="${esc(opt)}" style="width:100%; border-radius:8px; padding:9px 11px; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>${esc(opt)}</span><span class="dropdown-check">${active ? "✓" : ""}</span></button>`;
       }).join("");
       bd.classList.remove("hidden");
+      menu.scrollTop = 0;
       if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
       const rect = anchorEl.getBoundingClientRect();
       menu.style.width = "max-content";
@@ -8012,15 +8013,35 @@
     }, { passive: true });
     document.getElementById("os-pick-backdrop")?.addEventListener("touchmove", (e) => {
       const menu = e.target.closest("#os-pick-menu");
-      if (!menu) { e.preventDefault(); return; }
-      if (menu.scrollHeight <= menu.clientHeight) { e.preventDefault(); return; }
+      if (!menu) { e.preventDefault(); e.stopPropagation(); return; }
+      if (menu.scrollHeight <= menu.clientHeight + 1) { e.preventDefault(); e.stopPropagation(); return; }
       const curY = (e.touches && e.touches.length) ? e.touches[0].clientY : osPickTouchY;
       const dy = curY - osPickTouchY;
       osPickTouchY = curY;
-      const atTop = menu.scrollTop <= 0 && dy > 0;
-      const atBot = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 1 && dy < 0;
+      const atTop = menu.scrollTop <= 1 && dy > 0;
+      const atBot = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 2 && dy < 0;
       if (atTop || atBot) e.preventDefault();
+      e.stopPropagation();
     }, { passive: false });
+    {
+      const nm = document.getElementById("niche-menu");
+      let nmTouchY = 0;
+      if (nm) {
+        nm.addEventListener("touchstart", (e) => {
+          if (e.touches && e.touches.length) nmTouchY = e.touches[0].clientY;
+        }, { passive: true });
+        nm.addEventListener("touchmove", (e) => {
+          if (nm.scrollHeight <= nm.clientHeight + 1) { e.preventDefault(); e.stopPropagation(); return; }
+          const curY = (e.touches && e.touches.length) ? e.touches[0].clientY : nmTouchY;
+          const dy = curY - nmTouchY;
+          nmTouchY = curY;
+          const atTop = nm.scrollTop <= 1 && dy > 0;
+          const atBot = nm.scrollTop + nm.clientHeight >= nm.scrollHeight - 2 && dy < 0;
+          if (atTop || atBot) e.preventDefault();
+          e.stopPropagation();
+        }, { passive: false });
+      }
+    }
     window.addEventListener("scroll", () => {
       if (!bodyScrollLocked && osPickAnchorEl) closeOsPickModal();
     }, { passive: true });
