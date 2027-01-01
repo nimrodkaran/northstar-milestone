@@ -10689,14 +10689,18 @@
       try {
         const data = loadScriptsData();
         const lead = leadObj || getActiveFocusLeadForScript() || null;
-        const mapArr = (arr) => (Array.isArray(arr) ? arr : []).map((item) => ({
-          title: applyScriptVars(item.title || "", lead),
-          body: applyScriptVars(item.body || "", lead),
+        const mapArr = (arr, targetLead) => (Array.isArray(arr) ? arr : []).map((item) => ({
+          title: applyScriptVars(item.title || "", targetLead),
+          body: applyScriptVars(item.body || "", targetLead),
         }));
         const payload = {
           brand: lead ? String(lead.brand_name || "").trim() : "",
-          gatekeeper: mapArr(data.gatekeeper),
-          decision: mapArr(data.decision),
+          gatekeeper: mapArr(data.gatekeeper, lead),
+          decision: mapArr(data.decision, lead),
+          generic: {
+            gatekeeper: mapArr(data.gatekeeper, null),
+            decision: mapArr(data.decision, null),
+          },
         };
         ov.setScriptData(JSON.stringify(payload));
       } catch (_e) {}

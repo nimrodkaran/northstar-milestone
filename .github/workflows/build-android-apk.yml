@@ -319,6 +319,7 @@ jobs:
           import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
+          import android.widget.ImageView;
           import android.widget.LinearLayout;
           import android.widget.ScrollView;
           import android.widget.TextView;
@@ -341,6 +342,7 @@ jobs:
               private TextView bubbleView;
               private LinearLayout cardView;
               private TextView cardTitleView;
+              private TextView clearLeadBtn;
               private TextView tabGateView;
               private TextView tabDecisionView;
               private LinearLayout scriptListLayout;
@@ -488,7 +490,35 @@ jobs:
                   titleLp.rightMargin = dp(8);
                   header.addView(cardTitleView, titleLp);
 
-                  TextView openAppBtn = makeHeaderIconBtn("↗");
+                  clearLeadBtn = new TextView(this);
+                  clearLeadBtn.setText("Clear");
+                  clearLeadBtn.setTextColor(Color.parseColor("#A8A6A0"));
+                  clearLeadBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                  clearLeadBtn.setTypeface(Typeface.DEFAULT_BOLD);
+                  clearLeadBtn.setGravity(Gravity.CENTER);
+                  clearLeadBtn.setPadding(dp(8), 0, dp(8), 0);
+                  GradientDrawable clearBg = new GradientDrawable();
+                  clearBg.setColor(Color.parseColor("#242422"));
+                  clearBg.setCornerRadius(dp(8));
+                  clearBg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
+                  clearLeadBtn.setBackground(clearBg);
+                  clearLeadBtn.setVisibility(View.GONE);
+                  clearLeadBtn.setOnClickListener(v -> clearLeadScript());
+                  LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(30));
+                  clearLp.rightMargin = dp(6);
+                  header.addView(clearLeadBtn, clearLp);
+
+                  ImageView openAppBtn = new ImageView(this);
+                  openAppBtn.setImageResource(R.drawable.ic_northstar_leads);
+                  openAppBtn.setColorFilter(Color.parseColor("#F5F4F0"));
+                  openAppBtn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  openAppBtn.setPadding(dp(7), dp(7), dp(7), dp(7));
+                  GradientDrawable openBg = new GradientDrawable();
+                  openBg.setColor(Color.parseColor("#242422"));
+                  openBg.setCornerRadius(dp(8));
+                  openBg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
+                  openAppBtn.setBackground(openBg);
+                  openAppBtn.setContentDescription("Open Leads");
                   openAppBtn.setOnClickListener(v -> {{
                       collapseToBubble();
                       Intent launch = new Intent(FloatingBubbleService.this, MainActivity.class);
@@ -622,6 +652,8 @@ jobs:
                   String raw = sp.getString(PREFS_KEY, "");
                   if (raw == null || raw.trim().isEmpty()) {{
                       cardTitleView.setText("Script Peek");
+                      if (clearLeadBtn != null) clearLeadBtn.setVisibility(View.GONE);
+                      updateNotificationForBrand("");
                       addEmptyMsg("Open Northstar CRM to sync your scripts.");
                       return;
                   }}
@@ -629,6 +661,8 @@ jobs:
                       JSONObject obj = new JSONObject(raw);
                       String brand = obj.optString("brand", "").trim();
                       cardTitleView.setText(brand.isEmpty() ? "Script Peek" : brand);
+                      if (clearLeadBtn != null) clearLeadBtn.setVisibility(brand.isEmpty() ? View.GONE : View.VISIBLE);
+                      updateNotificationForBrand(brand);
                       JSONArray arr = obj.optJSONArray(activeTab);
                       if (arr == null || arr.length() == 0) {{
                           addEmptyMsg("No cards in this tab yet.");
@@ -687,14 +721,76 @@ jobs:
                   scriptListLayout.addView(tv);
               }}
 
+              private void clearLeadScript() {{
+                  try {{
+                      SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                      String raw = sp.getString(PREFS_KEY, "");
+                      if (raw != null && !raw.trim().isEmpty()) {{
+                          JSONObject obj = new JSONObject(raw);
+                          obj.put("brand", "");
+                          JSONObject gen = obj.optJSONObject("generic");
+                          if (gen != null) {{
+                              if (gen.optJSONArray("gatekeeper") != null) obj.put("gatekeeper", gen.optJSONArray("gatekeeper"));
+                              if (gen.optJSONArray("decision") != null) obj.put("decision", gen.optJSONArray("decision"));
+                          }} else {{
+                              obj.put("gatekeeper", new JSONArray());
+                              obj.put("decision", new JSONArray());
+                          }}
+                          sp.edit().putString(PREFS_KEY, obj.toString()).apply();
+                      }}
+                  }} catch (Exception ignored) {{}}
+                  renderScriptContent();
+              }}
+
+              private void syncNotifFromPrefs() {{
+                  try {{
+                      SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                      String raw = sp.getString(PREFS_KEY, "");
+                      String brand = "";
+                      if (raw != null && !raw.trim().isEmpty()) {{
+                          brand = new JSONObject(raw).optString("brand", "").trim();
+                      }}
+                      updateNotificationForBrand(brand);
+                  }} catch (Exception ignored) {{}}
+              }}
+
+              private void updateNotificationForBrand(String brand) {{
+                  try {{
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm == null) return;
+                      nm.notify(NOTIF_ID, buildOverlayNotification(brand));
+                  }} catch (Exception ignored) {{}}
+              }}
+
+              private Notification buildOverlayNotification(String brand) {{
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.putExtra("northstar_open_tab", "list");
+                  PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                  String b = brand != null ? brand.trim() : "";
+                  String title = b.isEmpty() ? "Northstar Script Peek Active" : ("Script Peek · " + b);
+                  String text = b.isEmpty()
+                          ? "Tap bubble for Script Peek · Long-press to close"
+                          : "Tap bubble to view script · Long-press to close";
+                  Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                          ? new Notification.Builder(this, CHANNEL_ID)
+                          : new Notification.Builder(this);
+                  return nb.setContentTitle(title)
+                          .setContentText(text)
+                          .setSmallIcon(R.drawable.ic_stat_northstar)
+                          .setContentIntent(pi)
+                          .setOngoing(true)
+                          .build();
+              }}
+
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {{
                   if (intent != null) {{
                       if (ACTION_UPDATE.equals(intent.getAction()) && bubbleView != null) {{
                           String lbl = intent.getStringExtra(EXTRA_LABEL);
                           bubbleView.setText((lbl != null && !lbl.trim().isEmpty()) ? lbl.trim() : "✦");
-                      }} else if (ACTION_SCRIPT_UPDATED.equals(intent.getAction()) && isExpanded) {{
-                          renderScriptContent();
+                      }} else if (ACTION_SCRIPT_UPDATED.equals(intent.getAction())) {{
+                          if (isExpanded) renderScriptContent();
+                          else syncNotifFromPrefs();
                       }}
                   }}
                   return START_STICKY;
@@ -709,18 +805,14 @@ jobs:
                       NotificationManager nm = getSystemService(NotificationManager.class);
                       if (nm != null) nm.createNotificationChannel(ch);
                   }}
-                  Intent open = new Intent(this, MainActivity.class);
-                  PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
-                  Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                          ? new Notification.Builder(this, CHANNEL_ID)
-                          : new Notification.Builder(this);
-                  Notification n = nb.setContentTitle("Northstar Script Peek Active")
-                          .setContentText("Tap bubble for Script Peek · Long-press to close")
-                          .setSmallIcon(R.drawable.ic_stat_northstar)
-                          .setContentIntent(pi)
-                          .setOngoing(true)
-                          .build();
-                  startForeground(NOTIF_ID, n);
+                  String brand = "";
+                  try {{
+                      String raw = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(PREFS_KEY, "");
+                      if (raw != null && !raw.trim().isEmpty()) {{
+                          brand = new JSONObject(raw).optString("brand", "").trim();
+                      }}
+                  }} catch (Exception ignored) {{}}
+                  startForeground(NOTIF_ID, buildOverlayNotification(brand));
               }}
 
               private int dp(int val) {{
@@ -839,7 +931,7 @@ jobs:
               main_java.write_text(jtxt, encoding="utf-8")
               print("Patched MainActivity.java with NorthstarOverlay bridge")
 
-          # Create monochrome Northstar sparkle small icon for notifications
+          # Create monochrome Northstar star-in-circle small icon for notifications
           draw_dir = pathlib.Path("android/app/src/main/res/drawable")
           draw_dir.mkdir(parents=True, exist_ok=True)
           (draw_dir / "ic_stat_northstar.xml").write_text(
@@ -850,8 +942,49 @@ jobs:
               '    android:viewportWidth="24"\n'
               '    android:viewportHeight="24">\n'
               '    <path\n'
+              '        android:fillColor="@android:color/transparent"\n'
+              '        android:strokeColor="#FFFFFF"\n'
+              '        android:strokeWidth="1.9"\n'
+              '        android:pathData="M12,2.5A9.5,9.5 0 1,1 11.99,2.5Z" />\n'
+              '    <path\n'
               '        android:fillColor="#FFFFFF"\n'
-              '        android:pathData="M12,2L14.6,9.4L22,12L14.6,14.6L12,22L9.4,14.6L2,12L9.4,9.4L12,2Z" />\n'
+              '        android:pathData="M12,5L13.8,10.2L19,12L13.8,13.8L12,19L10.2,13.8L5,12L10.2,10.2L12,5Z" />\n'
+              '</vector>\n',
+              encoding="utf-8",
+          )
+          (draw_dir / "ic_northstar_leads.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:width="24dp"\n'
+              '    android:height="24dp"\n'
+              '    android:viewportWidth="24"\n'
+              '    android:viewportHeight="24">\n'
+              '    <path\n'
+              '        android:fillColor="@android:color/transparent"\n'
+              '        android:strokeColor="#FFFFFF"\n'
+              '        android:strokeWidth="2"\n'
+              '        android:strokeLineCap="round"\n'
+              '        android:strokeLineJoin="round"\n'
+              '        android:pathData="M16,21v-2a4,4 0 0,0 -4,-4H6a4,4 0 0,0 -4,4v2" />\n'
+              '    <path\n'
+              '        android:fillColor="@android:color/transparent"\n'
+              '        android:strokeColor="#FFFFFF"\n'
+              '        android:strokeWidth="2"\n'
+              '        android:pathData="M9,3a4,4 0 1,1 -0.01,0Z" />\n'
+              '    <path\n'
+              '        android:fillColor="@android:color/transparent"\n'
+              '        android:strokeColor="#FFFFFF"\n'
+              '        android:strokeWidth="2"\n'
+              '        android:strokeLineCap="round"\n'
+              '        android:strokeLineJoin="round"\n'
+              '        android:pathData="M22,21v-2a4,4 0 0,0 -3,-3.87" />\n'
+              '    <path\n'
+              '        android:fillColor="@android:color/transparent"\n'
+              '        android:strokeColor="#FFFFFF"\n'
+              '        android:strokeWidth="2"\n'
+              '        android:strokeLineCap="round"\n'
+              '        android:strokeLineJoin="round"\n'
+              '        android:pathData="M16,3.13a4,4 0 0,1 0,7.75" />\n'
               '</vector>\n',
               encoding="utf-8",
           )
