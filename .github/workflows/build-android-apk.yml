@@ -319,6 +319,7 @@ jobs:
           import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
+          import android.widget.HorizontalScrollView;
           import android.widget.ImageView;
           import android.widget.LinearLayout;
           import android.widget.ScrollView;
@@ -346,9 +347,12 @@ jobs:
               private TextView clearLeadBtn;
               private TextView tabGateView;
               private TextView tabDecisionView;
+              private HorizontalScrollView chipScrollView;
+              private LinearLayout chipRowLayout;
               private LinearLayout scriptListLayout;
               private boolean isExpanded = false;
               private String activeTab = "gatekeeper";
+              private int selectedChipIdx = -1;
               private int screenW = 1080;
               private int screenH = 1920;
 
@@ -588,6 +592,20 @@ jobs:
                   tabBar.addView(tabDecisionView, new LinearLayout.LayoutParams(0, dp(30), 1f));
                   cardView.addView(tabBar, tabBarLp);
 
+                  // Objection filter chips (horizontal scroll)
+                  chipScrollView = new HorizontalScrollView(this);
+                  chipScrollView.setHorizontalScrollBarEnabled(false);
+                  chipRowLayout = new LinearLayout(this);
+                  chipRowLayout.setOrientation(LinearLayout.HORIZONTAL);
+                  chipScrollView.addView(chipRowLayout, new HorizontalScrollView.LayoutParams(
+                          HorizontalScrollView.LayoutParams.WRAP_CONTENT,
+                          HorizontalScrollView.LayoutParams.WRAP_CONTENT));
+                  LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  chipLp.bottomMargin = dp(8);
+                  chipScrollView.setVisibility(View.GONE);
+                  cardView.addView(chipScrollView, chipLp);
+
                   // Scrollable body
                   ScrollView scroll = new ScrollView(this);
                   scroll.setVerticalScrollBarEnabled(true);
@@ -624,6 +642,7 @@ jobs:
                   b.setGravity(Gravity.CENTER);
                   b.setOnClickListener(v -> {{
                       activeTab = key;
+                      selectedChipIdx = -1;
                       renderScriptContent();
                   }});
                   return b;
@@ -657,16 +676,47 @@ jobs:
                   isExpanded = false;
               }}
 
+              private TextView makeFilterChip(String label, int idx, boolean active) {{
+                  TextView c = new TextView(this);
+                  c.setText(label);
+                  c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                  c.setTypeface(Typeface.DEFAULT_BOLD);
+                  c.setSingleLine(true);
+                  c.setPadding(dp(10), dp(5), dp(10), dp(5));
+                  GradientDrawable bg = new GradientDrawable();
+                  bg.setCornerRadius(dp(999));
+                  if (active) {{
+                      bg.setColor(Color.parseColor("#FFFFFF"));
+                      c.setTextColor(Color.parseColor("#000000"));
+                  }} else {{
+                      bg.setColor(Color.parseColor("#242422"));
+                      bg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
+                      c.setTextColor(Color.parseColor("#A8A6A0"));
+                  }}
+                  c.setBackground(bg);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  lp.rightMargin = dp(5);
+                  c.setLayoutParams(lp);
+                  c.setOnClickListener(v -> {{
+                      selectedChipIdx = idx;
+                      renderScriptContent();
+                  }});
+                  return c;
+              }}
+
               private void renderScriptContent() {{
                   styleTab(tabGateView, "gatekeeper".equals(activeTab));
                   styleTab(tabDecisionView, "decision".equals(activeTab));
                   scriptListLayout.removeAllViews();
+                  if (chipRowLayout != null) chipRowLayout.removeAllViews();
                   SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
                   String raw = sp.getString(PREFS_KEY, "");
                   if (raw == null || raw.trim().isEmpty()) {{
                       cardTitleView.setText("Script Peek");
                       if (cardMetaView != null) cardMetaView.setVisibility(View.GONE);
                       if (clearLeadBtn != null) clearLeadBtn.setVisibility(View.GONE);
+                      if (chipScrollView != null) chipScrollView.setVisibility(View.GONE);
                       updateNotificationForBrand("");
                       addEmptyMsg("Open Northstar CRM to sync your scripts.");
                       return;
@@ -688,10 +738,24 @@ jobs:
                       updateNotificationForBrand(brand);
                       JSONArray arr = obj.optJSONArray(activeTab);
                       if (arr == null || arr.length() == 0) {{
+                          if (chipScrollView != null) chipScrollView.setVisibility(View.GONE);
                           addEmptyMsg("No cards in this tab yet.");
                           return;
                       }}
+                      if (selectedChipIdx >= arr.length()) selectedChipIdx = -1;
+                      if (chipScrollView != null && chipRowLayout != null) {{
+                          chipRowLayout.addView(makeFilterChip("All", -1, selectedChipIdx == -1));
+                          for (int i = 0; i < arr.length(); i++) {{
+                              JSONObject ci = arr.optJSONObject(i);
+                              if (ci == null) continue;
+                              String ct = ci.optString("title", "Card").replaceAll("^[\"\u201c\u201d]+|[\"\u201c\u201d]+$", "").trim();
+                              if (ct.isEmpty()) ct = "Card " + (i + 1);
+                              chipRowLayout.addView(makeFilterChip(ct, i, selectedChipIdx == i));
+                          }}
+                          chipScrollView.setVisibility(View.VISIBLE);
+                      }}
                       for (int i = 0; i < arr.length(); i++) {{
+                          if (selectedChipIdx >= 0 && i != selectedChipIdx) continue;
                           JSONObject item = arr.optJSONObject(i);
                           if (item == null) continue;
                           String title = item.optString("title", "").trim();
