@@ -831,13 +831,30 @@
       btn.classList.toggle("hidden", !val || !val.includes("."));
     }
 
+    let lastUrlHostForAutofill = "";
+
     function applyCleanUrl(raw) {
       const urlEl = document.getElementById("f-url");
       const clean = cleanDomain(raw !== undefined ? raw : urlEl.value);
       urlEl.value = clean;
       syncUrlOpenBtn();
       const brandEl = document.getElementById("f-brand");
-      if (!brandEl.value.trim() && clean) {
+      const nicheEl = document.getElementById("f-niche");
+      if (!editingLeadId && clean && clean.includes(".")) {
+        const cleanKey = clean.toLowerCase();
+        if (cleanKey !== lastUrlHostForAutofill) {
+          lastUrlHostForAutofill = cleanKey;
+          const slugTitle = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          if (brandEl) {
+            brandEl.value = slugTitle;
+            brandEl.dataset.autoBrand = slugTitle;
+          }
+          if (nicheEl) {
+            nicheEl.value = "";
+            if (typeof renderNicheMenu === "function") renderNicheMenu();
+          }
+        }
+      } else if (brandEl && !brandEl.value.trim() && clean) {
         brandEl.value = clean.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
       }
       checkDuplicate();
@@ -1196,6 +1213,16 @@
       const rawUrl = urlEl.value.trim();
       if (!rawUrl || !rawUrl.includes(".")) return;
       const allowed = getLearnedNiches();
+      const instantHost = cleanDomain(rawUrl).toLowerCase();
+      if (instantHost && instantHost !== lastUrlHostForAutofill) {
+        lastUrlHostForAutofill = instantHost;
+        if (brandEl) {
+          const slugTitle = instantHost.split(".")[0].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          brandEl.value = slugTitle;
+          brandEl.dataset.autoBrand = slugTitle;
+        }
+        nicheEl.value = "";
+      }
       if (!nicheEl.value.trim()) {
         const instant = matchNicheFromText(rawUrl, "", "", allowed);
         if (instant) {
@@ -1209,9 +1236,8 @@
         if (!targetUrl || !targetUrl.includes(".") || editingLeadId) return;
         const host = cleanDomain(targetUrl).toLowerCase();
         const slugGuess = (host.split(".")[0] || "").replace(/-/g, " ").toLowerCase();
-        const curBrand = brandEl ? brandEl.value.trim() : "";
-        const needBrand = Boolean(brandEl && (!curBrand || curBrand.toLowerCase() === slugGuess || curBrand === brandEl.dataset.autoBrand));
-        const needNiche = !nicheEl.value.trim();
+        const needBrand = Boolean(brandEl);
+        const needNiche = true;
         if (!needBrand && !needNiche) return;
         let meta = _phoneNicheMetaCache.get(host);
         if (!meta && typeof SB_URL === "string" && SB_URL) {
@@ -1242,26 +1268,21 @@
           } catch (_e) {}
         }
         if (meta && urlEl.value.trim() === targetUrl) {
-          if (!nicheEl.value.trim()) {
-            const found = matchNicheFromText(targetUrl, meta.title, meta.description, getLearnedNiches());
-            if (found) {
-              nicheEl.value = found;
-              if (typeof renderNicheMenu === "function") renderNicheMenu();
-            }
+          const found = matchNicheFromText(targetUrl, meta.title, meta.description, getLearnedNiches());
+          if (found) {
+            nicheEl.value = found;
+            if (typeof renderNicheMenu === "function") renderNicheMenu();
           }
           if (brandEl) {
-            const cb = brandEl.value.trim();
-            if (!cb || cb.toLowerCase() === slugGuess || cb === brandEl.dataset.autoBrand) {
-              const rawMetaBrand = String(meta.brand || "").trim();
-              const safeMetaBrand = rawMetaBrand && !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(rawMetaBrand.replace(/^https?:\/\//i, "").replace(/\/.*$/, "")) ? rawMetaBrand : "";
-              const foundBrand = safeMetaBrand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
-              if (foundBrand) {
-                const displayBrand = (foundBrand === foundBrand.toLowerCase() && /[a-z]/.test(foundBrand))
-                  ? foundBrand.replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
-                  : foundBrand;
-                brandEl.value = displayBrand;
-                brandEl.dataset.autoBrand = displayBrand;
-              }
+            const rawMetaBrand = String(meta.brand || "").trim();
+            const safeMetaBrand = rawMetaBrand && !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(rawMetaBrand.replace(/^https?:\/\//i, "").replace(/\/.*$/, "")) ? rawMetaBrand : "";
+            const foundBrand = safeMetaBrand || extractPhoneBrandFromMeta(targetUrl, meta.site_name, meta.title);
+            if (foundBrand) {
+              const displayBrand = (foundBrand === foundBrand.toLowerCase() && /[a-z]/.test(foundBrand))
+                ? foundBrand.replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
+                : foundBrand;
+              brandEl.value = displayBrand;
+              brandEl.dataset.autoBrand = displayBrand;
             }
           }
           const auditHintEl = document.getElementById("f-audit-hint");
@@ -1881,6 +1902,7 @@
       editingLeadId = null;
       editReturnTab = null;
       editReturnScrollY = 0;
+      lastUrlHostForAutofill = "";
       document.getElementById("add-form").reset();
       renderStatusDropdown("To Call");
       renderNicheMenu();
