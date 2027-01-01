@@ -235,6 +235,10 @@ Deno.serve(async (req: Request) => {
         for (const m of visibleText.matchAll(/\+\d{1,3}[\s\-().]*(?:\d[\s\-().]*){9,12}/g)) {
           addPhone(m[0]);
         }
+        // Also catch labeled local phones (e.g., "Phone: 98765 43210" / "WhatsApp: 09876543210")
+        for (const m of visibleText.matchAll(/(?:phone|call|whatsapp|contact|mobile|mob|tel)[\s:.\-|]*((?:\+?\d[\s\-().]*){10,13})/gi)) {
+          if (m[1]) addPhone(m[1]);
+        }
         // 4) mailto: links + plain-text emails in visible text
         for (const m of rawHtml.matchAll(/href=["']mailto:([^"']+)["']/gi)) addEmail(m[1]);
         for (const m of visibleText.matchAll(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)) addEmail(m[0]);
@@ -249,6 +253,79 @@ Deno.serve(async (req: Request) => {
     const has_footer_form = detectFooterForm(html);
     const esp = detectEsp(html);
     const contacts = extractContacts(html);
+
+    // If homepage has no phone or email, also check the Contact Us page (common on Shopify stores)
+    if (contacts.phones.length === 0 || contacts.emails.length === 0) {
+      const origin = parsed.origin;
+      const candidateSet = new Set<string>();
+      for (const m of html.matchAll(/href=["']([^"']*contact[^"']*)["']/gi)) {
+        const rawHref = decodeHtml(m[1]).trim();
+        if (!rawHref || /^(mailto:|tel:|javascript:|#)/i.test(rawHref)) continue;
+        try {
+          const resolved = new URL(rawHref, origin);
+          if (resolved.hostname.replace(/^www\./i, "") === parsed.hostname.replace(/^www\./i, "")) {
+            candidateSet.add(resolved.toString());
+            if (candidateSet.size >= 2) break;
+          }
+        } catch (_e) {}
+      }
+      if (candidateSet.size === 0) {
+        candidateSet.add(`${origin}/pages/contact`);
+        candidateSet.add(`${origin}/pages/contact-us`);
+        candidateSet.add(`${origin}/contact`);
+      }
+      const mergeContacts = (extra: { phones: string[]; emails: string[]; socials: string[] }) => {
+        const seenP = new Set(contacts.phones.map((p) => p.replace(/\D/g, "").slice(-10)));
+        for (const p of extra.phones) {
+          const t = p.replace(/\D/g, "").slice(-10);
+          if (t.length === 10 && !seenP.has(t) && contacts.phones.length < 5) {
+            seenP.add(t);
+            contacts.phones.push(p);
+          }
+        }
+        const seenE = new Set(contacts.emails.map((e) => e.toLowerCase()));
+        for (const e of extra.emails) {
+          if (!seenE.has(e.toLowerCase()) && contacts.emails.length < 4) {
+            seenE.add(e.toLowerCase());
+            contacts.emails.push(e);
+          }
+        }
+        const seenS = new Set(contacts.socials.map((s) => s.toLowerCase()));
+        for (const s of extra.socials) {
+          if (!seenS.has(s.toLowerCase()) && contacts.socials.length < 6) {
+            seenS.add(s.toLowerCase());
+            contacts.socials.push(s);
+          }
+        }
+      };
+      const fetches = [...candidateSet].slice(0, 3).map(async (cUrl) => {
+        const cCtrl = new AbortController();
+        const cTimer = setTimeout(() => cCtrl.abort(), 2800);
+        try {
+          const cr = await fetch(cUrl, {
+            method: "GET",
+            redirect: "follow",
+            signal: cCtrl.signal,
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+              "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+            },
+          });
+          if (!cr.ok) return null;
+          const ct = (cr.headers.get("content-type") || "").toLowerCase();
+          if (ct && !ct.includes("html") && !ct.includes("xml")) return null;
+          return (await cr.text()).slice(0, 300000);
+        } catch (_e) {
+          return null;
+        } finally {
+          clearTimeout(cTimer);
+        }
+      });
+      const pages = await Promise.all(fetches);
+      for (const pHtml of pages) {
+        if (pHtml) mergeContacts(extractContacts(pHtml));
+      }
+    }
 
     return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp, contacts }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
