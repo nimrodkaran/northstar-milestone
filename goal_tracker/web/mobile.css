@@ -3154,7 +3154,10 @@
       opacity: 0.78;
     }
     textarea.lead-contact-input {
-      width: 100%;
+      width: auto;
+      max-width: 100%;
+      align-self: flex-start;
+      box-sizing: border-box;
       min-height: 30px !important;
       height: 30px;
       max-height: 96px;

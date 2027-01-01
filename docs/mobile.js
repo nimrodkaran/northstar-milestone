@@ -4262,11 +4262,21 @@
         ta.className = "lead-contact-input";
         ta.rows = 1;
         ta.value = orig;
-        ta.placeholder = "Contact name (Shift+Enter for another)...";
+        ta.placeholder = "Contact name";
         ta.setAttribute("data-editing", "1");
         cnameEl.dataset.editing = "1";
         cnameEl.replaceWith(ta);
+        const measureEl = document.createElement("span");
+        const cs = getComputedStyle(ta);
+        measureEl.style.cssText = `position:fixed; left:-9999px; top:-9999px; visibility:hidden; white-space:pre; font-family:${cs.fontFamily}; font-size:${cs.fontSize}; font-weight:${cs.fontWeight}; letter-spacing:${cs.letterSpacing};`;
+        document.body.appendChild(measureEl);
         const autoSize = () => {
+          const lines = String(ta.value || ta.placeholder || "").split("\n");
+          const longest = lines.reduce((a, b) => (b.length > a.length ? b : a), "");
+          measureEl.textContent = longest || "Contact name";
+          const parentW = ta.parentElement ? ta.parentElement.clientWidth - 28 : 260;
+          const desiredW = Math.ceil(measureEl.getBoundingClientRect().width) + 22;
+          ta.style.width = `${Math.max(88, Math.min(parentW, desiredW))}px`;
           ta.style.height = "auto";
           ta.style.height = `${Math.min(96, Math.max(30, ta.scrollHeight))}px`;
         };
@@ -4279,6 +4289,7 @@
         const finishCname = async (save) => {
           if (settled) return;
           settled = true;
+          measureEl.remove();
           const nextVal = ta.value.trim();
           const finalVal = save ? nextVal : orig;
           const formatted = formatContactNames(finalVal);
