@@ -3193,9 +3193,10 @@
       const fBtn = document.getElementById("btn-toggle-filters");
       if (fBtn) {
         const activeCount = (listStatusFilter ? 1 : 0) + (listNicheFilter ? 1 : 0) + (listChannelFilter ? 1 : 0) + (listSortMode !== "sheet" ? 1 : 0);
-        fBtn.textContent = `${activeCount ? `Filters (${activeCount})` : "Filters"} ${listFiltersOpen ? "▴" : "▾"}`;
+        fBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>${activeCount ? `<span style="position:absolute; top:-2px; right:-2px; min-width:15px; height:15px; padding:0 3px; border-radius:999px; background:#dc2626; color:#fff; font-size:0.6rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center; line-height:1;">${activeCount}</span>` : ""}`;
         fBtn.classList.toggle("active", listFiltersOpen || activeCount > 0);
         fBtn.setAttribute("aria-expanded", listFiltersOpen ? "true" : "false");
+        fBtn.setAttribute("aria-label", activeCount ? `Filters (${activeCount} active)` : "Filters");
       }
     }
     renderFilterDropdowns();
@@ -3641,23 +3642,21 @@
         const pctProg = Math.round(((idx + 1) / queue.length) * 100);
         focusEl.innerHTML = `
           <div class="focus-wrap">
-            <div class="focus-topbar">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="stats-pill">${idx + 1} / ${queue.length}</span>
+            <div class="focus-topbar" style="gap:5px;">
+              <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                <span class="stats-pill" style="font-size:0.68rem; padding:4px 7px; white-space:nowrap;">${idx + 1} / ${queue.length}</span>
                 <div class="view-toggle" role="group" aria-label="Focus queue scope" style="height:28px; grid-template-columns:repeat(2, 1fr);">
-                  <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 9px; font-size:0.7rem;">Due</button>
-                  <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 9px; font-size:0.7rem;">All</button>
+                  <button id="btn-focus-due" type="button" class="${focusShowAll ? "" : "active"}" style="padding:0 8px; font-size:0.68rem;">Due</button>
+                  <button id="btn-focus-all" type="button" class="${focusShowAll ? "active" : ""}" style="padding:0 8px; font-size:0.68rem;">All</button>
                 </div>
               </div>
-              <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="padding:5px 8px; font-size:0.7rem; white-space:nowrap;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
-                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.74rem;'" : "style='padding:5px 8px; font-size:0.74rem;'"} title="Jump to first lead" aria-label="Jump to first lead">«</button>
-                <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.7rem;'" : "style='padding:5px 8px; font-size:0.7rem;'"}>‹ Prev</button>
-                <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.7rem;'" : "style='padding:5px 8px; font-size:0.7rem;'"}>Next ›</button>
+              <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="padding:5px 7px; font-size:0.69rem; white-space:nowrap;">Script</button>
+                <button id="btn-focus-sprint" type="button" class="mini-btn ${callSprintState && callSprintState.active ? "active" : ""}" title="Call Sprint Timer & Scorecard" style="padding:5px 7px; font-size:0.69rem; white-space:nowrap;">${callSprintState && callSprintState.active ? "Sprint ●" : "Sprint"}</button>
+                <button id="btn-focus-first" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 7px; font-size:0.74rem; line-height:1;'" : "style='padding:5px 7px; font-size:0.74rem; line-height:1;'"} title="Jump to first lead" aria-label="Jump to first lead">«</button>
+                <button id="btn-focus-prev" type="button" class="mini-btn" ${idx <= 0 ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.8rem; line-height:1;'" : "style='padding:5px 8px; font-size:0.8rem; line-height:1;'"} title="Previous lead" aria-label="Previous lead">‹</button>
+                <button id="btn-focus-next" type="button" class="mini-btn" ${idx >= queue.length - 1 && !isPinnedOutOfQueue ? "disabled style='opacity:0.4; padding:5px 8px; font-size:0.8rem; line-height:1;'" : "style='padding:5px 8px; font-size:0.8rem; line-height:1;'"} title="Next lead" aria-label="Next lead">›</button>
               </div>
-            </div>
-            <div>
-              <button id="btn-focus-script" type="button" class="mini-btn" title="Objection Cheat-Sheet" style="width:100%; padding:6px 10px; font-size:0.74rem; display:inline-flex; align-items:center; justify-content:center; gap:5px;">Script</button>
             </div>
             ${renderCallSprintBarHtml()}
             <div class="focus-progress-track"><div class="focus-progress-fill" style="width:${pctProg}%;"></div></div>
