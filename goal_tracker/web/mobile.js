@@ -716,6 +716,7 @@
       "WhatsApp": SOCIAL_ICONS.wa,
       "TikTok": SOCIAL_ICONS.tt,
       "Facebook": SOCIAL_ICONS.fb,
+      "X": SOCIAL_ICONS.x,
       "Other": SOCIAL_ICONS.other,
     };
 
@@ -735,7 +736,7 @@
       return chList.map((c) => channelLabelHtml(c)).join(`<span style="opacity:0.45;">, </span>`);
     }
 
-    const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Facebook", "Other"];
+    const CHANNELS = ["Cold Call", "Instagram DM", "Cold Email", "LinkedIn", "WhatsApp", "TikTok", "Facebook", "X", "Other"];
     const PRIMARY_PROBLEMS = [
       { short: "No popup", full: "No signup popup" },
       { short: "No incentive", full: "No incentive" },
@@ -1528,6 +1529,16 @@
       if (/wa\.me|whatsapp/i.test(text)) found.push("WhatsApp");
       if (/tiktok\.com/i.test(text)) found.push("TikTok");
       if (/facebook\.com|fb\.com/i.test(text)) found.push("Facebook");
+      if (/(?:^|[\s,/])(?:x\.com|twitter\.com)(?:\/|$|\s)/i.test(text)) found.push("X");
+      const rawParts = text.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+      const hasOther = rawParts.some((part) => {
+        if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(part)) return false;
+        if (/(?:instagram\.com|instagr\.am|linkedin\.com|wa\.me|whatsapp|tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com)/i.test(part)) return false;
+        const pStripped = part.replace(/(?:https?:\/\/|www\.|(?:youtube|youtu|discord|t|telegram|pinterest|threads)\.(?:com|me|be|gg|net)\/?)[^\s,;]+/gi, " ");
+        if (/\d[\d\s\-().]{5,}\d/.test(pStripped) || pStripped.replace(/\D+/g, "").length >= 7) return false;
+        return true;
+      });
+      if (hasOther) found.push("Other");
       if (found.length) {
         selectedChannels = found;
         renderChannels();
