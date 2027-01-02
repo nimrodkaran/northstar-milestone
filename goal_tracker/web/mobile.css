@@ -1741,7 +1741,8 @@
       user-select: none;
     }
     .os-hdrag-handle:active { color: rgba(255, 255, 255, 0.65); cursor: grabbing; }
-    .os-hrow.is-dragging {
+    .os-hrow.is-dragging,
+    .script-card.is-dragging {
       position: relative;
       z-index: 12;
       background: #1f1f1c;
@@ -1749,6 +1750,10 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
       opacity: 0.96;
       transition: none;
+    }
+    html.theme-light .script-card.is-dragging {
+      background: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(17, 17, 16, 0.12);
     }
     .os-hcat-dot { display: none; }
     .os-hstreak-pill {

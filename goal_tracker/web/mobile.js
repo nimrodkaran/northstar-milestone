@@ -10873,13 +10873,13 @@
           quickEl.classList.remove("hidden");
         }
       }
+      const scDragGrip = (i) => `<span class="os-hdrag-handle" data-sc-drag="${i}" aria-label="Drag to reorder" style="width:16px; height:22px; margin-left:-2px;"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span>`;
       if (scriptEditMode) {
         box.innerHTML = list.map((item, idx) => `
-          <div class="script-card" data-sc-idx="${idx}">
+          <div class="script-card" data-sc-idx="${idx}" data-sc-order="${idx}">
             <div style="display:flex; gap:5px; align-items:center;">
+              ${list.length > 1 ? scDragGrip(idx) : ""}
               <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-field="title" style="flex:1; min-width:0;" />
-              <button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.35; padding:5px 7px;'" : "style='padding:5px 7px;'"} title="Move up" aria-label="Move up">↑</button>
-              <button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.35; padding:5px 7px;'" : "style='padding:5px 7px;'"} title="Move down" aria-label="Move down">↓</button>
               <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete" style="padding:5px 8px; color:var(--red);">✕</button>
             </div>
             <textarea placeholder="Write your line (use {brand}, {contact}, {niche}, {problem})..." data-sc-field="body">${esc(item.body || "")}</textarea>
@@ -10893,15 +10893,12 @@
           const item = list[idx];
           if (idx === scriptInlineEditIdx) {
             return `
-              <div class="script-card" data-sc-inline-idx="${idx}">
+              <div class="script-card" data-sc-inline-idx="${idx}" data-sc-order="${idx}">
                 <div style="font-size:0.66rem; color:var(--muted); line-height:1.25;">Tags: <code>{brand}</code> <code>{contact}</code> <code>{niche}</code> <code>{problem}</code></div>
                 <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-inline-field="title" />
                 <textarea placeholder="Write your line..." data-sc-inline-field="body">${esc(item.body || "")}</textarea>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                  <div style="display:flex; gap:4px; align-items:center;">
-                    <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete card" style="padding:5px 9px; font-size:0.74rem; color:var(--red);">Delete</button>
-                    ${list.length > 1 ? `<button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.35; padding:5px 7px; font-size:0.74rem;'" : "style='padding:5px 7px; font-size:0.74rem;'"} title="Move up" aria-label="Move up">↑</button><button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.35; padding:5px 7px; font-size:0.74rem;'" : "style='padding:5px 7px; font-size:0.74rem;'"} title="Move down" aria-label="Move down">↓</button>` : ""}
-                  </div>
+                  <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete card" style="padding:5px 9px; font-size:0.74rem; color:var(--red);">Delete</button>
                   <div style="display:flex; gap:6px;">
                     <button type="button" class="mini-btn" data-sc-inline-cancel="1" style="padding:5px 10px; font-size:0.74rem;">Cancel</button>
                     <button type="button" class="mini-btn active" data-sc-inline-save="${idx}" style="padding:5px 12px; font-size:0.74rem;">Save</button>
@@ -10911,13 +10908,13 @@
             `;
           }
           return `
-            <div class="script-card" data-sc-tap-edit="${idx}" role="button" tabindex="0" style="gap:4px; cursor:pointer;">
+            <div class="script-card" data-sc-tap-edit="${idx}" data-sc-order="${idx}" role="button" tabindex="0" style="gap:4px; cursor:pointer;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                <span style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(applyScriptVars(item.title || "Untitled", lead))}</span>
-                <div style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
-                  ${scriptSelectedIdx === -1 && list.length > 1 ? `<button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.32; padding:2px 6px; font-size:0.7rem; line-height:1.2;'" : "style='padding:2px 6px; font-size:0.7rem; line-height:1.2;'"} title="Move up" aria-label="Move up">↑</button><button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.32; padding:2px 6px; font-size:0.7rem; line-height:1.2;'" : "style='padding:2px 6px; font-size:0.7rem; line-height:1.2;'"} title="Move down" aria-label="Move down">↓</button>` : ""}
-                  <span style="color:var(--muted); opacity:0.65; display:inline-flex; margin-left:2px;" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
+                <div style="display:flex; align-items:center; gap:4px; min-width:0; flex:1;">
+                  ${scriptSelectedIdx === -1 && list.length > 1 ? scDragGrip(idx) : ""}
+                  <span style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(applyScriptVars(item.title || "Untitled", lead))}</span>
                 </div>
+                <span style="color:var(--muted); opacity:0.65; display:inline-flex; flex-shrink:0;" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
               </div>
               <div style="font-size:0.86rem; line-height:1.42; color:var(--text); white-space:pre-wrap;">${esc(applyScriptVars(item.body || "", lead))}</div>
             </div>
@@ -10974,24 +10971,8 @@
       saveScriptsData(data);
     });
     document.getElementById("script-cards-list")?.addEventListener("click", (e) => {
-      const moveUpBtn = e.target.closest("[data-sc-move-up]");
-      const moveDownBtn = e.target.closest("[data-sc-move-down]");
-      if (moveUpBtn || moveDownBtn) {
+      if (e.target.closest("[data-sc-drag]")) {
         e.stopPropagation();
-        const isUp = Boolean(moveUpBtn);
-        const idx = Number((moveUpBtn || moveDownBtn).getAttribute(isUp ? "data-sc-move-up" : "data-sc-move-down"));
-        const target = isUp ? idx - 1 : idx + 1;
-        const data = loadScriptsData();
-        const list = data[scriptActiveTab];
-        if (Array.isArray(list) && idx >= 0 && idx < list.length && target >= 0 && target < list.length) {
-          const tmp = list[idx];
-          list[idx] = list[target];
-          list[target] = tmp;
-          if (scriptInlineEditIdx === idx) scriptInlineEditIdx = target;
-          else if (scriptInlineEditIdx === target) scriptInlineEditIdx = idx;
-          saveScriptsData(data, true);
-          renderScriptCards();
-        }
         return;
       }
       const cancelBtn = e.target.closest("[data-sc-inline-cancel]");
@@ -11039,6 +11020,107 @@
         renderScriptCards();
       }
     });
+    // --- Drag-to-reorder Script cards ---
+    (() => {
+      const container = document.getElementById("script-cards-list");
+      if (!container) return;
+      let dragCard = null;
+      let startY = 0;
+      let curIdx = -1;
+      let startIdx = -1;
+      let cardRects = [];
+
+      const getCards = () => Array.from(container.querySelectorAll(".script-card[data-sc-order]"));
+      const startDrag = (handle, clientY) => {
+        const card = handle.closest(".script-card[data-sc-order]");
+        if (!card) return;
+        const cards = getCards();
+        if (cards.length < 2) return;
+        dragCard = card;
+        startY = clientY;
+        startIdx = cards.indexOf(card);
+        curIdx = startIdx;
+        cardRects = cards.map((c) => c.getBoundingClientRect());
+        card.classList.add("is-dragging");
+      };
+      const moveDrag = (clientY) => {
+        if (!dragCard) return;
+        const dy = clientY - startY;
+        dragCard.style.transform = `translate3d(0, ${dy}px, 0)`;
+        const midY = (cardRects[startIdx].top + cardRects[startIdx].bottom) / 2 + dy;
+        let nextIdx = startIdx;
+        for (let i = 0; i < cardRects.length; i++) {
+          const r = cardRects[i];
+          const rMid = (r.top + r.bottom) / 2;
+          if (i < startIdx && midY < rMid) { nextIdx = i; break; }
+          if (i > startIdx && midY > rMid) nextIdx = i;
+        }
+        if (nextIdx !== curIdx) {
+          curIdx = nextIdx;
+          const cards = getCards();
+          const shift = cardRects[startIdx].height + 8;
+          cards.forEach((c, i) => {
+            if (c === dragCard) return;
+            if (startIdx < curIdx && i > startIdx && i <= curIdx) {
+              c.style.transform = `translate3d(0, ${-shift}px, 0)`;
+            } else if (startIdx > curIdx && i < startIdx && i >= curIdx) {
+              c.style.transform = `translate3d(0, ${shift}px, 0)`;
+            } else {
+              c.style.transform = "";
+            }
+          });
+        }
+      };
+      const endDrag = () => {
+        if (!dragCard) return;
+        const from = startIdx;
+        const to = curIdx;
+        const cards = getCards();
+        cards.forEach((c) => {
+          c.style.transform = "";
+          c.classList.remove("is-dragging");
+        });
+        dragCard = null;
+        startIdx = -1;
+        curIdx = -1;
+        cardRects = [];
+        if (from >= 0 && to >= 0 && from !== to) {
+          const data = loadScriptsData();
+          const list = data[scriptActiveTab];
+          if (Array.isArray(list) && from < list.length && to < list.length) {
+            const [moved] = list.splice(from, 1);
+            list.splice(to, 0, moved);
+            saveScriptsData(data, true);
+            renderScriptCards();
+          }
+        }
+      };
+
+      container.addEventListener("touchstart", (e) => {
+        const handle = e.target.closest("[data-sc-drag]");
+        if (!handle || !e.touches[0]) return;
+        startDrag(handle, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener("touchmove", (e) => {
+        if (!dragCard || !e.touches[0]) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientY);
+      }, { passive: false });
+      window.addEventListener("touchend", endDrag, { passive: true });
+      window.addEventListener("touchcancel", endDrag, { passive: true });
+
+      container.addEventListener("mousedown", (e) => {
+        const handle = e.target.closest("[data-sc-drag]");
+        if (!handle) return;
+        e.preventDefault();
+        startDrag(handle, e.clientY);
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragCard) return;
+        moveDrag(e.clientY);
+      });
+      window.addEventListener("mouseup", endDrag);
+    })();
     document.getElementById("script-add-card")?.addEventListener("click", () => {
       const data = loadScriptsData();
       if (!data[scriptActiveTab]) data[scriptActiveTab] = [];
