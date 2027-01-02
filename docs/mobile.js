@@ -7959,10 +7959,12 @@
       }
       osPickModalCb = cb;
       osPickAnchorEl = anchorEl;
-      menu.innerHTML = options.map((opt) => {
+      const hasClear = options.length > 0 && options[options.length - 1] === "Clear";
+      const mainOpts = hasClear ? options.slice(0, -1) : options;
+      menu.innerHTML = mainOpts.map((opt) => {
         const active = opt === currentVal;
         return `<button type="button" class="dropdown-opt ${active ? "active" : ""}" data-os-pick-val="${esc(opt)}" style="width:100%; border-radius:8px; padding:9px 11px; font-size:0.84rem; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>${esc(opt)}</span><span class="dropdown-check">${active ? "✓" : ""}</span></button>`;
-      }).join("");
+      }).join("") + (hasClear ? `<div class="os-pick-clear-wrap"><button type="button" class="os-pick-clear-btn" data-os-pick-val="Clear">Clear</button></div>` : "");
       bd.classList.remove("hidden");
       menu.scrollTop = 0;
       if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
