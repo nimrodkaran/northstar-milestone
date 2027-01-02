@@ -343,7 +343,15 @@ jobs:
               }}
 
               private void buildScriptCardView(int winType) {{
-                  int cardW = Math.min(screenW - dp(24), dp(340));
+                  SharedPreferences spSize = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                  int minW = dp(220);
+                  int maxW = Math.max(minW, screenW - dp(16));
+                  int defaultW = Math.min(screenW - dp(24), dp(340));
+                  int cardW = Math.max(minW, Math.min(maxW, spSize.getInt("card_w", defaultW)));
+                  int minBodyH = dp(120);
+                  int maxBodyLimit = Math.max(minBodyH, (int) (screenH * 0.70f));
+                  int defaultBodyH = Math.min((int) (screenH * 0.42f), dp(340));
+                  int initBodyH = Math.max(minBodyH, Math.min(maxBodyLimit, spSize.getInt("card_body_h", defaultBodyH)));
                   cardParams = new WindowManager.LayoutParams(
                           cardW,
                           WindowManager.LayoutParams.WRAP_CONTENT,
@@ -496,14 +504,59 @@ jobs:
                   // Scrollable body
                   ScrollView scroll = new ScrollView(this);
                   scroll.setVerticalScrollBarEnabled(true);
-                  int maxBodyH = Math.min((int) (screenH * 0.42f), dp(340));
                   LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT, maxBodyH);
+                          LinearLayout.LayoutParams.MATCH_PARENT, initBodyH);
                   scriptListLayout = new LinearLayout(this);
                   scriptListLayout.setOrientation(LinearLayout.VERTICAL);
                   scroll.addView(scriptListLayout, new ScrollView.LayoutParams(
                           ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
                   cardView.addView(scroll, scrollLp);
+
+                  // Bottom-right corner drag-to-resize handle
+                  LinearLayout resizeBar = new LinearLayout(this);
+                  resizeBar.setOrientation(LinearLayout.HORIZONTAL);
+                  resizeBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                  resizeBar.setPadding(0, dp(2), 0, 0);
+                  TextView resizeGrip = new TextView(this);
+                  resizeGrip.setText("◢");
+                  resizeGrip.setTextColor(Color.parseColor("#66FFFFFF"));
+                  resizeGrip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                  resizeGrip.setGravity(Gravity.CENTER);
+                  resizeGrip.setPadding(dp(12), dp(2), dp(2), dp(0));
+                  resizeGrip.setContentDescription("Drag to resize");
+                  resizeGrip.setOnTouchListener(new View.OnTouchListener() {{
+                      private int startW, startH;
+                      private float startX, startY;
+                      @Override
+                      public boolean onTouch(View v, MotionEvent e) {{
+                          switch (e.getAction()) {{
+                              case MotionEvent.ACTION_DOWN:
+                                  startW = cardParams.width;
+                                  startH = scrollLp.height;
+                                  startX = e.getRawX();
+                                  startY = e.getRawY();
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  int nw = Math.max(minW, Math.min(maxW, startW + (int) (e.getRawX() - startX)));
+                                  int nh = Math.max(minBodyH, Math.min(maxBodyLimit, startH + (int) (e.getRawY() - startY)));
+                                  cardParams.width = nw;
+                                  scrollLp.height = nh;
+                                  scroll.setLayoutParams(scrollLp);
+                                  try {{ windowManager.updateViewLayout(cardView, cardParams); }} catch (Exception ignored) {{}}
+                                  return true;
+                              case MotionEvent.ACTION_UP:
+                                  getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                                      .putInt("card_w", cardParams.width)
+                                      .putInt("card_body_h", scrollLp.height)
+                                      .apply();
+                                  return true;
+                          }}
+                          return false;
+                      }}
+                  }});
+                  resizeBar.addView(resizeGrip);
+                  cardView.addView(resizeBar, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
               }}
 
               private TextView makeHeaderIconBtn(String label) {{
