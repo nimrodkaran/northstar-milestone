@@ -1288,8 +1288,7 @@
         curParts.push(val);
       }
       infoEl.value = curParts.join(", ");
-      autoResizeTextarea("f-info", 35, 150);
-      syncContactSuggestionStates();
+      infoEl.dispatchEvent(new Event("input", { bubbles: true }));
       checkDuplicate();
     });
     document.getElementById("f-info")?.addEventListener("input", syncContactSuggestionStates);
@@ -1521,7 +1520,7 @@
       const found = [];
       const stripped = text
         .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, " ")
-        .replace(/(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa)\.(?:com|am|me)\/?)[^\s,;]+/gi, " ");
+        .replace(/(?:https?:\/\/|www\.|(?:instagram|instagr|facebook|fb|tiktok|linkedin|wa|youtube|youtu|x|twitter|discord|t|pinterest|threads)\.(?:com|am|me|be|gg|net)\/?)[^\s,;]+/gi, " ");
       if (/\d[\d\s\-().]{5,}\d/.test(stripped) || stripped.replace(/\D+/g, "").length >= 7) found.push("Cold Call");
       if (/(?:instagram\.com|instagr\.am)/i.test(text)) found.push("Instagram DM");
       if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) found.push("Cold Email");
