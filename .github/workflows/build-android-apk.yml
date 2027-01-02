@@ -227,7 +227,9 @@ jobs:
               private WindowManager windowManager;
               private WindowManager.LayoutParams bubbleParams;
               private WindowManager.LayoutParams cardParams;
-              private TextView bubbleView;
+              private LinearLayout bubbleView;
+              private ImageView bubbleIconView;
+              private TextView bubbleLabelView;
               private LinearLayout cardView;
               private TextView cardTitleView;
               private TextView cardMetaView;
@@ -261,23 +263,37 @@ jobs:
                           ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                           : WindowManager.LayoutParams.TYPE_PHONE;
 
-                  // Collapsed Bubble
-                  bubbleView = new TextView(this);
-                  bubbleView.setText("✦");
-                  bubbleView.setTextColor(Color.parseColor("#f5f4f0"));
-                  bubbleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                  bubbleView.setTypeface(Typeface.DEFAULT_BOLD);
+                  // Collapsed Bubble (modern floating Northstar badge / timer pill)
+                  bubbleView = new LinearLayout(this);
+                  bubbleView.setOrientation(LinearLayout.HORIZONTAL);
                   bubbleView.setGravity(Gravity.CENTER);
-                  int padH = dp(14);
-                  int padV = dp(9);
-                  bubbleView.setPadding(padH, padV, padH, padV);
-                  bubbleView.setElevation(dp(8));
+                  bubbleView.setMinimumWidth(dp(46));
+                  bubbleView.setMinimumHeight(dp(46));
+                  bubbleView.setPadding(dp(11), dp(11), dp(11), dp(11));
+                  bubbleView.setElevation(dp(14));
 
                   GradientDrawable bg = new GradientDrawable();
-                  bg.setColor(Color.parseColor("#E6161614"));
+                  bg.setColor(Color.parseColor("#F2121210"));
                   bg.setCornerRadius(dp(999));
-                  bg.setStroke(dp(1), Color.parseColor("#44f5f4f0"));
+                  bg.setStroke(dp(1), Color.parseColor("#44FFFFFF"));
                   bubbleView.setBackground(bg);
+
+                  bubbleIconView = new ImageView(this);
+                  bubbleIconView.setImageResource(R.drawable.ic_stat_northstar);
+                  bubbleIconView.setColorFilter(Color.parseColor("#F5F4F0"));
+                  bubbleIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  bubbleView.addView(bubbleIconView, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
+                  bubbleLabelView = new TextView(this);
+                  bubbleLabelView.setTextColor(Color.parseColor("#F5F4F0"));
+                  bubbleLabelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                  bubbleLabelView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                  bubbleLabelView.setSingleLine(true);
+                  LinearLayout.LayoutParams bLblLp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  bLblLp.leftMargin = dp(6);
+                  bubbleLabelView.setVisibility(View.GONE);
+                  bubbleView.addView(bubbleLabelView, bLblLp);
 
                   bubbleParams = new WindowManager.LayoutParams(
                           WindowManager.LayoutParams.WRAP_CONTENT,
@@ -307,6 +323,9 @@ jobs:
                                   touchY = e.getRawY();
                                   downAt = System.currentTimeMillis();
                                   moved = false;
+                                  bubbleView.setScaleX(0.91f);
+                                  bubbleView.setScaleY(0.91f);
+                                  bubbleView.setAlpha(0.88f);
                                   return true;
                               case MotionEvent.ACTION_MOVE:
                                   int dx = (int) (e.getRawX() - touchX);
@@ -316,7 +335,15 @@ jobs:
                                   bubbleParams.y = Math.max(dp(24), initY + dy);
                                   try {{ windowManager.updateViewLayout(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
                                   return true;
+                              case MotionEvent.ACTION_CANCEL:
+                                  bubbleView.setScaleX(1f);
+                                  bubbleView.setScaleY(1f);
+                                  bubbleView.setAlpha(1f);
+                                  return true;
                               case MotionEvent.ACTION_UP:
+                                  bubbleView.setScaleX(1f);
+                                  bubbleView.setScaleY(1f);
+                                  bubbleView.setAlpha(1f);
                                   long dur = System.currentTimeMillis() - downAt;
                                   if (!moved && dur > 700) {{
                                       isRunning = false;
@@ -818,7 +845,18 @@ jobs:
                   if (intent != null) {{
                       if (ACTION_UPDATE.equals(intent.getAction()) && bubbleView != null) {{
                           String lbl = intent.getStringExtra(EXTRA_LABEL);
-                          bubbleView.setText((lbl != null && !lbl.trim().isEmpty()) ? lbl.trim() : "✦");
+                          String clean = (lbl != null) ? lbl.trim() : "";
+                          boolean hasTimer = !clean.isEmpty() && !"✦".equals(clean);
+                          if (bubbleLabelView != null) {{
+                              if (hasTimer) {{
+                                  bubbleLabelView.setText(clean);
+                                  bubbleLabelView.setVisibility(View.VISIBLE);
+                                  bubbleView.setPadding(dp(10), dp(9), dp(12), dp(9));
+                              }} else {{
+                                  bubbleLabelView.setVisibility(View.GONE);
+                                  bubbleView.setPadding(dp(11), dp(11), dp(11), dp(11));
+                              }}
+                          }}
                       }} else if (ACTION_SCRIPT_UPDATED.equals(intent.getAction())) {{
                           if (isExpanded) renderScriptContent();
                           else syncNotifFromPrefs();
