@@ -1781,9 +1781,9 @@
       if (!lbl || !dot) return;
       const pendCount = getPendingOsMods().length;
       if (syncStateKind === "busy") {
-        if (btn) btn.classList.remove("hidden");
+        if (btn) btn.classList.add("hidden");
         dot.className = "sync-dot busy";
-        lbl.textContent = "Syncing...";
+        lbl.textContent = "";
         return;
       }
       if (syncStateKind === "off") {
