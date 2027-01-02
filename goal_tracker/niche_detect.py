@@ -312,6 +312,18 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
             ("Contlo", r"contlo\.com"),
             ("Gupshup", r"gupshup\.io"),
             ("Shiprocket Engage", r"shiprocket\.co/engage|engage\.shiprocket"),
+            ("Emarsys", r"emarsys\.net|emarsys\.com|scarabresearch\.com"),
+            ("Braze", r"braze\.com|appboycdn\.com"),
+            ("Iterable", r"iterable\.com"),
+            ("Dotdigital", r"dotdigital\.com|dotmailer\.com|trackedlink\.net"),
+            ("Bloomreach", r"exponea\.com|bloomreach\.com|brsrvr\.com"),
+            ("Cordial", r"cordial\.io|cordial\.com"),
+            ("Customer.io", r"customer\.io"),
+            ("Listrak", r"listrakbi\.com|listrak\.com"),
+            ("Sailthru", r"sailthru\.com|sail-horizon"),
+            ("Blueshift", r"getblueshift\.com|blueshift\.com"),
+            ("Movable Ink", r"movableink\.com"),
+            ("Retention.com", r"retention\.com|getemails\.com"),
         ]
         found_esps = []
         for esp_name, esp_pat in esp_sigs:

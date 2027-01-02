@@ -201,6 +201,18 @@ Deno.serve(async (req: Request) => {
         ["Contlo", /contlo\.com/i],
         ["Gupshup", /gupshup\.io/i],
         ["Shiprocket Engage", /shiprocket\.co\/engage|engage\.shiprocket/i],
+        ["Emarsys", /emarsys\.net|emarsys\.com|scarabresearch\.com/i],
+        ["Braze", /braze\.com|appboycdn\.com/i],
+        ["Iterable", /iterable\.com/i],
+        ["Dotdigital", /dotdigital\.com|dotmailer\.com|trackedlink\.net/i],
+        ["Bloomreach", /exponea\.com|bloomreach\.com|brsrvr\.com/i],
+        ["Cordial", /cordial\.io|cordial\.com/i],
+        ["Customer.io", /customer\.io/i],
+        ["Listrak", /listrakbi\.com|listrak\.com/i],
+        ["Sailthru", /sailthru\.com|sail-horizon/i],
+        ["Blueshift", /getblueshift\.com|blueshift\.com/i],
+        ["Movable Ink", /movableink\.com/i],
+        ["Retention.com", /retention\.com|getemails\.com/i],
       ];
       const found: string[] = [];
       for (const [name, re] of sigs) {
