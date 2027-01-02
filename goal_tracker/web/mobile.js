@@ -2036,6 +2036,14 @@
       syncProblemChips();
       syncUrlOpenBtn();
       renderContactSuggestions(null);
+      clearTimeout(_phoneNicheTimer);
+      const auditHintEl = document.getElementById("f-audit-hint");
+      if (auditHintEl) {
+        auditHintEl.innerHTML = "";
+        auditHintEl.classList.add("hidden");
+      }
+      const brandEl = document.getElementById("f-brand");
+      if (brandEl) delete brandEl.dataset.autoBrand;
       updateMoreSummary();
       document.getElementById("more-fields").open = false;
       document.getElementById("edit-banner").classList.add("hidden");
@@ -2326,6 +2334,14 @@
       syncProblemChips();
       syncUrlOpenBtn();
       renderContactSuggestions(null);
+      clearTimeout(_phoneNicheTimer);
+      const auditHintEl = document.getElementById("f-audit-hint");
+      if (auditHintEl) {
+        auditHintEl.innerHTML = "";
+        auditHintEl.classList.add("hidden");
+      }
+      const brandEl = document.getElementById("f-brand");
+      if (brandEl) delete brandEl.dataset.autoBrand;
       updateMoreSummary();
       document.getElementById("more-fields").open = true;
       document.getElementById("edit-banner-text").textContent = `Editing: ${lead.brand_name || "Lead"}`;
