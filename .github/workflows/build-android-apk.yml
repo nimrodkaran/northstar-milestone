@@ -304,8 +304,11 @@ jobs:
                           PixelFormat.TRANSLUCENT
                   );
                   bubbleParams.gravity = Gravity.TOP | Gravity.START;
-                  bubbleParams.x = screenW - dp(72);
-                  bubbleParams.y = dp(240);
+                  SharedPreferences spPos = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                  int defaultBubbleX = screenW - dp(72);
+                  int defaultBubbleY = dp(240);
+                  bubbleParams.x = Math.max(dp(8), Math.min(Math.max(dp(8), screenW - dp(54)), spPos.getInt("bubble_x", defaultBubbleX)));
+                  bubbleParams.y = Math.max(dp(24), Math.min(Math.max(dp(24), screenH - dp(80)), spPos.getInt("bubble_y", defaultBubbleY)));
 
                   bubbleView.setOnTouchListener(new View.OnTouchListener() {{
                       private int initX, initY;
@@ -357,6 +360,10 @@ jobs:
                                   int mid = screenW / 2;
                                   bubbleParams.x = (bubbleParams.x + bubbleView.getWidth() / 2 < mid) ? dp(8) : Math.max(dp(8), screenW - bubbleView.getWidth() - dp(8));
                                   try {{ windowManager.updateViewLayout(bubbleView, bubbleParams); }} catch (Exception ignored) {{}}
+                                  getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                                      .putInt("bubble_x", bubbleParams.x)
+                                      .putInt("bubble_y", bubbleParams.y)
+                                      .apply();
                                   return true;
                           }}
                           return false;
@@ -388,8 +395,10 @@ jobs:
                           PixelFormat.TRANSLUCENT
                   );
                   cardParams.gravity = Gravity.TOP | Gravity.START;
-                  cardParams.x = Math.max(dp(12), (screenW - cardW) / 2);
-                  cardParams.y = Math.max(dp(64), screenH / 8);
+                  int defaultCardX = Math.max(dp(12), (screenW - cardW) / 2);
+                  int defaultCardY = Math.max(dp(64), screenH / 8);
+                  cardParams.x = Math.max(0, Math.min(Math.max(0, screenW - dp(80)), spSize.getInt("card_x", defaultCardX)));
+                  cardParams.y = Math.max(dp(24), Math.min(Math.max(dp(24), screenH - dp(80)), spSize.getInt("card_y", defaultCardY)));
 
                   cardView = new LinearLayout(this);
                   cardView.setOrientation(LinearLayout.VERTICAL);
@@ -478,6 +487,12 @@ jobs:
                                   cardParams.x = initX + (int) (e.getRawX() - touchX);
                                   cardParams.y = Math.max(dp(24), initY + (int) (e.getRawY() - touchY));
                                   try {{ windowManager.updateViewLayout(cardView, cardParams); }} catch (Exception ignored) {{}}
+                                  return true;
+                              case MotionEvent.ACTION_UP:
+                                  getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                                      .putInt("card_x", cardParams.x)
+                                      .putInt("card_y", cardParams.y)
+                                      .apply();
                                   return true;
                           }}
                           return false;
