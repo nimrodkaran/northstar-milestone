@@ -324,7 +324,7 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
             ("Blueshift", r"getblueshift\.com|blueshift\.com"),
             ("Movable Ink", r"movableink\.com"),
             ("Retention.com", r"retention\.com|getemails\.com"),
-            ("Alia", r"alia-app\.com|alialearn\.com"),
+            ("Alia", r"alia-app\.com|alialearn\.com|alia-prod\.com|alia app extension"),
             ("Amped", r"amped\.io"),
             ("Recart", r"recart\.com"),
             ("BDOW (Sumo)", r"sumo\.com|sumome\.com|bdow\.com"),

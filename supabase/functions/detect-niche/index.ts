@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
         ["Blueshift", /getblueshift\.com|blueshift\.com/i],
         ["Movable Ink", /movableink\.com/i],
         ["Retention.com", /retention\.com|getemails\.com/i],
-        ["Alia", /alia-app\.com|alialearn\.com/i],
+        ["Alia", /alia-app\.com|alialearn\.com|alia-prod\.com|alia app extension/i],
         ["Amped", /amped\.io/i],
         ["Recart", /recart\.com/i],
         ["BDOW (Sumo)", /sumo\.com|sumome\.com|bdow\.com/i],
