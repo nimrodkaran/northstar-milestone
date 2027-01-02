@@ -1386,9 +1386,10 @@
                 brand: String(data.brand || ""),
                 has_footer_form: (data.has_footer_form === true || data.has_footer_form === false) ? data.has_footer_form : null,
                 esp: String(data.esp || ""),
+                platform: String(data.platform || ""),
                 contacts: data.contacts && typeof data.contacts === "object" ? data.contacts : null,
               };
-              if (meta.title || meta.description || meta.site_name || meta.brand || meta.has_footer_form !== null || meta.esp || meta.contacts) _phoneNicheMetaCache.set(host, meta);
+              if (meta.title || meta.description || meta.site_name || meta.brand || meta.has_footer_form !== null || meta.esp || meta.platform || meta.contacts) _phoneNicheMetaCache.set(host, meta);
             }
           } catch (_e) {}
         }
@@ -1421,6 +1422,9 @@
             hintPills.push(`<span class="f-audit-pill is-warn">No footer form detected</span>`);
           } else if (meta.has_footer_form === true) {
             hintPills.push(`<span class="f-audit-pill">Footer form found</span>`);
+          }
+          if (meta.platform) {
+            hintPills.push(`<span class="f-audit-pill">Platform: ${esc(meta.platform)}</span>`);
           }
           if (meta.esp) {
             hintPills.push(`<span class="f-audit-pill">ESP: ${esc(meta.esp)}</span>`);

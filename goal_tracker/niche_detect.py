@@ -77,7 +77,7 @@ _STOP_WORDS = {
 }
 
 _META_CACHE: dict[str, tuple[str, str, str]] = {}
-_AUDIT_CACHE: dict[str, tuple[Optional[bool], str]] = {}
+_AUDIT_CACHE: dict[str, tuple[Optional[bool], str, str]] = {}
 
 
 def normalize_url(raw_url: str) -> str:
@@ -155,7 +155,7 @@ def extract_brand_name(raw_url: str, site_name: str, title: str) -> str:
     return ""
 
 
-def _fetch_via_edge_function(url: str, timeout: float = 5.0) -> tuple[str, str, str, Optional[bool], str]:
+def _fetch_via_edge_function(url: str, timeout: float = 5.0) -> tuple[str, str, str, Optional[bool], str, str]:
     """Fallback to Supabase detect-niche edge function (Deno fetch) when urllib is blocked."""
     try:
         payload = json.dumps({"url": url}).encode("utf-8")
@@ -167,7 +167,7 @@ def _fetch_via_edge_function(url: str, timeout: float = 5.0) -> tuple[str, str, 
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if getattr(resp, "status", 200) >= 400:
-                return ("", "", "", None, "")
+                return ("", "", "", None, "", "")
             data = json.loads(resp.read(131072).decode("utf-8", errors="ignore") or "{}")
             has_ff = data.get("has_footer_form")
             if has_ff not in (True, False):
@@ -178,9 +178,10 @@ def _fetch_via_edge_function(url: str, timeout: float = 5.0) -> tuple[str, str, 
                 str(data.get("site_name") or "").strip(),
                 has_ff,
                 str(data.get("esp") or "").strip(),
+                str(data.get("platform") or "").strip(),
             )
     except Exception:
-        return ("", "", "", None, "")
+        return ("", "", "", None, "", "")
 
 
 def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, str]:
@@ -346,17 +347,38 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
                 if len(found_esps) >= 5:
                     break
         esp = ", ".join(found_esps)
-        _AUDIT_CACHE[host] = (has_footer_form, esp)
+        plat_sigs = [
+            ("Shopify", r"cdn\.shopify\.com|Shopify\.theme|shopify-section|myshopify\.com|shopify-features"),
+            ("WooCommerce", r"woocommerce|wc-block|wc-cart|/wp-content/plugins/woocommerce"),
+            ("BigCommerce", r"cdn11\.bigcommerce\.com|bigcommerce\.com/s-"),
+            ("Magento", r"Mage\.Cookies|mage/cookies|/static/version\d+/frontend"),
+            ("Squarespace", r"static1\.squarespace\.com|squarespace-cdn\.com"),
+            ("Wix", r"wixstatic\.com|parastorage\.com|_wix_browser_sess"),
+            ("Webflow", r"website-files\.com|data-wf-site"),
+            ("Dukaan", r"mydukaan\.io|dukaan\.io"),
+            ("PrestaShop", r"prestashop"),
+            ("OpenCart", r"catalog/view/theme|route=common/home"),
+            ("Salesforce Commerce", r"demandware\.store|demandware\.net"),
+            ("Framer", r"framerusercontent\.com"),
+            ("WordPress", r"/wp-content/|/wp-includes/"),
+            ("Next.js", r"/_next/static|__NEXT_DATA__"),
+        ]
+        platform = ""
+        for plat_name, plat_pat in plat_sigs:
+            if re.search(plat_pat, raw, re.IGNORECASE):
+                platform = plat_name
+                break
+        _AUDIT_CACHE[host] = (has_footer_form, esp, platform)
     except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         pass
     if not (title or desc or site_name):
-        et, ed, es, eff, eesp = _fetch_via_edge_function(url, timeout=5.0)
-        if et or ed or es or eff is not None or eesp:
+        et, ed, es, eff, eesp, eplat = _fetch_via_edge_function(url, timeout=5.0)
+        if et or ed or es or eff is not None or eesp or eplat:
             title = et or title
             desc = ed or desc
             site_name = es or site_name
-            if host not in _AUDIT_CACHE or _AUDIT_CACHE[host] == (None, ""):
-                _AUDIT_CACHE[host] = (eff, eesp)
+            if host not in _AUDIT_CACHE or _AUDIT_CACHE[host] == (None, "", ""):
+                _AUDIT_CACHE[host] = (eff, eesp, eplat)
     result = (title[:300], desc[:500], site_name[:120])
     if title or desc or site_name:
         _META_CACHE[host] = result
@@ -458,12 +480,13 @@ def detect_site_info(
         host = (urllib.parse.urlparse(norm).hostname or "").lower().removeprefix("www.")
     except Exception:
         host = ""
-    has_footer_form, esp = _AUDIT_CACHE.get(host, (None, ""))
+    has_footer_form, esp, platform = _AUDIT_CACHE.get(host, (None, "", ""))
     return {
         "niche": match_niche_from_text(raw_url, title, desc, allowed_niches, leads=leads),
         "brand": extract_brand_name(raw_url, site_name, title),
         "has_footer_form": has_footer_form,
         "esp": esp,
+        "platform": platform,
     }
 
 

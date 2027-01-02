@@ -236,6 +236,30 @@ Deno.serve(async (req: Request) => {
       return found.join(", ");
     };
 
+    const detectPlatform = (rawHtml: string): string => {
+      if (!rawHtml) return "";
+      const platSigs: Array<[string, RegExp]> = [
+        ["Shopify", /cdn\.shopify\.com|Shopify\.theme|shopify-section|myshopify\.com|shopify-features/i],
+        ["WooCommerce", /woocommerce|wc-block|wc-cart|\/wp-content\/plugins\/woocommerce/i],
+        ["BigCommerce", /cdn11\.bigcommerce\.com|bigcommerce\.com\/s-/i],
+        ["Magento", /Mage\.Cookies|mage\/cookies|\/static\/version\d+\/frontend/i],
+        ["Squarespace", /static1\.squarespace\.com|squarespace-cdn\.com/i],
+        ["Wix", /wixstatic\.com|parastorage\.com|_wix_browser_sess/i],
+        ["Webflow", /website-files\.com|data-wf-site/i],
+        ["Dukaan", /mydukaan\.io|dukaan\.io/i],
+        ["PrestaShop", /prestashop/i],
+        ["OpenCart", /catalog\/view\/theme|route=common\/home/i],
+        ["Salesforce Commerce", /demandware\.store|demandware\.net/i],
+        ["Framer", /framerusercontent\.com/i],
+        ["WordPress", /\/wp-content\/|\/wp-includes\//i],
+        ["Next.js", /\/_next\/static|__NEXT_DATA__/i],
+      ];
+      for (const [name, re] of platSigs) {
+        if (re.test(rawHtml)) return name;
+      }
+      return "";
+    };
+
     const headSlice = html.slice(0, 65536);
     const mTitle = headSlice.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = mTitle ? decodeHtml(mTitle[1]).slice(0, 300) : "";
@@ -341,6 +365,7 @@ Deno.serve(async (req: Request) => {
     const brand = extractBrandName(normalized, site_name, title);
     const has_footer_form = detectFooterForm(html);
     const esp = detectEsp(html);
+    const platform = detectPlatform(html);
     const contacts = extractContacts(html);
 
     // If homepage has no phone or email, also check the Contact Us page (common on Shopify stores)
@@ -416,11 +441,11 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp, contacts }), {
+    return new Response(JSON.stringify({ title, description, site_name, brand, has_footer_form, esp, platform, contacts }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   } catch (_err) {
-    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "", has_footer_form: null, esp: "", contacts: { phones: [], emails: [], socials: [] } }), {
+    return new Response(JSON.stringify({ title: "", description: "", site_name: "", brand: "", has_footer_form: null, esp: "", platform: "", contacts: { phones: [], emails: [], socials: [] } }), {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }
