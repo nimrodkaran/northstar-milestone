@@ -124,18 +124,33 @@ Deno.serve(async (req: Request) => {
 
     const detectFooterForm = (rawHtml: string): boolean | null => {
       if (!rawHtml) return null;
+      const hasEmailSignup = (snippet: string): boolean => {
+        if (!snippet) return false;
+        if (/<input[^>]+type=["']email["']/i.test(snippet)) return true;
+        if (/<input[^>]+(?:name|id|placeholder|aria-label)=["'][^"']*(?:email|e-mail|newsletter|subscribe)[^"']*["']/i.test(snippet)) return true;
+        if (/(?:klaviyo-form-|omnisend-embedded|mc_embed_signup|shopify-forms|data-testid=["'][^"']*newsletter)/i.test(snippet)) return true;
+        const forms = snippet.match(/<form\b[\s\S]*?<\/form>/gi) || [];
+        for (const f of forms) {
+          if (/action=["'][^"']*\/(?:search|login|account|cart|checkout)/i.test(f)) continue;
+          if (/(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up|contact\[email\]|contact_email)/i.test(f)) return true;
+        }
+        return false;
+      };
       const footers = rawHtml.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi);
-      if (!footers || !footers.length) return null;
-      const joined = footers.join("\n");
-      if (/<input[^>]+type=["']email["']/i.test(joined)) return true;
-      if (/<input[^>]+(?:name|id|placeholder|aria-label)=["'][^"']*(?:email|e-mail|newsletter|subscribe)[^"']*["']/i.test(joined)) return true;
-      const forms = joined.match(/<form\b[\s\S]*?<\/form>/gi) || [];
-      for (const f of forms) {
-        if (/action=["'][^"']*\/search/i.test(f)) continue;
-        if (/(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up)/i.test(f)) return true;
-        if (/contact\[email\]|contact_email/i.test(f)) return true;
+      if (footers && footers.length) {
+        if (hasEmailSignup(footers.join("\n"))) return true;
+        // Also check the band immediately above the last <footer> (common for newsletter sections outside <footer>)
+        const footerIdx = rawHtml.search(/<footer\b/i);
+        if (footerIdx > 0) {
+          const preFooter = rawHtml.slice(Math.max(0, footerIdx - 35000), footerIdx);
+          if (hasEmailSignup(preFooter)) return true;
+        }
+        return false;
       }
-      return false;
+      // Fallback: no <footer> tag — inspect the tail of the document
+      const tail = rawHtml.slice(Math.max(0, rawHtml.length - 50000));
+      if (hasEmailSignup(tail)) return true;
+      return null;
     };
 
     const detectEsp = (rawHtml: string): string => {

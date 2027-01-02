@@ -236,23 +236,36 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
             if m_desc:
                 desc = html.unescape(re.sub(r"\s+", " ", m_desc.group(1))).strip()
                 break
-        # Check footer newsletter form + informational ESP (never assumes popup presence)
+        # Check footer + pre-footer newsletter band + informational ESP (never assumes popup presence)
+        def _has_email_signup(snippet: str) -> bool:
+            if not snippet:
+                return False
+            if re.search(r'<input[^>]+type=["\']email["\']', snippet, re.IGNORECASE):
+                return True
+            if re.search(r'<input[^>]+(?:name|id|placeholder|aria-label)=["\'][^"\']*(?:email|e-mail|newsletter|subscribe)[^"\']*["\']', snippet, re.IGNORECASE):
+                return True
+            if re.search(r"(?:klaviyo-form-|omnisend-embedded|mc_embed_signup|shopify-forms|data-testid=[\"'][^\"']*newsletter)", snippet, re.IGNORECASE):
+                return True
+            for form_html in re.findall(r"<form\b.*?</form>", snippet, re.IGNORECASE | re.DOTALL):
+                if re.search(r'action=["\'][^"\']*\/(?:search|login|account|cart|checkout)', form_html, re.IGNORECASE):
+                    continue
+                if re.search(r"(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up|contact\[email\]|contact_email)", form_html, re.IGNORECASE):
+                    return True
+            return False
+
         has_footer_form: Optional[bool] = None
         footers = re.findall(r"<footer\b[^>]*>.*?</footer>", raw, re.IGNORECASE | re.DOTALL)
         if footers:
-            joined = "\n".join(footers)
-            if re.search(r'<input[^>]+type=["\']email["\']', joined, re.IGNORECASE):
-                has_footer_form = True
-            elif re.search(r'<input[^>]+(?:name|id|placeholder|aria-label)=["\'][^"\']*(?:email|e-mail|newsletter|subscribe)[^"\']*["\']', joined, re.IGNORECASE):
+            if _has_email_signup("\n".join(footers)):
                 has_footer_form = True
             else:
-                has_footer_form = False
-                for form_html in re.findall(r"<form\b.*?</form>", joined, re.IGNORECASE | re.DOTALL):
-                    if re.search(r'action=["\'][^"\']*\/search', form_html, re.IGNORECASE):
-                        continue
-                    if re.search(r"(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up|contact\[email\]|contact_email)", form_html, re.IGNORECASE):
-                        has_footer_form = True
-                        break
+                m_foot = re.search(r"<footer\b", raw, re.IGNORECASE)
+                pre_footer = raw[max(0, m_foot.start() - 35000):m_foot.start()] if m_foot and m_foot.start() > 0 else ""
+                has_footer_form = True if _has_email_signup(pre_footer) else False
+        else:
+            tail = raw[max(0, len(raw) - 50000):]
+            if _has_email_signup(tail):
+                has_footer_form = True
         esp_sigs = [
             ("Klaviyo", r"klaviyo\.com|static\.klaviyo|_learnq"),
             ("Omnisend", r"omnisend\.com|omnisnippet"),
