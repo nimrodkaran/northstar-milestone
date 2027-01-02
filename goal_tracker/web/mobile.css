@@ -1311,7 +1311,11 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
+      white-space: nowrap;
       transition: color 0.18s ease;
+    }
+    .tab-btn svg {
+      flex-shrink: 0;
     }
     .tab-btn.active {
       color: var(--gold);
