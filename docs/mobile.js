@@ -1413,6 +1413,9 @@
           }
           const auditHintEl = document.getElementById("f-audit-hint");
           const hintPills = [];
+          if (meta.platform) {
+            hintPills.push(`<span class="f-audit-pill">Platform: ${esc(meta.platform)}</span>`);
+          }
           if (meta.has_footer_form === false) {
             const probInp = document.getElementById("f-problem");
             const curParts = probInp ? probInp.value.split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -1423,11 +1426,21 @@
           } else if (meta.has_footer_form === true) {
             hintPills.push(`<span class="f-audit-pill">Footer form found</span>`);
           }
-          if (meta.platform) {
-            hintPills.push(`<span class="f-audit-pill">Platform: ${esc(meta.platform)}</span>`);
-          }
           if (meta.esp) {
-            hintPills.push(`<span class="f-audit-pill">ESP: ${esc(meta.esp)}</span>`);
+            const POPUP_TOOLS = new Set(["Alia", "Amped", "Privy", "Justuno", "Wisepops", "OptiMonk", "Sleeknote", "OptinMonster", "Poptin", "Shopify Forms", "Recart", "BDOW (Sumo)", "Popupsmart", "Popconvert", "Wheelio", "Spin-a-Sale", "MailMunch", "ConvertBox", "Hello Bar", "Adoric", "Leadpages", "Thrive Leads"]);
+            const WA_TOOLS = new Set(["BiteSpeed", "LimeChat", "Interakt", "Wati", "Bik", "QuickReply", "AiSensy", "Spur", "Zoko", "DelightChat", "DoubleTick", "Contlo", "Gupshup", "Shiprocket Engage"]);
+            const CHECKOUT_TOOLS = new Set(["GoKwik"]);
+            const espList = [], popupList = [], waList = [], checkoutList = [];
+            String(meta.esp).split(",").map((s) => s.trim()).filter(Boolean).forEach((tool) => {
+              if (POPUP_TOOLS.has(tool)) popupList.push(tool);
+              else if (WA_TOOLS.has(tool)) waList.push(tool);
+              else if (CHECKOUT_TOOLS.has(tool)) checkoutList.push(tool);
+              else espList.push(tool);
+            });
+            if (espList.length) hintPills.push(`<span class="f-audit-pill">ESP: ${esc(espList.join(", "))}</span>`);
+            if (popupList.length) hintPills.push(`<span class="f-audit-pill">Popup: ${esc(popupList.join(", "))}</span>`);
+            if (waList.length) hintPills.push(`<span class="f-audit-pill">WA: ${esc(waList.join(", "))}</span>`);
+            if (checkoutList.length) hintPills.push(`<span class="f-audit-pill">Checkout: ${esc(checkoutList.join(", "))}</span>`);
           }
           if (auditHintEl) {
             auditHintEl.innerHTML = hintPills.join("");
