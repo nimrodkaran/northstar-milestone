@@ -2426,8 +2426,6 @@
       font-size: 14px;
     }
     @media (max-height: 700px) {
-      .header-inner { padding: 6px 14px 3px; }
-      .tabs { padding: 3px; }
       .tab-btn { height: 32px; }
       main { padding-top: 5px; }
       .add-card { gap: 4px; padding: 7px 10px; }

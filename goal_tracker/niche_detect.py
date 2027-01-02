@@ -19,10 +19,12 @@ NICHE_KEYWORDS: dict[str, tuple[str, ...]] = {
         "glow", "face wash", "sheet mask", "anti-aging", "hyaluronic", "exfoliant",
     ),
     "Face & Body Care": (
-        "body care", "body wash", "body lotion", "body butter", "shower gel",
-        "body scrub", "hand cream", "deodorant", "bath & body", "bath and body",
-        "personal care", "grooming", "face & body", "face and body", "hair care",
-        "haircare", "shampoo", "conditioner", "hair oil", "soap", "hygiene",
+        "body care", "bodycare", "body wash", "body lotion", "body butter",
+        "body cream", "body oil", "body mist", "body loving", "bodyloving",
+        "body love", "shower gel", "body scrub", "hand cream", "deodorant",
+        "bath & body", "bath and body", "personal care", "grooming",
+        "face & body", "face and body", "hair care", "haircare", "shampoo",
+        "conditioner", "hair oil", "soap", "hygiene",
     ),
     "Beauty": (
         "beauty", "makeup", "cosmetics", "lipstick", "foundation", "mascara",

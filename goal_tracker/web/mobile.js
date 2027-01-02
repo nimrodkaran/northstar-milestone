@@ -1139,7 +1139,7 @@
 
     const NICHE_KEYWORDS = {
       "Skincare": ["skincare", "skin care", "serum", "moisturizer", "moisturiser", "cleanser", "sunscreen", "retinol", "niacinamide", "acne", "spf", "toner", "derma", "glow", "face wash", "sheet mask", "anti-aging", "hyaluronic", "exfoliant"],
-      "Face & Body Care": ["body care", "body wash", "body lotion", "body butter", "shower gel", "body scrub", "hand cream", "deodorant", "bath & body", "bath and body", "personal care", "grooming", "face & body", "face and body", "hair care", "haircare", "shampoo", "conditioner", "hair oil", "soap", "hygiene"],
+      "Face & Body Care": ["body care", "bodycare", "body wash", "body lotion", "body butter", "body cream", "body oil", "body mist", "body loving", "bodyloving", "body love", "shower gel", "body scrub", "hand cream", "deodorant", "bath & body", "bath and body", "personal care", "grooming", "face & body", "face and body", "hair care", "haircare", "shampoo", "conditioner", "hair oil", "soap", "hygiene"],
       "Beauty": ["beauty", "makeup", "cosmetics", "lipstick", "foundation", "mascara", "concealer", "blush", "eyeshadow", "nail polish", "lip gloss", "lash", "brow", "glam", "skin tint"],
       "Apparel": ["apparel", "clothing", "fashion", "streetwear", "menswear", "womenswear", "t-shirt", "tshirt", "hoodie", "jacket", "denim", "jeans", "dress", "kurta", "saree", "ethnic", "activewear", "athleisure", "sportswear", "outerwear", "knitwear", "linen", "wardrobe", "garment", "jogger", "trouser", "legging", "footwear", "sneaker", "shoes", "shirt", "wear"],
       "Clothing Accessories": ["accessories", "jewellery", "jewelry", "watches", "belt", "wallet", "sunglass", "eyewear", "handbag", "tote", "backpack", "bracelet", "necklace", "earring", "socks", "scarf"],
