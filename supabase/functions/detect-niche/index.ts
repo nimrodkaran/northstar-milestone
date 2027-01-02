@@ -171,11 +171,26 @@ Deno.serve(async (req: Request) => {
         ["Wigzo", /wigzo\.com|wigzopush/i],
         ["PushOwl", /pushowl\.com/i],
         ["Shopify Forms", /forms\.shopifycdn\.com|shopify-forms/i],
+        ["GoKwik", /gokwik\.co|kwikengage|kwikpass/i],
+        ["BiteSpeed", /bitespeed\.co/i],
+        ["LimeChat", /limechat\.ai/i],
+        ["Interakt", /interakt\.shop|interakt\.ai/i],
+        ["Wati", /wati\.io|clare\.ai/i],
+        ["Bik", /bik\.ai|bikayi\.com/i],
+        ["QuickReply", /quickreply\.ai/i],
+        ["AiSensy", /aisensy\.com/i],
+        ["Spur", /spurnow\.com|spur-app/i],
+        ["Zoko", /zoko\.io/i],
+        ["DelightChat", /delightchat\.io/i],
+        ["DoubleTick", /doubletick\.io/i],
+        ["Contlo", /contlo\.com/i],
+        ["Gupshup", /gupshup\.io/i],
+        ["Shiprocket Engage", /shiprocket\.co\/engage|engage\.shiprocket/i],
       ];
       const found: string[] = [];
       for (const [name, re] of sigs) {
         if (re.test(rawHtml)) found.push(name);
-        if (found.length >= 4) break;
+        if (found.length >= 5) break;
       }
       return found.join(", ");
     };

@@ -284,12 +284,27 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
             ("Wigzo", r"wigzo\.com|wigzopush"),
             ("PushOwl", r"pushowl\.com"),
             ("Shopify Forms", r"forms\.shopifycdn\.com|shopify-forms"),
+            ("GoKwik", r"gokwik\.co|kwikengage|kwikpass"),
+            ("BiteSpeed", r"bitespeed\.co"),
+            ("LimeChat", r"limechat\.ai"),
+            ("Interakt", r"interakt\.shop|interakt\.ai"),
+            ("Wati", r"wati\.io|clare\.ai"),
+            ("Bik", r"bik\.ai|bikayi\.com"),
+            ("QuickReply", r"quickreply\.ai"),
+            ("AiSensy", r"aisensy\.com"),
+            ("Spur", r"spurnow\.com|spur-app"),
+            ("Zoko", r"zoko\.io"),
+            ("DelightChat", r"delightchat\.io"),
+            ("DoubleTick", r"doubletick\.io"),
+            ("Contlo", r"contlo\.com"),
+            ("Gupshup", r"gupshup\.io"),
+            ("Shiprocket Engage", r"shiprocket\.co/engage|engage\.shiprocket"),
         ]
         found_esps = []
         for esp_name, esp_pat in esp_sigs:
             if re.search(esp_pat, raw, re.IGNORECASE):
                 found_esps.append(esp_name)
-                if len(found_esps) >= 4:
+                if len(found_esps) >= 5:
                     break
         esp = ", ".join(found_esps)
         _AUDIT_CACHE[host] = (has_footer_form, esp)
