@@ -213,7 +213,7 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
             if ctype and "html" not in ctype and "xml" not in ctype:
                 _META_CACHE[host] = ("", "", "")
                 return ("", "", "")
-            raw = resp.read(524288).decode("utf-8", errors="ignore")
+            raw = resp.read(2621440).decode("utf-8", errors="ignore")
         head_raw = raw[:65536]
         m_title = re.search(r"<title[^>]*>(.*?)</title>", head_raw, re.IGNORECASE | re.DOTALL)
         if m_title:

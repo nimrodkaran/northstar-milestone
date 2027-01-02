@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
       const ctype = (resp.headers.get("content-type") || "").toLowerCase();
       if (resp.ok && (!ctype || ctype.includes("html") || ctype.includes("xml"))) {
         const txt = await resp.text();
-        html = txt.slice(0, 524288);
+        html = txt.slice(0, 2621440);
       }
     } finally {
       clearTimeout(timer);
