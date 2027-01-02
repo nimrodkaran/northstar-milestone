@@ -814,6 +814,40 @@
       if (createdDay) return createdDay === today;
       return dmyToIso((lead && lead.date_contacted) || "") === today;
     }
+    function countLeadsAddedOnDate(iso) {
+      const list = (typeof dashData !== "undefined" && dashData && Array.isArray(dashData.leads)) ? dashData.leads : [];
+      if (!iso || !list.length) return 0;
+      let n = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (isLeadAddedToday(list[i], iso)) n++;
+      }
+      return n;
+    }
+    function isLeadProspectingHabit(h) {
+      return Boolean(h && h.habit_type === "count" && /lead\s*prospect|prospecting|leads?\s*added/i.test(String(h.name || "")));
+    }
+    let _leadProspectSyncBusy = false;
+    function syncLeadProspectingHabit(pushRemote = true) {
+      if (_leadProspectSyncBusy) return false;
+      const list = osState && osState.habits && Array.isArray(osState.habits.habits) ? osState.habits.habits : null;
+      if (!list || !list.length) return false;
+      const today = (dashData && dashData.today_str) || todayIso();
+      const addedToday = countLeadsAddedOnDate(today);
+      let changed = false;
+      for (const h of list) {
+        if (!isLeadProspectingHabit(h)) continue;
+        h.daily_counts = h.daily_counts && typeof h.daily_counts === "object" ? h.daily_counts : {};
+        if (Number(h.daily_counts[today] || 0) !== addedToday) {
+          h.daily_counts[today] = addedToday;
+          changed = true;
+        }
+      }
+      if (changed && pushRemote && typeof pushOsModule === "function") {
+        _leadProspectSyncBusy = true;
+        pushOsModule("habits", osState.habits).catch(() => {}).finally(() => { _leadProspectSyncBusy = false; });
+      }
+      return changed;
+    }
     document.getElementById("f-date").value = todayIso();
 
     function cleanDomain(raw) {
@@ -1592,6 +1626,7 @@
       const addedBtn = document.getElementById("hdr-added-today");
       if (addedBtn) addedBtn.textContent = `+${addedToday} Today`;
       document.getElementById("hdr-stats").textContent = `Call: ${toCallToday}/${toCallTotal}`;
+      if (typeof syncLeadProspectingHabit === "function") syncLeadProspectingHabit(true);
     }
 
     let pendingListRenderAfterEdit = false;
@@ -7352,6 +7387,7 @@
     }
 
     function renderHabitsModule() {
+      if (typeof syncLeadProspectingHabit === "function") syncLeadProspectingHabit(true);
       const el = document.getElementById("view-habits");
       if (!el) return;
       const hObj = osState.habits;
@@ -7443,12 +7479,13 @@
         const st = computeHabitStreaks(h, today);
         const cadTxt = capFirst(String(h.cadence || "daily"));
         const catTxt = String(h.category || "").trim();
+        const autoTag = isLeadProspectingHabit(h) ? ` · Auto` : "";
         const bestTxt = st.cur === 0 && st.best > 0 ? ` · Best ${st.best}d` : "";
         const frozenBadge = excused ? `<span style="font-size:0.62rem; font-weight:700; color:#38bdf8; padding:1px 6px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.28);">Frozen</span>` : "";
         const liveStreak = st.cur > 0 ? `<span class="os-hstreak-pill">${st.cur}d</span>` : "";
         const freezeBtn = `<button type="button" data-os-hfreeze="${esc(h.id)}" aria-label="${excused ? "Unfreeze streak" : "Freeze streak for today"}" style="width:26px; height:26px; border-radius:999px; border:1px solid ${excused ? "rgba(56,189,248,0.45)" : "transparent"}; background:${excused ? "rgba(56,189,248,0.14)" : "transparent"}; color:${excused ? "#38bdf8" : "var(--muted)"}; opacity:${excused ? "1" : "0.34"}; font-size:0.78rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">❄</button>`;
         const dragGrip = `<span class="os-hdrag-handle" data-os-hdrag="${esc(h.id)}" aria-label="Drag to reorder"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg></span><span class="os-hnum" style="min-width:16px; font-size:0.72rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; flex-shrink:0;">${idx + 1}</span>`;
-        const metaRow = `<div class="os-hmeta-row"><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${bestTxt}</span>${frozenBadge}${liveStreak}</div>`;
+        const metaRow = `<div class="os-hmeta-row"><span>${esc(catTxt ? `${catTxt} · ${cadTxt}` : cadTxt)}${autoTag}${bestTxt}</span>${frozenBadge}${liveStreak}</div>`;
 
         if (!scheduled && !done && cur === 0) {
           return `
