@@ -3358,6 +3358,8 @@
     #f-followup-display:not(.empty),
     #f-deal-value,
     #f-contact,
+    #f-info,
+    #f-niche,
     #f-brand,
     #f-url {
       font-weight: 700;

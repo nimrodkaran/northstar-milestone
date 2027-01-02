@@ -10876,8 +10876,10 @@
       if (scriptEditMode) {
         box.innerHTML = list.map((item, idx) => `
           <div class="script-card" data-sc-idx="${idx}">
-            <div style="display:flex; gap:6px; align-items:center;">
-              <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-field="title" />
+            <div style="display:flex; gap:5px; align-items:center;">
+              <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-field="title" style="flex:1; min-width:0;" />
+              <button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.35; padding:5px 7px;'" : "style='padding:5px 7px;'"} title="Move up" aria-label="Move up">↑</button>
+              <button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.35; padding:5px 7px;'" : "style='padding:5px 7px;'"} title="Move down" aria-label="Move down">↓</button>
               <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete" style="padding:5px 8px; color:var(--red);">✕</button>
             </div>
             <textarea placeholder="Write your line (use {brand}, {contact}, {niche}, {problem})..." data-sc-field="body">${esc(item.body || "")}</textarea>
@@ -10896,7 +10898,10 @@
                 <input type="text" value="${esc(item.title || "")}" placeholder="Opener / objection title..." data-sc-inline-field="title" />
                 <textarea placeholder="Write your line..." data-sc-inline-field="body">${esc(item.body || "")}</textarea>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                  <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete card" style="padding:5px 9px; font-size:0.74rem; color:var(--red);">Delete</button>
+                  <div style="display:flex; gap:4px; align-items:center;">
+                    <button type="button" class="mini-btn" data-sc-del="${idx}" title="Delete card" style="padding:5px 9px; font-size:0.74rem; color:var(--red);">Delete</button>
+                    ${list.length > 1 ? `<button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.35; padding:5px 7px; font-size:0.74rem;'" : "style='padding:5px 7px; font-size:0.74rem;'"} title="Move up" aria-label="Move up">↑</button><button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.35; padding:5px 7px; font-size:0.74rem;'" : "style='padding:5px 7px; font-size:0.74rem;'"} title="Move down" aria-label="Move down">↓</button>` : ""}
+                  </div>
                   <div style="display:flex; gap:6px;">
                     <button type="button" class="mini-btn" data-sc-inline-cancel="1" style="padding:5px 10px; font-size:0.74rem;">Cancel</button>
                     <button type="button" class="mini-btn active" data-sc-inline-save="${idx}" style="padding:5px 12px; font-size:0.74rem;">Save</button>
@@ -10908,8 +10913,11 @@
           return `
             <div class="script-card" data-sc-tap-edit="${idx}" role="button" tabindex="0" style="gap:4px; cursor:pointer;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                <span style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">${esc(applyScriptVars(item.title || "Untitled", lead))}</span>
-                <span style="color:var(--muted); opacity:0.65; display:inline-flex;" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
+                <span style="font-size:0.74rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(applyScriptVars(item.title || "Untitled", lead))}</span>
+                <div style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+                  ${scriptSelectedIdx === -1 && list.length > 1 ? `<button type="button" class="mini-btn" data-sc-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.32; padding:2px 6px; font-size:0.7rem; line-height:1.2;'" : "style='padding:2px 6px; font-size:0.7rem; line-height:1.2;'"} title="Move up" aria-label="Move up">↑</button><button type="button" class="mini-btn" data-sc-move-down="${idx}" ${idx === list.length - 1 ? "disabled style='opacity:0.32; padding:2px 6px; font-size:0.7rem; line-height:1.2;'" : "style='padding:2px 6px; font-size:0.7rem; line-height:1.2;'"} title="Move down" aria-label="Move down">↓</button>` : ""}
+                  <span style="color:var(--muted); opacity:0.65; display:inline-flex; margin-left:2px;" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>
+                </div>
               </div>
               <div style="font-size:0.86rem; line-height:1.42; color:var(--text); white-space:pre-wrap;">${esc(applyScriptVars(item.body || "", lead))}</div>
             </div>
@@ -10966,6 +10974,26 @@
       saveScriptsData(data);
     });
     document.getElementById("script-cards-list")?.addEventListener("click", (e) => {
+      const moveUpBtn = e.target.closest("[data-sc-move-up]");
+      const moveDownBtn = e.target.closest("[data-sc-move-down]");
+      if (moveUpBtn || moveDownBtn) {
+        e.stopPropagation();
+        const isUp = Boolean(moveUpBtn);
+        const idx = Number((moveUpBtn || moveDownBtn).getAttribute(isUp ? "data-sc-move-up" : "data-sc-move-down"));
+        const target = isUp ? idx - 1 : idx + 1;
+        const data = loadScriptsData();
+        const list = data[scriptActiveTab];
+        if (Array.isArray(list) && idx >= 0 && idx < list.length && target >= 0 && target < list.length) {
+          const tmp = list[idx];
+          list[idx] = list[target];
+          list[target] = tmp;
+          if (scriptInlineEditIdx === idx) scriptInlineEditIdx = target;
+          else if (scriptInlineEditIdx === target) scriptInlineEditIdx = idx;
+          saveScriptsData(data, true);
+          renderScriptCards();
+        }
+        return;
+      }
       const cancelBtn = e.target.closest("[data-sc-inline-cancel]");
       if (cancelBtn) {
         scriptInlineEditIdx = -1;
