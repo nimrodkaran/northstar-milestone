@@ -336,8 +336,8 @@
     .contact-suggest-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 9px;
+      gap: 6px;
+      padding: 4px 10px 4px 7px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--inset);
@@ -346,6 +346,14 @@
       font-weight: 600;
       cursor: pointer;
       max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .contact-suggest-chip .social-icon {
+      flex-shrink: 0;
+    }
+    .contact-suggest-chip > span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

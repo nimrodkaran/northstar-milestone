@@ -694,10 +694,12 @@
       fb: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1877F2"/><path fill="#fff" d="M15.4 12.8l.4-2.7h-2.6V8.4c0-.7.4-1.4 1.5-1.4h1.2V4.7s-1.1-.2-2.1-.2c-2.1 0-3.5 1.3-3.5 3.6v2H8v2.7h2.3v6.5h2.9v-6.5h2.2z"/></svg>',
       li: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="#0A66C2"/><circle cx="7.4" cy="7.6" r="1.45" fill="#fff"/><rect x="6.15" y="10.1" width="2.5" height="7.7" rx="0.4" fill="#fff"/><path fill="#fff" d="M10.4 10.1h2.4v1.1h.04c.33-.63 1.15-1.3 2.38-1.3 2.54 0 3.01 1.67 3.01 3.85v4.05h-2.51v-3.59c0-.86-.02-1.96-1.2-1.96-1.2 0-1.38.94-1.38 1.9v3.65H10.4v-7.7z"/></svg>',
       tt: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#010101"/><path fill="#25F4EE" d="M14.1 6.2v7.6a2.35 2.35 0 1 1-1.65-2.24V9.4a4.5 4.5 0 1 0 3.8 4.44V9.9a5.2 5.2 0 0 0 3.05.98V8.7a3.08 3.08 0 0 1-3.05-2.5H14.1z" transform="translate(-0.55 -0.4)"/><path fill="#FE2C55" d="M14.1 6.2v7.6a2.35 2.35 0 1 1-1.65-2.24V9.4a4.5 4.5 0 1 0 3.8 4.44V9.9a5.2 5.2 0 0 0 3.05.98V8.7a3.08 3.08 0 0 1-3.05-2.5H14.1z" transform="translate(0.55 0.45)"/><path fill="#fff" d="M14.1 6.2v7.6a2.35 2.35 0 1 1-1.65-2.24V9.4a4.5 4.5 0 1 0 3.8 4.44V9.9a5.2 5.2 0 0 0 3.05.98V8.7a3.08 3.08 0 0 1-3.05-2.5H14.1z"/></svg>',
-      dc: '<svg class="social-icon social-icon-dc" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>',
-      x: '<svg class="social-icon social-icon-x" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2H21.5l-7.11 8.13L22.75 22h-6.54l-5.12-6.69L5.24 22H1.98l7.61-8.7L1.5 2h6.7l4.63 6.12L18.244 2zm-1.14 18h1.8L7.23 3.9H5.3L17.104 20z"></path></svg>',
-      yt: '<svg class="social-icon social-icon-yt" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor"></polygon></svg>',
-      tg: '<svg class="social-icon social-icon-tg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>',
+      dc: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#5865F2"/><path fill="#fff" d="M17.35 8.05a11.8 11.8 0 0 0-2.96-.92.05.05 0 0 0-.05.02c-.13.23-.27.53-.37.76a10.9 10.9 0 0 0-3.28 0 7.7 7.7 0 0 0-.38-.76.05.05 0 0 0-.05-.02c-1.02.18-2.01.49-2.96.92a.04.04 0 0 0-.02.02c-1.88 2.81-2.4 5.55-2.14 8.26a.05.05 0 0 0 .02.03 11.9 11.9 0 0 0 3.63 1.83.05.05 0 0 0 .05-.02c.28-.38.53-.79.74-1.22a.05.05 0 0 0-.03-.07 7.8 7.8 0 0 1-1.12-.53.05.05 0 0 1 0-.08l.22-.17a.05.05 0 0 1 .05-.01c2.35 1.07 4.9 1.07 7.22 0a.05.05 0 0 1 .05.01l.22.17a.05.05 0 0 1 0 .08c-.36.21-.73.39-1.12.53a.05.05 0 0 0-.03.07c.22.43.47.84.74 1.22a.05.05 0 0 0 .05.02 11.85 11.85 0 0 0 3.63-1.83.05.05 0 0 0 .02-.03c.3-3.13-.51-5.84-2.14-8.26a.04.04 0 0 0-.02-.02zM9.8 14.66c-.71 0-1.3-.65-1.3-1.45s.58-1.45 1.3-1.45c.72 0 1.31.66 1.3 1.45 0 .8-.58 1.45-1.3 1.45zm4.8 0c-.71 0-1.3-.65-1.3-1.45s.58-1.45 1.3-1.45c.72 0 1.31.66 1.3 1.45 0 .8-.58 1.45-1.3 1.45z"/></svg>',
+      x: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#111110"/><path fill="#fff" d="M15.86 6h2.17l-4.74 5.42L18.88 18h-4.36l-3.42-4.46L7.2 18H5.03l5.07-5.8L4.75 6h4.47l3.09 4.08L15.86 6zm-.76 10.67h1.2L8.56 7.26H7.27l7.83 9.41z"/></svg>',
+      yt: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#FF0000"/><polygon points="10.2 8.7 16.2 12 10.2 15.3" fill="#fff"/></svg>',
+      tg: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#229ED9"/><path fill="#fff" d="M17.3 7.6 15.5 16.1c-.14.6-.5.75-1.01.47l-2.79-2.06-1.35 1.3c-.15.15-.27.27-.56.27l.2-2.83 5.16-4.66c.22-.2-.05-.31-.35-.11L8.4 12.5 5.66 11.64c-.6-.19-.61-.6.13-.88l10.68-4.12c.5-.18.93.12.83.96z"/></svg>',
+      pin: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#E60023"/><path fill="#fff" d="M12.1 6.2c-3.2 0-4.9 2.2-4.9 4.5 0 1.1.6 2.4 1.6 2.8.15.06.23 0 .26-.13l.26-1.04c.03-.1.01-.18-.07-.28-.33-.4-.6-.98-.6-1.7 0-1.7 1.3-3.2 3.3-3.2 1.8 0 2.9 1.1 2.9 2.7 0 2-.9 3.6-2.2 3.6-.7 0-1.25-.58-1.08-1.3.2-.86.6-1.78.6-2.4 0-.55-.3-1.01-.91-1.01-.72 0-1.3.75-1.3 1.75 0 .64.22 1.07.22 1.07s-.72 3.07-.86 3.63c-.22.92-.13 2.13-.04 2.9.01.07.1.09.14.03.06-.08.8-1.15 1.05-2.06.07-.26.38-1.48.38-1.48.2.38.78.7 1.4.7 1.85 0 3.1-1.7 3.1-3.9 0-1.95-1.6-3.7-3.95-3.7z"/></svg>',
+      threads: '<svg class="social-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#141412"/><path fill="#fff" d="M12.2 6.8c2.6 0 4.2 1.4 4.7 3.6l-1.35.35c-.35-1.5-1.4-2.6-3.35-2.6-2.3 0-3.7 1.65-3.7 3.85s1.4 3.85 3.7 3.85c1.5 0 2.55-.65 3.1-1.75.4-.8.45-1.7-.05-2.35-.4-.5-1.05-.8-1.95-.85-.55 1.5-1.65 2.3-2.95 2.2-.95-.08-1.65-.7-1.6-1.6.06-.95.95-1.55 2.15-1.55.55 0 1.05.08 1.5.23-.05-.55-.3-.9-.85-1-.5-.1-1.05.05-1.45.4l-.85-.95c.6-.55 1.5-.85 2.5-.75 1.25.12 2.05.9 2.15 2.15.65.18 1.15.5 1.5.95.8 1.02.75 2.48.18 3.6-.75 1.5-2.25 2.45-4.3 2.45-3.15 0-5.1-2.2-5.1-5.2s1.95-5.2 5.1-5.2zm-.9 5.3c-.7 0-1.15.25-1.18.62-.03.32.25.56.68.6.65.05 1.25-.42 1.52-1.14-.32-.06-.67-.08-1.02-.08z"/></svg>',
       gmail: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M2 7.5V19a1.5 1.5 0 0 0 1.5 1.5H7V11L2 7.5z"/><path fill="#34a853" d="M22 7.5V19a1.5 1.5 0 0 1-1.5 1.5H17V11l5-3.5z"/><path fill="#fbbc04" d="M17 11V5.5l2.2-1.65A1.75 1.75 0 0 1 22 5.25V7.5L17 11z"/><path fill="#ea4335" d="M7 11V5.5L12 9.25 17 5.5V11l-5 3.75L7 11z"/><path fill="#c5221f" d="M2 5.25a1.75 1.75 0 0 1 2.8-1.4L7 5.5V11L2 7.5V5.25z"/></svg>',
       call: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.58 1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>',
       other: '<svg class="social-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
@@ -1211,18 +1213,23 @@
 
     let _currentContactSuggestions = [];
 
-    function formatContactChipLabel(kind, val) {
+    function getContactChipData(kind, val) {
       const v = String(val || "").trim();
-      if (kind === "phone") return `☎ ${v}`;
-      if (kind === "email") return `✉ ${v}`;
+      if (kind === "phone") return { icon: SOCIAL_ICONS.call, label: v };
+      if (kind === "email") return { icon: SOCIAL_ICONS.gmail, label: v };
       const low = v.toLowerCase();
-      if (low.startsWith("instagram.com/")) return `IG · @${v.split("/")[1] || ""}`;
-      if (low.startsWith("facebook.com/")) return `FB · ${v.split("/")[1] || ""}`;
-      if (low.startsWith("linkedin.com/")) return `LI · ${v.split("/").slice(1).join("/")}`;
-      if (low.startsWith("youtube.com/")) return `YT · ${v.split("/").slice(1).join("/")}`;
-      if (low.startsWith("x.com/") || low.startsWith("twitter.com/")) return `X · @${v.split("/")[1] || ""}`;
-      if (low.startsWith("wa.me/")) return `WA · +${v.split("/")[1] || ""}`;
-      return v;
+      if (low.startsWith("instagram.com/")) return { icon: SOCIAL_ICONS.ig, label: `@${v.split("/")[1] || ""}` };
+      if (low.startsWith("facebook.com/")) return { icon: SOCIAL_ICONS.fb, label: v.split("/")[1] || v };
+      if (low.startsWith("linkedin.com/")) return { icon: SOCIAL_ICONS.li, label: v.split("/").slice(1).join("/") || v };
+      if (low.startsWith("youtube.com/")) return { icon: SOCIAL_ICONS.yt, label: v.split("/").slice(1).join("/") || v };
+      if (low.startsWith("x.com/") || low.startsWith("twitter.com/")) return { icon: SOCIAL_ICONS.x, label: `@${v.split("/")[1] || ""}` };
+      if (low.startsWith("wa.me/")) return { icon: SOCIAL_ICONS.wa, label: `+${v.split("/")[1] || ""}` };
+      if (low.startsWith("tiktok.com/")) return { icon: SOCIAL_ICONS.tt, label: v.split("/")[1] || v };
+      if (low.startsWith("discord.gg/") || low.startsWith("discord.com/")) return { icon: SOCIAL_ICONS.dc, label: v.split("/").slice(1).join("/") || "Discord" };
+      if (low.startsWith("t.me/") || low.startsWith("telegram.me/")) return { icon: SOCIAL_ICONS.tg, label: `@${v.split("/")[1] || ""}` };
+      if (low.startsWith("pinterest.com/")) return { icon: SOCIAL_ICONS.pin, label: v.split("/")[1] || v };
+      if (low.startsWith("threads.net/")) return { icon: SOCIAL_ICONS.threads, label: v.split("/")[1] || v };
+      return { icon: SOCIAL_ICONS.other, label: v };
     }
 
     function syncContactSuggestionStates() {
@@ -1253,9 +1260,10 @@
         wrap.classList.add("hidden");
         return;
       }
-      wrap.innerHTML = list.map((it) =>
-        `<button type="button" class="contact-suggest-chip" data-contact-val="${esc(it.val)}" title="${esc(it.val)}">${esc(formatContactChipLabel(it.kind, it.val))}</button>`
-      ).join("");
+      wrap.innerHTML = list.map((it) => {
+        const chip = getContactChipData(it.kind, it.val);
+        return `<button type="button" class="contact-suggest-chip" data-contact-val="${esc(it.val)}" title="${esc(it.val)}">${chip.icon}<span>${esc(chip.label)}</span></button>`;
+      }).join("");
       wrap.classList.remove("hidden");
       syncContactSuggestionStates();
     }

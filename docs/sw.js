@@ -1,5 +1,5 @@
-const CACHE_NAME = "northstar-crm-v562";
-const APP_SHELL = ["./", "./mobile.css?v=562", "./mobile.js?v=562", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "northstar-crm-v563";
+const APP_SHELL = ["./", "./mobile.css?v=563", "./mobile.js?v=563", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
