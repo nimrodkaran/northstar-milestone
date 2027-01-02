@@ -140,11 +140,44 @@ Deno.serve(async (req: Request) => {
 
     const detectEsp = (rawHtml: string): string => {
       if (!rawHtml) return "";
-      if (/klaviyo\.com|static\.klaviyo|_learnq/i.test(rawHtml)) return "Klaviyo";
-      if (/omnisend\.com|omnisnippet/i.test(rawHtml)) return "Omnisend";
-      if (/privy\.com|widget\.privy/i.test(rawHtml)) return "Privy";
-      if (/attn\.tv|attentivemobile\.com/i.test(rawHtml)) return "Attentive";
-      return "";
+      const sigs: Array<[string, RegExp]> = [
+        ["Klaviyo", /klaviyo\.com|static\.klaviyo|_learnq/i],
+        ["Omnisend", /omnisend\.com|omnisnippet/i],
+        ["Mailchimp", /chimpstatic\.com|list-manage\.com|mailchimp\.com/i],
+        ["GoSquared", /gosquared\.com|d1l6p2sc9645hc\.cloudfront\.net/i],
+        ["Brevo", /brevo\.com|sibautomation\.com|sendinblue\.com/i],
+        ["Privy", /privy\.com|widget\.privy/i],
+        ["Attentive", /attn\.tv|attentivemobile\.com/i],
+        ["Postscript", /postscript\.io|sdk\.postscript/i],
+        ["Yotpo", /smsbump|yotpo\.com\/email/i],
+        ["HubSpot", /hs-scripts\.com|hsforms\.net|hbspt\.forms/i],
+        ["ActiveCampaign", /trackcmp\.net|activehosted\.com|activecampaign\.com/i],
+        ["MailerLite", /mailerlite\.com|assets\.mlcdn\.com/i],
+        ["Kit", /convertkit\.com|ck\.page/i],
+        ["Drip", /getdrip\.com|_dcq/i],
+        ["Flodesk", /flodesk\.com/i],
+        ["Sender", /cdn\.sender\.net/i],
+        ["Campaign Monitor", /createsend\.com|campaignmonitor\.com/i],
+        ["Constant Contact", /constantcontact\.com|ctctcdn\.com/i],
+        ["Justuno", /justuno\.com/i],
+        ["Wisepops", /wisepops\.net|wisepops\.com/i],
+        ["OptiMonk", /optimonk\.com/i],
+        ["Sleeknote", /sleeknote\.com/i],
+        ["OptinMonster", /optinmonster\.com|omappapi\.com/i],
+        ["Poptin", /poptin\.com/i],
+        ["MoEngage", /moengage\.com/i],
+        ["WebEngage", /webengage\.com/i],
+        ["CleverTap", /clevertap\.com|wzrkt\.com/i],
+        ["Wigzo", /wigzo\.com|wigzopush/i],
+        ["PushOwl", /pushowl\.com/i],
+        ["Shopify Forms", /forms\.shopifycdn\.com|shopify-forms/i],
+      ];
+      const found: string[] = [];
+      for (const [name, re] of sigs) {
+        if (re.test(rawHtml)) found.push(name);
+        if (found.length >= 4) break;
+      }
+      return found.join(", ");
     };
 
     const headSlice = html.slice(0, 65536);

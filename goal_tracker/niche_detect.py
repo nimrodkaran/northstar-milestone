@@ -253,15 +253,45 @@ def fetch_site_metadata(raw_url: str, timeout: float = 4.5) -> tuple[str, str, s
                     if re.search(r"(?:newsletter|subscribe|customer_posted|klaviyo|omnisend|mailchimp|signup|sign-up|contact\[email\]|contact_email)", form_html, re.IGNORECASE):
                         has_footer_form = True
                         break
-        esp = ""
-        if re.search(r"klaviyo\.com|static\.klaviyo|_learnq", raw, re.IGNORECASE):
-            esp = "Klaviyo"
-        elif re.search(r"omnisend\.com|omnisnippet", raw, re.IGNORECASE):
-            esp = "Omnisend"
-        elif re.search(r"privy\.com|widget\.privy", raw, re.IGNORECASE):
-            esp = "Privy"
-        elif re.search(r"attn\.tv|attentivemobile\.com", raw, re.IGNORECASE):
-            esp = "Attentive"
+        esp_sigs = [
+            ("Klaviyo", r"klaviyo\.com|static\.klaviyo|_learnq"),
+            ("Omnisend", r"omnisend\.com|omnisnippet"),
+            ("Mailchimp", r"chimpstatic\.com|list-manage\.com|mailchimp\.com"),
+            ("GoSquared", r"gosquared\.com|d1l6p2sc9645hc\.cloudfront\.net"),
+            ("Brevo", r"brevo\.com|sibautomation\.com|sendinblue\.com"),
+            ("Privy", r"privy\.com|widget\.privy"),
+            ("Attentive", r"attn\.tv|attentivemobile\.com"),
+            ("Postscript", r"postscript\.io|sdk\.postscript"),
+            ("Yotpo", r"smsbump|yotpo\.com/email"),
+            ("HubSpot", r"hs-scripts\.com|hsforms\.net|hbspt\.forms"),
+            ("ActiveCampaign", r"trackcmp\.net|activehosted\.com|activecampaign\.com"),
+            ("MailerLite", r"mailerlite\.com|assets\.mlcdn\.com"),
+            ("Kit", r"convertkit\.com|ck\.page"),
+            ("Drip", r"getdrip\.com|_dcq"),
+            ("Flodesk", r"flodesk\.com"),
+            ("Sender", r"cdn\.sender\.net"),
+            ("Campaign Monitor", r"createsend\.com|campaignmonitor\.com"),
+            ("Constant Contact", r"constantcontact\.com|ctctcdn\.com"),
+            ("Justuno", r"justuno\.com"),
+            ("Wisepops", r"wisepops\.net|wisepops\.com"),
+            ("OptiMonk", r"optimonk\.com"),
+            ("Sleeknote", r"sleeknote\.com"),
+            ("OptinMonster", r"optinmonster\.com|omappapi\.com"),
+            ("Poptin", r"poptin\.com"),
+            ("MoEngage", r"moengage\.com"),
+            ("WebEngage", r"webengage\.com"),
+            ("CleverTap", r"clevertap\.com|wzrkt\.com"),
+            ("Wigzo", r"wigzo\.com|wigzopush"),
+            ("PushOwl", r"pushowl\.com"),
+            ("Shopify Forms", r"forms\.shopifycdn\.com|shopify-forms"),
+        ]
+        found_esps = []
+        for esp_name, esp_pat in esp_sigs:
+            if re.search(esp_pat, raw, re.IGNORECASE):
+                found_esps.append(esp_name)
+                if len(found_esps) >= 4:
+                    break
+        esp = ", ".join(found_esps)
         _AUDIT_CACHE[host] = (has_footer_form, esp)
     except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         pass
